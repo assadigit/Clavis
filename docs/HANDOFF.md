@@ -2,6 +2,37 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Direction from the owner (recorded 2026-12-02 — no code session)
+
+**The lock is coming to BOTH platforms.** Answering the Clavis-mobile parity
+audit's open questions, the owner directed: *"No lock, then create a lock for
+both desktop and mobile."* Context: this desktop app has no lock today (SPEC
+§6: "no master password in v1", plaintext at rest by the owner's explicit
+choice — his machine), and the mobile app's Phase-1 lock was removed by owner
+instruction (mobile §80). The direction schedules **Roadmap Phase 8 of the
+mobile parity program: a lock for both platforms** — recorded in the mobile
+repo (assadigit/Clavis-mobile) as DECISIONS §98 and roadmap Phase 8
+(v0.19.0-era, after the UI-surface phases 1–7 complete).
+
+**What this means for THIS repo, when Phase 8 opens:**
+
+- A desktop lock is NEW FEATURE WORK under AGENTS.md §3: an audit
+  (`docs/audits/`), clarifying questions, and a spec (`docs/specs/`) FIRST —
+  a design mini-session, not a bolt-on. Nothing is built yet; nothing in this
+  repo changed today except this note.
+- Design constraints already fixed by the owner's direction: opt-in, default
+  off (matching the mobile design, mobile SPEC §6.1 / mobile §79); UX
+  semantics aligned with the mobile lock where Windows allows (unlock prompt,
+  re-lock on demand and on a timer). The vault FILE FORMAT is untouched — a
+  lock is a session/UI layer, never a schema change (mobile D3 applies to
+  both repos: `clavis-data.json` stays byte-compatible).
+- Open design questions for that session (recorded, not decided): unlock
+  mechanism on Windows (Windows Hello PIN/biometric vs. a vault passphrase),
+  whether the lock re-encrypts at rest or gates only at the session layer,
+  tray behavior while locked.
+
+Until Phase 8 opens, this repo is unchanged at v1.16.0 (see the session below).
+
 ## Session 2026-11-25 (evening) — window chrome fixes (v1.16.0)
 
 **Goal:** four owner-requested fixes: (1) the Manager window was not
