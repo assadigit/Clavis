@@ -12,6 +12,8 @@ package store
 import (
 	"strings"
 	"testing"
+
+	"clavis/internal/exchange"
 )
 
 func fieldsOf(id string, s *Store) []CustomField {
@@ -374,5 +376,167 @@ func TestVisibilityNormalizeValues(t *testing.T) {
 		if got := NormalizeVisibility(in); got != want {
 			t.Errorf("NormalizeVisibility(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+/* ---------------- M3: the copy block + markdown (§59) ---------------- */
+
+// TestGroupCopyWithFields: the dotenv copy block gains FIELDNAME=value lines
+// after each member's own line; the whole block dedupes through the one _2
+// rule; an empty field name becomes FIELD; lineCount counts every line.
+func TestGroupCopyWithFields(t *testing.T) {
+	f := newFixture(t)
+	defer f.s.Close()
+	a, err := f.s.CreateItem(NewItem{
+		Name: "Deploy token", Value: "tok", Key: "DEPLOY_TOKEN", IsSecret: boolp(true),
+		Fields: []CustomField{{Name: "City", Value: "Tehran"}, {Name: "", Value: "anon"}},
+	})
+	if err != nil {
+		t.Fatalf("CreateItem a: %v", err)
+	}
+	// Second member: its key collides with a's City field's key — the FIRST
+	// occurrence (a's field) keeps CITY, the later member gets CITY_2.
+	b, err := f.s.CreateItem(NewItem{
+		Name: "City config", Value: "cfg", Key: "CITY", IsSecret: boolp(false),
+		Fields: []CustomField{{Name: "key", Value: "K"}}, // "key" maps to KEY, never FIELD
+	})
+	if err != nil {
+		t.Fatalf("CreateItem b: %v", err)
+	}
+	mustGroup(t, f.s, "Project", a.ID, b.ID)
+
+	res, err := f.s.Copy(KindGroup, "g-does-not-exist")
+	_ = res
+	if err == nil {
+		t.Fatalf("copying a missing group must fail")
+	}
+	gs := f.s.State().Data.Groups
+	res, err = f.s.Copy(KindGroup, gs[0].ID)
+	if err != nil {
+		t.Fatalf("Copy group: %v", err)
+	}
+	want := "DEPLOY_TOKEN=tok\nCITY=Tehran\nFIELD=anon\nCITY_2=cfg\nKEY=K"
+	if res.Text != want {
+		t.Fatalf("copy block wrong:\n got: %q\nwant: %q", res.Text, want)
+	}
+	if res.LineCount != 5 {
+		t.Fatalf("lineCount must count member+field lines, got %d", res.LineCount)
+	}
+	// The manual-copy fallback returns exactly the same bytes.
+	text, secret, err := f.s.GroupCopyText(gs[0].ID)
+	if err != nil || text != want || !secret {
+		t.Fatalf("GroupCopyText diverged from Copy (secret=%v err=%v)", secret, err)
+	}
+}
+
+// TestFieldKeyRule pins the FieldKey transformation (§59): AutoKey's rule,
+// FIELD fallback only when the transformation eats the whole name.
+func TestFieldKeyRule(t *testing.T) {
+	for in, want := range map[string]string{
+		"City":            "CITY",
+		"Postal code":     "POSTAL_CODE",
+		"key":             "KEY",
+		"":                "FIELD",
+		"شهر":             "FIELD",
+		"API key (prod)":  "API_KEY_PROD",
+		"  spaced  name ": "SPACED_NAME",
+	} {
+		if got := exchange.FieldKey(in); got != want {
+			t.Errorf("FieldKey(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestMarkdownFieldsRoundTrip: the item .md export gains one field.<name>:
+// <value> header line per field; the import reads them back in order, case
+// preserved, quoting round-trips, and absence is tolerated (old exports).
+func TestMarkdownFieldsRoundTrip(t *testing.T) {
+	f := newFixture(t)
+	defer f.s.Close()
+	it, err := f.s.CreateItem(NewItem{
+		Name: "Postal code", Value: "4656757", IsSecret: boolp(false),
+		Fields: []CustomField{
+			{Name: "City", Value: "Tehran"},
+			{Name: "Notes", Value: "line1\nline2 \"q\" \\"},
+			{Name: "City", Value: "second"}, // duplicate name, allowed
+		},
+	})
+	if err != nil {
+		t.Fatalf("CreateItem: %v", err)
+	}
+	target, err := f.s.ExportEntryMarkdown(KindItem, it.ID)
+	if err != nil {
+		t.Fatalf("ExportEntryMarkdown: %v", err)
+	}
+	if !strings.Contains(target.Body, "field.City: Tehran\n") ||
+		!strings.Contains(target.Body, `field.Notes: "line1\nline2 \"q\" \\"`) ||
+		!strings.Contains(target.Body, "field.City: second\n") {
+		t.Fatalf("markdown export lost field lines:\n%s", target.Body)
+	}
+	// The lines sit between secret: and the closing fence.
+	if !(strings.Index(target.Body, "secret:") < strings.Index(target.Body, "field.City:") &&
+		strings.Index(target.Body, "field.City: second") < strings.Index(target.Body, "\n---\n")) {
+		t.Fatalf("field lines must sit after secret: and before the closing fence:\n%s", target.Body)
+	}
+
+	// Import back: fields restored in order, names' case kept.
+	f2 := newFixture(t)
+	defer f2.s.Close()
+	summary, err := f2.s.ImportFilesApply([]ImportedFile{{Name: "x.md", Content: target.Body}}, ImportResolution{})
+	if err != nil || summary.Added != 1 {
+		t.Fatalf("ImportFilesApply: %v %+v", err, summary)
+	}
+	got := f2.s.State().Data.Items[0].Fields
+	if len(got) != 3 || got[0].Name != "City" || got[0].Value != "Tehran" ||
+		got[1].Name != "Notes" || got[1].Value != "line1\nline2 \"q\" \\" ||
+		got[2].Name != "City" || got[2].Value != "second" {
+		t.Fatalf("markdown import lost/mangled fields: %+v", got)
+	}
+
+	// Old export without field lines still imports (tolerated absence).
+	old := "---\ntype: item\nname: Old\nkey: OLD\nsecret: true\n---\nplain body"
+	f3 := newFixture(t)
+	defer f3.s.Close()
+	if _, err := f3.s.ImportFilesApply([]ImportedFile{{Name: "old.md", Content: old}}, ImportResolution{}); err != nil {
+		t.Fatalf("old .md import failed: %v", err)
+	}
+	if got := f3.s.State().Data.Items[0].Fields; got != nil {
+		t.Fatalf("old export must import with no fields: %+v", got)
+	}
+}
+
+// TestGroupExportsStayFieldFree: the .txt/.md group EXPORTS keep the plain
+// member block (their importers parse KEY=value lines as members — field
+// lines would inflate a re-import).
+func TestGroupExportsStayFieldFree(t *testing.T) {
+	f := newFixture(t)
+	defer f.s.Close()
+	a, err := f.s.CreateItem(NewItem{
+		Name: "Item", Value: "v", Key: "ITEM", IsSecret: boolp(false),
+		Fields: []CustomField{{Name: "Extra", Value: "x"}},
+	})
+	if err != nil {
+		t.Fatalf("CreateItem: %v", err)
+	}
+	g := mustGroup(t, f.s, "G", a.ID)
+
+	md, err := f.s.ExportEntryMarkdown(KindGroup, g.ID)
+	if err != nil {
+		t.Fatalf("ExportEntryMarkdown: %v", err)
+	}
+	if md.Body != "---\ntype: group\nname: G\ncategory:\ntags: []\n---\nITEM=v" {
+		t.Fatalf("group .md export must stay field-free, got:\n%s", md.Body)
+	}
+	txt, err := f.s.ExportEntryText(KindGroup, g.ID)
+	if err != nil {
+		t.Fatalf("ExportEntryText: %v", err)
+	}
+	if txt.Body != "ITEM=v" {
+		t.Fatalf("group .txt export must stay field-free, got: %q", txt.Body)
+	}
+	// While the COPY block carries the field line…
+	res, err := f.s.Copy(KindGroup, g.ID)
+	if err != nil || res.Text != "ITEM=v\nEXTRA=x" {
+		t.Fatalf("copy block should carry the field line, got %q err=%v", res.Text, err)
 	}
 }

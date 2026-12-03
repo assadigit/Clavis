@@ -1957,7 +1957,7 @@ func (s *Store) Copy(kind EntryKind, id string) (CopyResult, error) {
 	if err != nil {
 		return CopyResult{}, err
 	}
-	block := exchange.FormatGroupBlock(membersToPairs(members))
+	pairs := membersToCopyPairs(members) // v1.17.0 §59: field lines ride the copy block
 	containsSecret := false
 	for _, m := range members {
 		if m.Item.IsSecret {
@@ -1965,7 +1965,7 @@ func (s *Store) Copy(kind EntryKind, id string) (CopyResult, error) {
 			break
 		}
 	}
-	return CopyResult{Text: block, LineCount: len(members), ContainsSecret: containsSecret}, nil
+	return CopyResult{Text: exchange.FormatGroupBlock(pairs), LineCount: len(pairs), ContainsSecret: containsSecret}, nil
 }
 
 // GroupCopyText returns the exact text a Copy would put on the clipboard —
@@ -1999,7 +1999,9 @@ func (s *Store) GroupCopyText(id string) (string, bool, error) {
 			break
 		}
 	}
-	return exchange.FormatGroupBlock(membersToPairs(members)), secret, nil
+	// v1.17.0 §59: the manual-copy fallback returns EXACTLY what a Copy
+	// would have written — field lines included.
+	return exchange.FormatGroupBlock(membersToCopyPairs(members)), secret, nil
 }
 
 // MarkUsed records one successful use (useCount + lastUsedAt + daily save).
@@ -2038,6 +2040,38 @@ func membersToPairs(members []Member) []exchange.Member {
 		pairs[i] = exchange.Member{Key: m.Key, Value: m.Item.Value}
 	}
 	return pairs
+}
+
+// membersToCopyPairs renders the GROUP COPY block (v1.17.0 §59): each
+// member's own KEY=value line followed by its custom-field lines
+// (FIELDNAME=value). The whole key sequence — member keys and field keys
+// together, in block order — dedupes through the one _2 rule, first come
+// first served, so a field named like a later member's key gets the suffix,
+// never the other way around. The .txt/.md EXPORTS keep the plain member
+// block (membersToPairs): their importers parse KEY=value lines as members,
+// so field lines would inflate a re-import; the interactive copy is the
+// convenience path, the item .md and the JSON backup the lossless ones.
+func membersToCopyPairs(members []Member) []exchange.Member {
+	rows := make([]string, 0, len(members))
+	rawKeys := make([]string, 0, len(members))
+	for _, m := range members {
+		key := strings.TrimSpace(m.Item.Key)
+		if key == "" {
+			key = exchange.AutoKey(m.Item.Name)
+		}
+		rawKeys = append(rawKeys, key)
+		rows = append(rows, m.Item.Value)
+		for _, f := range m.Item.Fields {
+			rawKeys = append(rawKeys, exchange.FieldKey(f.Name))
+			rows = append(rows, f.Value)
+		}
+	}
+	keys := exchange.DedupeKeys(rawKeys)
+	out := make([]exchange.Member, len(rows))
+	for i := range rows {
+		out[i] = exchange.Member{Key: keys[i], Value: rows[i]}
+	}
+	return out
 }
 
 // Version returns the snapshot generation (see the Store field doc):

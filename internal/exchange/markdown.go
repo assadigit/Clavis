@@ -43,6 +43,14 @@ const (
 	KindGroup = "group"
 )
 
+// Field is the markdown-exchange view of one custom field (v1.17.0 §59):
+// a name→value pair on an item. The store keeps its own CustomField (the
+// vault model); the two convert at the import/export call sites.
+type Field struct {
+	Name  string
+	Value string
+}
+
 // Imported is the parse result of one .md/.txt file.
 type Imported struct {
 	Kind         string
@@ -53,6 +61,10 @@ type Imported struct {
 	Tags         []string
 	IsSecret     bool
 	Lines        []Member // groups only
+	// Fields are the item's custom fields parsed from `field.<name>:
+	// <value>` header lines (v1.17.0 §59, items only) — in file order,
+	// name case preserved. Absent on old exports (tolerated).
+	Fields []Field
 	// Mode/Document (v1.5.0 §40): a group .md whose header carries
 	// "mode: document" imports as a whole-document group and its body IS
 	// the verbatim document (never parsed as KEY=value lines).
@@ -69,6 +81,9 @@ type MdItem struct {
 	CategoryID *string
 	Tags       []string
 	IsSecret   bool
+	// Fields ride the header as one `field.<name>: <value>` line each
+	// (v1.17.0 §59), after `secret:`, in order.
+	Fields []Field
 }
 
 // MdGroup is the subset of store.Group needed for Markdown export.
@@ -101,6 +116,18 @@ func tagsField(tags []string) string {
 	return "[" + strings.Join(tags, ", ") + "]"
 }
 
+// fieldHeaderValue renders one `field.<name>: <value>` header line
+// (v1.17.0 §59). Values that contain a newline, double quote, backslash or
+// edge whitespace are written dotenv-quoted so they round-trip (the import
+// unquotes through the same rule).
+func fieldHeaderValue(f Field) string {
+	v := f.Value
+	if NeedsDotenvQuoting(v) {
+		v = `"` + DotenvEscape(v) + `"`
+	}
+	return "field." + f.Name + ": " + v
+}
+
 // ExportItemMarkdown renders an item as Clavis Markdown.
 func ExportItemMarkdown(item MdItem, categoryName string) string {
 	lines := []string{
@@ -111,8 +138,12 @@ func ExportItemMarkdown(item MdItem, categoryName string) string {
 		headerValue("category", categoryName),
 		"tags: " + tagsField(item.Tags),
 		"secret: " + boolField(item.IsSecret),
-		"---",
 	}
+	// v1.17.0 §59: one header line per custom field, in order.
+	for _, f := range item.Fields {
+		lines = append(lines, fieldHeaderValue(f))
+	}
+	lines = append(lines, "---")
 	return strings.Join(lines, "\n") + "\n" + item.Value
 }
 
@@ -187,6 +218,10 @@ func ParseMarkdown(fileName, content string) (Imported, error) {
 		pos = firstNewline + 1
 	}
 	header := map[string]string{}
+	// v1.17.0 §59: `field.<name>: <value>` lines are collected IN ORDER
+	// with the name's case preserved (the map lowercases keys, which
+	// would mangle "City" → "city" and lose duplicate names).
+	var fields []Field
 	closed := false
 	for pos <= len(text) {
 		nl := strings.Index(text[pos:], "\n")
@@ -211,6 +246,10 @@ func ParseMarkdown(fileName, content string) (Imported, error) {
 				key := strings.TrimSpace(strings.ToLower(line[:colon]))
 				val := strings.TrimSpace(line[colon+1:])
 				header[key] = val
+				if strings.HasPrefix(key, "field.") && len(key) > len("field.") {
+					name := strings.TrimSpace(line[:colon][len("field."):])
+					fields = append(fields, Field{Name: name, Value: ParseDotenvValue(val)})
+				}
 			}
 		}
 		if nl == -1 {
@@ -248,6 +287,7 @@ func ParseMarkdown(fileName, content string) (Imported, error) {
 		return Imported{
 			Kind: KindItem, Name: name, Key: header["key"], Value: body,
 			CategoryName: categoryName, Tags: tags, IsSecret: isSecret,
+			Fields: fields, // v1.17.0 §59 (nil on old exports — tolerated)
 		}, nil
 	}
 

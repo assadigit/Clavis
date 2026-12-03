@@ -267,7 +267,15 @@ func itoa(n int) string {
 
 // AutoKey generates a variable name from an item name (§4.2): uppercase,
 // spaces and symbols to underscores. "GitHub token" → GITHUB_TOKEN.
-func AutoKey(name string) string {
+func AutoKey(name string) string { return autoKeyWithFallback(name, "KEY") }
+
+// FieldKey is the dotenv key of one custom field (v1.17.0 §59): the same
+// transformation as AutoKey, but an EMPTY transformed name becomes FIELD (a
+// field literally named "key" still maps to KEY — the fallback applies only
+// when the transformation eats the whole name, e.g. a non-ASCII name).
+func FieldKey(name string) string { return autoKeyWithFallback(name, "FIELD") }
+
+func autoKeyWithFallback(name, emptyFallback string) string {
 	key := strings.ToUpper(name)
 	var b strings.Builder
 	prev := false
@@ -283,7 +291,7 @@ func AutoKey(name string) string {
 	out := b.String()
 	out = strings.Trim(out, "_")
 	if out == "" {
-		return "KEY"
+		return emptyFallback
 	}
 	return out
 }

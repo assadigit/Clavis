@@ -27,6 +27,32 @@ type ExportTarget struct {
 	Filename string
 }
 
+// mdFields converts the store's custom fields to the markdown-exchange
+// view (v1.17.0 §59).
+func mdFields(fields []CustomField) []exchange.Field {
+	if len(fields) == 0 {
+		return nil
+	}
+	out := make([]exchange.Field, len(fields))
+	for i, f := range fields {
+		out[i] = exchange.Field{Name: f.Name, Value: f.Value}
+	}
+	return out
+}
+
+// customFieldsOf converts parsed markdown field lines back to the store's
+// model (v1.17.0 §59).
+func customFieldsOf(imp []exchange.Field) []CustomField {
+	if len(imp) == 0 {
+		return nil
+	}
+	out := make([]CustomField, len(imp))
+	for i, f := range imp {
+		out[i] = CustomField{Name: f.Name, Value: f.Value}
+	}
+	return out
+}
+
 // ExportEntryMarkdown renders an item/group as Clavis Markdown (§5.8B).
 func (s *Store) ExportEntryMarkdown(kind EntryKind, id string) (ExportTarget, error) {
 	s.mu.Lock()
@@ -48,7 +74,7 @@ func (s *Store) ExportEntryMarkdown(kind EntryKind, id string) (ExportTarget, er
 			return ExportTarget{}, notFound("Item", id)
 		}
 		return ExportTarget{
-			Body:     exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: item.Value, Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret}, catName(item.CategoryID)),
+			Body:     exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: item.Value, Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret, Fields: mdFields(item.Fields)}, catName(item.CategoryID)),
 			Filename: exchange.SafeFilename(item.Name) + ".md",
 		}, nil
 	}
@@ -137,7 +163,7 @@ func (s *Store) ExportAllMarkdown() ([]ExportAllFile, error) {
 		if item.DeletedAt != nil {
 			continue
 		}
-		body := exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: item.Value, Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret}, catName(item.CategoryID))
+		body := exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: item.Value, Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret, Fields: mdFields(item.Fields)}, catName(item.CategoryID))
 		out = append(out, ExportAllFile{Body: body, Filename: uniqueName(item.Name, ".md")})
 	}
 	for gi := range s.data.Groups {
@@ -379,7 +405,7 @@ func (s *Store) ImportFilesApply(files []ImportedFile, res ImportResolution) (Im
 	}
 	var summary ImportSummary
 
-	reuseOrCreateItem := func(name, key, value string, categoryID *string, tags []string, isSecret bool, reuse bool) string {
+	reuseOrCreateItem := func(name, key, value string, categoryID *string, tags []string, isSecret bool, fields []CustomField, reuse bool) string {
 		if reuse {
 			var existing *Item
 			for i := range s.data.Items {
@@ -404,9 +430,14 @@ func (s *Store) ImportFilesApply(files []ImportedFile, res ImportResolution) (Im
 			}
 		}
 		now := NowISO(s.now())
+		var itemFields []CustomField
+		if len(fields) > 0 {
+			itemFields = append([]CustomField{}, fields...) // v1.17.0 §59: own slice, never alias the parsed file
+		}
 		item := Item{
 			ID: s.newID(), Name: name, Key: key, Value: value, Note: "",
 			CategoryID: categoryID, Tags: tags, IsSecret: isSecret, Pinned: false,
+			Fields:   itemFields,
 			UseCount: 0, LastUsedAt: nil, CreatedAt: now, UpdatedAt: now, DeletedAt: nil,
 		}
 		s.data.Items = append(s.data.Items, item)
@@ -457,7 +488,7 @@ func (s *Store) ImportFilesApply(files []ImportedFile, res ImportResolution) (Im
 		}
 
 		if imp.Kind == exchange.KindItem {
-			reuseOrCreateItem(imp.Name, imp.Key, imp.Value, resolveCategory(imp.CategoryName), imp.Tags, imp.IsSecret, choice == "reuse")
+			reuseOrCreateItem(imp.Name, imp.Key, imp.Value, resolveCategory(imp.CategoryName), imp.Tags, imp.IsSecret, customFieldsOf(imp.Fields), choice == "reuse")
 			continue
 		}
 
@@ -491,7 +522,7 @@ func (s *Store) ImportFilesApply(files []ImportedFile, res ImportResolution) (Im
 			}
 			if existing != nil {
 				for _, line := range imp.Lines {
-					itemID := reuseOrCreateItem(line.Key, line.Key, line.Value, categoryID, imp.Tags, imp.IsSecret, memberChoice == "reuse")
+					itemID := reuseOrCreateItem(line.Key, line.Key, line.Value, categoryID, imp.Tags, imp.IsSecret, nil, memberChoice == "reuse")
 					if !containsStr(existing.ItemIDs, itemID) {
 						existing.ItemIDs = append(existing.ItemIDs, itemID)
 					}
@@ -511,7 +542,7 @@ func (s *Store) ImportFilesApply(files []ImportedFile, res ImportResolution) (Im
 			CreatedAt: now, UpdatedAt: now, DeletedAt: nil,
 		}
 		for _, line := range imp.Lines {
-			itemID := reuseOrCreateItem(line.Key, line.Key, line.Value, categoryID, imp.Tags, imp.IsSecret, memberChoice == "reuse")
+			itemID := reuseOrCreateItem(line.Key, line.Key, line.Value, categoryID, imp.Tags, imp.IsSecret, nil, memberChoice == "reuse")
 			if !containsStr(group.ItemIDs, itemID) {
 				group.ItemIDs = append(group.ItemIDs, itemID)
 			}
