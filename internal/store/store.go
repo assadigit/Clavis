@@ -66,6 +66,11 @@ type NewItem struct {
 	// any project group.
 	Shared bool
 	Pinned bool
+	// Fields are the user-defined name→value pairs (v1.17.0 §59).
+	Fields []CustomField
+	// Visibility is the per-item display level (v1.17.0 §59): "" (masked,
+	// the default) | "partial" | "full".
+	Visibility string
 }
 
 // ItemPatch is a partial item update; nil fields keep the current value.
@@ -79,6 +84,12 @@ type ItemPatch struct {
 	IsSecret   *bool
 	Shared     *bool
 	Pinned     *bool
+	// Fields: present = replace the whole list ([] = clear), nil = keep
+	// (v1.17.0 §59 — the JSON present/absent convention).
+	Fields *[]CustomField
+	// Visibility: present = set ("" = clear back to masked), nil = keep
+	// (v1.17.0 §59 — the icon ""-clears precedent).
+	Visibility *string
 }
 
 // NewGroup is the create-group input.
@@ -830,6 +841,8 @@ func (s *Store) CreateItem(input NewItem) (Item, error) {
 		Tags:       cleanTags(input.Tags),
 		IsSecret:   isSecret,
 		Shared:     input.Shared,
+		Fields:     cleanFields(input.Fields),             // v1.17.0 §59
+		Visibility: NormalizeVisibility(input.Visibility), // v1.17.0 §59
 		Pinned:     input.Pinned,
 		UseCount:   0,
 		LastUsedAt: nil,
@@ -895,6 +908,8 @@ func (s *Store) CreateItemInGroup(groupID string, input NewItem) (Item, error) {
 		Tags:       cleanTags(input.Tags),
 		IsSecret:   isSecret,
 		Shared:     input.Shared,
+		Fields:     cleanFields(input.Fields),             // v1.17.0 §59
+		Visibility: NormalizeVisibility(input.Visibility), // v1.17.0 §59
 		Pinned:     input.Pinned,
 		UseCount:   0,
 		LastUsedAt: nil,
@@ -915,6 +930,24 @@ func cleanTags(tags []string) []string {
 		if t != "" {
 			out = append(out, t)
 		}
+	}
+	return out
+}
+
+// cleanFields copies a field list and drops rows that are entirely empty
+// (no name AND no value — the "+ Add field" affordance makes them easy to
+// leave behind; v1.17.0 §59). Name/value strings pass through verbatim
+// (only whitespace around the NAME is trimmed, like the item key), and the
+// result is always a FRESH slice, so callers can never alias the store's
+// backing array. An empty result is nil so omitempty keeps the key absent.
+func cleanFields(fields []CustomField) []CustomField {
+	var out []CustomField
+	for _, f := range fields {
+		name := strings.TrimSpace(f.Name)
+		if name == "" && f.Value == "" {
+			continue
+		}
+		out = append(out, CustomField{Name: name, Value: f.Value})
 	}
 	return out
 }
@@ -969,6 +1002,12 @@ func applyItemPatch(item *Item, patch ItemPatch) {
 	if patch.Pinned != nil {
 		item.Pinned = *patch.Pinned
 	}
+	if patch.Fields != nil {
+		item.Fields = cleanFields(*patch.Fields)
+	}
+	if patch.Visibility != nil {
+		item.Visibility = NormalizeVisibility(*patch.Visibility)
+	}
 }
 
 // UpdateItem edits an item in place.
@@ -1004,6 +1043,11 @@ func (s *Store) SplitItemForGroup(id, groupID string, patch ItemPatch) (Item, er
 		return Item{}, notFound("Group", groupID)
 	}
 	copyItem := *item
+	// v1.17.0 §59: the copy gets its OWN fields backing array (the Tags
+	// deep-copy precedent) — patch.Fields may replace the header, but a
+	// keep-the-fields patch must never leave the two items aliasing one
+	// slice.
+	copyItem.Fields = append([]CustomField{}, item.Fields...)
 	applyItemPatch(&copyItem, patch)
 	if patch.Name != nil {
 		copyItem.Name = strings.TrimSpace(*patch.Name)
@@ -1039,6 +1083,7 @@ func (s *Store) DuplicateItem(id string) (Item, error) {
 	copyItem := *item
 	copyItem.ID = s.newID()
 	copyItem.Name = item.Name + " (copy)"
+	copyItem.Fields = append([]CustomField{}, item.Fields...) // v1.17.0 §59: own backing array
 	copyItem.UseCount = 0
 	copyItem.LastUsedAt = nil
 	now := NowISO(s.now())
@@ -1347,6 +1392,7 @@ func (s *Store) DeleteEntry(kind EntryKind, id string) (string, error) {
 		}
 		snapshot := *item
 		snapshot.Tags = append([]string{}, item.Tags...)
+		snapshot.Fields = append([]CustomField{}, item.Fields...) // v1.17.0 §59: the undo ring keeps its own copy (RAM only, like the value itself)
 		var memberships []membership
 		for _, g := range s.data.Groups {
 			if g.DeletedAt != nil {

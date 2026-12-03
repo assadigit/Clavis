@@ -48,6 +48,29 @@ func normStrArr(v any) []string {
 	return out
 }
 
+// normCustomFields coerces an item's `fields` array (v1.17.0 §59): each
+// entry keeps its name/value strings (non-strings become ""), order is
+// preserved, duplicates are allowed. A missing or non-array value yields
+// nil — the omitempty key stays absent, so old vaults re-save byte-exact.
+func normCustomFields(v any) []CustomField {
+	arr, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	out := make([]CustomField, 0, len(arr))
+	for _, x := range arr {
+		m, ok := x.(map[string]any)
+		if !ok {
+			continue
+		}
+		out = append(out, CustomField{Name: normStr(m["name"]), Value: normStr(m["value"])})
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
 // NormalizeVault coerces arbitrary parsed JSON into a valid VaultData.
 func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() string) (VaultData, bool) {
 	raw, ok := parsed.(map[string]any)
@@ -117,6 +140,7 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 		items = append(items, Item{
 			ID:         id,
 			Name:       normStr(i["name"]),
+			Icon:       normStr(i["icon"]), // §88, learned v1.17.0 §59
 			Key:        normStr(i["key"]),
 			Value:      normStr(i["value"]),
 			Note:       normStr(i["note"]),
@@ -124,6 +148,8 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 			Tags:       normStrArr(i["tags"]),
 			IsSecret:   normBool(i["isSecret"], true),
 			Shared:     normBool(i["shared"], false),
+			Fields:     normCustomFields(i["fields"]),                 // v1.17.0 §59
+			Visibility: NormalizeVisibility(normStr(i["visibility"])), // v1.17.0 §59
 			Pinned:     normBool(i["pinned"], false),
 			UseCount:   num(i["useCount"]),
 			LastUsedAt: normStrPtr(i["lastUsedAt"]),
@@ -154,6 +180,7 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 		groups = append(groups, Group{
 			ID:         id,
 			Name:       normStr(gr["name"]),
+			Icon:       normStr(gr["icon"]), // §88, learned v1.17.0 §59
 			CategoryID: normStrPtr(gr["categoryId"]),
 			Tags:       normStrArr(gr["tags"]),
 			ItemIDs:    normStrArr(gr["itemIds"]),

@@ -25,7 +25,34 @@ const (
 	// and the group stores it VERBATIM. Anything else — including "" — is
 	// a classic items group (a references list over shared items).
 	GroupModeDocument = "document"
+	// VisibilityPartial / VisibilityFull are the two non-default per-item
+	// visibility levels (v1.17.0, DECISIONS §59 — Phase 2.5, the owner's
+	// "not all data are sensitive" ask): "partial" = the last-4 hint
+	// (gated by settings.showLast4), "full" = the value shown in the open
+	// (the one §5.2 envelope exception). Absent/"" = masked = today's
+	// rules. NormalizeVisibility coerces everything else to "".
+	VisibilityPartial = "partial"
+	VisibilityFull    = "full"
 )
+
+// NormalizeVisibility keeps only the two spelled levels (v1.17.0 §59);
+// everything else — missing, "", a hand-edited value — is the default
+// (masked, today's behavior).
+func NormalizeVisibility(v string) string {
+	if v == VisibilityPartial || v == VisibilityFull {
+		return v
+	}
+	return ""
+}
+
+// CustomField is one user-defined name→value pair on an item (v1.17.0,
+// DECISIONS §59 — Phase 2.5): the postal-code case and friends. Insertion
+// order is the editor's order; duplicate names are allowed (the dotenv
+// dedupe applies at copy time, not storage time — the key philosophy).
+type CustomField struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
 
 // Encryption is the hook for a future master password (always off in v1).
 type Encryption struct {
@@ -74,9 +101,20 @@ type Category struct {
 
 // Item is a stored secret / prompt / note. Value never appears in logs.
 type Item struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	Key        string   `json:"key"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Icon is one emoji the owner picked on the phone (the mobile's §88,
+	// shipped there since v0.11.0). v1.17.0 (DECISIONS §59) learns the
+	// field so this repo STOPS STRIPPING the phone's icons on re-save:
+	// it is preserved verbatim, carried in the state envelope, and
+	// round-trips byte-exact. The declaration position (after name)
+	// mirrors the mobile's shipped model — phone-written vaults re-saved
+	// here stay byte-identical. The desktop renders nothing from it in
+	// v1.17.0; picking and showing icons stays the mobile's surface.
+	Icon string `json:"icon,omitempty"`
+	Key  string `json:"key"`
+	// Value is the item's payload. Never in the state snapshot except
+	// for full-visibility items (the one §5.2 envelope exception).
 	Value      string   `json:"value"`
 	Note       string   `json:"note"`
 	CategoryID *string  `json:"categoryId"`
@@ -90,7 +128,20 @@ type Item struct {
 	// omitempty keeps vaults written by older versions byte-identical, and
 	// older Clavis builds simply ignore the unknown key (§4.2 lenient
 	// loading).
-	Shared     bool    `json:"shared,omitempty"`
+	Shared bool `json:"shared,omitempty"`
+	// Fields are the user-defined name→value pairs (v1.17.0, DECISIONS
+	// §59 — Phase 2.5). omitempty keeps vaults written by older versions
+	// byte-identical, and older Clavis builds simply ignore the unknown
+	// key (§4.2 lenient loading) — until they re-save, which is why the
+	// lockstep release rule exists (mobile §116.2). Field VALUES are
+	// secret-class in the state envelope (names + count only).
+	Fields []CustomField `json:"fields,omitempty"`
+	// Visibility is the per-item display level (v1.17.0, DECISIONS §59):
+	// "partial" | "full" (NormalizeVisibility coerces the rest to "");
+	// absent = masked = today's behavior. A display preference only — it
+	// never changes what is copied, and isSecret keeps driving the
+	// clipboard-privacy verdict.
+	Visibility string  `json:"visibility,omitempty"`
 	Pinned     bool    `json:"pinned"`
 	UseCount   int     `json:"useCount"`
 	LastUsedAt *string `json:"lastUsedAt"`
@@ -105,8 +156,12 @@ type Item struct {
 // stay byte-identical on load+save, and older Clavis builds simply ignore
 // the unknown keys (§4.2 lenient loading).
 type Group struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Icon is one emoji the owner picked on the phone (the mobile's §88) —
+	// the Item.Icon shape and rules; v1.17.0 (DECISIONS §59) preserves it
+	// verbatim so this repo stops stripping the phone's icons on re-save.
+	Icon       string   `json:"icon,omitempty"`
 	CategoryID *string  `json:"categoryId"`
 	Tags       []string `json:"tags"`
 	ItemIDs    []string `json:"itemIds"`
