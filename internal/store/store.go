@@ -775,6 +775,21 @@ func (s *Store) ItemValue(id string) (string, error) {
 	return item.Value, nil
 }
 
+// ItemValueFields is the editor's single on-demand read (v1.17.0 §59): the
+// item's value AND its custom fields — field values are secret-class in the
+// state snapshot (names + count only), so the editor's once-per-mount fetch
+// carries both payloads in one round trip.
+func (s *Store) ItemValueFields(id string) (string, []CustomField, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	item := s.findItem(id)
+	if item == nil || item.DeletedAt != nil {
+		return "", nil, notFound("Item", id)
+	}
+	fields := append([]CustomField{}, item.Fields...) // the caller gets its own copy
+	return item.Value, fields, nil
+}
+
 // GroupDocument returns the verbatim document of a live document group.
 // The UI state snapshot is redacted (documents stripped, like item values);
 // the group editor fetches the document on demand for the copy fallback and

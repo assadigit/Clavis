@@ -35,6 +35,11 @@ const shortcutTakenMessage = "This shortcut is used by another app. Choose a dif
 // Item VALUES ARE REDACTED: the UI receives "" plus a valueLast4 hint under
 // the §5.2 rule (only when showLast4 is on and the value is ≥12
 // UTF-16 units). The edit form fetches one value on demand via getValue.
+// v1.17.0 (§59) spells the two amendments: custom field VALUES are
+// secret-class (the state carries the field NAMES + fieldsCount only — the
+// shadowed fields key below), and the one owner-chosen exception — an item
+// marked visibility-full carries its value in state ("values never cross in
+// state, except items the owner marked full-visibility").
 type StateEnvelope struct {
 	UIState         uiVaultData        `json:"data"`
 	Backups         []store.BackupInfo `json:"backups"`
@@ -46,12 +51,24 @@ type StateEnvelope struct {
 	OSTransparency  bool               `json:"osTransparency"`
 }
 
+// uiField is the redacted state view of one custom field: the NAME only
+// (v1.17.0 §59). Names are metadata — same class as the item's own
+// name/key/note — so they cross unredacted; VALUES never do.
+type uiField struct {
+	Name string `json:"name"`
+}
+
 // uiItem is the frontend view of an item: the embedded fields pass through,
-// but Value is shadowed to "" and valueLast4 carries the masked hint.
+// but Value is shadowed to "" and valueLast4 carries the masked hint. The
+// outer Fields (v1.17.0 §59) SHADOWS the embedded slice the same way the
+// value shadow works — the redacted, name-only view crosses instead of the
+// secret-bearing original; fieldsCount rides along as the spec'd companion.
 type uiItem struct {
 	store.Item
-	Value      string `json:"value"`                // always "" in state
-	ValueLast4 string `json:"valueLast4,omitempty"` // §5.2 rule
+	Value       string    `json:"value"`                // "" in state, except visibility-full (§59)
+	ValueLast4  string    `json:"valueLast4,omitempty"` // §5.2 rule
+	Fields      []uiField `json:"fields,omitempty"`     // names only — values never cross (§59)
+	FieldsCount int       `json:"fieldsCount,omitempty"`
 }
 
 // uiGroup is the frontend view of a group. Document groups (v1.5.0 §40)
@@ -99,8 +116,27 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 	for i := range st.Data.Items {
 		it := st.Data.Items[i]
 		v := it.Value
+		fields := it.Fields
 		it.Value = ""
-		items[i] = uiItem{Item: it, Value: "", ValueLast4: last4PerRule(v, st.Data.Settings.ShowLast4)}
+		it.Fields = nil
+		ui := uiItem{Item: it, Value: "", ValueLast4: last4PerRule(v, st.Data.Settings.ShowLast4)}
+		/* v1.17.0 §59: field names cross (metadata), values never.
+		   And the one envelope exception: a visibility-FULL item
+		   carries its value in state — the owner marked it "show in
+		   the open", and rows/popup render it directly. Full items
+		   need no last4 hint (the value is already there). */
+		if len(fields) > 0 {
+			ui.Fields = make([]uiField, len(fields))
+			for fi, f := range fields {
+				ui.Fields[fi] = uiField{Name: f.Name}
+			}
+			ui.FieldsCount = len(fields)
+		}
+		if it.Visibility == store.VisibilityFull {
+			ui.Value = v
+			ui.ValueLast4 = ""
+		}
+		items[i] = ui
 	}
 	groups := make([]uiGroup, len(st.Data.Groups))
 	for i := range st.Data.Groups {
@@ -326,6 +362,8 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				IsSecret:   getBool(input, "isSecret"),
 				Shared:     deref(getBool(input, "shared")), // v1.6.0 §44
 				Pinned:     deref(getBool(input, "pinned")),
+				Fields:     customFieldsOf(input, "fields"), // v1.17.0 §59
+				Visibility: getStr(input, "visibility"),     // v1.17.0 §59
 			})
 			if err != nil {
 				return FailErr(err)
@@ -345,6 +383,8 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				IsSecret:   getBool(patch, "isSecret"),
 				Shared:     getBool(patch, "shared"), // v1.6.0 §44
 				Pinned:     getBool(patch, "pinned"),
+				Fields:     fieldsPtrOf(patch),                                                // v1.17.0 §59
+				Visibility: strPtrOf(getStr(patch, "visibility"), patch["visibility"] != nil), // v1.17.0 §59 — "" clears
 			})
 			if err != nil {
 				return FailErr(err)
@@ -364,6 +404,8 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				IsSecret:   getBool(patch, "isSecret"),
 				Shared:     getBool(patch, "shared"), // v1.6.0 §44
 				Pinned:     getBool(patch, "pinned"),
+				Fields:     fieldsPtrOf(patch),                                                // v1.17.0 §59
+				Visibility: strPtrOf(getStr(patch, "visibility"), patch["visibility"] != nil), // v1.17.0 §59
 			})
 			if err != nil {
 				return FailErr(err)
@@ -457,6 +499,8 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				Tags:       getStrArr(input, "tags"),
 				IsSecret:   getBool(input, "isSecret"),
 				Shared:     deref(getBool(input, "shared")), // v1.6.0 §44
+				Fields:     customFieldsOf(input, "fields"), // v1.17.0 §59
+				Visibility: getStr(input, "visibility"),     // v1.17.0 §59
 			})
 			if err != nil {
 				return FailErr(err)
@@ -661,11 +705,14 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 		{
 			// One-item value fetch for the edit form (the state snapshot is
 			// redacted; §5.4 reveal/edit needs exactly this one value).
-			value, err := s.Store.ItemValue(getStr(p, "id"))
+			// v1.17.0 §59: the same once-per-mount read carries the item's
+			// custom fields (their values are secret-class in state, so
+			// the editor fetches them here, with the value).
+			value, fields, err := s.Store.ItemValueFields(getStr(p, "id"))
 			if err != nil {
 				return FailErr(err)
 			}
-			return map[string]any{"ok": true, "value": value}
+			return map[string]any{"ok": true, "value": value, "fields": fields}
 		}
 	case "importBackupPreview":
 		{
@@ -873,6 +920,38 @@ func tagsPtrOf(patch map[string]any) *[]string {
 	}
 	tags := getStrArr(patch, "tags")
 	return &tags
+}
+
+// customFieldsOf parses an input/patch `fields` array ([]{name, value}).
+// Present-but-malformed entries coerce (non-strings → ""), like the vault
+// loader; a non-array value yields nil ("" — treated as no fields).
+func customFieldsOf(p map[string]any, key string) []store.CustomField {
+	arr, ok := p[key].([]any)
+	if !ok {
+		return nil
+	}
+	out := make([]store.CustomField, 0, len(arr))
+	for _, x := range arr {
+		m, ok := x.(map[string]any)
+		if !ok {
+			continue
+		}
+		out = append(out, store.CustomField{Name: getStr(m, "name"), Value: getStr(m, "value")})
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// fieldsPtrOf is the patch convention (v1.17.0 §59): the key present =
+// replace the whole list ([] included — clear), absent = keep.
+func fieldsPtrOf(patch map[string]any) *[]store.CustomField {
+	if _, ok := patch["fields"]; !ok {
+		return nil
+	}
+	fields := customFieldsOf(patch, "fields")
+	return &fields
 }
 
 // updateSettings applies the patch then the desktop side effects (hotkey
