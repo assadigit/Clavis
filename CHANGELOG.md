@@ -2,6 +2,15 @@
 
 What changed, per session, newest first. Started 2026-11-24 during the AGENTS.md §12 first-time setup — deeper engineering history for earlier versions lives in `docs/BUILD_LOG.md` and `docs/DECISIONS.md` (decision log, add-only).
 
+## 2026-12-03 (very late) — session: repo public → Actions unblocked → v1.17.0 released
+
+- The owner's instruction: "Make the repo public so you can use github actions." Actions minutes on standard runners are free for public repos, which clears the account-level billing block that had stopped every workflow run since `f028e86` ("job was not started") and left v1.17.0 tagged but unreleased.
+- Safety first: a secret scan of the tracked files AND the full git history (token/key patterns, secret-named files) came back clean — a private repo going public is the classic leak vector; there was nothing to leak.
+- `assadigit/Clavis` is now public (reversible; the owner's explicit direction). `assadigit/Clavis-mobile` stays private — the read-only reference needs no Actions.
+- The blocked runs were re-run (`rerun-failed-jobs` — the plain `rereun` endpoint 404s on billing-blocked runs) and finished GREEN: the Release run for tag `v1.17.0` and the latest CI on `main`. No code, tag or version changes were needed — the version guard passed on exactly what the build session tagged (DECISIONS §60).
+- **v1.17.0 is live and verified:** latest release on the releases page, non-draft, both artifacts with the exact names the in-app updater looks for — `Clavis-Setup-1.17.0.exe` (7.2 MB) + `Clavis-Portable-1.17.0.exe` (13.2 MB).
+- Standing reminder: the owner's real-machine smoke test (install 1.17.0, open the editor on an item, add a custom field, flip the visibility, copy a group whose member has fields) is the final word.
+
 ## 2026-12-03 (late) — session: Phase 2.5 desktop — custom fields + per-item visibility + §88 icon (v1.17.0)
 
 - The owner-decided Phase 2.5 design (mobile repo §115–§116, its collapsed specs + audit; this repo's spec `docs/specs/custom-fields-per-item-visibility.md`, DECISIONS §59):

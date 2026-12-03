@@ -2,6 +2,50 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session 2026-12-03 (very late) — repo public → Actions unblocked → v1.17.0 RELEASED
+
+**Goal:** the owner's instruction — "Make the repo public so you can use
+github actions" — to clear the account-level Actions billing block that
+left v1.17.0 (Phase 2.5, built and tagged the session before) unpublished.
+
+**Status: DONE AND VERIFIED — v1.17.0 is live.** The repo
+`assadigit/Clavis` is now **public** (the owner's direction; reversible).
+Actions minutes on standard runners are free for public repos, so the
+billing block ("job was not started" on every run since `f028e86`) no
+longer applies. The blocked **Release** run (tag `v1.17.0`) and the
+latest **CI** run on `main` were re-run and finished green. The release
+is verified: latest on the releases page, non-draft, both artifacts with
+the exact names the self-updater expects — `Clavis-Setup-1.17.0.exe`
+(7.2 MB) + `Clavis-Portable-1.17.0.exe` (13.2 MB).
+
+**What happened, in order:** secret scan of the tree AND full history
+(clean — nothing to leak before going public) → PATCH visibility →
+re-run (`rerun-failed-jobs`; the plain `rereun` endpoint 404s on these
+billing-blocked runs) → both runs green → release verified via the API.
+No code, tag or version changes — the release shipped byte-identical to
+what the build session tagged (DECISIONS §60).
+
+**Not verified here:** the Windows exe running on a real machine (no
+Windows in this sandbox — same as every session; the windows-latest
+build and tests are green). The owner's real-machine smoke test is the
+final word: install 1.17.0, open the editor on an item, add a custom
+field, flip the visibility, copy a group whose member has fields. The
+in-app updater should also offer 1.16.0 → 1.17.0 (its unauthenticated
+GETs to github.com work the same on a public repo).
+
+**Note for the owner:** the repo's source is now world-readable (your
+explicit choice — flip it back to private anytime if you change your
+mind, at the cost of Actions billing applying again). Clavis-mobile
+stays private. The PAT was used for the API/git operations this
+session, never stored in the repo — revoke or rotate it when this
+development round ends (AGENTS §7).
+
+**Next session candidates (unchanged from the build session):** the
+mobile port + UI (mobile repo, its roadmap Phase 2.5 slice — build from
+this repo's tag `v1.17.0`, the parity reference). Standing: the owner's
+real-machine smoke tests for v1.15.0 "Copy formatted", v1.16.0 window
+dragging/corners, and v1.17.0's editor round.
+
 ## Session 2026-12-03 (night) — Phase 2.5 desktop: custom fields + per-item visibility + the §88 icon (v1.17.0) — DONE
 
 **Goal:** implement the owner-decided Phase 2.5 design (mobile repo §115–§116,

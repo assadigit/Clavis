@@ -2,7 +2,7 @@
 
 > Agents: read AGENTS.md in the repo root first, and follow it for this whole task.
 
-Status: **BUILT — v1.17.0 tagged (every checklist item verified locally); the release artifacts are pending the GitHub Actions billing fix (see HANDOFF).** The owner answered all five design
+Status: **RELEASED — v1.17.0 is live: the repo went public at the owner's direction (public-repo Actions are free, clearing the account billing block), the blocked Release + CI runs re-ran green, and both artifacts are published and verified (see HANDOFF).** The owner answered all five design
 questions as recommended (recorded in the Clavis-mobile repo, its DECISIONS
 §115–§116, with its two collapsed specs `docs/specs/custom-fields.md` and
 `docs/specs/per-item-visibility.md` and the audit
