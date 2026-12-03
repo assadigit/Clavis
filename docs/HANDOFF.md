@@ -2,6 +2,43 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## The design landed + the owner answered — the Phase 2.5 implementation sessions are OPEN (recorded 2026-12-03, late)
+
+The design mini-session ran in the Clavis-mobile repo (its §115), and the
+owner answered all five of its questions **as recommended** (its §116). Read
+there first: `DECISIONS.md` §115–§116, `docs/specs/custom-fields.md` and
+`docs/specs/per-item-visibility.md` (both collapsed to one option per
+decision), and the audit `docs/audits/2026-12-03-phase-2.5-vault-models.md`
+(re-clone it with the PAT; read-only reference). The decisions, in this
+repo's terms:
+
+1. **The vault format stays additive:** Item gains `fields`
+   (`[]{name, value}`, `omitempty`) and `visibility`
+   (`"partial" | "full"`, `omitempty`; absent = today's masked rules);
+   `schemaVersion` stays 1; untouched vaults stay byte-identical.
+2. **v1.17.0 is the lockstep pair** with mobile v0.14.0 (versionCode 15):
+   both releases learn the fields before any fields-carrying vault crosses
+   devices. **This repo's v1.17.0 also learns the mobile's §88 `icon` field
+   (Item + Group) — today this repo strips the phone's icons on re-save;
+   one release fixes both.**
+3. **The redaction envelope (SPEC §0.9.4):** custom field VALUES are
+   secret-class — state carries only `fieldsCount` + the field NAMES; the
+   editor's on-demand read returns the item's value + its fields. The one
+   deliberate exception: an item marked visibility-`full` carries its
+   value in state — spell the amendment into SPEC §0.9.4.
+4. **The editor:** a "Custom fields" section (name/value/remove rows,
+   "+ Add field") + the three-way visibility control
+   (masked/partial/full); `showLast4` stays the master gate for hints.
+   Search matches field names, never values; group dotenv copy gains
+   `FIELDNAME=value` lines (uppercase, `_2` dedupe, empty name → `FIELD`);
+   markdown export gains one `field.<name>: <value>` header line per
+   field (import tolerates absence); Item Copy unchanged.
+
+The implementation sessions here open under this repo's AGENTS.md (§3: its
+own spec if anything new surfaces; the mobile repo's audit is the starting
+evidence). Nothing else changed today — no code, no behavior change;
+**v1.16.0 stands until the implementation session lands.**
+
 ## Direction from the owner, recorded 2026-12-03 — the vault grows (custom fields + per-item visibility, both platforms)
 
 **The owner directed two data-model changes for BOTH platforms** (recorded
