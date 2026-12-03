@@ -11,7 +11,7 @@ What changed, per session, newest first. Started 2026-11-24 during the AGENTS.md
 - **This repo stops stripping the phone's icons** — Item + Group learn the mobile's §88 `icon` (its shipped position, byte-exact round-trips); v1.17.0 is the lockstep pair with mobile v0.14.0 (versionCode 15).
 - Search matches field names, never values (Go + TS). Old vaults byte-identical; a fields+visibility+icon vault round-trips (tests pin both + the JSON key order).
 - Tests: 212 → 223 vitest (+11), new Go pins across store/service/exchange/search; tsc, token lint, AA contrast; gofmt/vet/GOOS=windows vet; real-browser harness round (`docs/assets/2026-12-03-phase25-*.png`).
-- Version 1.17.0 (five places: `app.go`, the NSIS installer, `winres/info.json`, `types.ts`, tag).
+- Version 1.17.0 (five places: `app.go`, the NSIS installer, `winres/info.json`, `types.ts`, tag). **Release pending:** GitHub Actions is account-blocked (payment/spending limit) — the tag is pushed and the workflow never started; re-run the Release workflow after fixing billing (nothing was published).
 
 ## 2026-11-25 (evening) — session: window chrome fixes (v1.16.0)
 

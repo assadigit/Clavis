@@ -15,10 +15,24 @@ and the group dotenv copy gains `FIELDNAME=value` lines. Spec:
 `docs/specs/custom-fields-per-item-visibility.md` (this repo's own, AGENTS
 §3); DECISIONS §59 is the full record.
 
-**Status: DONE — v1.17.0** (the lockstep pair with mobile v0.14.0 /
-versionCode 15). Commits: the spec (`f028e86`), M1 model+normalize
-(`6199547`), M2 envelope, M3 copy+markdown, M4 search (Go), M5
-editor+consumers, M6 docs+version+tag — all pushed to `main`; tag `v1.17.0`.
+**Status: DONE IN CODE — v1.17.0 is tagged but NOT RELEASED.** The lockstep
+pair with mobile v0.14.0 / versionCode 15. Commits: the spec (`f028e86`),
+M1 model+normalize (`6199547`), M2 envelope, M3 copy+markdown, M4 search
+(Go), M5 editor+consumers, M6 docs+version+tag — all pushed to `main`; tag
+`v1.17.0` pushed. **The release workflow never ran:** GitHub Actions is
+blocked at the account level ("recent account payments have failed or your
+spending limit needs to be increased") — every CI run since `f028e86`
+(docs-only included) failed with that annotation before any step started;
+the run before this session (`4c1676b`) was still green, so the block landed
+mid-session. Nothing was published (the latest release is still v1.16.0 —
+verified), so there is nothing to roll back.
+
+**To release once the billing/spending limit is fixed (the owner's action —
+AGENTS §5 keeps billing ask-first):** GitHub → Settings → Billing & plans
+(clear the failed payment or raise the spending limit), then Actions → the
+failed "Release" run for `v1.17.0` → **Re-run jobs** (the tag and all five
+version places already agree — the guard will pass; the same re-run on the
+latest CI run covers `main`). No code, tag or version changes are needed.
 
 **What shipped** (details DECISIONS §59):
 1. **The format:** Item `fields` (`[]{name, value}`, after `shared`) +
@@ -43,10 +57,11 @@ editor+consumers, M6 docs+version+tag — all pushed to `main`; tag `v1.17.0`.
    case-preserving import, absence tolerated); Item Copy unchanged; search
    matches field names, never values (Go + TS).
 
-**Verification this session:** gofmt, `go vet`, `GOOS=windows go vet`,
-`go test ./internal/...` green (a real Go 1.27.4 toolchain installed in the
-sandbox); frontend tsc + vite build, **223/223** vitest (+11), token lint,
-AA contrast; a real-browser harness round with five screenshots
+**Verification this session (all LOCAL — CI is billing-blocked):** gofmt,
+`go vet`, `GOOS=windows go vet`, `go test ./internal/...` green (a real Go
+1.27.4 toolchain installed in the sandbox); frontend tsc + vite build,
+**223/223** vitest (+11), token lint, AA contrast; a real-browser harness
+round with five screenshots
 (`docs/assets/2026-12-03-phase25-*.png`) — the postal-code editor with
 fields fetched on demand and saved, the full-visibility editor (value in the
 open, no reveal), the partial relaxation, the member row. **Not tested
