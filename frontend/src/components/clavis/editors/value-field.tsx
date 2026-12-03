@@ -21,6 +21,7 @@ export function ValueField({
   showLast4,
   rows,
   id = "clavis-item-value",
+  visibility,
 }: {
   /** Edit mode: secrets start masked (create mode shows the plain textarea). */
   isEdit: boolean;
@@ -36,9 +37,16 @@ export function ValueField({
   /** v1.12.0: the field id — the modal passes a variant-unique id so the
    *  two mounted editors never share one. */
   id?: string;
+  /** v1.17.0 (§59): the item's per-item visibility level. `partial`/`full`
+   *  relax the masked+reveal default for secrets (one rule with the
+   *  mobile's plaintext editor, §96) — the owner already chose how visible
+   *  this value is. */
+  visibility?: string;
 }) {
   const [revealed, setRevealed] = useState(false);
-  const masked = isEdit && secret && !revealed;
+  /* v1.17.0 §59: only the MASKED (absent) level keeps the masked+reveal
+   *  dance for secrets. */
+  const masked = isEdit && secret && !visibility && !revealed;
 
   if (masked) {
     return (
@@ -57,7 +65,7 @@ export function ValueField({
     <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
       <FieldLabel htmlFor={id}>Value</FieldLabel>
       <div className="flex flex-col" style={{ gap: "var(--space-1)", width: "100%" }}>
-        {isEdit && secret ? (
+        {isEdit && secret && !visibility ? (
           <div className="flex justify-end">
             <Btn variant="ghost" icon={EyeOff} label="Hide" onClick={() => setRevealed(false)} ariaLabel="Hide value" />
           </div>

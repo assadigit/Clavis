@@ -170,3 +170,18 @@ describe("categoryPathLabel", () => {
     expect(categoryPathLabel(categories, "p")).toBe("Projects");
   });
 });
+
+/* v1.17.0 (§59): rowPreview honors the per-item visibility levels. */
+describe("rowPreview visibility levels (v1.17.0 §59)", () => {
+  it("full shows the value itself (the envelope exception)", () => {
+    expect(rowPreview({ isSecret: true, visibility: "full", value: "FAKE-open-value" })).toBe("FAKE-open-value");
+  });
+  it("partial shows dots + the gated hint regardless of the secret flag", () => {
+    expect(rowPreview({ isSecret: false, visibility: "partial", valueLast4: "tOKn" })).toBe("••••••••tOKn");
+    expect(rowPreview({ isSecret: false, visibility: "partial" })).toBe("••••••••");
+  });
+  it("absent keeps today's rule: secrets masked, non-secrets nothing", () => {
+    expect(rowPreview({ isSecret: true, valueLast4: "tOKn" })).toBe("••••••••tOKn");
+    expect(rowPreview({ isSecret: false, valueLast4: "tOKn" })).toBe("");
+  });
+});

@@ -209,15 +209,21 @@ export function maskFromLast4(last4: string | undefined): string {
   return last4 ? `••••••••${last4}` : "••••••••";
 }
 
-/** Row preview (F-013, UI-audit round 1 Phase 7): secrets keep the masked
- *  dots; non-secret prompts/notes show nothing instead of lying dots —
- *  the row icon already distinguishes a note from a key. Values never cross
- *  the backend boundary, so rows have no text to preview (the redaction is
- *  deliberately untouched this round). */
+/** Row preview (F-013, UI-audit round 1 Phase 7; v1.17.0 §59 adds the
+ *  per-item visibility levels): secrets keep the masked dots; non-secret
+ *  prompts/notes show nothing instead of lying dots — the row icon already
+ *  distinguishes a note from a key. A `partial` item shows the masked
+ *  preview with the gated last-4 hint regardless of the secret flag (the
+ *  owner asked to see part of it); a `full` item shows the value itself —
+ *  the one §5.2 envelope exception (state carries it). */
 export function rowPreview(item: {
   isSecret: boolean;
   valueLast4?: string;
+  visibility?: string;
+  value?: string;
 }): string {
+  if (item.visibility === "full") return item.value ?? "";
+  if (item.visibility === "partial") return maskFromLast4(item.valueLast4);
   return item.isSecret ? maskFromLast4(item.valueLast4) : "";
 }
 

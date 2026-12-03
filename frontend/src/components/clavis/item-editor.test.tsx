@@ -305,3 +305,115 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+/* ── v1.17.0 (DECISIONS §59): custom fields + the three-way visibility ── */
+
+function setupWithFields(fields: { name: string; value: string }[], visibility?: import("@/lib/clavis/types").ItemVisibility) {
+  const theItem = { ...item(), visibility, fields: fields.map((f) => ({ name: f.name })) };
+  const call = vi.fn(async (action: string) => {
+    if (action === "getValue") {
+      return { ok: true, status: 200, value: "FAKE-VALUE-1234567890", fields };
+    }
+    return { ok: true, status: 200 } as const;
+  }) as unknown as CallFn;
+  render(
+    <ItemEditor
+      mode="edit"
+      state={{ ...state(), data: { ...state().data, items: [theItem] } }}
+      call={call}
+      readOnly={false}
+      item={theItem}
+      onDone={vi.fn()}
+      onSelectEntry={vi.fn()}
+      deleteEntry={vi.fn()}
+      onCancelCreate={vi.fn()}
+    />,
+  );
+  return { call };
+}
+
+describe("ItemEditor custom fields (v1.17.0 §59)", () => {
+  it("renders the fetched fields and saves edits with fields + visibility in the patch", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call } = setupWithFields([{ name: "City", value: "FAKE-Tehran" }]);
+    const nameInput = await screen.findByLabelText("Custom field 1 name") as HTMLInputElement;
+    expect(nameInput.value).toBe("City");
+    expect((screen.getByLabelText("Custom field City value") as HTMLInputElement).value).toBe("FAKE-Tehran");
+
+    await user.clear(screen.getByLabelText("Custom field City value"));
+    await user.type(screen.getByLabelText("Custom field City value"), "FAKE-Shiraz");
+    const save = screen.getByRole("button", { name: "Save" });
+    await user.click(save);
+    expect(call).toHaveBeenCalledWith("updateItem", {
+      id: "fake-item-1",
+      patch: expect.objectContaining({
+        fields: [{ name: "City", value: "FAKE-Shiraz" }],
+        visibility: "",
+      }),
+    });
+  });
+
+  it("adds and removes field rows; fully-empty rows never reach the patch", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call } = setupWithFields([]);
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    await user.click(screen.getByRole("button", { name: "Add field" }));
+    await user.type(screen.getByLabelText("Custom field 1 name"), "PIN");
+    await user.type(screen.getByLabelText("Custom field PIN value"), "FAKE-1234");
+    // A second row left fully empty is dropped on save.
+    await user.click(screen.getByRole("button", { name: "Add field" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(call).toHaveBeenCalledWith("updateItem", {
+      id: "fake-item-1",
+      patch: expect.objectContaining({ fields: [{ name: "PIN", value: "FAKE-1234" }] }),
+    });
+
+    // Remove: the row disappears and the patch clears the list.
+    await user.click(screen.getByRole("button", { name: "Remove custom field PIN" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(call).toHaveBeenCalledWith("updateItem", {
+      id: "fake-item-1",
+      patch: expect.objectContaining({ fields: [] }),
+    });
+  });
+
+  it("changing only a field value marks the form dirty", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupWithFields([{ name: "City", value: "FAKE-Tehran" }]);
+    await screen.findByLabelText("Custom field 1 name");
+    expect(screen.getByRole("button", { name: "Saved — no changes yet" })).toBeTruthy();
+    await user.type(screen.getByLabelText("Custom field City value"), "X");
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+});
+
+describe("ItemEditor visibility control (v1.17.0 §59)", () => {
+  it("switches the level and carries it in the save patch", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call } = setupWithFields([]);
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const group = screen.getByRole("radiogroup", { name: "Value visibility in the app" });
+    expect(within(group).getByRole("radio", { name: "Masked" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(within(group).getByRole("radio", { name: "Partial" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(call).toHaveBeenCalledWith("updateItem", {
+      id: "fake-item-1",
+      patch: expect.objectContaining({ visibility: "partial" }),
+    });
+  });
+
+  it("partial/full relax the editor's masked+reveal default for secrets (one rule with mobile §96)", async () => {
+    setupWithFields([], "partial");
+    // No Reveal button: the secret's value sits in the open textarea.
+    const ta = await screen.findByLabelText("Value");
+    expect((ta as HTMLTextAreaElement).value).toBe("FAKE-VALUE-1234567890");
+    expect(screen.queryByRole("button", { name: "Reveal value" })).toBeNull();
+    expect(screen.queryByText("••••••••7890")).toBeNull();
+  });
+
+  it("masked (absent) keeps today's masked+reveal behavior", async () => {
+    setupWithFields([]);
+    expect(await screen.findByText("••••••••7890")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reveal value" })).toBeTruthy();
+  });
+});

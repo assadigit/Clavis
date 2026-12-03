@@ -46,6 +46,9 @@ interface HarnessVault {
   state: ClavisState;
   /** True values — the state snapshot is redacted like the real backend's. */
   values: Map<string, string>;
+  /** True custom fields (v1.17.0 §59) — the state snapshot carries the
+     names-only view + fieldsCount, exactly like the real envelope. */
+  fields: Map<string, { name: string; value: string }[]>;
   /** Whole-document groups' stored documents (never in the state snapshot,
      mirroring the backend's redaction — fetched via getGroupDocument). */
   docs: Map<string, string>;
@@ -94,6 +97,15 @@ function makeVault(): HarnessVault {
     "FAKE prompt — a cinematic wide shot of a lighthouse at dawn,\nslow dolly forward, volumetric fog, warm rim light on the rocks,\nshot on 35mm film, muted teal-and-amber palette, gentle grain.\n\n(Negative: text, watermark, oversaturated colors.)",
   );
   values.set("fake-item-3", "FAKE-grafana-token-9988776655");
+  values.set("fake-item-4", "4656757");
+  /* v1.17.0 §59 harness data: the postal-code case — a non-secret item whose
+     whole point is Name + Value + two custom fields (the dotenv key is
+     noise). The state view below carries names + count only. */
+  const fields = new Map<string, { name: string; value: string }[]>();
+  fields.set("fake-item-4", [
+    { name: "City", value: "FAKE-Tehran" },
+    { name: "PIN", value: "FAKE-1234" },
+  ]);
   const docs = new Map<string, string>();
   docs.set("fake-doc-group-1", FAKE_DOC);
   /* v1.15.0 §57 harness data: a FAKE rich document (the sentinel + the
@@ -146,6 +158,20 @@ function makeVault(): HarnessVault {
           tags: [],
           isSecret: true,
           useCount: 1,
+          /* v1.17.0 §59: full visibility — the value crosses in state (the
+             one envelope exception) and rows show it in the open. */
+          visibility: "full",
+          value: "FAKE-grafana-token-9988776655",
+        }),
+        fakeItem({
+          id: "fake-item-4",
+          name: "FAKE Postal code",
+          categoryId: "c1",
+          tags: ["postal"],
+          isSecret: false,
+          fields: [{ name: "City" }, { name: "PIN" }],
+          fieldsCount: 2,
+          useCount: 0,
         }),
       ],
       groups: [
@@ -196,7 +222,7 @@ function makeVault(): HarnessVault {
     appVersion: "dev-harness",
     osTransparency: true,
   };
-  return { state, values, docs, undo: new Map(), nextId: 10 };
+  return { state, values, fields, docs, undo: new Map(), nextId: 10 };
 }
 
 function fakeGroup(id: string, name: string, itemIds: string[]): Group {
@@ -240,23 +266,56 @@ function HarnessRoot() {
     switch (action) {
       case "getValue": {
         const value = vault.values.get(String(p.id)) ?? "";
-        return { ok: true, status: 200, value };
+        /* v1.17.0 §59: the on-demand read carries the fields with the value. */
+        const fields = vault.fields.get(String(p.id)) ?? [];
+        return { ok: true, status: 200, value, fields };
       }
       case "updateItem": {
         const item = vault.state.data.items.find((i) => i.id === p.id);
         if (!item) return { ok: false, status: 404, error: "not found" };
         const patch = p.patch as Record<string, unknown>;
-        Object.assign(item, patch, { updatedAt: now });
+        /* v1.17.0 §59: fields + visibility never ride the plain assign —
+           fields go through the redacted names-only view, visibility through
+           its two spelled levels ("" clears), exactly like the backend. */
+        const { fields: patchFields, visibility: patchVisibility, ...rest } = patch;
+        Object.assign(item, rest, { updatedAt: now });
+        if (patchFields !== undefined) {
+          const cleaned = (patchFields as { name: string; value: string }[])
+            .map((f) => ({ name: String(f.name ?? "").trim(), value: String(f.value ?? "") }))
+            .filter((f) => f.name !== "" || f.value !== "");
+          if (cleaned.length === 0) {
+            vault.fields.delete(item.id);
+            item.fields = undefined;
+            item.fieldsCount = undefined;
+          } else {
+            vault.fields.set(item.id, cleaned);
+            item.fields = cleaned.map((f) => ({ name: f.name }));
+            item.fieldsCount = cleaned.length;
+          }
+        }
+        if (patchVisibility !== undefined) {
+          const v = String(patchVisibility);
+          item.visibility = v === "partial" || v === "full" ? v : undefined;
+        }
         if (typeof patch.value === "string") {
           vault.values.set(item.id, patch.value);
           item.valueLast4 = patch.value.slice(-4);
         }
+        /* The envelope exception: full items carry their value in state,
+           everything else keeps it redacted (v1.17.0 §59). */
+        item.value = item.visibility === "full" ? (vault.values.get(item.id) ?? "") : "";
+        if (item.visibility === "full") item.valueLast4 = "";
+        else if (typeof patch.value === "string") item.valueLast4 = patch.value.slice(-4);
         publish();
         return { ok: true, status: 200 };
       }
       case "createItem": {
         const input = p.input as Record<string, unknown>;
         const id = `fake-item-${vault.nextId++}`;
+        const inFields = ((input.fields as { name: string; value: string }[]) ?? [])
+          .map((f) => ({ name: String(f.name ?? "").trim(), value: String(f.value ?? "") }))
+          .filter((f) => f.name !== "" || f.value !== "");
+        const inVis = String(input.visibility ?? "");
         const item = fakeItem({
           id,
           name: String(input.name ?? "Untitled"),
@@ -266,11 +325,16 @@ function HarnessRoot() {
           isSecret: Boolean(input.isSecret),
           shared: Boolean(input.shared),
           note: String(input.note ?? ""),
+          ...(inFields.length > 0
+            ? { fields: inFields.map((f) => ({ name: f.name })), fieldsCount: inFields.length }
+            : {}),
+          ...(inVis === "partial" || inVis === "full" ? { visibility: inVis } : {}),
           createdAt: now,
           updatedAt: now,
         });
         vault.state.data.items.push(item);
         vault.values.set(id, String(input.value ?? ""));
+        if (inFields.length > 0) vault.fields.set(id, inFields);
         publish();
         return { ok: true, status: 200, id };
       }
@@ -281,6 +345,8 @@ function HarnessRoot() {
         const copy = fakeItem({ ...src, id, name: `${src.name} (copy)`, createdAt: now, updatedAt: now, useCount: 0 });
         vault.state.data.items.push(copy);
         vault.values.set(id, vault.values.get(src.id) ?? "");
+        const srcFields = vault.fields.get(src.id);
+        if (srcFields) vault.fields.set(id, srcFields.map((f) => ({ ...f })));
         publish();
         return { ok: true, status: 200, id };
       }

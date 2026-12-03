@@ -32,6 +32,9 @@ export interface SearchEntry {
    *  DECISIONS.md §51) — see buildLocationRows. */
   parentId: string;
   tags: string[];
+  /** The item's custom-field NAMES (v1.17.0 §59) — matched like note;
+   *  field VALUES are never in the index. */
+  fieldNames: string[];
   pinned: boolean;
   useCount: number;
   lastUsedAt: number; // epoch ms; 0 when never used
@@ -51,6 +54,7 @@ export function buildSearchEntries(data: VaultData): SearchEntry[] {
       categoryName: it.categoryId ? catNames.get(it.categoryId) ?? "" : "",
       parentId: "",
       tags: it.tags,
+      fieldNames: (it.fields ?? []).map((f) => f.name), // v1.17.0 §59: names only
       pinned: it.pinned,
       useCount: it.useCount,
       lastUsedAt: it.lastUsedAt ? Date.parse(it.lastUsedAt) || 0 : 0,
@@ -67,6 +71,7 @@ export function buildSearchEntries(data: VaultData): SearchEntry[] {
       categoryName: g.categoryId ? catNames.get(g.categoryId) ?? "" : "",
       parentId: "",
       tags: g.tags,
+      fieldNames: [],
       pinned: g.pinned,
       useCount: g.useCount,
       lastUsedAt: g.lastUsedAt ? Date.parse(g.lastUsedAt) || 0 : 0,
@@ -87,6 +92,7 @@ export function buildSearchEntries(data: VaultData): SearchEntry[] {
       categoryName: "",
       parentId: c.parentId ?? "",
       tags: [],
+      fieldNames: [],
       pinned: c.pinned ?? false,
       useCount: 0,
       lastUsedAt: 0,
@@ -148,6 +154,8 @@ function wordTier(word: string, entry: SearchEntry): number {
     entry.note.toLowerCase(),
     entry.categoryName.toLowerCase(),
     ...entry.tags.map((t) => t.toLowerCase()),
+    // v1.17.0 §59: custom-field NAMES match like note; values never do.
+    ...entry.fieldNames.map((f) => f.toLowerCase()),
   ];
   for (const f of fields) {
     if (f.startsWith(word) || isSubsequence(word, f)) return 1;

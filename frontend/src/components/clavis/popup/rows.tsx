@@ -117,7 +117,9 @@ function entryToRow(
     name: e.name,
     meta: metaLine(e.categoryName, e.tags),
     isSecret: it?.isSecret ?? false,
-    preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4 }),
+    // v1.17.0 §59: full items preview their value (the envelope exception);
+    // partial items show dots + the gated hint.
+    preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
   };
 }
 
@@ -154,7 +156,7 @@ export function buildLocationRows(
         name: e.name,
         meta: keyById.get(e.id) ?? it?.key ?? "",
         isSecret: it?.isSecret ?? false,
-        preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4 }),
+        preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
       };
     });
   }

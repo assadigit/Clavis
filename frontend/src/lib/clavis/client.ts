@@ -38,8 +38,11 @@ export interface ApiResult {
   lineCount?: number;
   containsSecret?: boolean;
   /** "getValue" / "getGroupDocument" / "getGroupCopyText": on-demand
-   *  payloads for the edit form and the manual-copy fallback. */
+   *  payloads for the edit form and the manual-copy fallback. getValue's
+   *  payload grew in v1.17.0 (§59): the item's custom fields ride along
+   *  with the value (field values are secret-class in state, fetched here). */
   value?: string;
+  fields?: import("@/lib/clavis/types").CustomField[];
   document?: string;
   text?: string;
   summary?: { added: number; updated: number; skipped: number };

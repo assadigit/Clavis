@@ -194,3 +194,30 @@ describe("compareEntries", () => {
     expect(compareEntries(a, b)).toBeGreaterThan(0); // b first
   });
 });
+
+/* v1.17.0 (§59): custom-field NAMES join the index; VALUES never do. */
+describe("custom field names in the search index (v1.17.0 §59)", () => {
+  const data: import("./types").VaultData = {
+    schemaVersion: 1,
+    appVersion: "test",
+    encryption: { enabled: false },
+    settings: { shortcut: "s", startWithWindows: false, solidMode: false, glassIntensity: 100, showLast4: true, managerBounds: null },
+    categories: [],
+    items: [{
+      id: "i1", name: "Postal", key: "", value: "", note: "", categoryId: null, tags: [],
+      isSecret: false, pinned: false, useCount: 0, lastUsedAt: null,
+      createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", deletedAt: null,
+      fields: [{ name: "Expiry city" }],
+    }],
+    groups: [],
+  };
+  it("matches a field name by prefix and fuzzy subsequence", () => {
+    const entries = buildSearchEntries(data);
+    expect(searchEntries("expiry", entries)).toHaveLength(1);
+    expect(searchEntries("ec", entries)).toHaveLength(1);
+  });
+  it("never matches field values (they are not in the index)", () => {
+    const entries = buildSearchEntries(data);
+    expect(searchEntries("tehran", entries)).toHaveLength(0);
+  });
+});

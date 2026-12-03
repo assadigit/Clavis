@@ -10,6 +10,20 @@ export const APP_VERSION = "1.16.0";
 
 export type EntryKind = "item" | "group";
 
+/** One custom field as stored in the vault / returned by getValue
+ *  (v1.17.0, DECISIONS §59). The state snapshot carries a names-only view
+ *  (Item.fields below) — values cross only through the on-demand read. */
+export interface CustomField {
+  name: string;
+  value: string;
+}
+
+/** The per-item visibility levels (v1.17.0, DECISIONS §59): "partial" =
+ *  the last-4 hint (gated by settings.showLast4), "full" = the value shown
+ *  in the open (the one §5.2 envelope exception). Absent = masked =
+ *  today's rules. */
+export type ItemVisibility = "partial" | "full";
+
 export interface Category {
   id: string;
   name: string;
@@ -27,14 +41,21 @@ export interface Category {
 export interface Item {
   id: string;
   name: string;
+  /** One emoji picked on the phone (the mobile's §88; learned v1.17.0 §59
+   *  so this repo stops stripping the phone's icons on re-save). The
+   *  desktop preserves and carries it; it renders nothing from it yet. */
+  icon?: string;
   /** Variable name used when a group is copied as NAME=value. May be "". */
   key: string;
-  /** Always "" in the state snapshot — values are redacted at the backend
+  /** "" in the state snapshot — values are redacted at the backend
    *  boundary; the edit form fetches one value via the "getValue" action.
-   *  NEVER logged, NEVER searched. */
+   *  NEVER logged, NEVER searched. The one exception (v1.17.0 §59): an
+   *  item marked visibility-full carries its value here, by the owner's
+   *  explicit choice. */
   value: string;
   /** Masked hint (§5.2): last 4 chars, only when showLast4 is on and the
-   *  value is ≥ 12 characters; "" otherwise. */
+   *  value is ≥ 12 characters; "" otherwise. Empty for visibility-full
+   *  items (the value itself is in `value`). */
   valueLast4?: string;
   note: string;
   categoryId: string | null;
@@ -44,6 +65,17 @@ export interface Item {
    *  GitHub token that works for every repo — then added to any number of
    *  project groups via Manage items. Mirrors Go's omitempty (absent = false). */
   shared?: boolean;
+  /** Custom fields, NAMES ONLY (v1.17.0 §59): field values are
+   *  secret-class and never cross in the state snapshot — the editor
+   *  fetches them on demand via getValue. The full name+value pairs live
+   *  in CustomField (getValue's response). */
+  fields?: { name: string }[];
+  /** The item's field count (companion of fields; v1.17.0 §59). */
+  fieldsCount?: number;
+  /** Per-item visibility (v1.17.0 §59): "partial" | "full"; absent =
+   *  masked = today's behavior. A display preference only — copy behavior
+   *  and the isSecret clipboard verdict never change. */
+  visibility?: ItemVisibility;
   pinned: boolean;
   useCount: number;
   lastUsedAt: string | null;
@@ -55,6 +87,9 @@ export interface Item {
 export interface Group {
   id: string;
   name: string;
+  /** One emoji picked on the phone (the mobile's §88; learned v1.17.0 §59
+   *  — preserved, carried, never stripped). */
+  icon?: string;
   categoryId: string | null;
   tags: string[];
   /** References to items (shared items), in group order. Empty for

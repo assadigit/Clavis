@@ -27,7 +27,7 @@ import {
 import type { CallFn } from "@/lib/clavis/client";
 import { messages } from "@/lib/clavis/messages";
 import type { Item } from "@/lib/clavis/types";
-import { isHttpUrl } from "../derive";
+import { isHttpUrl, maskFromLast4 } from "../derive";
 import { EntryTypeIcon, Ix } from "../icons";
 import { ManualCopyModal } from "../manual-copy-modal";
 import { MemberRowBody } from "../ui-bits";
@@ -96,6 +96,21 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
 
   const url = revealed && value !== null && isHttpUrl(value) ? value.trim() : null;
 
+  /* v1.17.0 (§59): the member row honors the item's visibility level
+     exactly like list rows — a FULL item shows its value line without a
+     reveal fetch (the state carries it, the one envelope exception; the
+     reveal button hides — there is nothing to reveal), a PARTIAL item
+     shows dots + the gated last-4 hint. */
+  const isFull = item.visibility === "full";
+  const shownValue = revealed && value !== null ? value : isFull ? item.value : null;
+  const preview = isFull
+    ? ""
+    : item.visibility === "partial"
+      ? maskFromLast4(item.valueLast4)
+      : item.isSecret && !revealed
+        ? FIXED_MASK
+        : "";
+
   const rowLabel = `Edit ${item.name}${item.isSecret ? " (secret)" : ""}`;
 
   /* Structure note: the edit target is its OWN button (flex-1) and the
@@ -121,14 +136,14 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
             name={item.name}
             shared={sharedCount}
             valueKey={valueKey}
-            preview={item.isSecret && !revealed ? FIXED_MASK : ""}
+            preview={preview}
             nameSize="var(--text-sm)"
           />
-          {revealed && value !== null ? (
+          {shownValue !== null ? (
             <span className="t-mono flex w-full min-w-0 items-center" dir="auto" style={{ fontSize: "var(--text-xs)", gap: "var(--space-2)" }}>
               <span className="truncate" style={{ maxWidth: "100%" }}>
-                {value.split("\n")[0]}
-                {value.includes("\n") ? "…" : ""}
+                {shownValue.split("\n")[0]}
+                {shownValue.includes("\n") ? "…" : ""}
               </span>
             </span>
           ) : null}
@@ -178,19 +193,22 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         <Ix icon={copied ? Check : ClipboardCopy} size="sm" />
       </button>
 
-      {/* Reveal / hide — fetches the value once, on demand. */}
-      <button
-        type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-        role="switch"
-        aria-checked={revealed}
-        aria-label={revealed ? `Hide ${item.name}` : `Reveal ${item.name}`}
-        title={revealed ? "Hide value" : "Reveal value"}
-        style={{ padding: "var(--space-1)", flexShrink: 0 }}
-        onClick={() => void toggleReveal()}
-      >
-        <Ix icon={revealed ? EyeOff : Eye} size="sm" />
-      </button>
+      {/* Reveal / hide — fetches the value once, on demand. Hidden for
+          full-visibility items (v1.17.0 §59): the value is already shown. */}
+      {!isFull ? (
+        <button
+          type="button"
+          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
+          role="switch"
+          aria-checked={revealed}
+          aria-label={revealed ? `Hide ${item.name}` : `Reveal ${item.name}`}
+          title={revealed ? "Hide value" : "Reveal value"}
+          style={{ padding: "var(--space-1)", flexShrink: 0 }}
+          onClick={() => void toggleReveal()}
+        >
+          <Ix icon={revealed ? EyeOff : Eye} size="sm" />
+        </button>
+      ) : null}
 
       {/* Delete — the app-wide soft delete with the central Undo toast. */}
       {!readOnly ? (

@@ -21,19 +21,25 @@ import {
   Link2,
   Maximize2,
   MoreHorizontal,
+  Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
 import { autoKey } from "@/lib/clavis/dotenv";
 import { messages } from "@/lib/clavis/messages";
-import type { ClavisState, Group, Item } from "@/lib/clavis/types";
+import type { ClavisState, CustomField, Group, Item } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
 import { allTags, formatDateTime, groupsContaining } from "./derive";
 import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextArea, TextInput, Toggle } from "./ui-bits";
+
+/** The three-way per-item visibility control's levels (v1.17.0 §59):
+ *  "masked" is this form's name for the vault's absent/default level. */
+type VisibilityLevel = "masked" | "partial" | "full";
 
 interface ItemDraft {
   name: string;
@@ -47,6 +53,11 @@ interface ItemDraft {
    *  any number of project groups via Manage items. */
   shared: boolean;
   pinned: boolean;
+  /** v1.17.0 (§59): the custom fields — name+value pairs from the
+   *  getValue on-demand read (their values never ride the state snapshot). */
+  fields: CustomField[];
+  /** v1.17.0 (§59): the per-item visibility level ("masked" = absent). */
+  visibility: VisibilityLevel;
 }
 
 export interface ItemEditorProps {
@@ -73,30 +84,36 @@ export interface ItemEditorProps {
   onClose?: () => void;
 }
 
-function draftFromItem(item: Item): ItemDraft {
+function draftFromItem(item: Item, value: string, fields: CustomField[]): ItemDraft {
   return {
     name: item.name,
     key: item.key,
-    value: item.value,
+    value,
     note: item.note,
     categoryId: item.categoryId,
     tags: item.tags,
     isSecret: item.isSecret,
     shared: item.shared === true,
     pinned: item.pinned,
+    fields,
+    visibility: item.visibility === "partial" || item.visibility === "full" ? item.visibility : "masked",
   };
 }
 
 export function ItemEditor(props: ItemEditorProps) {
   const { mode, state, call, readOnly, item, prefillName, forGroupId, groupContextId, onDone, onSelectEntry, deleteEntry, onCancelCreate, variant = "inline", onOpenFullEditor, onClose } = props;
 
-  /* The state snapshot is redacted (values stripped), so the edit form
-     fetches exactly this item's value on mount — one "getValue" round-trip,
-     nothing else ever holds the value. */
+  /* The state snapshot is redacted (values AND field values stripped), so
+     the edit form fetches exactly this item's value + fields on mount — one
+     "getValue" round-trip, nothing else ever holds them (v1.17.0 §59: the
+     fetch grew to carry the fields; their values never ride the state). */
   const [loadedValue, setLoadedValue] = useState<string | null>(mode === "edit" ? null : "");
+  const [loadedFields, setLoadedFields] = useState<CustomField[] | null>(mode === "edit" ? null : []);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<ItemDraft>(() =>
-    item ? draftFromItem(item) : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: undefined, shared: false, pinned: false }
+    item
+      ? draftFromItem(item, "", [])
+      : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: undefined, shared: false, pinned: false, fields: [], visibility: "masked" }
   );
 
   useEffect(() => {
@@ -105,8 +122,10 @@ export function ItemEditor(props: ItemEditorProps) {
     void call("getValue", { id: item.id }).then((res) => {
       if (!alive) return;
       if (res.ok && typeof res.value === "string") {
+        const fields = Array.isArray(res.fields) ? res.fields : [];
         setLoadedValue(res.value);
-        setDraft((d) => ({ ...d, value: res.value as string }));
+        setLoadedFields(fields);
+        setDraft((d) => ({ ...d, value: res.value as string, fields }));
       } else {
         setLoadError("This item could not be loaded. Please reopen it.");
       }
@@ -138,8 +157,8 @@ export function ItemEditor(props: ItemEditorProps) {
 
   const dirty = useMemo(() => {
     if (!item) return true;
-    if (loadedValue === null) return false; // still loading: never offer Save
-    const o = draftFromItem({ ...item, value: loadedValue });
+    if (loadedValue === null || loadedFields === null) return false; // still loading: never offer Save
+    const o = draftFromItem({ ...item, value: loadedValue }, loadedValue, loadedFields);
     return (
       o.name !== draft.name ||
       o.key !== draft.key ||
@@ -149,9 +168,13 @@ export function ItemEditor(props: ItemEditorProps) {
       o.isSecret !== draft.isSecret ||
       o.shared !== draft.shared ||
       o.pinned !== draft.pinned ||
-      o.tags.join("\u0000") !== draft.tags.join("\u0000")
+      o.tags.join("\u0000") !== draft.tags.join("\u0000") ||
+      /* v1.17.0 §59: fields compare by sequence equality (order matters);
+         visibility by level. */
+      JSON.stringify(o.fields) !== JSON.stringify(draft.fields) ||
+      o.visibility !== draft.visibility
     );
-  }, [item, draft, loadedValue]);
+  }, [item, draft, loadedValue, loadedFields]);
 
   /* v1.12.0 (DECISIONS §53): every close path of the full editor (Esc,
    *  scrim, ×) funnels here — a dirty draft asks first, everything else
@@ -208,6 +231,12 @@ export function ItemEditor(props: ItemEditorProps) {
       tags: draft.tags,
       shared: draft.shared,
       pinned: draft.pinned,
+      /* v1.17.0 §59: fully-empty rows never reach the vault (the backend
+         re-cleans defensively); visibility "" = masked = the absent key. */
+      fields: draft.fields
+        .map((f) => ({ name: f.name.trim(), value: f.value }))
+        .filter((f) => f.name !== "" || f.value !== ""),
+      visibility: draft.visibility === "masked" ? "" : draft.visibility,
     };
 
     if (mode === "create") {
@@ -395,6 +424,7 @@ export function ItemEditor(props: ItemEditorProps) {
         showLast4={showLast4}
         rows={variant === "modal" ? 12 : undefined}
         id={`clavis-item-value${idSuffix}`}
+        visibility={draft.visibility === "masked" ? undefined : draft.visibility}
       />
 
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
@@ -434,6 +464,83 @@ export function ItemEditor(props: ItemEditorProps) {
         />
       </div>
 
+      {/* v1.17.0 (§59): the Custom fields section — name/value/remove rows
+          plus "+ Add field" (order = array order; drag-to-reorder later).
+          The VALUES arrive through the once-per-mount getValue read, never
+          the state snapshot. */}
+      <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+        <div className="flex items-baseline justify-between" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
+          <FieldLabel>Custom fields</FieldLabel>
+          <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+            Ride the group copy as FIELDNAME=value lines
+          </span>
+        </div>
+        {draft.fields.length === 0 ? (
+          <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
+            No custom fields yet — add pairs like City, PIN or Expiry.
+          </p>
+        ) : (
+          draft.fields.map((f, i) => (
+            <div key={i} className="flex items-center" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <TextInput
+                value={f.name}
+                disabled={readOnly}
+                dir="auto"
+                placeholder="Name — e.g. City"
+                aria-label={`Custom field ${i + 1} name`}
+                style={{ flex: "1 1 calc(var(--space-6) * 4)", minWidth: 0 }}
+                onChange={(e) =>
+                  setDraft((d) => {
+                    const fields = [...d.fields];
+                    fields[i] = { ...fields[i], name: e.target.value };
+                    return { ...d, fields };
+                  })
+                }
+              />
+              <TextInput
+                mono
+                value={f.value}
+                disabled={readOnly}
+                dir="auto"
+                spellCheck={false}
+                placeholder="Value"
+                aria-label={`Custom field ${f.name || `#${i + 1}`} value`}
+                style={{ flex: "2 1 calc(var(--space-6) * 6)", minWidth: 0 }}
+                onChange={(e) =>
+                  setDraft((d) => {
+                    const fields = [...d.fields];
+                    fields[i] = { ...fields[i], value: e.target.value };
+                    return { ...d, fields };
+                  })
+                }
+              />
+              <button
+                type="button"
+                className="clavis-btn clavis-btn-ghost clavis-focusable"
+                aria-label={`Remove custom field ${f.name || `#${i + 1}`}`}
+                title="Remove this field"
+                disabled={readOnly}
+                style={{ padding: "var(--space-1)", flexShrink: 0 }}
+                onClick={() =>
+                  setDraft((d) => ({ ...d, fields: d.fields.filter((_, j) => j !== i) }))
+                }
+              >
+                <Ix icon={X} size="sm" />
+              </button>
+            </div>
+          ))
+        )}
+        <div>
+          <Btn
+            variant="glass"
+            icon={Plus}
+            label="Add field"
+            disabled={readOnly}
+            onClick={() => setDraft((d) => ({ ...d, fields: [...d.fields, { name: "", value: "" }] }))}
+          />
+        </div>
+      </div>
+
       <div
         className="grid"
         style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "var(--space-4) var(--space-6)" }}
@@ -459,6 +566,56 @@ export function ItemEditor(props: ItemEditorProps) {
           note="Shows first"
           disabled={readOnly}
         />
+      </div>
+
+      {/* v1.17.0 (§59): the three-way visibility control — masked keeps
+          today's rules, partial shows the gated last-4 hint, full shows the
+          value in the open (the one envelope exception). showLast4 stays the
+          master gate for hints; this never changes what is copied. */}
+      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+        <FieldLabel>Value visibility in the app</FieldLabel>
+        <div
+          role="radiogroup"
+          aria-label="Value visibility in the app"
+          className="flex flex-wrap"
+          style={{ gap: "var(--space-2)" }}
+        >
+          {([
+            { level: "masked", label: "Masked", note: "Today's rules (dots)" },
+            { level: "partial", label: "Partial", note: "Dots + last 4" },
+            { level: "full", label: "Full", note: "Shown in the open" },
+          ] as const).map((opt) => (
+            <button
+              key={opt.level}
+              type="button"
+              role="radio"
+              aria-checked={draft.visibility === opt.level}
+              className={`clavis-btn clavis-focusable ${draft.visibility === opt.level ? "clavis-btn-primary" : "clavis-btn-glass"}`}
+              disabled={readOnly}
+              title={opt.note}
+              style={{
+                padding: "var(--space-1) var(--space-3)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "var(--space-1)",
+                cursor: "pointer",
+                flex: "1 1 auto",
+                justifyContent: "center",
+                minWidth: "calc(var(--space-6) * 4)",
+              }}
+              onClick={() => setDraft((d) => ({ ...d, visibility: opt.level }))}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {draft.visibility !== "masked" ? (
+          <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+            {draft.visibility === "partial"
+              ? "The last-4 hint shows in lists and the popup (when “Show last 4” is on in Settings)."
+              : "The value shows as-is in lists, the popup and member rows — your explicit choice."}
+          </span>
+        ) : null}
       </div>
 
       {mode === "edit" && item && usedIn.length > 0 ? (
