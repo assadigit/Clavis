@@ -2,6 +2,53 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Direction from the owner, recorded 2026-12-03 — the vault grows (custom fields + per-item visibility, both platforms)
+
+**The owner directed two data-model changes for BOTH platforms** (recorded
+from the Clavis-mobile v0.12.0 device-report session; mobile DECISIONS §111.6
+and mobile roadmap Phase 2.5):
+
+1. **Custom fields on entries** — the owner's case: *"I tried to add an item
+   which was a simple postal number… it had name, value, key… some items
+   only have name and value, key is not relevant here, we need to add an
+   option (for both desktop and mobile) so user can create custom fields
+   based on it's needs."* Today's model: items carry name/value/key
+   (the dotenv key) — a postal code needs only name+value, and other
+   entries need fields that don't exist.
+2. **Per-item visibility in-app** — *"Not all things must be default
+   secreted-out, it must have a checkbox which user can opt to show only
+   part of it in app or full. not all data are sensitive (do the same for
+   clavis desktop)."* This revisits the mobile's X-02 resolution
+   (always-visible editor values, mobile §96) — the owner now wants a
+   per-item choice.
+
+**Why this is desktop-first work, not a mobile change:** the vault FILE
+FORMAT is THIS repo's (`clavis-data.json`, schemaVersion 1 — mobile D3
+keeps the mobile byte-compatible with it). Old desktop readers STRIP
+unknown fields on re-save, so any new field must be learned by the
+desktop BEFORE or LOCKSTEP with the mobile, or a desktop round-trip would
+silently delete the mobile's data.
+
+**What this means for THIS repo, when Phase 2.5 opens (a design
+mini-session first, AGENTS.md §3 — audit + questions + spec; nothing
+built yet, nothing changed today except this note):**
+
+- The schema approach is the session's first question: additive optional
+  fields (old readers tolerate until a re-save) vs. a schemaVersion bump
+  with migration — and what either means for the byte-compatibility rule
+  the mobile pins as D3.
+- The desktop editor grows the custom-fields UI and the per-item
+  visibility choice; the mobile implementation follows in its own slice
+  (the mobile roadmap renumbers from the design session's outcome).
+- Open design questions (recorded, not decided): where the visibility
+  preference lives (in the vault — syncs, but more schema; app-local —
+  no schema change, no sync), how custom fields interact with the
+  dotenv-key semantics of groups, and the redaction seam (the mobile
+  keeps values out of its UI snapshots — custom fields may hold secrets).
+
+Until that session opens, this repo is unchanged at v1.16.0 (see the
+sessions below; the earlier lock direction follows).
+
 ## Direction from the owner (recorded 2026-12-02 — no code session)
 
 **The lock is coming to BOTH platforms.** Answering the Clavis-mobile parity
