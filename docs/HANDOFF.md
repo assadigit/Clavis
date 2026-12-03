@@ -2,6 +2,22 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session (in progress) — Phase 2.5, the desktop half: custom fields + per-item visibility + learning §88's icon (v1.17.0)
+
+**Goal:** implement the owner-decided Phase 2.5 design (mobile repo §115–§116,
+its two collapsed specs + the audit — the answers-landed block below): Item
+gains additive omitempty `fields` + `visibility`, this repo learns the
+mobile's §88 `icon` (Item + Group) so it stops stripping the phone's icons,
+the redaction envelope treats field values as secret-class (with the one
+full-visibility exception), the editor grows the Custom fields section and
+the three-way visibility control, search matches field names (never values),
+and the group dotenv copy gains `FIELDNAME=value` lines. Release: **v1.17.0**,
+the lockstep pair with mobile v0.14.0. Spec: `docs/specs/custom-fields-per-item-visibility.md`.
+
+**Milestones:** M1 model+normalize · M2 envelope · M3 copy/markdown ·
+M4 search · M5 editor+consumers · M6 docs+version+tag. Old vaults stay
+byte-identical; a fields+visibility+icon vault round-trips.
+
 ## The design landed + the owner answered — the Phase 2.5 implementation sessions are OPEN (recorded 2026-12-03, late)
 
 The design mini-session ran in the Clavis-mobile repo (its §115), and the
