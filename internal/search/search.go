@@ -33,9 +33,13 @@ type Entry struct {
 	Note         string // "" for groups
 	CategoryName string // "" when no category
 	Tags         []string
-	Pinned       bool
-	UseCount     int
-	LastUsedAt   int64 // epoch ms; 0 when never used
+	// FieldNames are the item's custom-field NAMES (v1.17.0 §59) —
+	// matched like note. Field VALUES are never part of the index
+	// (the values-never-matched rule extends to them).
+	FieldNames []string
+	Pinned     bool
+	UseCount   int
+	LastUsedAt int64 // epoch ms; 0 when never used
 }
 
 // BuildEntries indexes a vault (skips soft-deleted, skips values).
@@ -53,10 +57,14 @@ func BuildEntries(data store.VaultData) []Entry {
 		if it.CategoryID != nil {
 			categoryName = catNames[*it.CategoryID]
 		}
+		var fieldNames []string
+		for _, f := range it.Fields {
+			fieldNames = append(fieldNames, f.Name)
+		}
 		entries = append(entries, Entry{
 			Kind: store.KindItem, ID: it.ID, Name: it.Name, Key: it.Key,
 			Note: it.Note, CategoryName: categoryName, Tags: it.Tags,
-			Pinned: it.Pinned, UseCount: it.UseCount, LastUsedAt: epochMillis(it.LastUsedAt),
+			FieldNames: fieldNames, Pinned: it.Pinned, UseCount: it.UseCount, LastUsedAt: epochMillis(it.LastUsedAt),
 		})
 	}
 	for _, g := range data.Groups {
@@ -139,6 +147,10 @@ func wordTier(word string, e Entry) int {
 	}
 	for _, t := range e.Tags {
 		fields = append(fields, strings.ToLower(t))
+	}
+	// v1.17.0 §59: custom-field NAMES match like note; values never do.
+	for _, fn := range e.FieldNames {
+		fields = append(fields, strings.ToLower(fn))
 	}
 	for _, f := range fields {
 		if strings.HasPrefix(f, word) || IsSubsequence(word, f) {

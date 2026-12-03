@@ -165,3 +165,25 @@ func TestSpecExampleGhtk(t *testing.T) {
 		t.Errorf("spec example failed")
 	}
 }
+
+// TestFieldNamesMatchNeverValues (v1.17.0 §59): custom-field NAMES join the
+// index (prefix and fuzzy like note); field VALUES are never matched.
+func TestFieldNamesMatchNeverValues(t *testing.T) {
+	data := store.VaultData{
+		SchemaVersion: 1,
+		Items: []store.Item{{
+			ID: "i1", Name: "Postal", Key: "", Value: "4656757",
+			Fields: []store.CustomField{{Name: "Expiry city", Value: "xyzzy-plaintext"}},
+		}},
+	}
+	entries := BuildEntries(data)
+	if got := Search("expiry", entries); len(got) != 1 {
+		t.Fatalf("field-name prefix must match, got %d", len(got))
+	}
+	if got := Search("ec", entries); len(got) != 1 {
+		t.Fatalf("field-name fuzzy subsequence must match, got %d", len(got))
+	}
+	if got := Search("xyzzy", entries); len(got) != 0 {
+		t.Fatalf("field VALUES must never match, got %d", len(got))
+	}
+}
