@@ -2,7 +2,7 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
-## Session (in progress) — Phase 2.5, the desktop half: custom fields + per-item visibility + learning §88's icon (v1.17.0)
+## Session 2026-12-03 (night) — Phase 2.5 desktop: custom fields + per-item visibility + the §88 icon (v1.17.0) — DONE
 
 **Goal:** implement the owner-decided Phase 2.5 design (mobile repo §115–§116,
 its two collapsed specs + the audit — the answers-landed block below): Item
@@ -11,12 +11,56 @@ mobile's §88 `icon` (Item + Group) so it stops stripping the phone's icons,
 the redaction envelope treats field values as secret-class (with the one
 full-visibility exception), the editor grows the Custom fields section and
 the three-way visibility control, search matches field names (never values),
-and the group dotenv copy gains `FIELDNAME=value` lines. Release: **v1.17.0**,
-the lockstep pair with mobile v0.14.0. Spec: `docs/specs/custom-fields-per-item-visibility.md`.
+and the group dotenv copy gains `FIELDNAME=value` lines. Spec:
+`docs/specs/custom-fields-per-item-visibility.md` (this repo's own, AGENTS
+§3); DECISIONS §59 is the full record.
 
-**Milestones:** M1 model+normalize · M2 envelope · M3 copy/markdown ·
-M4 search · M5 editor+consumers · M6 docs+version+tag. Old vaults stay
-byte-identical; a fields+visibility+icon vault round-trips.
+**Status: DONE — v1.17.0** (the lockstep pair with mobile v0.14.0 /
+versionCode 15). Commits: the spec (`f028e86`), M1 model+normalize
+(`6199547`), M2 envelope, M3 copy+markdown, M4 search (Go), M5
+editor+consumers, M6 docs+version+tag — all pushed to `main`; tag `v1.17.0`.
+
+**What shipped** (details DECISIONS §59):
+1. **The format:** Item `fields` (`[]{name, value}`, after `shared`) +
+   `visibility` (`"partial"|"full"`, after `fields`), Item+Group `icon`
+   (after `name` — the phone's shipped §88 position). schemaVersion stays 1;
+   old vaults re-marshal byte-identical; a phone-style vault round-trips
+   byte-exact; the JSON key order is pinned as the mobile-port contract.
+2. **The envelope:** field values are secret-class (names + fieldsCount in
+   state, a name-only shadow; `getValue` returns value + fields); the one
+   owner-chosen exception — visibility-full items carry their value in state
+   (spelled into SPEC §5.2). Invariants tested across every dispatch
+   response.
+3. **The editor:** the Custom fields section (name/value/remove rows, "+ Add
+   field", empty rows dropped on save) + the Masked/Partial/Full radiogroup
+   (partial/full relax the editor's masked+reveal for secrets — one rule
+   with mobile §96); the dirty guard compares fields by sequence equality.
+4. **Display + copy:** rows/popup/member rows honor the level (a full
+   member shows its value with no reveal button); the group dotenv copy
+   gains FIELDNAME=value lines (AutoKey rules, FIELD fallback, one _2
+   dedupe across the block; the .txt/.md group exports keep the plain
+   block); item .md gains `field.<name>: <value>` header lines (ordered,
+   case-preserving import, absence tolerated); Item Copy unchanged; search
+   matches field names, never values (Go + TS).
+
+**Verification this session:** gofmt, `go vet`, `GOOS=windows go vet`,
+`go test ./internal/...` green (a real Go 1.27.4 toolchain installed in the
+sandbox); frontend tsc + vite build, **223/223** vitest (+11), token lint,
+AA contrast; a real-browser harness round with five screenshots
+(`docs/assets/2026-12-03-phase25-*.png`) — the postal-code editor with
+fields fetched on demand and saved, the full-visibility editor (value in the
+open, no reveal), the partial relaxation, the member row. **Not tested
+here:** the Windows exe itself (no Windows in the sandbox) — CI's
+windows-latest matrix builds it; the owner's real-machine smoke test is the
+final word (install 1.17.0, open the editor on an item, add a field, flip
+the visibility, copy a group whose member has fields).
+
+**Next session candidates:** the mobile port + UI (mobile repo, its roadmap
+Phase 2.5 slice — build from this repo's tag `v1.17.0`, the parity
+reference); after that the mobile roadmap's re-labelled phases (Phase 3 →
+v0.15.0/16 …). Standing: the owner's real-machine smoke tests for v1.15.0
+"Copy formatted", v1.16.0 window dragging/corners, and now v1.17.0's editor
+round.
 
 ## The design landed + the owner answered — the Phase 2.5 implementation sessions are OPEN (recorded 2026-12-03, late)
 

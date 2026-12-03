@@ -18,6 +18,15 @@ Copied secrets are automatically kept out of the Windows clipboard history
 - **Shared credentials** — define a token once (e.g. your GitHub token),
   mark it *Shared*, then add it to any project group with one click from the
   Manage items screen; the sidebar's Shared view lists them all.
+- **Custom fields + per-item visibility (v1.17.0)** — any item can carry its
+  own name→value pairs (the postal-code case: name, value, key left empty,
+  plus City/PIN/Expiry fields); the fields ride a group copy as
+  `FIELDNAME=value` lines and the item's Markdown export as
+  `field.<name>: <value>` lines. Each item also picks how visible its value
+  is in the app — Masked (default), Partial (the last-4 hint) or Full (shown
+  in the open) — a display choice that never changes what copying does. The
+  same release learns the phone's icons, so vaults moved between Clavis
+  Desktop and Clavis Mobile keep every field, level and icon intact.
 - **Two group modes** — "Add items one by one" (named credentials, each with
   its own Copy button, added inside the open group) or "Paste whole document"
   (an entire markdown/text file stored byte-exact, one prominent Copy button

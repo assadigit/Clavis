@@ -214,22 +214,22 @@ the values-never-matched rule extends to them.
 
 ## Done-criteria checklist
 
-- [ ] Old vaults (no fields/visibility/icon) load+save byte-identical.
-- [ ] A fields+visibility+icon vault round-trips through load+save
+- [x] Old vaults (no fields/visibility/icon) load+save byte-identical.
+- [x] A fields+visibility+icon vault round-trips through load+save
       byte-exact; the mobile's icon position is honored.
-- [ ] The envelope invariant holds, tested: no field values in state;
+- [x] The envelope invariant holds, tested: no field values in state;
       values only for full-visibility items; names + fieldsCount cross.
-- [ ] The editor: Custom fields section (add/edit/remove rows) + the
+- [x] The editor: Custom fields section (add/edit/remove rows) + the
       three-way control in both presentations; the dirty guard compares
       fields by sequence equality; Enter still saves.
-- [ ] Search matches field names on both sides; field values never match.
-- [ ] Group copy emits the field lines (FIELD/_2/dedupe rules); Item Copy
+- [x] Search matches field names on both sides; field values never match.
+- [x] Group copy emits the field lines (FIELD/_2/dedupe rules); Item Copy
       unchanged; markdown export/import round-trips fields and tolerates
       their absence.
-- [ ] Every in-app surface honors the level (popup rows, member rows,
+- [x] Every in-app surface honors the level (popup rows, member rows,
       editor); `showLast4` stays the master gate.
-- [ ] All gates green: gofmt, go vet (host + GOOS=windows), go test
+- [x] All gates green: gofmt, go vet (host + GOOS=windows), go test
       ./internal/..., frontend tsc + vitest + lint:tokens + check:contrast.
-- [ ] Docs updated (SPEC, DECISIONS §59, CHANGELOG, HANDOFF, BUILD_LOG);
+- [x] Docs updated (SPEC, DECISIONS §59, CHANGELOG, HANDOFF, BUILD_LOG);
       v1.17.0 stamped in all five places; tagged; release artifacts
       verified. Pushed (D48-style standing approval).

@@ -2,6 +2,17 @@
 
 What changed, per session, newest first. Started 2026-11-24 during the AGENTS.md §12 first-time setup — deeper engineering history for earlier versions lives in `docs/BUILD_LOG.md` and `docs/DECISIONS.md` (decision log, add-only).
 
+## 2026-12-03 (late) — session: Phase 2.5 desktop — custom fields + per-item visibility + §88 icon (v1.17.0)
+
+- The owner-decided Phase 2.5 design (mobile repo §115–§116, its collapsed specs + audit; this repo's spec `docs/specs/custom-fields-per-item-visibility.md`, DECISIONS §59):
+- **Custom fields on items** — ordered name→value pairs (the postal-code case); the editor's "Custom fields" section (add/edit/remove rows); values fetched on demand (secret-class in the state envelope — names + count only), never in the state snapshot.
+- **Per-item visibility** — a vault-stored three-way choice (Masked / Partial / Full) honored by every in-app surface; `full` items carry their value in state (the one owner-chosen envelope exception); `showLast4` stays the master gate for hints; copy behavior untouched.
+- **The group copy grows field lines** — `FIELDNAME=value` after each member's own line (uppercase key rules, `FIELD` empty fallback, one `_2` dedupe across the block); Item Copy unchanged; item `.md` export/import carries `field.<name>: <value>` header lines (absence tolerated).
+- **This repo stops stripping the phone's icons** — Item + Group learn the mobile's §88 `icon` (its shipped position, byte-exact round-trips); v1.17.0 is the lockstep pair with mobile v0.14.0 (versionCode 15).
+- Search matches field names, never values (Go + TS). Old vaults byte-identical; a fields+visibility+icon vault round-trips (tests pin both + the JSON key order).
+- Tests: 212 → 223 vitest (+11), new Go pins across store/service/exchange/search; tsc, token lint, AA contrast; gofmt/vet/GOOS=windows vet; real-browser harness round (`docs/assets/2026-12-03-phase25-*.png`).
+- Version 1.17.0 (five places: `app.go`, the NSIS installer, `winres/info.json`, `types.ts`, tag).
+
 ## 2026-11-25 (evening) — session: window chrome fixes (v1.16.0)
 
 - Four owner-requested fixes (audit `docs/audits/2026-11-25-window-chrome-fixes.md`, spec `docs/specs/window-chrome-fixes.md`, DECISIONS §58):

@@ -106,14 +106,17 @@ Companion file: `frontend/src/design-tokens.css` (all colors, glass, type, spaci
   },
   "categories": [ { "id": "…", "name": "Credentials", "sortOrder": 0 } ],
   "items": [ {
-    "id": "…", "name": "GitHub token", "key": "GITHUB_TOKEN",
+    "id": "…", "name": "GitHub token", "icon": "🔐", "key": "GITHUB_TOKEN",
     "value": "…", "note": "", "categoryId": "…", "tags": ["github"],
-    "isSecret": true, "pinned": false,
+    "isSecret": true, "shared": false,
+    "fields": [ { "name": "Expiry", "value": "2027-01" } ],
+    "visibility": "partial",
+    "pinned": false,
     "useCount": 0, "lastUsedAt": null,
     "createdAt": "ISO-8601", "updatedAt": "ISO-8601", "deletedAt": null
   } ],
   "groups": [ {
-    "id": "…", "name": "Sedanama credentials", "categoryId": "…", "tags": [],
+    "id": "…", "name": "Sedanama credentials", "icon": "🗂️", "categoryId": "…", "tags": [],
     "itemIds": ["…", "…"], "pinned": false,
     "useCount": 0, "lastUsedAt": null,
     "createdAt": "ISO-8601", "updatedAt": "ISO-8601", "deletedAt": null
@@ -127,6 +130,7 @@ Companion file: `frontend/src/design-tokens.css` (all colors, glass, type, spaci
 - `encryption.enabled` is always `false` in v1. It exists so a master password can be added later without changing the format.
 - Tags are plain strings stored on items and groups; the tag list is derived. Tags are case-insensitive for matching; store as typed.
 - `isSecret` defaults to `true` for items created in the Credentials category, `false` otherwise; the user can toggle it per item.
+- **The v1.17.0 additive fields (DECISIONS §59 — Phase 2.5):** `icon` (Item + Group; one emoji picked on the phone — the mobile's format since v0.11.0; the desktop preserves and carries it, never strips it), `fields` (Item; ordered custom `name → value` pairs, `omitempty`, duplicate names allowed — the dotenv dedupe applies at copy time, not storage time) and `visibility` (Item; `"partial"` or `"full"`, absent = today's masked rules). All three are `omitempty`: vaults written without them stay byte-identical through load+save, and older builds ignore the unknown keys on load (§4.2 lenient loading) — but strip them on re-save, which is why v1.17.0 and the mobile's v0.14.0 ship as a lockstep pair: both apps learn the fields before any fields-carrying vault crosses devices. `schemaVersion` stays 1.
 
 ### 4.3 Starter content (first run only)
 Create three categories: **Credentials**, **Prompts**, **Notes**. No sample items. The user can rename or delete them.
@@ -159,6 +163,12 @@ Create three categories: **Credentials**, **Prompts**, **Notes**. No sample item
 ### 5.2 Popup rows and copy behavior
 Each row shows: type icon (key = secret item, lines = note or prompt, stack = group, folder = category, v1.11.0), bold name, muted "category · tags", and on the right either the masked preview (`••••••••3f9a`, last 4 characters when `showLast4` is on and the value is at least 12 characters, otherwise fully masked), "12 items" for groups, or the subtree entry count ("12 entries") for folders.
 
+**The redaction envelope (amended v1.17.0, DECISIONS §59).** Values never cross to the webview in the state snapshot — the UI receives `""` plus the `valueLast4` hint under the rule above, and full values cross only through the on-demand reads (`getValue` for the editor, `getGroupDocument`, `getGroupCopyText`). Two owner-chosen amendments spell the v1.17.0 additions:
+1. **Custom field values are secret-class:** the state view of an item's custom fields carries the field NAMES and a `fieldsCount` only, never the values; the editor's on-demand read (`getValue`) returns the item's value AND its fields in one round trip.
+2. **The full-visibility exception:** an item the owner marked `visibility: "full"` carries its value in state — "values never cross in state, except items the owner marked full-visibility." Every in-app surface may render it directly; the OS clipboard stays governed by `isSecret` as always.
+
+**The per-item visibility levels (v1.17.0 §59):** `masked` (absent — today's rules: secrets show the gated masked preview, non-secrets show nothing) · `partial` (the masked preview with the last-4 hint, shown even for non-secrets — the owner asked to see part of it) · `full` (the value itself). `showLast4` stays the global master gate for every hint — off = no hints anywhere; it never gates the full level's value (that is the exception above). The levels change only what is SHOWN; they never change what is copied or the clipboard-privacy verdict.
+
 Keyboard (the popup is keyboard-first):
 - Up/Down: move selection. Mouse hover also selects; click = Enter.
 - **Enter:** copy the selected row. Single item → the value exactly as stored. Group → every member as `KEY=value`, one per line, in group order. A folder row has nothing to copy — Enter/→ on it drills into it instead.
@@ -184,6 +194,8 @@ Adding an item must take one short form: name, value (multi-line), category, tag
 The editor has two presentations of one form (v1.12.0, DECISIONS §53): the **inline editor** in the detail column (the default) and the **full editor**, a large centered modal opened on demand — same fields, same logic, more room.
 
 - Fields: name, key (shown only when the item belongs to a group or the user expands "Advanced"), value, category (dropdown, can create new inline), tags (chips with autocomplete), note, "Secret" toggle, "Pinned" toggle.
+- **Custom fields (v1.17.0, DECISIONS §59):** a "Custom fields" section under Note — rows of (name input, value input, remove) with a "+ Add field" button; order is the array order (drag-to-reorder later). The VALUES arrive through the once-per-mount `getValue` read (secret-class in the state snapshot — names + count only). Empty rows (no name AND no value) are dropped on save; duplicate names are allowed. In a group copy the fields ride the block as `FIELDNAME=value` lines (the field name uppercased through the key rules; an empty name becomes `FIELD`; the whole block dedupes with `_2` suffixes).
+- **Value visibility (v1.17.0 §59):** a three-way control — **Masked** (today's rules), **Partial** (the last-4 hint in rows and the popup, gated by Settings' "Show last 4"), **Full** (the value shown in the open everywhere in-app). Partial/full also relax the editor's masked+reveal default for secrets (one rule with the mobile's plaintext editor). The choice is vault-stored per item and syncs with the vault file; it never changes copy behavior.
 - Value display: if `isSecret`, show dots with an eye button to reveal; clicking again hides. Revealed state resets when the selection changes or the window hides. A small hint under the value field reads **Enter saves · Ctrl+Enter adds a line** (the keyboard behavior lives where the typing happens — never in the action bar).
 - The secret/pinned toggles sit in an equal-width two-column grid (one column on narrow panes) so they stay vertically aligned.
 - A **Used in** list shows every group containing this item (click to jump to the group).
@@ -282,9 +294,11 @@ All of it lives in **Settings → Data** (and Export/Import also appear in the i
   category: Credentials
   tags: [github, ci]
   secret: true
+  field.Expiry: 2027-01
   ---
   <the value, exactly as stored, multi-line allowed>
   ```
+  One `field.<name>: <value>` header line per custom field, after `secret:`, in field order (v1.17.0 §59; values needing it are dotenv-quoted so they round-trip). Import reads them back in order with the name case preserved and tolerates their absence (old exports keep working); field names containing `:` do not round-trip through `.md` (the JSON backup does).
 - Group `.md`:
   ```
   ---
@@ -296,7 +310,7 @@ All of it lives in **Settings → Data** (and Export/Import also appear in the i
   GITHUB_TOKEN=<value>
   CLOUDFLARE_API_TOKEN=<value>
   ```
-  (dotenv quoting rules from 5.2 apply.)
+  (dotenv quoting rules from 5.2 apply.) The group `.md`/`.txt` file exports keep the plain member block — custom-field lines ride the interactive group COPY only (their importers would otherwise read field lines as members).
 - `.txt` export: item = the value only; group = the `KEY=value` lines only.
 - **Export all as Markdown:** a folder picker; one `.md` file per item and per group (file name from the name, made filesystem-safe).
 - **Import** accepts `.md` and `.txt`, one or many files at once (also a whole folder). `.md` is read by its header. A `.txt` with `KEY=value` lines imports as a group (named after the file), each line becoming an item; any other `.txt` imports as a single item named after the file.
