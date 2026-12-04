@@ -2,7 +2,7 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
-## Session 2026-12-04 — the library tree + drag-and-drop (v1.18.0) — BUILT, TAG PENDING PUSH
+## Session 2026-12-04 — the library tree + drag-and-drop (v1.18.0) — BUILT, RELEASED, VERIFIED
 
 **Goal:** the owner's ask — "a tree like structure for items and groups and
 folders … can be able to open them in tree-like" in BOTH apps, answered
@@ -32,11 +32,13 @@ collapse/restore; keyboard walking. Three screenshots:
 `docs/assets/2026-12-04-tree-1..3-*.png`. Go is untouched this session (no
 toolchain in the sandbox; CI's windows-latest runs the Go suite).
 
-**Pending at this writing:** the tag `v1.18.0` push, the Release workflow
-run and the artifacts' publication — verify the run green and both artifacts
-(`Clavis-Setup-1.18.0.exe` + `Clavis-Portable-1.18.0.exe`, the names the
-updater expects) on the releases page after pushing. Actions is unblocked
-since §60 (public repo).
+**Released and verified after this writing:** the tag `v1.18.0` pushed;
+the Release workflow completed GREEN; the latest release is v1.18.0,
+non-draft, with both artifacts published — `Clavis-Setup-1.18.0.exe`
+(7.5 MB) + `Clavis-Portable-1.18.0.exe` (13.9 MB), the exact names the
+in-app updater expects. The latest CI on `main` is green too. The
+mobile's v0.15.0 (versionCode 16) shipped the same session — its repo's
+own record — so the lockstep pair is fully live.
 
 **Not verified here:** the Windows exe on a real machine (no Windows in
 this sandbox — every session). The owner's smoke test for this release:

@@ -146,9 +146,10 @@ its Library tab.
       token lint and AA contrast pass.
 - [x] Vitest: `tree.test.ts` + `tree-view.test.tsx` green with the rest
       of the suite; tsc + vite build clean.
-- [x] v1.18.0 stamped in all five places. **Pending at this writing:** the
-      tag push, the Release workflow run and both artifacts' publication
-      (verified in HANDOFF at session close) — the tag follows this commit.
+- [x] v1.18.0 in all five places; the tag pushed; the Release workflow
+      green; both artifacts published and verified (Clavis-Setup-1.18.0.exe
+      7.5 MB + Clavis-Portable-1.18.0.exe 13.9 MB — the names the updater
+      expects).
 - [x] SPEC §5.3 amended (the list column is the tree), CHANGELOG,
       BUILD_LOG, HANDOFF updated; the mobile repo's follow-up (v0.15.0,
       versionCode 16) is named in HANDOFF as the lockstep pair.
