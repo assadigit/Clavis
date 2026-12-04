@@ -2,6 +2,73 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session 2026-12-04 (later) — the Phase 2.5 prompt re-run against the landed repo — a full verification round (no code)
+
+**Goal:** the session's prompt re-opened the Phase 2.5 desktop
+implementation (custom fields + per-item visibility + the §88 icon, per the
+mobile's collapsed design — its §115–§116). The repo already carries it all:
+Phase 2.5 was built and released as v1.17.0 (DECISIONS §59/§60), and the
+library tree session that followed stamped v1.18.0 (§61). Per AGENTS §2.2
+(never restart from scratch) and §1 (honesty), this session VERIFIED the
+landed phase end to end instead of rebuilding it; DECISIONS §62 is the
+record of that call.
+
+**Status: DONE — verified in this session, no code change (docs only).**
+The mobile reference docs were re-read (DECISIONS §115–§117, both collapsed
+specs, the audit) and the desktop implementation cross-checked
+decision-by-decision — every collapsed decision from the answers-landed
+block is present and tested:
+
+1. **The format:** Item `fields` + `visibility` (additive `omitempty`,
+   `schemaVersion` stays 1) + the §88 `icon` on Item AND Group; old vaults
+   byte-identical; a phone-style fields+visibility+icon vault round-trips
+   byte-exact with the JSON key order pinned (`TestNewKeyOrderPinned`,
+   `TestOldVaultStaysByteIdentical`).
+2. **The envelope:** field values never cross state (names + `fieldsCount`
+   only; `TestFieldsNeverCrossInState`, `TestEnvelopeInvariantAllResponses`);
+   the one owner-chosen exception — visibility-full items carry their value
+   (`TestVisibilityEnvelopeLevels`); `getValue` returns value + fields
+   (`TestGetValueReturnsValueAndFields`); icons cross unredacted
+   (`TestIconCrossesInState`); SPEC §0.9.4 amendment in place.
+3. **The editor + surfaces:** the Custom fields section and the
+   three-way visibility control verified by test name (fields
+   render/edit/save, empty-row dropping, dirty-on-field-edit, level switch
+   + payload, the partial/full masking relaxation); rowPreview/popup/member
+   rows honor the level; search matches field names never values on both
+   sides (`TestFieldNamesMatchNeverValues` + the TS mirror).
+4. **Copy/markdown:** the group dotenv copy's `FIELDNAME=value` lines
+   (FIELD fallback, the one `_2` dedupe across the block) and the
+   `field.<name>: <value>` markdown round-trip
+   (`TestGroupCopyWithFields`, `TestMarkdownFieldsRoundTrip`); Item Copy
+   unchanged.
+
+**The verification ledger (all re-run fresh this session):** Go 1.27.4
+reinstalled in the sandbox; gofmt clean, `GOOS=windows go vet ./...` clean,
+`go test ./internal/...` green; frontend `tsc --noEmit` + vite build clean,
+**249/249 vitest**, token lint clean, AA contrast 30/30. Releases verified
+via the GitHub API: **v1.17.0 and v1.18.0 are both published, non-draft,
+each with both artifacts** (`Clavis-Setup-*.exe` + `Clavis-Portable-*.exe`,
+the names the self-updater expects) — and **the last session's "Pending
+at this writing" list is closed: the `v1.18.0` tag push and the Release
+workflow's publication are done and verified** (this session's API checks,
+and the parallel docs commit `1f5427f` that retitled that block "BUILT,
+RELEASED, VERIFIED"). The mobile lockstep pairs are both live — v0.14.0 /
+versionCode 15 (Phase 2.5, §117) and v0.15.0 / versionCode 16 (the tree,
+its repo's own verified release) — so the v1.18.0 pair is complete on
+both sides. Five version places agree at 1.18.0.
+
+**Not verified here (unchanged):** the Windows exe on a real machine (no
+Windows in this sandbox — every session); CI's windows-latest builds are
+the compiled-exe verification, and the owner's real-machine smoke tests
+remain the final word (standing: v1.15.0 "Copy formatted", v1.16.0 window
+dragging/corners, v1.17.0's editor round, v1.18.0's drag round).
+
+**Next session:** nothing queued from this session — the whole lockstep
+program through the tree is live on both platforms. The natural next slice
+is the mobile repo's roadmap Phase 3 (gated there on the v0.13.0
+device-report thread, per its §118 record); any new desktop ask starts its
+own AGENTS §3 audit + spec.
+
 ## Session 2026-12-04 — the library tree + drag-and-drop (v1.18.0) — BUILT, RELEASED, VERIFIED
 
 **Goal:** the owner's ask — "a tree like structure for items and groups and

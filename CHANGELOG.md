@@ -2,6 +2,13 @@
 
 What changed, per session, newest first. Started 2026-11-24 during the AGENTS.md §12 first-time setup — deeper engineering history for earlier versions lives in `docs/BUILD_LOG.md` and `docs/DECISIONS.md` (decision log, add-only).
 
+## 2026-12-04 (later) — session: the Phase 2.5 prompt re-run — a full verification round (no code, no version)
+
+- The session's prompt re-opened the Phase 2.5 desktop implementation (custom fields + per-item visibility + the §88 icon). The repo already carries it all — v1.17.0 built and released, and the v1.18.0 tree on top — so per AGENTS.md §2.2 the session **verified the landed phase instead of rebuilding it** (DECISIONS §62 is the record; nothing surfaced that needs a fix).
+- Re-read the mobile reference docs (Clavis-mobile DECISIONS §115–§117, both collapsed specs, the audit) and cross-checked this repo's implementation decision-by-decision: the additive `omitempty` `fields`/`visibility` + the §88 `icon` on Item AND Group (`schemaVersion` 1, old vaults byte-identical, phone-style vault round-trip + key order pinned), the name-only fields shadow + `fieldsCount` + the full-visibility value exception in the envelope, the editor's Custom-fields section + three-way visibility control, field-name-only search on both sides, the group-copy `FIELDNAME=value` block and the `field.<name>: <value>` markdown round-trip, Item Copy unchanged.
+- Gates re-run fresh in the session (a Go 1.27.4 toolchain reinstalled in the sandbox): gofmt clean, `GOOS=windows go vet ./...` clean, `go test ./internal/...` green — every §59 invariant test run by name; frontend `tsc --noEmit` + vite build clean, **249/249 vitest**, token lint clean, AA contrast 30/30.
+- Releases verified via the GitHub API: **v1.17.0 and v1.18.0 are both published, non-draft, each with both artifacts**; the v1.18.0 tag push that the last session left pending is confirmed done. The mobile lockstep pair (v0.14.0 / versionCode 15) is confirmed released in its repo. Five version places agree at 1.18.0. Docs updated (HANDOFF, DECISIONS §62, BUILD_LOG); no code, no version, no tag change.
+
 ## 2026-12-04 — session: the library tree + drag-and-drop (v1.18.0)
 
 - The owner's ask ("a tree like structure for items and groups and folders … can be able to open them in tree-like", answered Q1=A/Q2=A/Q3=C on 2026-12-04; audit `docs/audits/2026-12-04-library-tree-drag-drop.md`, spec `docs/specs/library-tree-drag-drop.md`, DECISIONS §61):
