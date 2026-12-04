@@ -2,6 +2,50 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session 2026-12-04 (evening) — the repo-structure question answered: the two repos stay two (no code)
+
+**Goal:** the owner asked whether `Clavis` (desktop) and `Clavis-mobile` should
+merge into one repository — noting that many GitHub projects serve all their
+platform versions from a single repo — and after the options were weighed in
+this session, answered **"for now: A — keep the two repos"** (DECISIONS §63
+is the record of decision; the mobile repo carries a mirror note — its
+CHANGELOG interstitial entry + a HANDOFF line citing desktop D§63).
+
+**Status: DONE — decision recorded and pushed to both repos; no code change
+(docs only).** The deciding constraint is repo VISIBILITY, not layout: this
+repo must stay **public** (Actions minutes on standard runners are free only
+for public repos — §60's going-public was what cleared the billing block
+that once left v1.17.0 tagged but unpublished), while Clavis-mobile must stay
+**private** (its source, full history, and its §73 release keystore). One
+repository cannot be both, so a merge forces either open-sourcing the mobile
+app or re-exposing this repo's builds and releases to the billing block.
+Revisit triggers recorded in §63: the owner choosing to open-source the
+mobile app (then the one-repo shape becomes a recommended, audited migration
+session), or GitHub billing being permanently resolved. Consequences for
+sessions: do not propose merging; cross-repo reads keep the PAT-clone
+read-only-reference pattern.
+
+**What was checked this session:** both repos' current state re-read via the
+GitHub API (handoffs, decision logs, changelogs, release lists — desktop
+`main` at `02ab867` with v1.18.0 live; mobile `main` at `daeeb7c` with
+v0.15.0 live; the lockstep pair intact); then the decision was recorded in
+DECISIONS §63, this HANDOFF, the CHANGELOG, and the mobile repo's CHANGELOG
++ HANDOFF mirror note, and pushed to both `main`s — each pushed file
+byte-verified (git blob-SHA of the locally composed content, checked against
+the post-push read-back). Nothing else touched — no code, no version, no tag,
+no release; v1.18.0 stands here, v0.15.0 on the mobile.
+
+**Not verified here (unchanged):** the Windows exe on a real machine (no
+Windows in this sandbox — every session); the owner's real-machine smoke
+tests stand (v1.15.0 "Copy formatted", v1.16.0 window dragging/corners,
+v1.17.0's editor round, v1.18.0's drag round).
+
+**Next session:** nothing queued from this session — the whole lockstep
+program through the tree is live on both platforms. The natural next slice
+remains the mobile repo's roadmap Phase 3 (gated there on the v0.13.0
+device-report thread); any new desktop ask starts its own AGENTS §3
+audit + spec.
+
 ## Session 2026-12-04 (later) — the Phase 2.5 prompt re-run against the landed repo — a full verification round (no code)
 
 **Goal:** the session's prompt re-opened the Phase 2.5 desktop
@@ -71,8 +115,8 @@ own AGENTS §3 audit + spec.
 
 ## Session 2026-12-04 — the library tree + drag-and-drop (v1.18.0) — BUILT, RELEASED, VERIFIED
 
-**Goal:** the owner's ask — "a tree like structure for items and groups and
-folders … can be able to open them in tree-like" in BOTH apps, answered
+**Goal:** the owner's ask — "a tree like structure for items and groups
+and folders … can be able to open them in tree-like" in BOTH apps, answered
 Q1=A/Q2=A/Q3=C: the tree becomes the main browsing view, as a lockstep pair
 (this repo v1.18.0 + mobile v0.15.0/versionCode 16), with full
 drag-and-drop on both. Audit `docs/audits/2026-12-04-library-tree-drag-drop.md`,
@@ -177,15 +221,15 @@ its two collapsed specs + the audit — the answers-landed block below): Item
 gains additive omitempty `fields` + `visibility`, this repo learns the
 mobile's §88 `icon` (Item + Group) so it stops stripping the phone's icons,
 the redaction envelope treats field values as secret-class (with the one
-full-visibility exception), the editor grows the Custom fields section and
-the three-way visibility control, search matches field names (never values),
+full-visibility exception), the editor grows the Custom fields section
+and the three-way visibility control, search matches field names (never values),
 and the group dotenv copy gains `FIELDNAME=value` lines. Spec:
 `docs/specs/custom-fields-per-item-visibility.md` (this repo's own, AGENTS
 §3); DECISIONS §59 is the full record.
 
 **Status: DONE IN CODE — v1.17.0 is tagged but NOT RELEASED.** The lockstep
 pair with mobile v0.14.0 / versionCode 15. Commits: the spec (`f028e86`),
-M1 model+normalize (`6199547`), M2 envelope, M3 copy+markdown, M4 search
+eM1 model+normalize (`6199547`), M2 envelope, M3 copy+markdown, M4 search
 (Go), M5 editor+consumers, M6 docs+version+tag — all pushed to `main`; tag
 `v1.17.0` pushed. **The release workflow never ran:** GitHub Actions is
 blocked at the account level ("recent account payments have failed or your
@@ -242,7 +286,7 @@ the visibility, copy a group whose member has fields).
 Phase 2.5 slice — build from this repo's tag `v1.17.0`, the parity
 reference); after that the mobile roadmap's re-labelled phases (Phase 3 →
 v0.15.0/16 …). Standing: the owner's real-machine smoke tests for v1.15.0
-"Copy formatted", v1.16.0 window dragging/corners, and now v1.17.0's editor
+"Copy formatted", v1.16.0 window dragging/corners, and v1.17.0's editor
 round.
 
 ## The design landed + the owner answered — the Phase 2.5 implementation sessions are OPEN (recorded 2026-12-03, late)
@@ -326,8 +370,8 @@ built yet, nothing changed today except this note):**
   dotenv-key semantics of groups, and the redaction seam (the mobile
   keeps values out of its UI snapshots — custom fields may hold secrets).
 
-Until that session opens, this repo is unchanged at v1.16.0 (see the
-sessions below; the earlier lock direction follows).
+Until that session opens, this repo is unchanged at v1.16.0 (see
+the sessions below; the earlier lock direction follows).
 
 ## Direction from the owner (recorded 2026-12-02 — no code session)
 
@@ -345,8 +389,8 @@ repo (assadigit/Clavis-mobile) as DECISIONS §98 and roadmap Phase 8
 
 - A desktop lock is NEW FEATURE WORK under AGENTS.md §3: an audit
   (`docs/audits/`), clarifying questions, and a spec (`docs/specs/`) FIRST —
-  a design mini-session, not a bolt-on. Nothing is built yet; nothing in this
-  repo changed today except this note.
+  a design mini-session, not a bolt-on. Nothing is built yet; nothing in
+  this repo changed today except this note.
 - Design constraints already fixed by the owner's direction: opt-in, default
   off (matching the mobile design, mobile SPEC §6.1 / mobile §79); UX
   semantics aligned with the mobile lock where Windows allows (unlock prompt,
@@ -363,8 +407,8 @@ Until Phase 8 opens, this repo is unchanged at v1.16.0 (see the session below).
 ## Session 2026-11-25 (evening) — window chrome fixes (v1.16.0)
 
 **Goal:** four owner-requested fixes: (1) the Manager window was not
-draggable — add the Wails `--wails-draggable` title-bar region; (2) remove
-the bold "Replace document" label and the dim "Loaded" chip from the
+movable — add the Wails `--wails-draggable` title-bar region; (2) remove the
+bold "Replace document" label and the dim "Loaded" chip from the
 document panel's inline editor; (3) the "⋯ More actions" menu must
 overlay (portal + fixed) instead of growing the editor's scroll area;
 (4) round the window edges on Windows 11 (explicit DWM
@@ -409,8 +453,8 @@ screenshots (`docs/assets/2026-11-25-window-chrome-1..4-*.png`) pinning
 the overlay behavior (scrollHeight unchanged on open in both the inline
 editor and the modal footer; menu above the trigger; texts removed).
 **The one thing this sandbox cannot exercise:** real window dragging and
-the DWM corners need Windows — both are one-contract changes verified by
-CI on windows-latest; the owner's real-machine smoke test is the final
+the DWM corners need Windows — both are one-contract changes verified
+by CI on windows-latest; the owner's real-machine smoke test is the final
 word.
 
 **Next session candidates:** none queued from this session. Standing:
@@ -430,8 +474,8 @@ Audit `docs/audits/2026-11-25-rich-text-document-editor.md`, spec
 + Go plain-text copies/stats + harness), `ab565d3` (picker anchor/flip fix
 from the harness round), `9518c80` (docs + version), `4338f35` (gofmt
 restoration — 6376197's edits had silently rewritten store.go/service.go
-with space indentation; tabs restored, and with a local Go toolchain in the
-sandbox this time `go vet` + `go test ./internal/...` were run and green
+with space indentation; tabs restored, and with a local Go toolchain in
+the sandbox this time `go vet` + `go test ./internal/...` were run and green
 BEFORE the push), tag `v1.15.0` (CI green on `4338f35`; release artifacts
 verified: Clavis-Setup-1.15.0.exe + Clavis-Portable-1.15.0.exe published).
 

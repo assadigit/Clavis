@@ -2,6 +2,12 @@
 
 What changed, per session, newest first. Started 2026-11-24 during the AGENTS.md §12 first-time setup — deeper engineering history for earlier versions lives in `docs/BUILD_LOG.md` and `docs/DECISIONS.md` (decision log, add-only).
 
+## 2026-12-04 (evening) — session: the repo-structure question — the two repos stay two (no code, no version)
+
+- The owner asked whether `Clavis` + `Clavis-mobile` should merge into one repository (noting the many GitHub projects that serve all platform versions from a single repo) and, after the options were weighed, answered **A — keep the two repos, "for now"** (DECISIONS §63 is the record; the mobile repo carries a mirror note — its CHANGELOG interstitial entry + a HANDOFF line citing desktop D§63).
+- The deciding constraint is repo **visibility**, not layout: this repo must stay **public** (free Actions minutes — §60's going-public cleared the account-level billing block that once left v1.17.0 tagged but unpublished) while Clavis-mobile must stay **private** (its source, full history, and its §73 release keystore). One repository cannot be both; a merge would force either open-sourcing the mobile app or re-exposing this repo's builds and releases to the billing block.
+- Revisit triggers recorded in §63: the owner open-sourcing the mobile app (then the one-repo shape becomes a recommended, audited migration session — history-preserving, `apps/desktop` + `apps/mobile`, the `Clavis` name kept so the in-app updater's URLs keep working), or GitHub billing permanently resolved. Sessions: do not propose merging; the cross-repo read pattern (PAT clone, read-only reference) stands. No code, no version, no tag, no release — v1.18.0 stands.
+
 ## 2026-12-04 (later) — session: the Phase 2.5 prompt re-run — a full verification round (no code, no version)
 
 - The session's prompt re-opened the Phase 2.5 desktop implementation (custom fields + per-item visibility + the §88 icon). The repo already carries it all — v1.17.0 built and released, and the v1.18.0 tree on top — so per AGENTS.md §2.2 the session **verified the landed phase instead of rebuilding it** (DECISIONS §62 is the record; nothing surfaced that needs a fix).
