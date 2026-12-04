@@ -115,8 +115,8 @@ own AGENTS §3 audit + spec.
 
 ## Session 2026-12-04 — the library tree + drag-and-drop (v1.18.0) — BUILT, RELEASED, VERIFIED
 
-**Goal:** the owner's ask — "a tree like structure for items and groups
-and folders … can be able to open them in tree-like" in BOTH apps, answered
+**Goal:** the owner's ask — "a tree like structure for items and groups and
+folders … can be able to open them in tree-like" in BOTH apps, answered
 Q1=A/Q2=A/Q3=C: the tree becomes the main browsing view, as a lockstep pair
 (this repo v1.18.0 + mobile v0.15.0/versionCode 16), with full
 drag-and-drop on both. Audit `docs/audits/2026-12-04-library-tree-drag-drop.md`,
@@ -221,15 +221,15 @@ its two collapsed specs + the audit — the answers-landed block below): Item
 gains additive omitempty `fields` + `visibility`, this repo learns the
 mobile's §88 `icon` (Item + Group) so it stops stripping the phone's icons,
 the redaction envelope treats field values as secret-class (with the one
-full-visibility exception), the editor grows the Custom fields section
-and the three-way visibility control, search matches field names (never values),
+full-visibility exception), the editor grows the Custom fields section and
+the three-way visibility control, search matches field names (never values),
 and the group dotenv copy gains `FIELDNAME=value` lines. Spec:
 `docs/specs/custom-fields-per-item-visibility.md` (this repo's own, AGENTS
 §3); DECISIONS §59 is the full record.
 
 **Status: DONE IN CODE — v1.17.0 is tagged but NOT RELEASED.** The lockstep
 pair with mobile v0.14.0 / versionCode 15. Commits: the spec (`f028e86`),
-eM1 model+normalize (`6199547`), M2 envelope, M3 copy+markdown, M4 search
+M1 model+normalize (`6199547`), M2 envelope, M3 copy+markdown, M4 search
 (Go), M5 editor+consumers, M6 docs+version+tag — all pushed to `main`; tag
 `v1.17.0` pushed. **The release workflow never ran:** GitHub Actions is
 blocked at the account level ("recent account payments have failed or your
@@ -286,7 +286,7 @@ the visibility, copy a group whose member has fields).
 Phase 2.5 slice — build from this repo's tag `v1.17.0`, the parity
 reference); after that the mobile roadmap's re-labelled phases (Phase 3 →
 v0.15.0/16 …). Standing: the owner's real-machine smoke tests for v1.15.0
-"Copy formatted", v1.16.0 window dragging/corners, and v1.17.0's editor
+"Copy formatted", v1.16.0 window dragging/corners, and now v1.17.0's editor
 round.
 
 ## The design landed + the owner answered — the Phase 2.5 implementation sessions are OPEN (recorded 2026-12-03, late)
@@ -370,8 +370,8 @@ built yet, nothing changed today except this note):**
   dotenv-key semantics of groups, and the redaction seam (the mobile
   keeps values out of its UI snapshots — custom fields may hold secrets).
 
-Until that session opens, this repo is unchanged at v1.16.0 (see
-the sessions below; the earlier lock direction follows).
+Until that session opens, this repo is unchanged at v1.16.0 (see the
+sessions below; the earlier lock direction follows).
 
 ## Direction from the owner (recorded 2026-12-02 — no code session)
 
@@ -389,8 +389,8 @@ repo (assadigit/Clavis-mobile) as DECISIONS §98 and roadmap Phase 8
 
 - A desktop lock is NEW FEATURE WORK under AGENTS.md §3: an audit
   (`docs/audits/`), clarifying questions, and a spec (`docs/specs/`) FIRST —
-  a design mini-session, not a bolt-on. Nothing is built yet; nothing in
-  this repo changed today except this note.
+  a design mini-session, not a bolt-on. Nothing is built yet; nothing in this
+  repo changed today except this note.
 - Design constraints already fixed by the owner's direction: opt-in, default
   off (matching the mobile design, mobile SPEC §6.1 / mobile §79); UX
   semantics aligned with the mobile lock where Windows allows (unlock prompt,
@@ -407,8 +407,8 @@ Until Phase 8 opens, this repo is unchanged at v1.16.0 (see the session below).
 ## Session 2026-11-25 (evening) — window chrome fixes (v1.16.0)
 
 **Goal:** four owner-requested fixes: (1) the Manager window was not
-movable — add the Wails `--wails-draggable` title-bar region; (2) remove the
-bold "Replace document" label and the dim "Loaded" chip from the
+draggable — add the Wails `--wails-draggable` title-bar region; (2) remove
+the bold "Replace document" label and the dim "Loaded" chip from the
 document panel's inline editor; (3) the "⋯ More actions" menu must
 overlay (portal + fixed) instead of growing the editor's scroll area;
 (4) round the window edges on Windows 11 (explicit DWM
@@ -453,8 +453,8 @@ screenshots (`docs/assets/2026-11-25-window-chrome-1..4-*.png`) pinning
 the overlay behavior (scrollHeight unchanged on open in both the inline
 editor and the modal footer; menu above the trigger; texts removed).
 **The one thing this sandbox cannot exercise:** real window dragging and
-the DWM corners need Windows — both are one-contract changes verified
-by CI on windows-latest; the owner's real-machine smoke test is the final
+the DWM corners need Windows — both are one-contract changes verified by
+CI on windows-latest; the owner's real-machine smoke test is the final
 word.
 
 **Next session candidates:** none queued from this session. Standing:
