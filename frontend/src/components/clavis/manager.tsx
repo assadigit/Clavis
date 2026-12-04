@@ -379,6 +379,7 @@ export function Manager(props: ManagerProps) {
                 copyEntry={copyEntry}
                 togglePin={togglePin}
                 onOpenEditor={openFullEditor}
+                call={call}
               />
               <aside
                 aria-label="Details"

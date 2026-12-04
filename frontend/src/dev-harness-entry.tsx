@@ -14,7 +14,7 @@ import { applyTheme } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
 import type { CallFn } from "@/lib/clavis/client";
-import type { ClavisState, Group, Item } from "@/lib/clavis/types";
+import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
 import type { Creating, ListFilter, Selection } from "@/components/clavis/app-types";
 
 import "@fontsource-variable/inter";
@@ -128,6 +128,10 @@ function makeVault(): HarnessVault {
       categories: [
         { id: "c1", name: "Credentials", sortOrder: 0 },
         { id: "c2", name: "Prompts", sortOrder: 1 },
+        /* v1.18.0 §61 harness data: a nested folder (Work → Servers) so the
+           tree's nesting renders — the owner's sketch, mirrored. */
+        { id: "w", name: "Work", sortOrder: 2 },
+        { id: "srv", name: "Servers", sortOrder: 0, parentId: "w" },
       ],
       items: [
         fakeItem({
@@ -173,10 +177,25 @@ function makeVault(): HarnessVault {
           fieldsCount: 2,
           useCount: 0,
         }),
+        /* v1.18.0 §61 harness data: an item inside the nested folder, so
+           Work → Servers → item shows as a third tree level. */
+        fakeItem({
+          id: "fake-item-5",
+          name: "FAKE Prod SSH key",
+          valueLast4: "SSHk",
+          categoryId: "srv",
+          tags: ["prod"],
+          isSecret: true,
+          useCount: 3,
+          lastUsedAt: T0,
+        }),
       ],
       groups: [
-        fakeGroup("fake-group-1", "FAKE Deploy set", ["fake-item-1"]),
-        fakeGroup("fake-group-2", "FAKE Side project", ["fake-item-1"]),
+        /* v1.18.0 §61 harness data: one group under a folder (with two
+           members — reference semantics render the items twice), one root-
+           level group with a member — exactly the owner's sketch shapes. */
+        fakeGroup("fake-group-1", "FAKE Deploy set", ["fake-item-1", "fake-item-3"], "c1"),
+        fakeGroup("fake-group-2", "FAKE Side project", ["fake-item-2"], null),
         {
           id: "fake-doc-group-1",
           name: "FAKE Credentials file",
@@ -225,11 +244,11 @@ function makeVault(): HarnessVault {
   return { state, values, fields, docs, undo: new Map(), nextId: 10 };
 }
 
-function fakeGroup(id: string, name: string, itemIds: string[]): Group {
+function fakeGroup(id: string, name: string, itemIds: string[], categoryId: string | null = null): Group {
   return {
     id,
     name,
-    categoryId: null,
+    categoryId,
     tags: [],
     itemIds,
     pinned: false,
@@ -449,6 +468,72 @@ function HarnessRoot() {
         const group = vault.state.data.groups.find((g) => g.id === p.id);
         if (!group) return { ok: false, status: 404, error: "not found" };
         Object.assign(group, p.patch as Record<string, unknown>, { updatedAt: now });
+        publish();
+        return { ok: true, status: 200 };
+      }
+      /* v1.18.0 §61: the tree's folder verbs — createCategory (the sidebar's
+         "+" and New subcategory) and setCategoryParent (folder drags), with
+         the store's own refusal rules so the tree's toast paths verify too. */
+      case "createCategory": {
+        const cats: Category[] = vault.state.data.categories;
+        const id = `fake-cat-${vault.nextId++}`;
+        const parentId = p.parentId ? String(p.parentId) : undefined;
+        if (parentId !== undefined && !cats.some((c) => c.id === parentId))
+          return { ok: false, status: 400, error: "unknown parent category" };
+        const cat = {
+          id,
+          name: String(p.name ?? "Untitled"),
+          sortOrder: cats.length,
+          ...(parentId !== undefined ? { parentId } : {}),
+        };
+        cats.push(cat);
+        publish();
+        return { ok: true, status: 200, id };
+      }
+      case "setCategoryParent": {
+        const cats: Category[] = vault.state.data.categories;
+        const cat = cats.find((c) => c.id === p.id);
+        const parent = p.parentId ? cats.find((c) => c.id === p.parentId) : null;
+        if (!cat) return { ok: false, status: 400, error: "unknown category" };
+        if (p.parentId && !parent)
+          return { ok: false, status: 400, error: "unknown parent category" };
+        if (parent) {
+          /* The store's own guards: self, cycle (parent inside the moved
+             subtree), depth ≤ 8 — same messages, so the toasts verify. */
+          if (parent.id === cat.id)
+            return { ok: false, status: 400, error: "a category cannot be its own parent" };
+          const depthOf = (id: string, seen = new Set<string>()): number => {
+            let d = 0;
+            let cur = cats.find((c) => c.id === id);
+            while (cur?.parentId && !seen.has(cur.id)) {
+              const pid: string | null | undefined = cur.parentId;
+              seen.add(cur.id);
+              d++;
+              cur = cats.find((c) => c.id === pid);
+            }
+            return d;
+          };
+          let hop: Category | undefined = parent;
+          while (hop) {
+            if (hop.id === cat.id)
+              return {
+                ok: false,
+                status: 400,
+                error: "cannot move a category under one of its own subcategories",
+              };
+            const pid: string | null | undefined = hop.parentId;
+            hop = pid ? cats.find((c) => c.id === pid) : undefined;
+          }
+          const heightOf = (id: string): number => {
+            const kids = cats.filter((c) => c.parentId === id);
+            let best = 0;
+            for (const k of kids) best = Math.max(best, heightOf(k.id));
+            return best + 1;
+          };
+          if (depthOf(parent.id) + heightOf(cat.id) > 8)
+            return { ok: false, status: 400, error: "categories cannot nest more than 8 levels deep" };
+        }
+        cat.parentId = parent ? parent.id : undefined;
         publish();
         return { ok: true, status: 200 };
       }

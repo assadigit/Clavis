@@ -12,9 +12,24 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, ClipboardCopy, Link2, Maximize2, Pin } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
+
+/** The v1.18.0 tree hooks (§61): when present, the row renders as a flat-
+ *  ARIA treeitem (role/level/expanded), gains the leading cluster (chevron
+ *  + grip) and the indent, and mirrors the live drag state. Absent → the
+ *  flat list row, byte-for-byte today's rendering. */
+export interface TreeRowHooks {
+  level: number;
+  expanded?: boolean;
+  leading?: ReactNode;
+  indent: number;
+  dragging?: boolean;
+  droptarget?: boolean;
+  transform?: string;
+  transition?: string;
+}
 
 export interface EntryRowData {
   kind: "item" | "group";
@@ -44,6 +59,7 @@ export function EntryListRow({
   copyEntry,
   togglePin,
   onOpenEditor,
+  tree,
 }: {
   row: EntryRowData;
   index: number;
@@ -58,6 +74,8 @@ export function EntryListRow({
   /** v1.13.0 (§55): open this item in the full-modal editor. Provided for
    *  item rows only — group rows never see the button. */
   onOpenEditor?: () => void;
+  /** v1.18.0 (§61): the tree rendering hooks — absent in the flat list. */
+  tree?: TreeRowHooks;
 }) {
   const [copied, setCopied] = useState(false);
   /* The ✓ feedback beat (1400 ms) — moved verbatim from the list. */
@@ -67,19 +85,38 @@ export function EntryListRow({
     return () => window.clearTimeout(t);
   }, [copied]);
 
+  const rowStyle: CSSProperties = {
+    gap: "var(--space-3)",
+    padding: "var(--space-2) var(--space-3)",
+    paddingLeft:
+      tree && tree.indent > 0
+        ? `calc(var(--space-3) + ${tree.indent} * var(--space-2))`
+        : undefined,
+    minHeight: "calc(var(--space-4) + var(--space-4))",
+    borderRadius: 0,
+    transform: tree?.transform,
+    transition: tree?.transition,
+    opacity: tree?.dragging ? 0.85 : undefined,
+  };
+
   return (
     <div
       ref={registerRef}
       id={`clavis-list-row-${index}`}
-      role="listitem"
+      role={tree ? "treeitem" : "listitem"}
+      aria-level={tree?.level}
+      aria-expanded={tree?.expanded}
       aria-current={selected ? "true" : undefined}
       tabIndex={-1}
       data-selected={selected ? "true" : "false"}
+      data-droptarget={tree?.droptarget ? "true" : undefined}
+      data-dragging={tree?.dragging ? "true" : undefined}
       className="glass-row clavis-focusable flex cursor-pointer items-center"
-      style={{ gap: "var(--space-3)", padding: "var(--space-2) var(--space-3)", minHeight: "calc(var(--space-4) + var(--space-4))", borderRadius: 0 }}
+      style={rowStyle}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onSelect({ kind: row.kind, id: row.id })}
     >
+      {tree?.leading}
       <EntryTile kind={row.kind} isSecret={row.isSecret} />
       <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
         <span className="flex items-center" style={{ gap: "var(--space-1)", minWidth: 0 }}>

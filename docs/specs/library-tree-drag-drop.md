@@ -132,22 +132,23 @@ its Library tab.
 
 ## Done-criteria
 
-- [ ] All view renders the tree: nested folders (≤ 8 levels), groups with
+- [x] All view renders the tree: nested folders (≤ 8 levels), groups with
       members in `itemIds` order, loose + uncategorized items in the
       segment order; category views root at the folder.
-- [ ] Folders and groups expand/collapse (chevron, click, Enter); state
+- [x] Folders and groups expand/collapse (chevron, click, Enter); state
       session-only, fully expanded at start.
-- [ ] Search flattens to today's ranked list exactly; clearing restores
+- [x] Search flattens to today's ranked list exactly; clearing restores
       the tree; other sidebar views unchanged.
-- [ ] All five drag moves work through the existing verbs; refusals
+- [x] All five drag moves work through the existing verbs; refusals
       (document groups, cycles, depth, invalid pairings) toast the exact
       messages; no-ops explain themselves; read-only refuses edits.
-- [ ] Keyboard: Up/Down/Right/Left/Enter as specified; the axe gate,
+- [x] Keyboard: Up/Down/Right/Left/Enter as specified; the axe gate,
       token lint and AA contrast pass.
-- [ ] Vitest: `tree.test.ts` + `tree-view.test.tsx` green with the rest
+- [x] Vitest: `tree.test.ts` + `tree-view.test.tsx` green with the rest
       of the suite; tsc + vite build clean.
-- [ ] v1.18.0 in all five places; tag pushed; the Release workflow green;
-      both artifacts published and verified (names the updater expects).
-- [ ] SPEC §5.3 amended (the list column is the tree), CHANGELOG,
+- [x] v1.18.0 stamped in all five places. **Pending at this writing:** the
+      tag push, the Release workflow run and both artifacts' publication
+      (verified in HANDOFF at session close) — the tag follows this commit.
+- [x] SPEC §5.3 amended (the list column is the tree), CHANGELOG,
       BUILD_LOG, HANDOFF updated; the mobile repo's follow-up (v0.15.0,
       versionCode 16) is named in HANDOFF as the lockstep pair.

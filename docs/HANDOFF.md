@@ -2,6 +2,61 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session 2026-12-04 — the library tree + drag-and-drop (v1.18.0) — BUILT, TAG PENDING PUSH
+
+**Goal:** the owner's ask — "a tree like structure for items and groups and
+folders … can be able to open them in tree-like" in BOTH apps, answered
+Q1=A/Q2=A/Q3=C: the tree becomes the main browsing view, as a lockstep pair
+(this repo v1.18.0 + mobile v0.15.0/versionCode 16), with full
+drag-and-drop on both. Audit `docs/audits/2026-12-04-library-tree-drag-drop.md`,
+spec `docs/specs/library-tree-drag-drop.md`, DECISIONS §61.
+
+**Status: BUILT AND VERIFIED — v1.18.0 is stamped, the tag follows this
+commit.** The manager's list column renders as the tree for the All and
+category views with an empty query (folders → groups → items; an item under
+its folder and under every group referencing it; groups open to members in
+`itemIds` order; expand state session-only). Full drag-and-drop on the five
+verb paths (item→folder/group, group→folder, folder→folder, any→top-level
+strip) through the existing store verbs, with confirm/no-op/refusal toasts.
+Search and every other sidebar view keep the flat ranked list — the query
+is the toggle. Zero vault-format, envelope or Go change (the audit's
+finding: everything already existed).
+
+**Verification ledger:** 249/249 vitest (+26 — the pure derivation and drop
+resolution pinned headlessly; the manager smoke tests updated for reference
+semantics), tsc + vite clean, token lint clean, AA contrast 30/30, and a
+**real-browser harness round** (agent-browser, zero console errors): every
+drag verb exercised live including the cycle refusal (the store's exact
+message), the no-op explanation, and the root-strip top-level move; chevron
+collapse/restore; keyboard walking. Three screenshots:
+`docs/assets/2026-12-04-tree-1..3-*.png`. Go is untouched this session (no
+toolchain in the sandbox; CI's windows-latest runs the Go suite).
+
+**Pending at this writing:** the tag `v1.18.0` push, the Release workflow
+run and the artifacts' publication — verify the run green and both artifacts
+(`Clavis-Setup-1.18.0.exe` + `Clavis-Portable-1.18.0.exe`, the names the
+updater expects) on the releases page after pushing. Actions is unblocked
+since §60 (public repo).
+
+**Not verified here:** the Windows exe on a real machine (no Windows in
+this sandbox — every session). The owner's smoke test for this release:
+drag a row onto a folder and a group, drag a folder into its own child
+(watch the refusal toast), drag something onto the top-level strip, walk the
+tree with the keyboard.
+
+**Next: the mobile port (this same lockstep slice, mobile repo):** mirror
+the tree in Clavis Mobile's Library tab (v0.15.0, versionCode 16) — the
+category chips give way to the tree, nested-folder creation closes its
+gap, drag moves ride the same verbs. The mobile repo's own roadmap insert
+(before its Phase 3) and spec mirror this repo's
+`docs/specs/library-tree-drag-drop.md`. Standing: the owner's real-machine
+smoke tests for v1.15.0 "Copy formatted", v1.16.0 window dragging/corners,
+v1.17.0's editor round, and now v1.18.0's drag round.
+
+**Note for the owner:** the PAT was used for the git/API operations this
+session, never stored in the repo — revoke or rotate it when this
+development round ends (AGENTS §7).
+
 ## Session 2026-12-03 (very late) — repo public → Actions unblocked → v1.17.0 RELEASED
 
 **Goal:** the owner's instruction — "Make the repo public so you can use

@@ -2,6 +2,18 @@
 
 What changed, per session, newest first. Started 2026-11-24 during the AGENTS.md §12 first-time setup — deeper engineering history for earlier versions lives in `docs/BUILD_LOG.md` and `docs/DECISIONS.md` (decision log, add-only).
 
+## 2026-12-04 — session: the library tree + drag-and-drop (v1.18.0)
+
+- The owner's ask ("a tree like structure for items and groups and folders … can be able to open them in tree-like", answered Q1=A/Q2=A/Q3=C on 2026-12-04; audit `docs/audits/2026-12-04-library-tree-drag-drop.md`, spec `docs/specs/library-tree-drag-drop.md`, DECISIONS §61):
+- **The manager's list column is a tree.** With an empty query, the All and category views render folders → groups → items: folders nest (≤ 8 levels), groups open to their member items in the group's own order, and an item appears under its folder **and** under every group referencing it (reference semantics — the owner's sketch exactly). Expand/collapse per folder/group row (chevron, click, Enter; state session-only, starts fully expanded). Folder rows never select — the sidebar stays folder navigation.
+- **Full drag-and-drop** (Q3=C) on the existing verbs: item → folder (`updateItem`), item → group (`addItemsToGroup`), group → folder (`updateGroup`), folder → folder (`setCategoryParent`), and any → the "move to the top level" strip that appears only while dragging. Confirm/no-op/refusal toasts throughout — the store's refusal messages verbatim; read-only hides every grip. Grip handles (the Manage-items modal's dnd-kit pattern) so drag never fights click-to-select; keyboard dragging works (Space on the grip, arrows, Space to drop).
+- **Search stays flat** — any non-empty query collapses the tree to today's ranked list exactly; clearing it restores the tree. The query is the toggle.
+- **Zero format change** — the vault already encoded the whole tree (`Category.parentId`, `Item/Group.categoryId`, `Group.itemIds`); every mutation verb already existed. `schemaVersion` stays 1, the D3 byte-compat contract untouched, zero Go change.
+- New code: `entry-list/tree.ts` (pure row derivation + drop resolution — `buildTreeRows`/`resolveDrop`), `entry-list/tree-view.tsx` + `tree-row.tsx` (render + DndContext; ARIA tree pattern), `EntryListRow`'s tree hooks (flat rendering byte-identical when absent); the harness grows nested-folder data + the `createCategory`/`setCategoryParent` fake verbs.
+- Tests: 223 → **249 vitest** (+26: `tree.test.ts` derivation/drop-resolution pins, `tree-view.test.tsx` render/keyboard/a11y, the manager smoke tests updated for the tree's reference semantics); tsc + vite, token lint, AA contrast green. **Real-browser harness round** (agent-browser on the built harness): every drag verb exercised live — item→folder, item→group, folder→folder, cycle refusal (exact message), no-op explanation, root-strip top-level move, chevron collapse, keyboard walking — zero console errors; three screenshots (`docs/assets/2026-12-04-tree-1..3-*.png`).
+- Version 1.18.0 in all five places (`app.go`, NSIS, `winres/info.json`, `types.ts`, tag) — the lockstep pair with **Clavis Mobile v0.15.0 (versionCode 16)**, whose Library tab mirrors the same tree (its repo, next).
+- Standing: the owner's real-machine Windows smoke test (drag a row, watch the toast, drag a folder into its own child) is the final word.
+
 ## 2026-12-03 (very late) — session: repo public → Actions unblocked → v1.17.0 released
 
 - The owner's instruction: "Make the repo public so you can use github actions." Actions minutes on standard runners are free for public repos, which clears the account-level billing block that had stopped every workflow run since `f028e86` ("job was not started") and left v1.17.0 tagged but unreleased.

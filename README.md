@@ -27,6 +27,16 @@ Copied secrets are automatically kept out of the Windows clipboard history
   in the open) — a display choice that never changes what copying does. The
   same release learns the phone's icons, so vaults moved between Clavis
   Desktop and Clavis Mobile keep every field, level and icon intact.
+- **The library tree + drag-and-drop (v1.18.0)** — the manager's list column
+  is a tree now: folders nest, groups open to their member items (an item
+  appears under its folder and under every group referencing it), and
+  everything moves by drag: an item onto a folder or a group, a group into a
+  folder, a folder into a folder, or onto the "top level" strip to lift it
+  out. Every move toasts what it did, no-ops explain themselves, and the
+  store's refusals (cycles, nesting deeper than 8) appear verbatim. Fully
+  keyboard-driven too (arrows walk and expand/collapse); any search query
+  flattens back to the ranked list — the query is the toggle. Lockstep with
+  Clavis Mobile v0.15.0.
 - **Two group modes** — "Add items one by one" (named credentials, each with
   its own Copy button, added inside the open group) or "Paste whole document"
   (an entire markdown/text file stored byte-exact, one prominent Copy button

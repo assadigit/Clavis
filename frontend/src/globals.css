@@ -85,6 +85,16 @@ html.clavis-root body {
   border-color: transparent;
   box-shadow: inset 3px 0 0 var(--selected-bar);
 }
+/* v1.18.0 (§61): a live drag-and-drop target row — same tint as a selected
+   row plus the accent inset, so "this row will receive the drop" reads at
+   a glance; the dragging row itself dims under its grip. */
+.glass-row[data-droptarget="true"] {
+  background: var(--glass-bg-selected);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+.glass-row[data-dragging="true"] {
+  opacity: 0.85;
+}
 
 .glass-chip {
   background: var(--glass-bg);

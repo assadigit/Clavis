@@ -116,8 +116,10 @@ describe("Manager smoke", () => {
     setup({ kind: "item", id: "fake-item-1" });
     /* The editor fetches the value on mount — wait for it to appear. */
     expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
-    /* The other row is still visible in the list column. */
-    expect(screen.getByText("FAKE Grafana token")).toBeTruthy();
+    /* v1.18.0 (§61): the empty-query All view is the tree now — the row
+       appears twice (member of FAKE Deploy set + loose under the folder:
+       reference semantics, exactly the owner's sketch). */
+    expect(screen.getAllByText("FAKE Grafana token").length).toBe(2);
   });
 
   it("clicking a list row hands the selection back", async () => {
@@ -125,7 +127,9 @@ describe("Manager smoke", () => {
     const { setSelection } = setup(null);
     /* Nothing selected yet: the detail column shows the empty panel. */
     expect(screen.getByText("Nothing selected")).toBeTruthy();
-    await user.click(screen.getByText("FAKE Grafana token"));
+    /* The tree shows the row twice (group member + loose); either hands
+       the same selection. */
+    await user.click(screen.getAllByText("FAKE Grafana token")[0]!);
     expect(setSelection).toHaveBeenCalledWith({ kind: "item", id: "fake-item-2" });
   });
 
@@ -247,7 +251,9 @@ describe("Manager smoke", () => {
     const { setSelection } = setup(null);
     /* Nothing selected yet: the detail column shows the empty panel. */
     expect(screen.getByText("Nothing selected")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Open FAKE GitHub token in the full editor" }));
+    /* Two rows carry the button (group member + loose, §61 reference
+       semantics) — either opens the same modal. */
+    await user.click(screen.getAllByRole("button", { name: "Open FAKE GitHub token in the full editor" })[0]!);
     const dialog = await screen.findByRole("dialog");
     expect(dialog.getAttribute("aria-label")).toBe("Edit item FAKE GitHub token");
     /* The key field is visible by default in the full editor. */
@@ -260,8 +266,9 @@ describe("Manager smoke", () => {
      editor is an item editor; groups open their own editor on click). */
   it("group rows show no full-editor button", () => {
     setup(null);
-    /* The item rows carry the button; the group row does not. */
-    expect(screen.getByRole("button", { name: "Open FAKE GitHub token in the full editor" })).toBeTruthy();
+    /* The item rows carry the button (twice — group member + loose, §61);
+       the group row does not. */
+    expect(screen.getAllByRole("button", { name: "Open FAKE GitHub token in the full editor" }).length).toBe(2);
     expect(screen.queryByRole("button", { name: "Open FAKE Deploy set in the full editor" })).toBeNull();
   });
   /* v1.14.0 (DECISIONS §56): the document panel's Full editor button opens

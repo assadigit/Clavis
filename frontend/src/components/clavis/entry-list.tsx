@@ -3,6 +3,12 @@
  * items and groups mixed; rows select on click and with Up/Down arrows.
  * Every row carries an instant-copy button and a working pin toggle.
  * Item rows also carry the full-editor launch button (v1.13.0, §55).
+ *
+ * v1.18.0 (DECISIONS §61): with an empty query, the All and category views
+ * render as the TREE (TreeView — folders, groups with their members,
+ * drag-and-drop moves); any query (and every other view) keeps today's
+ * flat ranked list. The query is the toggle: search is for finding,
+ * the tree is for browsing.
  */
 "use client";
 
@@ -23,7 +29,9 @@ import {
 import { EntryTile, Ix } from "./icons";
 import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
 import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
+import { TreeView } from "./entry-list/tree-view";
 import { buildSearchEntries, searchEntries } from "@/lib/clavis/search";
+import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
 
 export interface EntryListProps {
@@ -43,6 +51,9 @@ export interface EntryListProps {
   /** v1.13.0 (DECISIONS §55): open an item directly in the full-modal
    *  editor from its row. Passed down to item rows only. */
   onOpenEditor?: (sel: { kind: "item"; id: string }) => void;
+  /** v1.18.0 (§61): the dispatch channel the tree's drag-and-drop moves
+   *  ride (updateItem / updateGroup / addItemsToGroup / setCategoryParent). */
+  call: CallFn;
 }
 
 type ListRow = EntryRowData;
@@ -60,6 +71,7 @@ export function EntryList({
   copyEntry,
   togglePin,
   onOpenEditor,
+  call,
 }: EntryListProps) {
   const data = state.data;
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -152,6 +164,10 @@ export function EntryList({
 
   const liveCount = liveItems(data).length + liveGroups(data).length;
   const isTrash = filter.view === "trash";
+  /* v1.18.0 (§61): the tree owns the empty-query All and category views —
+   * any query flattens back to today's ranked list. */
+  const treeMode =
+    !isTrash && (filter.view === "all" || filter.view === "category") && query.trim() === "";
 
   function move(dir: 1 | -1) {
     if (results.length === 0) return;
@@ -275,6 +291,18 @@ export function EntryList({
             <Btn variant="glass" icon={Upload} label="Import" onClick={onOpenSettings} />
           </div>
         </div>
+      ) : treeMode ? (
+        <TreeView
+          state={state}
+          call={call}
+          readOnly={readOnly}
+          filter={filter}
+          selection={selection}
+          onSelect={onSelect}
+          copyEntry={copyEntry}
+          togglePin={togglePin}
+          onOpenEditor={onOpenEditor}
+        />
       ) : (
         <div
           role="list"
