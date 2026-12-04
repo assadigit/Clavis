@@ -474,8 +474,8 @@ Audit `docs/audits/2026-11-25-rich-text-document-editor.md`, spec
 + Go plain-text copies/stats + harness), `ab565d3` (picker anchor/flip fix
 from the harness round), `9518c80` (docs + version), `4338f35` (gofmt
 restoration — 6376197's edits had silently rewritten store.go/service.go
-with space indentation; tabs restored, and with a local Go toolchain in
-the sandbox this time `go vet` + `go test ./internal/...` were run and green
+with space indentation; tabs restored, and with a local Go toolchain in the
+sandbox this time `go vet` + `go test ./internal/...` were run and green
 BEFORE the push), tag `v1.15.0` (CI green on `4338f35`; release artifacts
 verified: Clavis-Setup-1.15.0.exe + Clavis-Portable-1.15.0.exe published).
 
