@@ -8,8 +8,10 @@ Rewritten at the end of each session (AGENTS.md §10). Newest session at the top
 merge into one repository — noting that many GitHub projects serve all their
 platform versions from a single repo — and after the options were weighed in
 this session, answered **"for now: A — keep the two repos"** (DECISIONS §63
-is the record of decision; the mobile repo carries a mirror note — its
-CHANGELOG interstitial entry + a HANDOFF line citing desktop D§63).
+is the record of decision; the mobile repo carries a mirror note — a
+HANDOFF line citing desktop D§63, pushed and blob-verified; its CHANGELOG
+interstitial entry is deferred to a PAT-enabled session — the private
+changelog could not be byte-verified through this session's tooling).
 
 **Status: DONE — decision recorded and pushed to both repos; no code change
 (docs only).** The deciding constraint is repo VISIBILITY, not layout: this
@@ -29,10 +31,14 @@ read-only-reference pattern.
 GitHub API (handoffs, decision logs, changelogs, release lists — desktop
 `main` at `02ab867` with v1.18.0 live; mobile `main` at `daeeb7c` with
 v0.15.0 live; the lockstep pair intact); then the decision was recorded in
-DECISIONS §63, this HANDOFF, the CHANGELOG, and the mobile repo's CHANGELOG
-+ HANDOFF mirror note, and pushed to both `main`s — each pushed file
-byte-verified (git blob-SHA of the locally composed content, checked against
-the post-push read-back). Nothing else touched — no code, no version, no tag,
+DECISIONS §63, this HANDOFF, the CHANGELOG, and the mobile repo's HANDOFF
+mirror note, and pushed to both `main`s — each pushed file byte-verified
+(git blob-SHA of the locally composed content, checked against the post-push
+read-back); the mobile CHANGELOG interstitial entry was attempted and
+DEFERRED (the private changelog's full text could not be byte-verified
+through this session's API-display tooling — the read-back oracle showed
+transcription drift; a PAT-enabled session adds it, per the note now riding
+the mobile HANDOFF). Nothing else touched — no code, no version, no tag,
 no release; v1.18.0 stands here, v0.15.0 on the mobile.
 
 **Not verified here (unchanged):** the Windows exe on a real machine (no
@@ -474,8 +480,8 @@ Audit `docs/audits/2026-11-25-rich-text-document-editor.md`, spec
 + Go plain-text copies/stats + harness), `ab565d3` (picker anchor/flip fix
 from the harness round), `9518c80` (docs + version), `4338f35` (gofmt
 restoration — 6376197's edits had silently rewritten store.go/service.go
-with space indentation; tabs restored, and with a local Go toolchain in the
-sandbox this time `go vet` + `go test ./internal/...` were run and green
+with space indentation; tabs restored, and with a local Go toolchain in
+the sandbox this time `go vet` + `go test ./internal/...` were run and green
 BEFORE the push), tag `v1.15.0` (CI green on `4338f35`; release artifacts
 verified: Clavis-Setup-1.15.0.exe + Clavis-Portable-1.15.0.exe published).
 
