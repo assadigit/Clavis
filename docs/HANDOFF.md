@@ -2,6 +2,29 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session 2026-12-06 — the icon-language lockstep pair: v1.19.0 released (no code)
+
+**Goal:** the owner's instruction — **"Release them as new versions"** — shipping the
+mobile's LUCIDE swap (its Build Sessions 26–28, its DECISIONS §119: the owner's verdict
+"poorly designed hand-made svg icons" answered by retiring the drawn families for
+Lucide, the desktop's own pack) as **Clavis Mobile v0.16.0 / versionCode 17**, with
+this repo's **v1.19.0** as the lockstep pair.
+
+**Status: DONE — version stamped, tagged, pushed; the Release workflow builds and
+publishes both artifacts.** This release carries zero feature code: the desktop has
+been fully Lucide since v1.11.0, so the icon unification happened entirely in the
+mobile repo. v1.19.0 contains the five-place version stamp
+(`app.go` 1.19.0, NSIS `VERSION`, `winres/info.json` 1.19.0.0, `types.ts`, the tag)
+and this repo's docs-only sessions since v1.18.0 (§62 the Phase 2.5 verification,
+§63 the repo-structure decision, the HANDOFF transcription fixes) — nothing else
+moved: no Go change, no frontend change, no format change; vaults and the
+self-updater behave exactly as v1.18.0.
+
+**The pair's device test (the owner's):** update both apps, then move vaults; the
+icons should read as the same strokes on both screens (the brand key mark, the
+chevrons, the tree's grip and disclosure pair). The mobile's v0.16.0 device
+checklist rides its Release notes.
+
 ## Session 2026-12-04 (evening) — the repo-structure question answered: the two repos stay two (no code)
 
 **Goal:** the owner asked whether `Clavis` (desktop) and `Clavis-mobile` should

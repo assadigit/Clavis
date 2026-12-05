@@ -2,6 +2,12 @@
 
 What changed, per session, newest first. Started 2026-11-24 during the AGENTS.md §12 first-time setup — deeper engineering history for earlier versions lives in `docs/BUILD_LOG.md` and `docs/DECISIONS.md` (decision log, add-only).
 
+## 2026-12-06 — session: the icon-language lockstep pair — v1.19.0 (the mobile's v0.16.0, the Lucide unification release)
+
+- The owner's instruction: **"Release them as new versions"** — the mobile's LUCIDE swap (its Build Sessions 26–28; its DECISIONS §119) ships as **Clavis Mobile v0.16.0 / versionCode 17**, and this repo releases **v1.19.0** as the lockstep pair. This desktop release carries **zero feature code**: the desktop has been fully Lucide since v1.11.0 — the icon unification happened entirely on the mobile side (its drawn-View families and text pseudo-glyph stand-ins retired, every mark rendered through its `ui/icons.tsx` seam over lucide-react-native + react-native-svg). Both clients speak one icon language now.
+- What v1.19.0 therefore contains: the version stamp (all five places — `app.go`, the NSIS `VERSION`, `winres/info.json`, `types.ts`, the tag) and this repo's docs-only sessions since v1.18.0 (the Phase 2.5 prompt-re-run verification, DECISIONS §62; the repo-structure decision, §63; the HANDOFF transcription fixes). Nothing else moved — no Go change, no frontend change, no format change; vaults and self-update paths behave exactly as v1.18.0.
+- The Release workflow builds both artifacts on tag push (`Clavis-Setup-1.19.0.exe` + `Clavis-Portable-1.19.0.exe` — the exact names the in-app self-updater looks for). Standing: the owner's real-machine smoke test is the final word — for this pair: update both apps, then move vaults; the icons should read as the same strokes on both screens (the brand key mark, the chevrons, the tree's grip and disclosure pair).
+
 ## 2026-12-04 (evening) — session: the repo-structure question — the two repos stay two (no code, no version)
 
 - The owner asked whether `Clavis` + `Clavis-mobile` should merge into one repository (noting the many GitHub projects that serve all platform versions from a single repo) and, after the options were weighed, answered **A — keep the two repos, "for now"** (DECISIONS §63 is the record; the mobile repo carries a mirror note — a HANDOFF line citing desktop D§63, pushed and blob-verified; its CHANGELOG interstitial entry is deferred to a PAT-enabled session — the private changelog could not be byte-verified through this session's tooling).
