@@ -401,7 +401,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				Note:       strPtrOf(getStr(patch, "note"), patch["note"] != nil),
 				CategoryID: catPtrOf(patch),
 				Tags:       tagsPtrOf(patch),
-			IsSecret:   getBool(patch, "isSecret"),
+				IsSecret:   getBool(patch, "isSecret"),
 				Shared:     getBool(patch, "shared"), // v1.6.0 §44
 				Pinned:     getBool(patch, "pinned"),
 				Fields:     fieldsPtrOf(patch),                                                // v1.17.0 §59
