@@ -27,6 +27,7 @@ import {
   Pin,
   Plus,
   Settings,
+  Star,
   Trash2,
 } from "lucide-react";
 import type { ListFilter } from "./app-types";
@@ -294,7 +295,9 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
     >
       <NavRow icon={Inbox} label="All" count={liveCount} active={filter.view === "all"} onClick={() => pick({ view: "all" })} />
       <NavRow icon={History} label="Recent" count={recentCount} active={filter.view === "recent"} onClick={() => pick({ view: "recent" })} />
-      <NavRow icon={Pin} label="Pinned" count={pinnedCount} active={filter.view === "pinned"} onClick={() => pick({ view: "pinned" })} />
+      {/* Favorites = the entries' pinned flag, renamed and starred to match
+          the mobile's Favorites tab (one concept, one star, both apps). */}
+      <NavRow icon={Star} label="Favorites" count={pinnedCount} active={filter.view === "pinned"} onClick={() => pick({ view: "pinned" })} />
       <NavRow icon={Link2} label="Shared" count={sharedCount} active={filter.view === "shared"} onClick={() => pick({ view: "shared" })} />
 
       <div style={{ height: "var(--space-2)" }} />
