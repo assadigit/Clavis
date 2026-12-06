@@ -2,6 +2,14 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session 2026-12-07 — the library-UX lockstep pair: v1.20.0 + the mobile's v0.17.0
+
+**Goal:** the owner's instruction — **"Release the new version, You didn't release yet."** — shipping the library-UX round both clients built on 2026-12-06: this repo's `MoveCategory` insert-between reorder + gap insertion line + sort picker + Favorites naming + pastel delete + faint grip (PR #2), lockstepped with the mobile's nav reshaping + Favorites/Recent tabs + trash into Settings + its own sort picker + copy ✓ + tree touch repairs + editable document notes (its PR #1).
+
+**Status: the pair is merged; v1.20.0's tag push rides this commit.** PR #2 squash-merged at `8c1d76b` with CI green on the head (Frontend build + 263/263 vitest; Go core fmt/vet/tests incl. `reorder_test.go`, release build, scans). The release carries the five-place version stamp (1.20.0 / winres 1.20.0.0) + the CHANGELOG's session entry; the Release workflow builds both artifacts on the tag push (`Clavis-Setup-1.20.0.exe` + `Clavis-Portable-1.20.0.exe` — the self-updater's exact names). The mobile's PR #1 squash-merged at `3aa6e29` after its six gates ran green on a full clone (typecheck ×4, **356/356 vitest**, ESLint, token lint, AA contrast 30/30, the D52 guard) — the gate round's finds fixed on the branch before the merge: the §89 top-pin wired into FavoritesView + RecentView, DocumentEditorSheet's dead ScrollView ref removed (RN's new instance typing had rejected it), the trash-view wiring scan re-pinned to the four-tab bar, and a stray react-hooks disable dropped. Its v0.17.0 / versionCode 18 release follows in its repo; the release-verification docs commit follows the workflow run here (the v1.19.0 pattern).
+
+**The pair's device test (the owner's):** drag a folder into the gap above another folder and into a closed one (the 600 ms hover-expand), sort the tree all five ways, star an entry and read it on both clients' Favorites, delete with the pastel button, and watch the phone's copy ✓ toast. The mobile's checklist rides its Release notes.
+
 ## Session 2026-12-06 — the icon-language lockstep pair: v1.19.0 released (no code)
 
 **Goal:** the owner's instruction — **"Release them as new versions"** — shipping the
