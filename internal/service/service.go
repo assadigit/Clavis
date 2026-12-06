@@ -401,7 +401,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				Note:       strPtrOf(getStr(patch, "note"), patch["note"] != nil),
 				CategoryID: catPtrOf(patch),
 				Tags:       tagsPtrOf(patch),
-				IsSecret:   getBool(patch, "isSecret"),
+			IsSecret:   getBool(patch, "isSecret"),
 				Shared:     getBool(patch, "shared"), // v1.6.0 §44
 				Pinned:     getBool(patch, "pinned"),
 				Fields:     fieldsPtrOf(patch),                                                // v1.17.0 §59
@@ -805,26 +805,26 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				return FailErr(err)
 			}
 			if !keep {
-					/* The hotkey and the autostart registry must follow the
-					fresh settings — the same hooks updateSettings uses. A
-					failure rolls the one setting back; the data reset itself
-					is already done and safe, and main() re-syncs the registry
-					on the next launch either way. */
-					after := s.Store.State().Data.Settings
-					if after.Shortcut != before.Shortcut {
-						if err := s.registerShortcut(after.Shortcut); err != nil {
-							old := before.Shortcut
-							_ = s.Store.UpdateSettings(store.SettingsPatch{Shortcut: &old})
-							_ = s.registerShortcut(old)
-						}
-					}
-					if after.StartWithWindows != before.StartWithWindows {
-						if err := s.syncAutostartHook(after.StartWithWindows); err != nil {
-								old := before.StartWithWindows
-								_ = s.Store.UpdateSettings(store.SettingsPatch{StartWithWindows: &old})
-						}
+				/* The hotkey and the autostart registry must follow the
+				   fresh settings — the same hooks updateSettings uses. A
+				   failure rolls the one setting back; the data reset itself
+				   is already done and safe, and main() re-syncs the registry
+				   on the next launch either way. */
+				after := s.Store.State().Data.Settings
+				if after.Shortcut != before.Shortcut {
+					if err := s.registerShortcut(after.Shortcut); err != nil {
+						old := before.Shortcut
+						_ = s.Store.UpdateSettings(store.SettingsPatch{Shortcut: &old})
+						_ = s.registerShortcut(old)
 					}
 				}
+				if after.StartWithWindows != before.StartWithWindows {
+					if err := s.syncAutostartHook(after.StartWithWindows); err != nil {
+						old := before.StartWithWindows
+						_ = s.Store.UpdateSettings(store.SettingsPatch{StartWithWindows: &old})
+					}
+				}
+			}
 			return s.done(nil)
 		}
 	case "detectSharedDuplicates":
