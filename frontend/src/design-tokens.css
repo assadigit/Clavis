@@ -54,6 +54,15 @@
   --color-danger-fill: var(--red-600);      /* delete buttons; white text = 5.4:1 */
   --color-danger-text: var(--red-700);
   --color-warning-text: var(--amber-700);
+  /* Pastel danger fill — the delete buttons' resting state: a soft red
+     surface with the deep danger text (the "filled with pastel red" ask);
+     hover goes solid danger-fill + on-primary text. */
+  --danger-soft-bg: #F9E2E4;
+  /* Decorative glyph ink (drag grips): deliberately fainter than
+     --text-muted — an affordance, never text. */
+  --text-faint: #8D9AAF;
+  /* The drag-and-drop insertion line's thickness (gap drops). */
+  --drop-line: 2px;
 
   /* ---- Backdrop / canvas ---- */
   --backdrop-base: #F3F6F9;                 /* flat canvas (BW background-alt) */
@@ -144,6 +153,8 @@ html.solid {
   --color-danger-fill: #E05468;                   /* lightened for AA — dark on-primary text = 4.69:1 (v1.3.1) */
   --color-danger-text: #FF4E63;                  /* BW dark danger-600 */
   --color-warning-text: #FFBF00;
+  --danger-soft-bg: #382129;                      /* pastel danger resting fill, dark */
+  --text-faint: #6E7F9B;                          /* fainter than dark --text-muted */
 
   --backdrop-base: #121A27;
   --backdrop-image: none;

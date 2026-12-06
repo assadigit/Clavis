@@ -609,6 +609,20 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			}
 			return s.done(nil)
 		}
+	case "moveCategory":
+		{
+			// The insert-between drop (drag-and-drop folder reorder):
+			// re-parent AND position in one verb — MoveCategory renumbers
+			// the destination siblings so the drop position sticks.
+			pos := getInt(p, "index")
+			if pos == nil {
+				return Fail("moveCategory needs 'index'", 400)
+			}
+			if err := s.Store.MoveCategory(getStr(p, "id"), getStrPtr(p, "parentId"), *pos); err != nil {
+				return FailErr(err)
+			}
+			return s.done(nil)
+		}
 	case "setCategoryPinned":
 		{
 			// v1.11.0 (DECISIONS.md §51): pin a folder so it rides the
