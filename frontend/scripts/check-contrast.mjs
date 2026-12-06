@@ -149,8 +149,8 @@ const PAIRS = [
   { theme: "root",  fg: "--text",                  bg: "--backdrop-base",     label: "text on canvas (light)" },
   { theme: "root",  fg: "--text-muted",            bg: "--backdrop-base",     label: "muted text on canvas (light)" },
   { theme: "root",  fg: "--color-accent-text",     bg: "--backdrop-base",     label: "accent text on canvas (light)" },
-  { theme: "root",  fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text (light)" },
-  { theme: "root",  fg: "--text-on-primary",       bg: "--color-danger-text",  label: "danger button text, hover (light)" },
+  { theme: "root",  fg: "--color-danger-text",     bg: "--danger-soft-bg",     label: "danger button text (light)" },
+  { theme: "root",  fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text, hover (light)" },
   { theme: "root",  fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (light)" },
   // Dark theme
   { theme: "solid", fg: "--text",                  bg: "--glass-bg",          label: "text on panel (dark)" },
@@ -165,8 +165,8 @@ const PAIRS = [
   { theme: "solid", fg: "--text",                  bg: "--backdrop-base",     label: "text on canvas (dark)" },
   { theme: "solid", fg: "--text-muted",            bg: "--backdrop-base",     label: "muted text on canvas (dark)" },
   { theme: "solid", fg: "--color-accent-text",     bg: "--backdrop-base",     label: "accent text on canvas (dark)" },
-  { theme: "solid", fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text (dark)" },
-  { theme: "solid", fg: "--text-on-primary",       bg: "--color-danger-text",  label: "danger button text, hover (dark)" },
+  { theme: "solid", fg: "--color-danger-text",     bg: "--danger-soft-bg",     label: "danger button text (dark)" },
+  { theme: "solid", fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text, hover (dark)" },
   { theme: "solid", fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (dark)" },
 ];
 
