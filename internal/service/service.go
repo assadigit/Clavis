@@ -443,7 +443,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				CategoryID: getStrPtr(input, "categoryId"),
 				Tags:       getStrArr(input, "tags"),
 				Pinned:     deref(getBool(input, "pinned")),
-		}, getStr(input, "text"))
+			}, getStr(input, "text"))
 			if err != nil {
 				return FailErr(err)
 			}
