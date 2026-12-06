@@ -405,7 +405,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				Shared:     getBool(patch, "shared"), // v1.6.0 §44
 				Pinned:     getBool(patch, "pinned"),
 				Fields:     fieldsPtrOf(patch),                                                // v1.17.0 §59
-				Visibility: strPtrOf(getStr(patch, "visibility"), patch["visibility"] != nil), // v1.17.0 §59 — "" clears
+				Visibility: strPtrOf(getStr(patch, "visibility"), patch["visibility"] != nil), // v1.17.0 §59
 			})
 			if err != nil {
 				return FailErr(err)
@@ -443,7 +443,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				CategoryID: getStrPtr(input, "categoryId"),
 				Tags:       getStrArr(input, "tags"),
 				Pinned:     deref(getBool(input, "pinned")),
-			}, getStr(input, "text"))
+		}, getStr(input, "text"))
 			if err != nil {
 				return FailErr(err)
 			}
@@ -771,7 +771,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 							res.PerFile = append(res.PerFile, store.PerFileResolution{
 								FileIndex: int(getFloat(m, "fileIndex")),
 								Choice:    getStr(m, "choice"),
-										})
+							})
 						}
 					}
 				}
@@ -830,17 +830,17 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 	case "detectSharedDuplicates":
 		{
 			/* v1.8.0 (DECISIONS.md §48): the intelligent half of shared
-				credentials. Values never cross to the webview (§5.2), so
-				the scan runs HERE on the raw snapshot; the result carries
-				ids, names and group names only, plus the masked valueLast4
-				hint computed with the SAME rule the state envelope uses.
-				Read-only: no state in the response (nothing changed).
-				v1.11.1 (§52): the scan compares TRIMMED values (the item
-				editor stores Value verbatim, so real-world copies arrive
-				clipboard-padded) — and the hint is computed on the TRIMMED
-				value: the credential as the tolerant parser would have
-					stored it, so a padded survivor's card shows the token's
-					tail, never its padding. */
+			   credentials. Values never cross to the webview (§5.2), so
+			   the scan runs HERE on the raw snapshot; the result carries
+			   ids, names and group names only, plus the masked valueLast4
+			   hint computed with the SAME rule the state envelope uses.
+			   Read-only: no state in the response (nothing changed).
+			   v1.11.1 (§52): the scan compares TRIMMED values (the item
+			   editor stores Value verbatim, so real-world copies arrive
+			   clipboard-padded) — and the hint is computed on the TRIMMED
+			   value: the credential as the tolerant parser would have
+			   stored it, so a padded survivor's card shows the token's
+			   tail, never its padding. */
 			st := s.Store.State()
 			clusters := store.DetectSharedDuplicates(st.Data)
 			for i := range clusters {
@@ -856,10 +856,10 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 	case "mergeSharedDuplicates":
 		{
 			/* v1.8.0: consolidate identical copies into one shared
-				credential — the canonical survives (shared=true), groups
-				are re-pointed at it, the duplicates go to the Trash with
-				tombstones. The store re-validates liveness and value
-				equality at apply time. */
+			   credential — the canonical survives (shared=true), groups
+			   are re-pointed at it, the duplicates go to the Trash with
+			   tombstones. The store re-validates liveness and value
+			   equality at apply time. */
 			item, err := s.Store.MergeSharedDuplicates(getStrArr(p, "itemIds"))
 			if err != nil {
 				return FailErr(err)
