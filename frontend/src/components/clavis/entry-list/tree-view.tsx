@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -30,7 +30,7 @@ import {
 import type { ClavisState } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ListFilter, Selection } from "../app-types";
-import { buildTreeRows, resolveDrop, type DragDescriptor, type DropTarget } from "./tree";
+import { buildTreeRows, resolveDrop, type DragDescriptor, type DropTarget, type SortMode, type TreeFolderRow } from "./tree";
 import { TreeRowView } from "./tree-row";
 
 export interface TreeViewProps {
@@ -43,7 +43,13 @@ export interface TreeViewProps {
   copyEntry: (kind: "item" | "group", id: string) => Promise<boolean>;
   togglePin: (kind: "item" | "group", id: string, pinned: boolean) => void;
   onOpenEditor?: (sel: { kind: "item"; id: string }) => void;
+  /** The header's sort picker choice (per device, never in the vault). */
+  sortMode: SortMode;
 }
+
+/** Resting the pointer on a collapsed folder's drop target this long
+ * expands it — nesting into closed folders without a detour. */
+const HOVER_EXPAND_MS = 600;
 
 /** The "move to the top level" landing strip, rendered while a drag is
  *  active — the one affordance for lifting an entry out of every folder. */
@@ -69,6 +75,38 @@ function RootStrip({ overId }: { overId: string | null }) {
   );
 }
 
+/** The insert-between landing line, rendered in the gap above a folder row
+ *  while a FOLDER drag is active: dropping on it reorders the dragged
+ *  folder to exactly that sibling position (moveCategory) — the ranked list
+ *  never had a position to drop on; the gap is the feature. */
+function GapStrip({ row, overId }: { row: TreeFolderRow; overId: string | null }) {
+  const id = `gap:${row.key}`;
+  const { setNodeRef, isOver } = useDroppable({
+    id,
+    data: {
+      target: { kind: "position", parentId: row.parentId, beforeId: row.id } as DropTarget,
+    },
+  });
+  const hot = isOver || overId === id;
+  return (
+    <div
+      ref={setNodeRef}
+      data-dropline={hot ? "true" : undefined}
+      aria-hidden
+      style={{ height: "var(--space-3)", display: "flex", alignItems: "center", flexShrink: 0 }}
+    >
+      <div
+        style={{
+          height: "var(--drop-line)",
+          width: "100%",
+          borderRadius: "var(--radius-chip)",
+          background: hot ? "var(--color-accent-text)" : "var(--glass-border)",
+        }}
+      />
+    </div>
+  );
+}
+
 export function TreeView({
   state,
   call,
@@ -79,6 +117,7 @@ export function TreeView({
   copyEntry,
   togglePin,
   onOpenEditor,
+  sortMode,
 }: TreeViewProps) {
   const data = state.data;
   /* Collapsed folder/group ids — session-only, starts fully expanded. */
@@ -88,6 +127,9 @@ export function TreeView({
   const [overId, setOverId] = useState<string | null>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const focusIdx = useRef(-1);
+  /* Hover-to-expand: the folder under the pointer and its pending timer. */
+  const hoverFolder = useRef<string | null>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const rows = useMemo(
     () =>
@@ -96,9 +138,10 @@ export function TreeView({
         filter.view === "category"
           ? { view: "category", categoryId: filter.categoryId }
           : { view: "all" },
-        collapsed
+        collapsed,
+        sortMode
       ),
-    [data, filter, collapsed]
+    [data, filter, collapsed, sortMode]
   );
 
   const sensors = useSensors(
@@ -115,9 +158,37 @@ export function TreeView({
     });
   }, []);
 
+  /* Hover-to-expand: resting on a closed folder's drop target for a beat
+     opens it; moving on or dropping cancels the pending expand. */
+  const scheduleExpand = useCallback(
+    (folderId: string | null) => {
+      if (hoverFolder.current === folderId) return;
+      hoverFolder.current = folderId;
+      if (hoverTimer.current !== null) {
+        clearTimeout(hoverTimer.current);
+        hoverTimer.current = null;
+      }
+      if (folderId !== null) {
+        hoverTimer.current = setTimeout(() => {
+          hoverTimer.current = null;
+          onToggle(folderId);
+        }, HOVER_EXPAND_MS);
+      }
+    },
+    [onToggle]
+  );
+
+  useEffect(
+    () => () => {
+      if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
+    },
+    []
+  );
+
   const clearDrag = () => {
     setActiveDrag(null);
     setOverId(null);
+    scheduleExpand(null);
   };
 
   function onDragStart(e: DragStartEvent) {
@@ -201,7 +272,17 @@ export function TreeView({
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={onDragStart}
-      onDragOver={(e) => setOverId(e.over ? String(e.over.id) : null)}
+      onDragOver={(e) => {
+        const id = e.over ? String(e.over.id) : null;
+        setOverId(id);
+        /* Hover-to-expand: over a collapsed folder's row → arm the timer. */
+        let folderId: string | null = null;
+        if (id !== null && id.startsWith("drop:folder:")) {
+          const fid = id.slice("drop:folder:".length);
+          if (collapsed.has(fid)) folderId = fid;
+        }
+        scheduleExpand(folderId);
+      }}
       onDragEnd={onDragEnd}
       onDragCancel={clearDrag}
     >
@@ -214,25 +295,31 @@ export function TreeView({
         onKeyDown={onKeyDown}
       >
         {rows.map((row, i) => (
-          <TreeRowView
-            key={row.key}
-            row={row}
-            index={i}
-            readOnly={readOnly}
-            selected={
-              selection !== null && row.rowKind !== "folder" && selection.kind === row.kind && selection.id === row.id
-            }
-            onToggle={onToggle}
-            onSelect={onSelect}
-            copyEntry={copyEntry}
-            togglePin={togglePin}
-            onOpenEditor={onOpenEditor}
-            registerRef={(el) => {
-              rowRefs.current[i] = el;
-            }}
-            activeDrag={activeDrag}
-            overId={overId}
-          />
+          <Fragment key={row.key}>
+            {/* Folder drags show the insert-between line above every folder
+                row — the gap IS the reorder target (moveCategory). */}
+            {activeDrag !== null && activeDrag.kind === "folder" && !readOnly && row.rowKind === "folder" ? (
+              <GapStrip row={row} overId={overId} />
+            ) : null}
+            <TreeRowView
+              row={row}
+              index={i}
+              readOnly={readOnly}
+              selected={
+                selection !== null && row.rowKind !== "folder" && selection.kind === row.kind && selection.id === row.id
+              }
+              onToggle={onToggle}
+              onSelect={onSelect}
+              copyEntry={copyEntry}
+              togglePin={togglePin}
+              onOpenEditor={onOpenEditor}
+              registerRef={(el) => {
+                rowRefs.current[i] = el;
+              }}
+              activeDrag={activeDrag}
+              overId={overId}
+            />
+          </Fragment>
         ))}
         {rows.length === 0 ? (
           <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}>

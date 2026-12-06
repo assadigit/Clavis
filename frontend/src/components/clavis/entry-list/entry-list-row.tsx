@@ -13,7 +13,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, ClipboardCopy, Link2, Maximize2, Pin } from "lucide-react";
+import { Check, ClipboardCopy, Link2, Maximize2, Star } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
 
 /** The v1.18.0 tree hooks (§61): when present, the row renders as a flat-
@@ -197,19 +197,21 @@ export function EntryListRow({
       >
         <Ix icon={copied ? Check : ClipboardCopy} size="sm" />
       </button>
-      {/* Pin toggle — always visible, accent when pinned (SPEC §5.1 ranking). */}
+      {/* Favorite toggle (the pinned flag — SPEC §5.1 ranking + the
+          Favorites view): always visible, accent when favorited. */}
       <button
         type="button"
         className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
         role="switch"
         aria-checked={row.pinned}
-        aria-label={`${row.pinned ? "Unpin" : "Pin"} ${row.name}`}
-        title={row.pinned ? "Unpin — stop showing first" : "Pin — show first"}
+        aria-label={`${row.pinned ? "Unfavorite" : "Favorite"} ${row.name}`}
+        title={row.pinned ? "Unfavorite — remove from Favorites" : "Favorite — show in Favorites"}
         disabled={readOnly}
         style={{
           padding: "var(--space-1)",
           flexShrink: 0,
           color: row.pinned ? "var(--color-accent-text)" : "var(--text-muted)",
+          fill: row.pinned ? "var(--color-accent-text)" : "none",
         }}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
@@ -217,7 +219,7 @@ export function EntryListRow({
           togglePin(row.kind, row.id, !row.pinned);
         }}
       >
-        <Ix icon={Pin} size="sm" />
+        <Ix icon={Star} size="sm" />
       </button>
     </div>
   );

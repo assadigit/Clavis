@@ -74,7 +74,9 @@ function Grip({
       className="clavis-focusable"
       style={{
         display: "inline-flex",
-        color: "var(--text-muted)",
+        /* Faint on purpose: the grip is an affordance, not content — it
+           must whisper until the pointer finds it (the "too dark" ask). */
+        color: "var(--text-faint)",
         background: "transparent",
         border: "none",
         cursor: "grab",

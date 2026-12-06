@@ -327,11 +327,12 @@ html.solid .clavis-btn-glass:hover {
   background: var(--solid-surface-raised);
 }
 .clavis-btn-danger {
-  background: var(--color-danger-fill);
-  color: var(--text-on-primary);
+  background: var(--danger-soft-bg);
+  color: var(--color-danger-text);
 }
 .clavis-btn-danger:hover {
-  background: var(--color-danger-text);
+  background: var(--color-danger-fill);
+  color: var(--text-on-primary);
 }
 .clavis-btn-ghost {
   background: transparent;

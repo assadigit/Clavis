@@ -12,8 +12,8 @@
  */
 "use client";
 
-import { useMemo, useRef } from "react";
-import { Key, Layers, MoreHorizontal, Plus, Search, Upload } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ArrowDownUp, Check, Key, Layers, MoreHorizontal, Plus, Search, Upload } from "lucide-react";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
 import {
@@ -30,6 +30,7 @@ import { EntryTile, Ix } from "./icons";
 import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
 import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
 import { TreeView } from "./entry-list/tree-view";
+import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
 import { buildSearchEntries, searchEntries } from "@/lib/clavis/search";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
@@ -58,6 +59,30 @@ export interface EntryListProps {
 
 type ListRow = EntryRowData;
 
+/* The tree's sort picker labels (the modes live in tree.ts — one source).
+ * A per-device display choice: persisted in localStorage like the emoji
+ * picker's recents, never in the vault (the mobile's own picker mirrors
+ * the same five modes). */
+const SORT_LABELS: Record<SortMode, string> = {
+  manual: "Manual",
+  "name-asc": "A → Z",
+  "name-desc": "Z → A",
+  "recent-used": "Recently used",
+  "recent-added": "Recently added",
+};
+const SORT_KEY = "clavis.treeSort";
+const SORT_ORDER: SortMode[] = ["manual", "name-asc", "name-desc", "recent-used", "recent-added"];
+
+function readSortPref(): SortMode {
+  try {
+    const raw = localStorage.getItem(SORT_KEY);
+    if (raw !== null && (SORT_ORDER as string[]).includes(raw)) return raw as SortMode;
+  } catch {
+    /* private-mode webviews can refuse localStorage — fall back to manual */
+  }
+  return DEFAULT_SORT_MODE;
+}
+
 export function EntryList({
   state,
   query,
@@ -75,6 +100,16 @@ export function EntryList({
 }: EntryListProps) {
   const data = state.data;
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [sortMode, setSortMode] = useState<SortMode>(readSortPref);
+
+  const pickSort = (mode: SortMode) => {
+    setSortMode(mode);
+    try {
+      localStorage.setItem(SORT_KEY, mode);
+    } catch {
+      /* same private-mode fallback — the choice lives for this session */
+    }
+  };
 
   const entries = useMemo(() => buildSearchEntries(data), [data]);
 
@@ -241,6 +276,26 @@ export function EntryList({
             />
           </Menu>
         ) : null}
+        {/* The tree's sort picker (tree views only — the queried flat list
+            stays search-ranked). Per device, never in the vault. */}
+        {treeMode ? (
+          <Menu
+            triggerIcon={ArrowDownUp}
+            triggerTitle={`Sort — ${SORT_LABELS[sortMode]}`}
+            triggerVariant="glass"
+            align="end"
+            triggerStyle={{ flexShrink: 0 }}
+          >
+            {SORT_ORDER.map((mode) => (
+              <MenuItem
+                key={mode}
+                icon={mode === sortMode ? Check : undefined}
+                label={SORT_LABELS[mode]}
+                onClick={() => pickSort(mode)}
+              />
+            ))}
+          </Menu>
+        ) : null}
       </header>
 
       {isTrash ? (
@@ -302,6 +357,7 @@ export function EntryList({
           copyEntry={copyEntry}
           togglePin={togglePin}
           onOpenEditor={onOpenEditor}
+          sortMode={sortMode}
         />
       ) : (
         <div

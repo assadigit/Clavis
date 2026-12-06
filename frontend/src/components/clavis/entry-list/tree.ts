@@ -37,7 +37,11 @@ export interface DragDescriptor {
 export type DropTarget =
   | { kind: "folder"; id: string }
   | { kind: "group"; id: string }
-  | { kind: "root" };
+  | { kind: "root" }
+  /** The gap between two rows — insert a FOLDER as a sibling at that
+   * position (before `beforeId`, or at the end when null). Folders only:
+   * entries have no manual order to edit. */
+  | { kind: "position"; parentId: string | null; beforeId: string | null };
 
 /** One folder row of the tree. */
 export interface TreeFolderRow {
@@ -48,6 +52,11 @@ export interface TreeFolderRow {
   name: string;
   /** 0 = top level; children of a depth-d folder render at d+1. */
   depth: number;
+  /** The folder's parent id (null = top level) — the gap-insert scope. */
+  parentId: string | null;
+  /** Position among its siblings in the CURRENT display order — the
+   * gap-insert anchor ("insert before me"). */
+  siblingIndex: number;
   /** Live entries in the whole subtree (the sidebar's count). */
   count: number;
   expandable: boolean;
@@ -81,30 +90,132 @@ function byRank(
 
 const epoch = (iso: string | null): number => (iso ? Date.parse(iso) || 0 : 0);
 
-/** byRank over Item/Group entries (the fields it reads are on both). */
 const byRankAdapter = (a: Item | Group, b: Item | Group): number =>
   byRank(
     { pinned: a.pinned, useCount: a.useCount, lastUsedAt: epoch(a.lastUsedAt), name: a.name },
     { pinned: b.pinned, useCount: b.useCount, lastUsedAt: epoch(b.lastUsedAt), name: b.name }
   );
 
+/* ── Sort modes (the list header's picker) ───────────────────────────── */
+
+/** The tree's sort modes: "manual" keeps the vault's own order (folders by
+ * sortOrder, entries by rank — the drag-reorderable one); the rest are the
+ * conventional finding orders for when the library grows. A per-device
+ * display choice — never written to the vault. */
+export type SortMode = "manual" | "name-asc" | "name-desc" | "recent-used" | "recent-added";
+
+export const DEFAULT_SORT_MODE: SortMode = "manual";
+
+/** A folder's recency for the recent-* modes: the newest stamp among its
+ * whole subtree's live entries — a folder is as recent as what you last
+ * copied from it. Categories carry no timestamps of their own. */
+function subtreeStamps(
+  categories: Category[],
+  entries: { categoryId: string | null; lastUsedAt: string | null; createdAt: string }[]
+): Map<string, { used: number; created: number }> {
+  const out = new Map<string, { used: number; created: number }>();
+  const kidsOf = new Map<string | null, string[]>();
+  for (const c of categories) {
+    const key = c.parentId ?? null;
+    const list = kidsOf.get(key) ?? [];
+    list.push(c.id);
+    kidsOf.set(key, list);
+  }
+  const walk = (id: string): { used: number; created: number } => {
+    const hit = out.get(id);
+    if (hit) return hit;
+    let used = 0;
+    let created = 0;
+    for (const e of entries) {
+      if (e.categoryId === id) {
+        const u = epoch(e.lastUsedAt);
+        const c = epoch(e.createdAt);
+        if (u > used) used = u;
+        if (c > created) created = c;
+      }
+    }
+    for (const kid of kidsOf.get(id) ?? []) {
+      const sub = walk(kid);
+      if (sub.used > used) used = sub.used;
+      if (sub.created > created) created = sub.created;
+    }
+    const best = { used, created };
+    out.set(id, best);
+    return best;
+  };
+  for (const c of categories) walk(c.id);
+  return out;
+}
+
+/** Folders in the mode's order. Manual = the vault's own (sortOrder, name). */
+function folderComparator(mode: SortMode, stamps: Map<string, { used: number; created: number }> | null) {
+  if (mode === "name-asc" || mode === "name-desc") {
+    const dir = mode === "name-asc" ? 1 : -1;
+    return (a: Category, b: Category) => a.name.localeCompare(b.name) * dir;
+  }
+  if (mode === "recent-used" || mode === "recent-added") {
+    const key = mode === "recent-used" ? "used" : "created";
+    return (a: Category, b: Category) => {
+      const ea = stamps?.get(a.id)?.[key] ?? 0;
+      const eb = stamps?.get(b.id)?.[key] ?? 0;
+      if (eb !== ea) return eb - ea;
+      return a.name.localeCompare(b.name);
+    };
+  }
+  return (a: Category, b: Category) =>
+    a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name);
+}
+
+/** Entries (groups and items alike) in the mode's order. */
+function entryComparator(mode: SortMode): (a: Item | Group, b: Item | Group) => number {
+  if (mode === "name-asc" || mode === "name-desc") {
+    const dir = mode === "name-asc" ? 1 : -1;
+    return (a, b) => a.name.localeCompare(b.name) * dir;
+  }
+  if (mode === "recent-used") {
+    return (a, b) => {
+      const ea = epoch(a.lastUsedAt);
+      const eb = epoch(b.lastUsedAt);
+      if (eb !== ea) return eb - ea;
+      return a.name.localeCompare(b.name);
+    };
+  }
+  if (mode === "recent-added") {
+    return (a, b) => {
+      const ea = epoch(a.createdAt);
+      const eb = epoch(b.createdAt);
+      if (eb !== ea) return eb - ea;
+      return a.name.localeCompare(b.name);
+    };
+  }
+  return byRankAdapter;
+}
+
 /**
- * The visible tree rows, in order: per folder — subfolders (sortOrder,
- * name) → groups → loose items (entry segments by the flat list's rank),
- * group children in the group's own itemIds order (reorderGroupItems
- * manages exactly that order), live entries only. The "All" view starts
- * at the vault root (top folders, then root groups, then root items); a
- * category view is rooted at that folder (shown as the first row).
+ * The visible tree rows, in order: per folder — subfolders (the sort mode's
+ * folder order; manual = sortOrder, name) → groups → loose items (the sort
+ * mode's entry order; manual = the flat list's rank), group children in the
+ * group's own itemIds order (reorderGroupItems manages exactly that order),
+ * live entries only. The "All" view starts at the vault root (top folders,
+ * then root groups, then root items); a category view is rooted at that
+ * folder (shown as the first row).
  */
 export function buildTreeRows(
   data: VaultData,
   view: { view: "all" } | { view: "category"; categoryId: string },
-  collapsed: Set<string>
+  collapsed: Set<string>,
+  sortMode: SortMode = DEFAULT_SORT_MODE
 ): TreeRow[] {
   const items = liveItems(data);
   const groups = liveGroups(data);
   const sCounts = subtreeCounts(data);
   const shared = sharedCountMap(data);
+  const stamps =
+    sortMode === "recent-used" || sortMode === "recent-added"
+      ? subtreeStamps(data.categories, [...items, ...groups])
+      : null;
+  const folderCmp = folderComparator(sortMode, stamps);
+  const entryCmp = entryComparator(sortMode);
   const out: TreeRow[] = [];
 
   const groupsOf = (folderId: string | null) => groups.filter((g) => g.categoryId === folderId);
@@ -157,39 +268,50 @@ export function buildTreeRows(
   };
 
   const emitEntries = (folderId: string | null, depth: number, ctx: string) => {
-    for (const g of [...groupsOf(folderId)].sort(byRankAdapter)) {
+    for (const g of [...groupsOf(folderId)].sort(entryCmp)) {
       out.push(groupRow(g, depth, ctx));
       if (!collapsed.has(g.id) && !isDocumentGroup(g)) emitGroupMembers(g, depth + 1);
     }
-    for (const it of [...itemsOf(folderId)].sort(byRankAdapter)) {
+    for (const it of [...itemsOf(folderId)].sort(entryCmp)) {
       out.push(itemRow(it, depth, ctx));
     }
   };
 
-  const emitFolder = (node: CatNode) => {
+  /** A folder's row, with its gap-insert anchors (parentId + the position
+   * among the ordered siblings of its scope). */
+  const folderRow = (node: CatNode, depth: number, siblingIndex: number): TreeFolderRow => {
     const c = node.cat;
     const hasEntries =
       groupsOf(c.id).length > 0 || itemsOf(c.id).length > 0 || node.children.length > 0;
-    const expanded = !collapsed.has(c.id);
-    out.push({
+    return {
       rowKind: "folder",
       key: `folder:${c.id}`,
       id: c.id,
       name: c.name,
-      depth: node.depth,
+      depth,
+      parentId: c.parentId ?? null,
+      siblingIndex,
       count: sCounts.get(c.id) ?? 0,
       expandable: hasEntries,
-      expanded,
-    });
-    if (expanded) {
-      node.children.forEach(emitFolder);
-      emitEntries(c.id, node.depth + 1, `f:${c.id}`);
+      expanded: !collapsed.has(c.id),
+    };
+  };
+
+  /** A node's children in the sort mode's order. */
+  const orderedChildren = (nodes: CatNode[]): CatNode[] =>
+    sortMode === "manual" ? nodes : [...nodes].sort((a, b) => folderCmp(a.cat, b.cat));
+
+  const emitFolder = (node: CatNode, siblingIndex: number) => {
+    out.push(folderRow(node, node.depth, siblingIndex));
+    if (!collapsed.has(node.cat.id)) {
+      orderedChildren(node.children).forEach((ch, i) => emitFolder(ch, i));
+      emitEntries(node.cat.id, node.depth + 1, `f:${node.cat.id}`);
     }
   };
 
   const tree = categoryTree(data);
   if (view.view === "all") {
-    tree.forEach(emitFolder);
+    orderedChildren(tree).forEach((n, i) => emitFolder(n, i));
     emitEntries(null, 0, "r");
     return out;
   }
@@ -206,7 +328,7 @@ export function buildTreeRows(
   const root = find(tree);
   if (!root) return out; // deleted while viewed — nothing to show
   /* Re-root depths: the folder sits at 0 regardless of its sidebar depth. */
-  const emitRooted = (node: CatNode, depth: number) => {
+  const emitRooted = (node: CatNode, depth: number, siblingIndex: number) => {
     const c = node.cat;
     const hasEntries =
       groupsOf(c.id).length > 0 || itemsOf(c.id).length > 0 || node.children.length > 0;
@@ -216,16 +338,18 @@ export function buildTreeRows(
       id: c.id,
       name: c.name,
       depth,
+      parentId: c.parentId ?? null,
+      siblingIndex,
       count: sCounts.get(c.id) ?? 0,
       expandable: hasEntries,
       expanded: !collapsed.has(c.id),
     });
     if (!collapsed.has(c.id)) {
-      node.children.forEach((ch) => emitRooted(ch, depth + 1));
+      orderedChildren(node.children).forEach((ch, i) => emitRooted(ch, depth + 1, i));
       emitEntries(c.id, depth + 1, `f:${c.id}`);
     }
   };
-  emitRooted(root, 0);
+  emitRooted(root, 0, 0);
   return out;
 }
 
@@ -234,7 +358,12 @@ export function buildTreeRows(
 export type DropAction =
   | {
       op: "move";
-      verb: "updateItem" | "updateGroup" | "addItemsToGroup" | "setCategoryParent";
+      verb:
+        | "updateItem"
+        | "updateGroup"
+        | "addItemsToGroup"
+        | "setCategoryParent"
+        | "moveCategory";
       payload: Record<string, unknown>;
       toast: string;
     }
@@ -284,9 +413,11 @@ export function folderDepth(data: VaultData, id: string): number {
 }
 
 /** Kind-level acceptance (the highlight predicate): item → folder/group/
- *  root; group → folder/root; folder → folder/root. Exact rules (member
- *  checks, cycles, depth) live in resolveDrop, which toasts the reasons. */
+ *  root; group → folder/root; folder → folder/root; position (the gap
+ *  insertion line) → folders only. Exact rules (member checks, cycles,
+ *  depth) live in resolveDrop, which toasts the reasons. */
 export function acceptsDrop(drag: DragDescriptor, target: DropTarget): boolean {
+  if (target.kind === "position") return drag.kind === "folder";
   if (drag.kind === "item") return true;
   if (drag.kind === "group") return target.kind !== "group";
   return target.kind !== "group";
@@ -303,6 +434,8 @@ export function resolveDrop(
   target: DropTarget
 ): DropAction {
   if (drag.kind === "item") {
+    if (target.kind === "position")
+      return { op: "refuse", toast: "Only folders can be dropped between rows." };
     const item = liveItem(data, drag.id);
     if (!item) return { op: "refuse", toast: "That item is no longer available." };
     if (target.kind === "folder") {
@@ -343,6 +476,8 @@ export function resolveDrop(
   }
 
   if (drag.kind === "group") {
+    if (target.kind === "position")
+      return { op: "refuse", toast: "Only folders can be dropped between rows." };
     const group = liveGroup(data, drag.id);
     if (!group) return { op: "refuse", toast: "That group is no longer available." };
     if (target.kind === "folder") {
@@ -377,6 +512,57 @@ export function resolveDrop(
   if (!folder) return { op: "refuse", toast: "That folder is no longer available." };
   if (target.kind === "group")
     return { op: "refuse", toast: "Folders hold groups — they don't join them." };
+  /* The gap insertion line: re-parent (or same-parent reorder) at the
+   * position the line showed — moveCategory renumbers the siblings. */
+  if (target.kind === "position") {
+    const parent = target.parentId ? folderById(data, target.parentId) : undefined;
+    if (target.parentId && !parent)
+      return { op: "refuse", toast: "That folder is no longer available." };
+    if (parent) {
+      if (parent.id === folder.id) return { op: "noop", toast: "" }; // can't nest beside itself
+      if (isDescendantOrSelf(data, folder.id, parent.id))
+        return {
+          op: "refuse",
+          toast: "cannot move a category under one of its own subcategories",
+        };
+      if (folderDepth(data, parent.id) + folderHeight(data, folder.id) > MAX_CATEGORY_DEPTH)
+        return {
+          op: "refuse",
+          toast: `categories cannot nest more than ${MAX_CATEGORY_DEPTH} levels deep`,
+        };
+    }
+    /* The insert index among the parent's other children (display order,
+     * the moved folder excluded) — "before the row under the line". */
+    const siblings = data.categories
+      .filter((c) => (c.parentId ?? null) === target.parentId && c.id !== folder.id)
+      .sort((a, b) =>
+        a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name)
+      );
+    let index = siblings.length;
+    if (target.beforeId !== null) {
+      const at = siblings.findIndex((c) => c.id === target.beforeId);
+      if (at >= 0) index = at;
+    }
+    /* Same-parent drop onto its own slot: a silent no-op (the self-drop
+     * rule). Current slot = position among the parent's children. */
+    if ((folder.parentId ?? null) === target.parentId) {
+      const children = data.categories
+        .filter((c) => (c.parentId ?? null) === target.parentId)
+        .sort((a, b) =>
+          a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name)
+        );
+      const at = children.findIndex((c) => c.id === folder.id);
+      if (at >= 0 && index === at) return { op: "noop", toast: "" };
+    }
+    return {
+      op: "move",
+      verb: "moveCategory",
+      payload: { id: folder.id, parentId: target.parentId, index },
+      toast: parent
+        ? `Moved “${folder.name}” into “${parent.name}”.`
+        : `Moved “${folder.name}” to the top level.`,
+    };
+  }
   if (target.kind === "root") {
     if (!folder.parentId) return { op: "noop", toast: `“${folder.name}” is already at the top level.` };
     return {
