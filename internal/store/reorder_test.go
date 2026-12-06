@@ -11,12 +11,21 @@ import "testing"
 func reorderFixture(t *testing.T) (*fixture, [4]string) {
 	t.Helper()
 	f := newFixture(t)
+	// The first-run store seeds the starter vault's three categories
+	// (model.go StarterVault: Credentials, Prompts, Notes); clear them so
+	// the fixture's own A/B/C/A1 are the whole world — the reorder
+	// expectations below count sibling slots from zero.
+	for _, name := range []string{"Credentials", "Prompts", "Notes"} {
+		if err := f.s.DeleteCategory(catID(t, f.s, name)); err != nil {
+				t.Fatalf("DeleteCategory %s: %v", name, err)
+		}
+	}
 	// Top-level A, B, C (sortOrder 0, 1, 2) plus a child "A1" under A.
 	var ids [4]string
 	for i, name := range []string{"A", "B", "C"} {
 		c, err := f.s.CreateCategory(name, nil)
 		if err != nil {
-			t.Fatalf("CreateCategory %s: %v", name, err)
+				t.Fatalf("CreateCategory %s: %v", name, err)
 		}
 		ids[i] = c.ID
 	}
@@ -32,7 +41,7 @@ func sortOrderOf(t *testing.T, f *fixture, id string) int {
 	t.Helper()
 	for _, c := range f.s.State().Data.Categories {
 		if c.ID == id {
-			return c.SortOrder
+				return c.SortOrder
 		}
 	}
 	t.Fatalf("category %s not found", id)
