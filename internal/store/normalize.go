@@ -156,6 +156,7 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 			CreatedAt:  orNow(normStr(i["createdAt"]), nowISO),
 			UpdatedAt:  orNow(normStr(i["updatedAt"]), nowISO),
 			DeletedAt:  normStrPtr(i["deletedAt"]),
+			SortOrder:  num(i["sortOrder"]), // v1.21.0 manual order
 		})
 	}
 
@@ -193,6 +194,7 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 			CreatedAt:  orNow(normStr(gr["createdAt"]), nowISO),
 			UpdatedAt:  orNow(normStr(gr["updatedAt"]), nowISO),
 			DeletedAt:  normStrPtr(gr["deletedAt"]),
+			SortOrder:  num(gr["sortOrder"]), // v1.21.0 manual order
 		})
 	}
 

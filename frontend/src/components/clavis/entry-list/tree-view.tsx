@@ -30,7 +30,7 @@ import {
 import type { ClavisState } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ListFilter, Selection } from "../app-types";
-import { buildTreeRows, resolveDrop, type DragDescriptor, type DropTarget, type SortMode, type TreeFolderRow } from "./tree";
+import { buildTreeRows, resolveDrop, type DragDescriptor, type DropTarget, type SortMode } from "./tree";
 import { TreeRowView } from "./tree-row";
 
 export interface TreeViewProps {
@@ -75,17 +75,16 @@ function RootStrip({ overId }: { overId: string | null }) {
   );
 }
 
-/** The insert-between landing line, rendered in the gap above a folder row
- *  while a FOLDER drag is active: dropping on it reorders the dragged
- *  folder to exactly that sibling position (moveCategory) — the ranked list
- *  never had a position to drop on; the gap is the feature. */
-function GapStrip({ row, overId }: { row: TreeFolderRow; overId: string | null }) {
-  const id = `gap:${row.key}`;
+/** The insert-between landing line, rendered in the gap above a row while
+ *  a drag is active: dropping on it moves the dragged row to exactly that
+ *  sibling position — folders reorder among folders (moveCategory),
+ *  entries among their own kind (moveEntry, v1.21.0), member rows inside
+ *  their group (reorderGroupItems). The ranked list never had a position
+ *  to drop on; the gap is the feature. */
+function GapStrip({ id, target, overId }: { id: string; target: DropTarget; overId: string | null }) {
   const { setNodeRef, isOver } = useDroppable({
     id,
-    data: {
-      target: { kind: "position", parentId: row.parentId, beforeId: row.id } as DropTarget,
-    },
+    data: { target },
   });
   const hot = isOver || overId === id;
   return (
@@ -299,7 +298,32 @@ export function TreeView({
             {/* Folder drags show the insert-between line above every folder
                 row — the gap IS the reorder target (moveCategory). */}
             {activeDrag !== null && activeDrag.kind === "folder" && !readOnly && row.rowKind === "folder" ? (
-              <GapStrip row={row} overId={overId} />
+              <GapStrip
+                id={`gap:${row.key}`}
+                target={{ kind: "position", parentId: row.parentId, beforeId: row.id }}
+                overId={overId}
+              />
+            ) : null}
+            {/* v1.21.0: entry drags show the line above every entry row of
+                the dragged kind's segments (moveEntry), and item drags
+                show it above member rows too (reorderGroupItems). */}
+            {activeDrag !== null && !readOnly && row.rowKind !== "folder" ? (
+              <>
+                {activeDrag.kind === row.rowKind && row.memberOf === null ? (
+                  <GapStrip
+                    id={`gap:${row.key}`}
+                    target={{ kind: "position", parentId: row.parentId, beforeId: row.id }}
+                    overId={overId}
+                  />
+                ) : null}
+                {activeDrag.kind === "item" && row.memberOf !== null && row.rowKind === "item" ? (
+                  <GapStrip
+                    id={`gap:${row.key}`}
+                    target={{ kind: "member-position", groupId: row.memberOf, beforeId: row.id }}
+                    overId={overId}
+                  />
+                ) : null}
+              </>
             ) : null}
             <TreeRowView
               row={row}

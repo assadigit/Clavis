@@ -76,6 +76,11 @@ export interface Item {
    *  masked = today's behavior. A display preference only — copy behavior
    *  and the isSecret clipboard verdict never change. */
   visibility?: ItemVisibility;
+  /** Manual order (v1.21.0): the drag-reorder position among the sibling
+   *  entries of one folder (1-based, renumbered by moveEntry). Absent = 0 =
+   *  never ordered — those entries keep the finding rank behind every
+   *  explicitly ordered one. Mirrors Go's omitempty. */
+  sortOrder?: number;
   pinned: boolean;
   useCount: number;
   lastUsedAt: string | null;
@@ -112,6 +117,8 @@ export interface Group {
    *  (sentinel-prefixed HTML) — the UI switches its hint and editor mode.
    *  The text itself still never travels in the state. */
   docRich?: boolean;
+  /** Manual order (v1.21.0) — Item.sortOrder's own rules, mirrored. */
+  sortOrder?: number;
   pinned: boolean;
   useCount: number;
   lastUsedAt: string | null;

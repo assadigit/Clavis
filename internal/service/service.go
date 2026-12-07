@@ -623,6 +623,24 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			}
 			return s.done(nil)
 		}
+	case "moveEntry":
+		{
+			// v1.21.0: the entries' insert-between drop — re-parent AND
+			// position an item/group among its same-kind siblings in one
+			// verb (MoveEntry renumbers; atomic single save).
+			kind := store.EntryKind(getStr(p, "kind"))
+			if kind != store.KindItem && kind != store.KindGroup {
+				return Fail("moveEntry needs 'kind' (item or group)", 400)
+			}
+			pos := getInt(p, "index")
+			if pos == nil {
+				return Fail("moveEntry needs 'index'", 400)
+			}
+			if err := s.Store.MoveEntry(kind, getStr(p, "id"), getStrPtr(p, "parentId"), *pos); err != nil {
+				return FailErr(err)
+			}
+			return s.done(nil)
+		}
 	case "setCategoryPinned":
 		{
 			// v1.11.0 (DECISIONS.md §51): pin a folder so it rides the

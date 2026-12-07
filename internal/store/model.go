@@ -141,7 +141,15 @@ type Item struct {
 	// absent = masked = today's behavior. A display preference only — it
 	// never changes what is copied, and isSecret keeps driving the
 	// clipboard-privacy verdict.
-	Visibility string  `json:"visibility,omitempty"`
+	Visibility string `json:"visibility,omitempty"`
+	// SortOrder is the MANUAL entry order (v1.21.0): the drag-and-drop
+	// reorder position among the sibling entries of one folder (or the
+	// top level), renumbered 0..n-1 by MoveEntry. Absent (= 0) entries
+	// rank by the finding order (pinned → useCount → lastUsedAt → name)
+	// behind entries that carry an explicit order — pre-reorder vaults
+	// re-save byte-identical (omitempty) and old builds simply ignore
+	// the unknown key (§4.2 lenient loading).
+	SortOrder  int     `json:"sortOrder,omitempty"`
 	Pinned     bool    `json:"pinned"`
 	UseCount   int     `json:"useCount"`
 	LastUsedAt *string `json:"lastUsedAt"`
@@ -174,7 +182,10 @@ type Group struct {
 	// §5.2 clipboard-privacy formats apply (kept out of Win+V history
 	// and cloud sync). Items-mode groups derive the verdict from their
 	// members, exactly as before.
-	IsSecret   bool    `json:"isSecret,omitempty"`
+	IsSecret bool `json:"isSecret,omitempty"`
+	// SortOrder is the MANUAL entry order (v1.21.0) — Item.SortOrder's
+	// own rules and byte-identity guarantees, mirrored for groups.
+	SortOrder  int     `json:"sortOrder,omitempty"`
 	Pinned     bool    `json:"pinned"`
 	UseCount   int     `json:"useCount"`
 	LastUsedAt *string `json:"lastUsedAt"`

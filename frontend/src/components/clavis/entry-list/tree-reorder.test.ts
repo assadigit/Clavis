@@ -65,11 +65,11 @@ const namesOf = (rows: ReturnType<typeof buildTreeRows>): string[] =>
   rows.map((r) => r.name);
 
 describe("position drop targets (the gap insertion line)", () => {
-  it("accepts only folder drags", () => {
+  it("accepts folder, item, and group drags (v1.21.0 entry reorder)", () => {
     const target = { kind: "position" as const, parentId: null, beforeId: "b" };
     expect(acceptsDrop({ kind: "folder", id: "c" }, target)).toBe(true);
-    expect(acceptsDrop({ kind: "item", id: "i1" }, target)).toBe(false);
-    expect(acceptsDrop({ kind: "group", id: "g1" }, target)).toBe(false);
+    expect(acceptsDrop({ kind: "item", id: "i1" }, target)).toBe(true);
+    expect(acceptsDrop({ kind: "group", id: "g1" }, target)).toBe(true);
   });
 
   it("resolves insert-before into moveCategory with the sibling index", () => {
@@ -150,10 +150,26 @@ describe("position drop targets (the gap insertion line)", () => {
     expect(deep.op).toBe("refuse");
   });
 
-  it("refuses item and group drags onto a position target", () => {
-    const target = { kind: "position" as const, parentId: null, beforeId: "b" };
-    expect(resolveDrop(vault(), { kind: "item", id: "i1" }, target).op).toBe("refuse");
-    expect(resolveDrop(vault(), { kind: "group", id: "g1" }, target).op).toBe("refuse");
+  it("resolves item and group drags onto a position target (v1.21.0)", () => {
+    /* i2 (in Bravo) dropped at the root level's item end: the root has no
+     * loose items, so the sibling index is 0 — an item-track moveEntry. */
+    const target = { kind: "position" as const, parentId: null, beforeId: null };
+    const v = vault();
+    const action = resolveDrop(v, { kind: "item", id: "i2" }, target);
+    expect(action.op).toBe("move");
+    if (action.op === "move") {
+      expect(action.verb).toBe("moveEntry");
+      expect(action.payload["kind"]).toBe("item");
+      expect(action.payload["parentId"]).toBeNull();
+      expect(action.payload["index"]).toBe(0); // no root items yet
+    }
+    /* An item anchored before a GROUP row refuses: items sort among items. */
+    const badAnchor = resolveDrop(v, { kind: "item", id: "i1" }, {
+      kind: "position",
+      parentId: null,
+      beforeId: "g1",
+    });
+    expect(badAnchor.op).toBe("refuse");
   });
 });
 
