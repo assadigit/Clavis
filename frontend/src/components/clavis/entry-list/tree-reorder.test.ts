@@ -150,6 +150,29 @@ describe("position drop targets (the gap insertion line)", () => {
     expect(deep.op).toBe("refuse");
   });
 
+  it("member-position: insert-before-myself is my own slot (silent no-op)", () => {
+    /* The i1 drag released on the gap above i1's own member row inside a
+     * group holding it — the full list's own slot, never a tail move. */
+    const v = vault();
+    v.groups[0]!.itemIds = ["i1", "i2"];
+    const self = resolveDrop(v, { kind: "item", id: "i1" }, {
+      kind: "member-position",
+      groupId: "g1",
+      beforeId: "i1",
+    });
+    expect(self).toEqual({ op: "noop", toast: "" });
+    /* Sanity: a real member reorder resolves to the full next order. */
+    const swap = resolveDrop(v, { kind: "item", id: "i2" }, {
+      kind: "member-position",
+      groupId: "g1",
+      beforeId: "i1",
+    });
+    expect(swap.op).toBe("move");
+    if (swap.op === "move") {
+      expect(swap.payload["itemIds"]).toEqual(["i2", "i1"]);
+    }
+  });
+
   it("resolves item and group drags onto a position target (v1.21.0)", () => {
     /* i2 (in Bravo) dropped at the root level's item end: the root has no
      * loose items, so the sibling index is 0 — an item-track moveEntry. */

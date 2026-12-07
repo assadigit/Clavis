@@ -499,7 +499,12 @@ export function resolveDrop(
       const rest = group.itemIds.filter((id) => id !== item.id);
       let at = rest.length;
       if (target.beforeId !== null) {
-        const idx = rest.indexOf(target.beforeId);
+        /* "Insert before myself" = my own slot: the members that precede
+         * me in the full list, in rest coordinates. */
+        const idx =
+          target.beforeId === item.id
+            ? group.itemIds.indexOf(item.id)
+            : rest.indexOf(target.beforeId);
         if (idx >= 0) at = idx;
       }
       const next = [...rest.slice(0, at), item.id, ...rest.slice(at)];
