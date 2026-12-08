@@ -2,6 +2,12 @@
 
 Rewritten at the end of each session (AGENTS.md §10). Newest session at the top.
 
+## Session 2026-12-08 (a) — the drag-completion pair released: v1.21.0 (entry reorder; the mobile v0.18.0's half, found unreleased on main)
+
+**Goal:** release the bilingual fa/en round (the session's own prompt) — but the session's opening audit found `main` carrying the drag-and-drop completion round's desktop half **unreleased and undocumented** (a71364d + feb665c, 2026-12-07: `MoveEntry` + entry gap insertion + the self-anchor fix), while the mobile's v0.18.0 changelog had already published "the lockstep pair with desktop v1.21.0". Per AGENTS §2.2 (pick up where the last session stopped; never stop mid-migration — the coding session died before its ritual), this half-session verifies and ships that round FIRST, so the bilingual v1.22.0 lands as its own clean changeset on top.
+
+**Status: DONE IN CODE — released: the version stamped in all five places (the `app.go` line via a byte-safe python patch, tabs untouched), the docs ledger written (CHANGELOG, BUILD_LOG, DECISIONS §64), every gate re-run fresh on the released head: gofmt + `go test ./internal/...` green (Go 1.27.3 user-space), 264/264 vitest, tsc + vite build clean, token lint clean, AA contrast 30/30. The tag `v1.21.0` follows this commit; the Release workflow's verified facts (run id, release id, artifact digests) ride the verification append on top.** DECISIONS §64 records the design decisions (sortOrder omitempty on Item/Group mirroring Category; same-kind-only reorder; members via reorderGroupItems; self-slot no-op; the mobile's touch-UX rounds skipped with one watched parity item — the sort-mode trap, checked on the owner's real machine). The bilingual round (the session's actual mandate, the mobile's spec `docs/specs/bilingual-fa-en.md`, DECISIONS §120) opens NEXT as v1.22.0 — same session, next entry below when it lands.
+
 ## Session 2026-12-07 — the library-UX lockstep pair: v1.20.0 + the mobile's v0.17.0
 
 **Goal:** the owner's instruction — **"Release the new version, You didn't release yet."** — shipping the library-UX round both clients built on 2026-12-06: this repo's `MoveCategory` insert-between reorder + gap insertion line + sort picker + Favorites naming + pastel delete + faint grip (PR #2), lockstepped with the mobile's nav reshaping + Favorites/Recent tabs + trash into Settings + its own sort picker + copy ✓ + tree touch repairs + editable document notes (its PR #1).
