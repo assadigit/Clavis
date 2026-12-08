@@ -49,6 +49,11 @@ type StateEnvelope struct {
 	DataDir         string             `json:"dataDir"`
 	AppVersion      string             `json:"appVersion"`
 	OSTransparency  bool               `json:"osTransparency"`
+	/* v1.23.0 (the vault round): the vault metadata crosses as plain
+	   metadata (Finding 6 — a vault name is a label, like a category
+	   name; DataDir already crosses today). Never redacted. */
+	Vault  store.VaultMeta   `json:"vault"`
+	Vaults []store.VaultMeta `json:"vaults"`
 }
 
 // uiField is the redacted state view of one custom field: the NAME only
@@ -164,6 +169,10 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 	if cats == nil {
 		cats = []store.Category{}
 	}
+	vaults := st.Vaults
+	if vaults == nil {
+		vaults = []store.VaultMeta{}
+	}
 	return StateEnvelope{
 		UIState: uiVaultData{
 			SchemaVersion: st.Data.SchemaVersion,
@@ -181,6 +190,8 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 		DataDir:         st.DataDir,
 		AppVersion:      st.AppVersion,
 		OSTransparency:  transparencyOn,
+		Vault:           st.Vault,
+		Vaults:          vaults,
 	}
 }
 

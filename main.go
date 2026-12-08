@@ -17,6 +17,7 @@ import (
 	"clavis/internal/store"
 	"clavis/internal/system"
 	"clavis/internal/updater"
+	"clavis/internal/vaults"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -38,6 +39,36 @@ const (
 	popupWidthDefault  = 440 // the window IS the panel (solid window, no pad)
 	popupHeightDefault = 148 // compact chrome (search + footer + ~2 rows); the webview re-measures on show
 )
+
+/* v1.23.0 (the vault round): the boot-time vault state lives on the
+ * Clavis shell (app_vaults.go reads and mutates it through the verbs) —
+ * the active vault's id/name, the registry list, and the one-time
+ * migration notice seam (the Manager toasts it once, on the boot that
+ * migrated). Set at boot, before app.Run serves any call. */
+
+/* v1.23.0 (the vault round): the helpers that carry vaults.Ensure's
+ * result into the store's metadata (State carries id + name + list as
+ * plain, never-redacted labels). */
+
+// vaultNameOf is the active vault's registry name ("Main" after a
+// migration or on a fresh install — renamable).
+func vaultNameOf(res *vaults.Result) store.VaultMeta {
+	for _, v := range res.Registry {
+		if v.ID == res.ActiveID {
+			return store.VaultMeta{ID: v.ID, Name: v.Name}
+		}
+	}
+	return store.VaultMeta{ID: res.ActiveID, Name: res.ActiveID} // unreachable with a consistent registry
+}
+
+// vaultListMeta copies the registry into the store's metadata list.
+func vaultListMeta(res *vaults.Result) []store.VaultMeta {
+	out := make([]store.VaultMeta, len(res.Registry))
+	for i, v := range res.Registry {
+		out[i] = store.VaultMeta{ID: v.ID, Name: v.Name}
+	}
+	return out
+}
 
 func dataDir() string {
 	base, err := os.UserConfigDir() // %APPDATA% on Windows
@@ -91,13 +122,26 @@ func main() {
 		},
 	})
 
-	// Only the surviving instance opens the data folder (exclusive lock
-	// inside store.New — a stale copy can never rewrite older data).
-	st, err := store.New(dataDir(), AppVersion)
+	/* Only the surviving instance opens the data folder (exclusive lock
+	   inside store.New — a stale copy can never rewrite older data).
+	   v1.23.0 (DECISIONS §67, docs/specs/multi-vault.md): the data root
+	   becomes the VAULTS ROOT — vaults.Ensure resolves it to the ACTIVE
+	   vault's folder (one-time legacy migration, or fresh-install creation,
+	   or newest-lastOpenedAt lookup), then the store opens that folder
+	   exactly as before. The store itself is unchanged. */
+	vres, err := vaults.Ensure(dataDir(), time.Now())
+	if err != nil {
+		log.Fatal("Clavis could not prepare its vault folder: ", err)
+		return
+	}
+	st, err := store.New(vres.Dir, AppVersion)
 	if err != nil {
 		log.Fatal("Clavis could not open its data folder: ", err)
 		return
 	}
+	st.SetVaultMeta(vaultNameOf(vres), vaultListMeta(vres))
+	svc.dataRoot = dataDir()
+	svc.vaultBootMigrated = vres.Migrated
 	core := &service.Service{Store: st}
 	svc.core = core
 	core.RegisterShortcut = svc.RegisterShortcut

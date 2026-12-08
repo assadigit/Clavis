@@ -224,6 +224,18 @@ type BackupInfo struct {
 	SizeBytes int64  `json:"sizeBytes"`
 }
 
+/*
+VaultMeta is one registry entry as State carries it (v1.23.0, the vault
+
+	round): id + name only — a vault name is a user-chosen label, like a
+	category name; never redacted, never exported, never a secret. The
+	createdAt/lastOpenedAt registry internals stay device-local.
+*/
+type VaultMeta struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // State is the full snapshot served to the frontend.
 type State struct {
 	Data            VaultData    `json:"data"`
@@ -233,6 +245,11 @@ type State struct {
 	RecoveredNotice *string      `json:"recoveredNotice"`
 	DataDir         string       `json:"dataDir"`
 	AppVersion      string       `json:"appVersion"`
+	/* v1.23.0: the vault metadata (plain, never redacted — Finding 6).
+	   Vault is the active vault; Vaults is the registry list. Empty
+	   values mean "not wired" (the bare test stores). */
+	Vault  VaultMeta   `json:"vault"`
+	Vaults []VaultMeta `json:"vaults"`
 }
 
 // DefaultSettings is the first-run settings block (§4.2).

@@ -251,6 +251,11 @@ type Store struct {
 	   Clavis itself writes — always inside a save — so it tracks the same
 	   generation. */
 	version uint64
+
+	/* v1.23.0 (the vault round): the active vault and the registry list,
+	   carried in State as plain metadata (SetVaultMeta). */
+	vault  VaultMeta
+	vaults []VaultMeta
 }
 
 var backupNameRe = regexp.MustCompile(`^clavis-data-(\d{8})-(\d{6})\.json$`)
@@ -751,6 +756,10 @@ func (s *Store) State() State {
 }
 
 func (s *Store) stateLocked() State {
+	vaults := s.vaults
+	if vaults == nil {
+		vaults = []VaultMeta{}
+	}
 	return State{
 		Data:            s.data,
 		Backups:         s.listBackups(),
@@ -759,6 +768,8 @@ func (s *Store) stateLocked() State {
 		RecoveredNotice: s.recoveredNotice,
 		DataDir:         s.dir,
 		AppVersion:      s.appVersion,
+		Vault:           s.vault,
+		Vaults:          vaults,
 	}
 }
 
@@ -2089,6 +2100,32 @@ func (s *Store) ClearRecoveredNotice() {
 	defer s.mu.Unlock()
 	s.version++ // in-memory snapshot change without a disk write
 	s.recoveredNotice = nil
+}
+
+/*
+v1.23.0 (the vault round, DECISIONS §67): the vault metadata rides the
+
+	state snapshot as plain metadata — a vault name is a user-chosen label,
+	like a category name (never redacted; DataDir already crosses today).
+	SetVaultMeta is the ClearRecoveredNotice precedent: an in-memory
+	version++ with no disk write, so registry-only changes (rename, create,
+	remove-from-list) invalidate the service memo and the
+	clavis:data-changed broadcast re-seeds both windows. The app layer sets
+	it after every open/switch/rename.
+*/
+// SetVaultMeta (v1.23.0, DECISIONS §67) sets the vault metadata State
+// carries: the active vault's id + name and the registry list — plain,
+// never-redacted labels. It is the ClearRecoveredNotice precedent: an
+// in-memory version++ with NO disk write, so registry-only changes
+// (rename, create, remove-from-list) invalidate the service memo and the
+// clavis:data-changed broadcast re-seeds both windows. The app layer sets
+// it after every open/switch/rename.
+func (s *Store) SetVaultMeta(active VaultMeta, list []VaultMeta) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.version++
+	s.vault = active
+	s.vaults = list
 }
 
 // RestoreBackup replaces the data with a named backup (§5.9 Data list).
