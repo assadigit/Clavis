@@ -116,7 +116,9 @@ export function PopupRoot() {
   useEffect(() => {
     if (!open) return;
     const onFocus = () => {
-      const el = document.querySelector<HTMLInputElement>('input[aria-label="Search Clavis"]');
+      /* The stable id, NOT the aria-label — the label is localized in fa
+         mode (§120), so matching its English bytes would break focus. */
+      const el = document.querySelector<HTMLInputElement>("#clavis-popup-search");
       if (el && document.activeElement !== el) el.focus();
     };
     window.addEventListener("focus", onFocus);

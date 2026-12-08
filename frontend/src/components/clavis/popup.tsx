@@ -390,6 +390,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
               <input
                 ref={inputRef}
                 autoFocus
+                id="clavis-popup-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={onKeyDown}

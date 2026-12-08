@@ -189,7 +189,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
           <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
             {sharedCandidates.length > 0 ? (
               <div className="flex flex-col" style={{ gap: "var(--space-1)", minWidth: 0 }}>
-                <FieldLabel>Shared credentials — one click adds them</FieldLabel>
+                <FieldLabel>{t.manageItems.sharedHeader}</FieldLabel>
                 <div className="flex flex-wrap" style={{ gap: "var(--space-2)", minWidth: 0 }}>
                   {sharedCandidates.map((i) => (
                     <button

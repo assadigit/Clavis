@@ -357,7 +357,7 @@ export function GroupEditor(props: GroupEditorProps) {
           )}
         </section>
       ) : (
-        <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label="Members">
+        <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.groupEditor.membersAria}>
           {/* The two storage modes (§40) — chosen here, at creation. */}
           <FieldLabel>{t.groupEditor.storageTitle}</FieldLabel>
           <div className="flex flex-wrap" style={{ gap: "var(--space-2)" }} role="radiogroup" aria-label={t.groupEditor.storageAria}>

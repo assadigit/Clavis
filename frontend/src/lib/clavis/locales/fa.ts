@@ -616,6 +616,7 @@ export const fa: Strings = {
     notABackup: "این پرونده یک پشتیبان معتبر Clavis نیست.",
     importedToast: (added, updated, skipped) =>
       `درون‌ریزی شد — ${added.toLocaleString("fa-IR")} افزوده، ${updated.toLocaleString("fa-IR")} به‌روزرسانی، ${skipped.toLocaleString("fa-IR")} نادیده گرفته شد.`,
+    noImportable: "هیچ پروندهٔ markdown یا متنیِ Clavis قابل درون‌ریزی پیدا نشد.",
     conflictsTitle: "چرخش تداخل‌های درون‌ریزی",
     conflictsAria: "چرخش تداخل",
     importNFiles: (n) => `درون‌ریزی ${n.toLocaleString("fa-IR")} پرونده`,

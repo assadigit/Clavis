@@ -36,6 +36,14 @@ jobs:
       # exceptions live in scripts/check-tokens.mjs).
       - name: "Token lint"
         run: bun run lint:tokens
+      # The bilingual round (§120 / the mobile spec's §7.2): zero English
+      # sentence literals in components — every user-facing string lives in
+      # locales/en.ts and reads through useStrings()/currentStrings().
+      # Pinned data-not-chrome exemptions (CLDR emoji group names, the
+      # Go-parity refusals, the harness's FAKE user-content) live in
+      # scripts/check-strings.mjs.
+      - name: "String lint (no English literals)"
+        run: bun run lint:strings
       # UI-audit round 1 Phase 12 (F-016): WCAG AA contrast gate. Parses
       # src/design-tokens.css :root + html.solid and asserts every pair in
       # scripts/check-contrast.mjs meets 4.5:1 (or 3:1 for large text).

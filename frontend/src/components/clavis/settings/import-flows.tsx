@@ -88,7 +88,7 @@ export function ImportFlows({
     if (!res.ok) return;
     const preview = res.preview as FilesPreview;
     if (preview.parsedCount === 0) {
-      toast.error("No importable Clavis markdown or text files were found.");
+      toast.error(t.dataTools.noImportable);
       return;
     }
     if (preview.conflicts.length === 0) {

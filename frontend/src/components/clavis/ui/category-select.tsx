@@ -116,10 +116,10 @@ export function CategorySelect({
             <input
               className="glass-input"
               value={newName}
-              placeholder="New category…"
+              placeholder={t.categorySelect.newCategory}
               dir="auto"
               disabled={creating}
-              aria-label="New category name"
+              aria-label={t.categorySelect.newNameAria}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => {
                 e.stopPropagation();
@@ -135,7 +135,7 @@ export function CategorySelect({
               className="clavis-btn clavis-btn-glass"
               disabled={creating || newName.trim() === ""}
               onClick={() => void addCategory()}
-              aria-label="Add category"
+              aria-label={t.categorySelect.addAria}
               style={{ padding: "var(--space-1) var(--space-2)", flexShrink: 0 }}
             >
               <Ix icon={Plus} size="sm" />

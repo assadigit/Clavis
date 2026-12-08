@@ -628,6 +628,7 @@ export const en = {
     notABackup: "Not a valid Clavis backup file.",
     importedToast: (added: number, updated: number, skipped: number) =>
       `Imported — added ${added}, updated ${updated}, skipped ${skipped}.`,
+    noImportable: "No importable Clavis markdown or text files were found.",
     conflictsTitle: "Resolve import conflicts",
     conflictsAria: "Conflict resolution",
     importNFiles: (n: number) => `Import ${n} file${n === 1 ? "" : "s"}`,
