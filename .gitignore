@@ -16,3 +16,6 @@ frontend/dist-e2e/
 .env.*
 backups/
 frontend/dist-harness/
+
+# the sandbox's agent skill files — not project content
+skills/
