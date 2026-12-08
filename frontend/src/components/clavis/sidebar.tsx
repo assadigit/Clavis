@@ -44,6 +44,7 @@ import {
 } from "./derive";
 import { Ix } from "./icons";
 import { Btn, Menu, MenuItem, Modal, TextInput } from "./ui-bits";
+import { VaultSwitcher } from "./vault-switcher";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
 import { useLocale, useStrings } from "@/lib/clavis/i18n";
@@ -54,6 +55,11 @@ export interface SidebarProps {
   readOnly: boolean;
   filter: ListFilter;
   setFilter: (f: ListFilter) => void;
+  /** v1.23.0 (the vault round): switch vaults — the parent runs the
+   *  §53 dirty-editor guard BEFORE the verb; it owns the toast. */
+  onSwitchVault?: (id: string, name: string) => Promise<void>;
+  /** Open the manager-owned Manage vaults modal. */
+  onManageVaults?: () => void;
 }
 
 interface NavRowProps {
@@ -106,7 +112,7 @@ type CatModal =
   | { mode: "add"; parentId: string | null }
   | { mode: "rename"; id: string; name: string };
 
-export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarProps) {
+export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVault, onManageVaults }: SidebarProps) {
   const t = useStrings();
   const [catModal, setCatModal] = useState<CatModal | null>(null);
   const [catName, setCatName] = useState("");
@@ -296,6 +302,17 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
       className="clavis-sidebar-col clavis-col clavis-scroll flex flex-col"
       style={{ width: "calc(var(--space-6) * 7)", flexShrink: 0, padding: "var(--space-3)", gap: "var(--space-1)", overflowY: "auto", borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120) */ }}
     >
+      <VaultSwitcher
+        active={state.vault}
+        vaults={state.vaults}
+        onSwitch={async (id, name) => {
+          if (onSwitchVault) await onSwitchVault(id, name);
+        }}
+        onManage={() => onManageVaults?.()}
+        readOnly={readOnly}
+        dataDir={state.dataDir}
+      />
+      <div style={{ height: "var(--space-2)" }} />
       <NavRow icon={Inbox} label={t.sidebar.all} count={liveCount} active={filter.view === "all"} onClick={() => pick({ view: "all" })} />
       <NavRow icon={History} label={t.sidebar.recent} count={recentCount} active={filter.view === "recent"} onClick={() => pick({ view: "recent" })} />
       {/* Favorites = the entries' pinned flag, renamed and starred to match

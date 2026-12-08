@@ -756,6 +756,36 @@ export const fa: Strings = {
     removeTag: (tag) => `برداشتن برچسب ${tag}`,
   },
 
+  /* ---- تعویض‌گر خزانه (v1.23.0؛ جدول کلیدهای مشخصات) ---- */
+  vault: {
+    label: "خزانه",
+    switcherAria: "تغییر خزانه",
+    manage: "مدیریت خزانه‌ها…",
+    new: "خزانهٔ جدید…",
+    createTitle: "خزانهٔ جدید",
+    createName: "نام خزانه",
+    createPlaceholder: "مثلاً یادداشت‌ها",
+    createButton: "ایجاد خزانه",
+    renameTitle: "تغییر نام خزانه",
+    renameButton: "تغییر نام",
+    remove: "حذف از فهرست",
+    removeConfirmTitle: "این خزانه از فهرست حذف شود؟",
+    removeConfirmBody: "پوشه و فایل‌های آن روی دیسک می‌مانند — هیچ چیزی حذف نمی‌شود.",
+    lastOneRefusal: "حداقل یک خزانه باید در فهرست بماند.",
+    activeChip: "فعال",
+    open: "باز کردن",
+    switchAwayFirst: "اول به خزانهٔ دیگری تغییر دهید.",
+    folderLabel: "پوشه",
+    manageTitle: "مدیریت خزانه‌ها",
+    done: "تمام",
+    switched: (n) => `خزانهٔ «${n}» فعال شد.`,
+    created: (n) => `خزانهٔ «${n}» ساخته شد.`,
+    renamed: "نام خزانه تغییر کرد.",
+    removed: "از فهرست حذف شد؛ فایل‌ها روی دیسک می‌مانند.",
+    migrated: "خزانهٔ شما به پوشهٔ مخصوص خودش منتقل شد — درون آن هیچ چیزی تغییر نکرده است.",
+    count: (n) => `${n.toLocaleString("fa-IR")} خزانه`,
+  },
+
   /* ---- نگهبانِ بستن با تغییر ---- */
   editorDirty: {
     title: "دور انداختن تغییرها؟",

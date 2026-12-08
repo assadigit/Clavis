@@ -96,6 +96,8 @@ function state(opts: { withDeleted?: boolean } = {}): ClavisState {
     dataDir: "C:\\fake\\data",
     appVersion: "test",
     osTransparency: true,
+    vault: { id: "test-vault", name: "Main" },
+    vaults: [{ id: "test-vault", name: "Main" }],
   };
 }
 

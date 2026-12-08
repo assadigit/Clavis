@@ -48,6 +48,8 @@ function fakeItem(partial: Partial<Item> & Pick<Item, "id" | "name">): Item {
 }
 
 interface HarnessVault {
+  /* v1.23.0: the FAKE vault registry — two vaults, like the fixture. */
+  registry: { id: string; name: string }[];
   state: ClavisState;
   /** True values — the state snapshot is redacted like the real backend's. */
   values: Map<string, string>;
@@ -245,8 +247,93 @@ function makeVault(): HarnessVault {
     dataDir: "C:\\fake\\data",
     appVersion: "dev-harness",
     osTransparency: true,
+    vault: { id: "fake-vault-main", name: "Main" },
+    vaults: [
+      { id: "fake-vault-main", name: "Main" },
+      { id: "fake-vault-notes", name: "Notes" },
+    ],
   };
-  return { state, values, fields, docs, undo: new Map(), nextId: 10 };
+  return {
+    registry: [
+      { id: "fake-vault-main", name: "Main" },
+      { id: "fake-vault-notes", name: "Notes" },
+    ],
+    state,
+    values,
+    fields,
+    docs,
+    undo: new Map(),
+    nextId: 10,
+  };
+}
+
+/** The Notes vault's FAKE shape: a notes-shaped entry set, distinct from
+ *  Main's — the no-leak verification material (v1.23.0). */
+function notesVaultShape(): ClavisState {
+  const base = makeVault().state;
+  return {
+    ...base,
+    data: {
+      ...base.data,
+      categories: [
+        { id: "nc1", name: "Notes", sortOrder: 0 },
+        { id: "nc2", name: "Ideas", sortOrder: 1 },
+      ],
+      items: [
+        fakeItem({
+          id: "fake-note-1",
+          name: "FAKE Grocery list",
+          categoryId: "nc1",
+          tags: ["notes"],
+          isSecret: false,
+          useCount: 2,
+          lastUsedAt: T0,
+        }),
+      ],
+      groups: [],
+    },
+  };
+}
+
+/** A freshly created vault's FAKE shape: the StarterVault's three
+ *  categories, no entries (v1.23.0 — Finding 4: fresh = defaults). */
+function emptyVaultShape(): ClavisState {
+  const base = makeVault().state;
+  return {
+    ...base,
+    data: {
+      ...base.data,
+      categories: [
+        { id: "sc1", name: "Credentials", sortOrder: 0 },
+        { id: "sc2", name: "Prompts", sortOrder: 1 },
+        { id: "sc3", name: "Notes", sortOrder: 2 },
+      ],
+      items: [],
+      groups: [],
+    },
+  };
+}
+
+/** Swap the harness's active vault: the whole state shape moves (entries,
+ *  values, fields, docs are the new vault's), and the vault metadata
+ *  follows. */
+function setActiveHarnessVault(
+  vault: HarnessVault,
+  id: string,
+  next: ClavisState,
+): void {
+  const fresh = makeVault();
+  if (id === "fake-vault-notes") {
+    vault.values = new Map([["fake-note-1", "milk, eggs, bread"]]);
+    vault.fields = new Map();
+    vault.docs = new Map();
+  } else {
+    vault.values = fresh.values;
+    vault.fields = fresh.fields;
+    vault.docs = fresh.docs;
+  }
+  vault.undo = new Map();
+  vault.state = { ...next, vault: { id, name: vault.registry.find((v) => v.id === id)?.name ?? id }, vaults: vault.registry };
 }
 
 function fakeGroup(id: string, name: string, itemIds: string[], categoryId: string | null = null): Group {
@@ -539,6 +626,66 @@ function HarnessRoot() {
             return { ok: false, status: 400, error: "categories cannot nest more than 8 levels deep" };
         }
         cat.parentId = parent ? parent.id : undefined;
+        publish();
+        return { ok: true, status: 200 };
+      }
+      /* v1.23.0 (the vault round): the fake vault verbs — the harness's
+         registry holds two FAKE vaults (Main + Notes); switching swaps the
+         harness's whole vault shape so the UI verifies the reset semantics
+         (search/recents/trash never leak across), rename/remove follow the
+         controller's rules, and the create flow appends + switches. */
+      case "createVault": {
+        const name = String(p.name ?? "").trim();
+        if (name === "") return { ok: false, status: 400, error: "Enter a name for the vault." };
+        const id = `fake-vault-${vault.nextId++}`;
+        vault.registry.push({ id, name });
+        // Create switches to it: an empty vault shape (the StarterVault's
+        // three categories, no entries).
+        setActiveHarnessVault(vault, id, { ...emptyVaultShape(), vaults: vault.registry });
+        publish();
+        return { ok: true, status: 200, id };
+      }
+      case "renameVault": {
+        const id = String(p.id ?? "");
+        const name = String(p.name ?? "").trim();
+        if (name === "") return { ok: false, status: 400, error: "Enter a name for the vault." };
+        const entry = vault.registry.find((v) => v.id === id);
+        if (!entry) return { ok: false, status: 404, error: "This vault is not in the list." };
+        entry.name = name;
+        vault.state.vaults = [...vault.registry];
+        if (vault.state.vault.id === id) vault.state.vault = { id, name };
+        publish();
+        return { ok: true, status: 200 };
+      }
+      case "switchVault": {
+        const id = String(p.id ?? "");
+        const entry = vault.registry.find((v) => v.id === id);
+        if (!entry) return { ok: false, status: 404, error: "This vault is not in the list." };
+        if (id === vault.state.vault.id) return { ok: true, status: 200 };
+        /* The two FAKE vaults have distinct entry sets: Main = the full
+           harness data; Notes = a small notes-shaped set. A created vault
+           (any other id) = the empty starter shape. */
+        if (id === "fake-vault-notes") {
+          setActiveHarnessVault(vault, id, { ...notesVaultShape(), vaults: vault.registry });
+        } else if (id === "fake-vault-main") {
+          setActiveHarnessVault(vault, id, { ...makeVault().state, vaults: vault.registry });
+        } else {
+          setActiveHarnessVault(vault, id, { ...emptyVaultShape(), vaults: vault.registry });
+        }
+        publish();
+        return { ok: true, status: 200 };
+      }
+      case "removeVault": {
+        const id = String(p.id ?? "");
+        if (id === vault.state.vault.id)
+          return { ok: false, status: 400, error: "Switch to another vault first." };
+        if (vault.registry.length <= 1)
+          return { ok: false, status: 400, error: "At least one vault must stay in the list." };
+        const before = vault.registry.length;
+        vault.registry = vault.registry.filter((v) => v.id !== id);
+        if (vault.registry.length === before)
+          return { ok: false, status: 404, error: "This vault is not in the list." };
+        vault.state.vaults = [...vault.registry];
         publish();
         return { ok: true, status: 200 };
       }

@@ -53,6 +53,45 @@ export const platform = {
   managerOpenEntry(kind: "item" | "group", id: string): void {
     void Call.ByName("main.Clavis.ManagerOpenEntry", kind, id);
   },
+  /* ---- the vault verbs (v1.23.0, the vault round) ---- */
+  /** The vault list + active vault + the one-time migration notice. */
+  async listVaults(): Promise<{
+    ok: boolean;
+    error?: string;
+    vaults: { id: string; name: string }[];
+    activeId: string;
+    activeName: string;
+    migrated: boolean;
+  }> {
+    return (await Call.ByName("main.Clavis.ListVaults")) as {
+      ok: boolean;
+      error?: string;
+      vaults: { id: string; name: string }[];
+      activeId: string;
+      activeName: string;
+      migrated: boolean;
+    };
+  },
+  async createVault(name: string): Promise<{ ok: boolean; error?: string; id?: string }> {
+    return (await Call.ByName("main.Clavis.CreateVault", name)) as {
+      ok: boolean;
+      error?: string;
+      id?: string;
+    };
+  },
+  async renameVault(id: string, name: string): Promise<{ ok: boolean; error?: string }> {
+    return (await Call.ByName("main.Clavis.RenameVault", id, name)) as {
+      ok: boolean;
+      error?: string;
+    };
+  },
+  async switchVault(id: string): Promise<{ ok: boolean; error?: string }> {
+    return (await Call.ByName("main.Clavis.SwitchVault", id)) as { ok: boolean; error?: string };
+  },
+  async removeVault(id: string): Promise<{ ok: boolean; error?: string }> {
+    return (await Call.ByName("main.Clavis.RemoveVault", id)) as { ok: boolean; error?: string };
+  },
+
   /* ---- self-update (DECISIONS.md §34) ---- */
   async checkUpdate(force: boolean): Promise<{
     ok: boolean;

@@ -763,6 +763,36 @@ export const en = {
     removeTag: (tag: string) => `Remove tag ${tag}`,
   },
 
+  /* ---- the vault switcher (v1.23.0, the vault round; spec's key table) ---- */
+  vault: {
+    label: "Vault",
+    switcherAria: "Switch vault",
+    manage: "Manage vaults…",
+    new: "New vault…",
+    createTitle: "New vault",
+    createName: "Vault name",
+    createPlaceholder: "e.g. Notes",
+    createButton: "Create vault",
+    renameTitle: "Rename vault",
+    renameButton: "Rename",
+    remove: "Remove from list",
+    removeConfirmTitle: "Remove this vault from the list?",
+    removeConfirmBody: "Its folder and files stay on your disk — nothing is deleted.",
+    lastOneRefusal: "At least one vault must stay in the list.",
+    activeChip: "Active",
+    open: "Open",
+    switchAwayFirst: "Switch to another vault first.",
+    folderLabel: "Folder",
+    manageTitle: "Manage vaults",
+    done: "Done",
+    switched: (n: string) => `Switched to “${n}”.`,
+    created: (n: string) => `Vault “${n}” created.`,
+    renamed: "Vault renamed.",
+    removed: "Removed from the list. The files stay on your disk.",
+    migrated: "Your vault moved into its own folder — nothing inside it changed.",
+    count: (n: number) => `${n} vaults`,
+  },
+
   /* ---- dirty-close guard (§53; mobile: editorDirty.*) ---- */
   editorDirty: {
     title: "Discard changes?",

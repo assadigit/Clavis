@@ -168,6 +168,14 @@ export interface BackupInfo {
   sizeBytes: number;
 }
 
+/** One vault as State carries it (v1.23.0, the vault round): id + name —
+ *  a vault name is a user-chosen label, like a category name; plain
+ *  metadata, never redacted. */
+export interface VaultMeta {
+  id: string;
+  name: string;
+}
+
 /** Full state payload returned by the Go service and after mutations. */
 export interface ClavisState {
   data: VaultData;
@@ -179,6 +187,9 @@ export interface ClavisState {
   appVersion: string;
   /** Desktop only: whether Windows "Transparency effects" is on (§5.9). */
   osTransparency: boolean;
+  /** v1.23.0: the active vault and the registry list (plain metadata). */
+  vault: VaultMeta;
+  vaults: VaultMeta[];
 }
 
 export interface ImportConflict {
