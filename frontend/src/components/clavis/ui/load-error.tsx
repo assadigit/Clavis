@@ -10,6 +10,7 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Btn } from "./buttons";
 import { Ix } from "../icons";
+import { useStrings } from "@/lib/clavis/i18n";
 
 export function LoadErrorPanel({
   title,
@@ -22,6 +23,7 @@ export function LoadErrorPanel({
   onRetry: () => void;
   retryLabel?: string;
 }) {
+  const t = useStrings();
   return (
     <div className="clavis-desk-popup fixed inset-0" role="alertdialog" aria-label={title}>
       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "flex-start", justifyContent: "center", paddingTop: "18vh" }}>
@@ -37,7 +39,7 @@ export function LoadErrorPanel({
             <span className="t-muted" style={{ fontSize: "var(--text-xs)", lineHeight: "var(--leading-normal)" }}>
               {body}
             </span>
-            <Btn variant="primary" icon={RefreshCw} label={retryLabel ?? "Try again"} onClick={onRetry} ariaLabel="Retry loading your data" />
+            <Btn variant="primary" icon={RefreshCw} label={retryLabel ?? t.common.retry} onClick={onRetry} ariaLabel={t.load.retryAria} />
           </div>
         </div>
       </div>

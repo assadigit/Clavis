@@ -32,6 +32,7 @@ import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
 import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
 import { buildSearchEntries, searchEntries } from "@/lib/clavis/search";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
 
@@ -63,12 +64,14 @@ type ListRow = EntryRowData;
  * A per-device display choice: persisted in localStorage like the emoji
  * picker's recents, never in the vault (the mobile's own picker mirrors
  * the same five modes). */
-const SORT_LABELS: Record<SortMode, string> = {
-  manual: "Manual",
-  "name-asc": "A → Z",
-  "name-desc": "Z → A",
-  "recent-used": "Recently used",
-  "recent-added": "Recently added",
+/* The labels moved to the dictionary (§120): sortMenu.*, read at render
+ * through useStrings so the picker speaks the active locale. */
+const SORT_LABELS: Record<SortMode, (t: ReturnType<typeof useStrings>) => string> = {
+  manual: (t) => t.sortMenu.manual,
+  "name-asc": (t) => t.sortMenu.nameAsc,
+  "name-desc": (t) => t.sortMenu.nameDesc,
+  "recent-used": (t) => t.sortMenu.recentUsed,
+  "recent-added": (t) => t.sortMenu.recentAdded,
 };
 const SORT_KEY = "clavis.treeSort";
 const SORT_ORDER: SortMode[] = ["manual", "name-asc", "name-desc", "recent-used", "recent-added"];
@@ -98,6 +101,7 @@ export function EntryList({
   onOpenEditor,
   call,
 }: EntryListProps) {
+  const t = useStrings();
   const data = state.data;
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>(readSortPref);
@@ -216,7 +220,7 @@ export function EntryList({
 
   return (
     <section
-      aria-label={isTrash ? "Trash list" : "Entry list"}
+      aria-label={isTrash ? t.entryList.trashAria : t.entryList.entriesAria}
       className="clavis-col flex flex-none flex-col"
       style={{
         /* F-009 (UI-audit round 1 Phase 6): the list is the column users scan
@@ -228,7 +232,7 @@ export function EntryList({
         padding: "var(--space-2)",
         gap: "var(--space-2)",
         overflow: "hidden",
-        borderRight: "1px solid var(--glass-border)",
+        borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120): trailing side in RTL */,
       }}
     >
       <header className="flex items-center" style={{ gap: "var(--space-2)" }}>
@@ -237,15 +241,15 @@ export function EntryList({
         <SearchField
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={isTrash ? "Search trash…" : "Search… (try #tag or @category)"}
-          ariaLabel="Search entries"
+          placeholder={isTrash ? t.search.trash : t.search.placeholderTags}
+          ariaLabel={t.entryList.searchAria}
         />
         {!isTrash ? (
           <Menu
             triggerIcon={Plus}
-            triggerLabel="New"
+            triggerLabel={t.entryList.new}
             triggerVariant="primary"
-            triggerTitle="New item or group"
+            triggerTitle={t.entryList.newTitle}
             align="end"
             disabled={readOnly}
             triggerStyle={{ flexShrink: 0 }}
@@ -254,9 +258,9 @@ export function EntryList({
               icon={Key}
               label={
                 <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
-                  <span>New item</span>
+                  <span>{t.entryList.newItem}</span>
                   <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                    One key, prompt or note
+                    {t.entryList.newItemNote}
                   </span>
                 </span>
               }
@@ -266,9 +270,9 @@ export function EntryList({
               icon={Layers}
               label={
                 <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
-                  <span>New group</span>
+                  <span>{t.entryList.newGroup}</span>
                   <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                    All credentials for a project (.env)
+                    {t.entryList.newGroupNote}
                   </span>
                 </span>
               }
@@ -281,7 +285,7 @@ export function EntryList({
         {treeMode ? (
           <Menu
             triggerIcon={ArrowDownUp}
-            triggerTitle={`Sort — ${SORT_LABELS[sortMode]}`}
+            triggerTitle={t.sortMenu.trigger(SORT_LABELS[sortMode](t))}
             triggerVariant="glass"
             align="end"
             triggerStyle={{ flexShrink: 0 }}
@@ -290,7 +294,7 @@ export function EntryList({
               <MenuItem
                 key={mode}
                 icon={mode === sortMode ? Check : undefined}
-                label={SORT_LABELS[mode]}
+                label={SORT_LABELS[mode](t)}
                 onClick={() => pickSort(mode)}
               />
             ))}
@@ -301,7 +305,7 @@ export function EntryList({
       {isTrash ? (
         <div
           role="list"
-          aria-label="Deleted entries"
+          aria-label={t.entryList.deletedAria}
           className="clavis-scroll clavis-divided flex flex-col"
           style={{ overflowY: "auto", flex: 1, minHeight: 0, paddingBottom: "var(--space-1)" }}
         >
@@ -318,7 +322,7 @@ export function EntryList({
                   {e.name}
                 </span>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                  deleted {formatDateTime(e.deletedAt)}
+                  {t.entryList.deletedOn(formatDateTime(e.deletedAt))}
                 </span>
               </span>
             </div>
@@ -327,7 +331,7 @@ export function EntryList({
             <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}>
               <Ix icon={MoreHorizontal} size="sm" />
               <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-                {query.trim() === "" ? "Trash is empty." : "Nothing found."}
+                {query.trim() === "" ? t.entryList.trashEmpty : t.nothing.found}
               </span>
             </div>
           ) : null}
@@ -336,14 +340,14 @@ export function EntryList({
         <div className="flex flex-col items-center" style={{ padding: "var(--space-5) var(--space-4)", gap: "var(--space-3)", textAlign: "center", flex: 1, justifyContent: "center" }}>
           <Ix icon={Key} size="lg" style={{ color: "var(--color-accent-text)" }} />
           <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>
-            Your keys, prompts and notes — one shortcut away.
+            {t.welcome.listTitle}
           </p>
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-            Add your first item, or import what you already have.
+            {t.welcome.listBody}
           </p>
           <div className="flex flex-wrap justify-center" style={{ gap: "var(--space-2)" }}>
-            <Btn variant="primary" icon={Plus} label="Add your first item" onClick={() => onCreate("item")} disabled={readOnly} />
-            <Btn variant="glass" icon={Upload} label="Import" onClick={onOpenSettings} />
+            <Btn variant="primary" icon={Plus} label={t.welcome.addItem} onClick={() => onCreate("item")} disabled={readOnly} />
+            <Btn variant="glass" icon={Upload} label={t.welcome.import} onClick={onOpenSettings} />
           </div>
         </div>
       ) : treeMode ? (
@@ -362,7 +366,7 @@ export function EntryList({
       ) : (
         <div
           role="list"
-          aria-label="Entries"
+          aria-label={t.entryList.flatListAria}
           tabIndex={0}
           className="clavis-scroll clavis-focusable clavis-divided flex flex-col"
           style={{ overflowY: "auto", flex: 1, minHeight: 0, paddingBottom: "var(--space-1)" }}
@@ -401,10 +405,10 @@ export function EntryList({
               <Ix icon={Search} size="sm" />
               <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                 {filter.view === "recent" && query.trim() === ""
-                  ? "Nothing used yet — copy an entry and it shows up here."
+                  ? t.entryList.nothingUsed
                   : filter.view === "shared" && query.trim() === ""
-                    ? "No shared credentials yet — the overview on the right can detect them from your duplicates, or turn on Shared in any item."
-                    : "Nothing found."}
+                    ? t.entryList.noShared
+                    : t.nothing.found}
               </span>
             </div>
           ) : null}

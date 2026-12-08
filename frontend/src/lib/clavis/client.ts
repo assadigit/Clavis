@@ -8,7 +8,7 @@
  * Windows clipboard-privacy formats; nothing here is logged.
  */
 import { Call } from "@wailsio/runtime";
-import { messages } from "@/lib/clavis/messages";
+import { currentStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, SharedDuplicateCluster } from "@/lib/clavis/types";
 
 export interface BackupPreview {
@@ -105,11 +105,11 @@ export async function downloadExport(what: ExportWhat, id?: string): Promise<voi
       error?: string;
     };
     if (res?.ok && res.savedPath) {
-      toast.success(messages.exportSaved(res.savedPath));
+      toast.success(currentStrings().export.saved(res.savedPath));
     } else if (res && !res.ok && !res.canceled && res.error) {
       toast.error(res.error);
     }
   } catch {
-    toast.error(messages.exportFailed);
+    toast.error(currentStrings().export.failed);
   }
 }

@@ -1,0 +1,737 @@
+/**
+ * CLAVIS — the English dictionary (the bilingual fa/en round, §120 /
+ * docs/specs/bilingual-fa-en.md in Clavis-mobile). Every user-facing
+ * string the desktop renders lives here; components read it through
+ * `useStrings()` (the LocaleContext seam in lib/clavis/i18n.tsx) or
+ * `currentStrings()` for non-React modules (client.ts).
+ *
+ * THE MIGRATION CONTRACT: the values are the app's own words, moved
+ * byte-identical from the components (the §120 harvest) and from the
+ * retired messages.ts module (its 30 copy-voice keys map 1:1 onto the
+ * `copy.*`/`doc.*`/`manualCopy.*` sections — messages.ts was itself the
+ * mobile's harvest source for @clavis/strings, so the key shapes here
+ * match @clavis/strings and the mobile's strings.ts §79 surface wherever
+ * the strings are shared, and the vendored fa.ts serves both repos).
+ *
+ * Core error strings are NOT here (§8.1, D38): parity constants pinned by
+ * the Go tests surface verbatim (the store's refusal sentences, the
+ * per-action dispatch errors), never wrapped, never localized. User
+ * content (names, values, documents) is never translated either — it
+ * renders dir="auto" at the component.
+ *
+ * NO i18n framework (§120): one locale pair, static typed tables — a
+ * `t.tree.rootDrop` lookup beats a `t("tree.rootDrop")` indirection, and
+ * the type system carries the key table. `fa.ts` is type-checked against
+ * `typeof en`: a missing or extra key is a compile error (plus the
+ * key-tree walk in locales.test.ts).
+ *
+ * Conventions carried from messages.ts: toast sentences end with a
+ * period; labels do not; quoted names use curly quotes (Farsi uses « »);
+ * pluralization is part of the string (functions). In `fa`, the
+ * functions format numbers with toLocaleString("fa-IR") — Farsi digits in
+ * UI chrome only; en keeps its exact historical bytes.
+ */
+export const en = {
+  /* ---- common short labels (shared with the mobile everywhere) ---- */
+  common: {
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved",
+    cancel: "Cancel",
+    delete: "Delete",
+    done: "Done",
+    close: "Close",
+    copy: "Copy",
+    open: "Open",
+    edit: "Edit",
+    add: "Add",
+    rename: "Rename",
+    restore: "Restore",
+    retry: "Try again",
+    more: "More",
+    loading: "Loading…",
+    back: "Back",
+    applyToAll: "Apply to all",
+    selectAll: "Select all",
+    /* Row count labels (the popup header and the list rows share them). */
+    docCount: (chars: number) => `document · ${chars.toLocaleString()} chars`,
+    itemsCount: (n: number) => `${n} items`,
+    entriesCount: (n: number) => `${n} entries`,
+  },
+
+  /* ---- first-run & empty states (§5.11; mobile: welcome.*, nothing.*, search.*) ---- */
+  welcome: {
+    title: "Welcome to Clavis",
+    detailLead: "Your keys, prompts and notes will live here. Add your first item in the list, then press",
+    detailTail: "anytime to summon it.",
+    listTitle: "Your keys, prompts and notes — one shortcut away.",
+    listBody: "Add your first item, or import what you already have.",
+    addItem: "Add your first item",
+    import: "Import",
+  },
+  nothing: {
+    selected: "Nothing selected",
+    selectedBody: "Pick an entry from the list to see it here.",
+    found: "Nothing found.",
+    foundCreate: (query: string) => `Nothing found. Press Enter to create “${query}”.`,
+    nothingYet: "Nothing here yet.",
+    emptyPopup: "Nothing here yet. Press Ctrl+N to add your first item.",
+  },
+  search: {
+    placeholder: "Search Clavis…",
+    ariaLabel: "Search Clavis",
+    entries: "Search entries",
+    placeholderTags: "Search… (try #tag or @category)",
+    trash: "Search trash…",
+  },
+
+  /* ---- the copy voice (the retired messages.ts, 1:1 onto @clavis/strings' copy.*) ---- */
+  copy: {
+    copied: "Copied.",
+    copiedLines: (n: number) => `Copied ${n} ${n === 1 ? "line" : "lines"}.`,
+    copiedEntry: (name: string) => `Copied ${name}.`,
+    copiedEntryLines: (name: string, n: number) => `Copied ${n} ${n === 1 ? "line" : "lines"} — ${name}.`,
+    failed: "Could not copy that value. Try again.",
+    copiedSecretNote: "Copied — kept out of clipboard history.",
+    label: "Copied",
+    labelLines: (n: number) => `Copied ${n} ${n === 1 ? "line" : "lines"}`,
+    formatted: "Formatted copy ready — paste keeps the styling.",
+    formattedFallback: "Formatted copy is unavailable here — copied the plain text instead.",
+  },
+
+  /* ---- export feedback (§5.8) ---- */
+  export: {
+    saved: (path: string) => `Saved: ${path}`,
+    failed: "The export was not saved.",
+    markdownCount: (n: number) => `Exported ${n} Markdown files.`,
+    plaintextWarning:
+      "Exported files contain your real secrets in plain text. Keep them out of project folders you commit to Git.",
+    containsValue: "Contains your real value in plain text.",
+  },
+
+  /* ---- whole-document groups (§40) & rich text (§57) ---- */
+  doc: {
+    stats: (chars: number, lines: number) =>
+      `${chars.toLocaleString()} ${chars === 1 ? "character" : "characters"} · ${lines.toLocaleString()} ${lines === 1 ? "line" : "lines"}`,
+    created: (name: string) => `Group “${name}” added with the whole document.`,
+    saved: (name: string) => `Document updated — “${name}”.`,
+    emptyWarning: "The document is empty — paste the whole file first.",
+    richHint: "Rich text — formatting is kept in Clavis. “Copy document” pastes plain text; “Copy formatted” keeps the styling.",
+    stripTitle: "Remove formatting?",
+    stripBody: (name: string) =>
+      `Switching “${name}” to plain text removes bold, italic, lists and alignment. The words stay.`,
+    stripKeep: "Keep rich text",
+    stripConfirm: "Remove formatting",
+  },
+
+  /* ---- manual-copy fallback (the browser/shell blocked the copy) ---- */
+  manualCopy: {
+    title: "Copy manually",
+    hint: "Automatic copying was blocked. The content below is already selected — press Ctrl+C (⌘C on Mac) to copy it, then paste it where you need it.",
+    selectAll: "Select the whole content",
+    dialog: (title: string) => `Content to copy manually: ${title}`,
+  },
+
+  /* ---- item editor (§5.5; mobile: editorFields.*) ---- */
+  editorFields: {
+    newItem: "New item",
+    editItem: (name: string) => `Edit item ${name}`,
+    name: "Name",
+    namePlaceholder: "GitHub token",
+    key: "Key — used as NAME=value when the group is copied",
+    value: "Value",
+    category: "Category",
+    tags: "Tags",
+    note: "Note",
+    notePlaceholder: "Optional note…",
+    advanced: "Advanced",
+    secret: "Secret",
+    secretNote: "Masked everywhere",
+    shared: "Shared",
+    sharedNote: "Define once, add to any project",
+    pinned: "Pinned",
+    pinnedNote: "Shows first",
+    customFields: "Custom fields",
+    customFieldsHint: "Ride the group copy as FIELDNAME=value lines",
+    customFieldsEmpty: "No custom fields yet — add pairs like City, PIN or Expiry.",
+    fieldNamePlaceholder: "Name — e.g. City",
+    fieldValuePlaceholder: "Value",
+    addField: "Add field",
+    removeField: (name: string) => `Remove custom field ${name}`,
+    removeThisField: "Remove this field",
+    fieldAriaName: (i: number) => `Custom field ${i} name`,
+    fieldAriaValue: (name: string) => `Custom field ${name} value`,
+    visibility: "Value visibility in the app",
+    visibilityMasked: "Masked",
+    visibilityMaskedNote: "Today's rules (dots)",
+    visibilityPartial: "Partial",
+    visibilityPartialNote: "Dots + last 4",
+    visibilityFull: "Full",
+    visibilityFullNote: "Shown in the open",
+    visibilityHintPartial: "The last-4 hint shows in lists and the popup (when “Show last 4” is on in Settings).",
+    visibilityHintFull: "The value shows as-is in lists, the popup and member rows — your explicit choice.",
+    nameRequired: "Give the item a name first.",
+    loadFailed: "This item could not be loaded. Please reopen it.",
+    savedNoChanges: "Saved — no changes yet",
+    noChangesYet: "No changes yet",
+    fullEditor: "Full editor",
+    fullEditorTitle: "Open the full editor — every field, more room",
+    copyTitle: "Copy value",
+    duplicate: "Duplicate",
+    duplicateTitle: "Duplicate item",
+    moreActions: "More actions",
+    exportJson: "Export JSON (backup-safe)",
+    exportMarkdown: "Export Markdown",
+    exportText: "Export Text",
+    deleteItem: "Delete item",
+    editingWithin: (name: string) => `editing within “${name}”`,
+    willBeAdded: "will be added to the group",
+    metaLine: (secret: boolean, used: number, updated: string) =>
+      `${secret ? "Secret" : "Not secret"} · used ${used}× · updated ${updated}`,
+    usedIn: (n: number) => `Used in ${n} ${n === 1 ? "group" : "groups"}`,
+    memberItems: (n: number) => `${n} items`,
+    duplicatedAs: (name: string) => `Duplicated as “${name} (copy)”.`,
+    separateCopySaved: (name: string) => `Saved a separate copy for “${name}”.`,
+    separateCopyFallback: "this group",
+  },
+
+  /* ---- group editor (§5.5/§5.6; mobile: editorFields.* where shared) ---- */
+  groupEditor: {
+    newGroup: "New group",
+    editGroup: (name: string) => `Edit group ${name}`,
+    namePlaceholder: "Acme API credentials",
+    members: "Members",
+    membersAria: "Members",
+    addItem: "Add item",
+    addItemNote: "Add and manage items in this group",
+    copyOrderHint: "Copied as NAME=value lines, in this order. Each row copies its own value.",
+    copyOrderHintShort: "· copied as NAME=value lines in this order",
+    noItems: "No items yet. Add the first one above, or use “Add item” to manage existing ones.",
+    storageTitle: "What goes into this group?",
+    storageAria: "Group storage mode",
+    modeItems: "Add items one by one",
+    modeItemsNote: "Named credentials (token, key, link) — each with its own Copy button.",
+    modeDocument: "Paste whole document",
+    modeDocumentNote: "One markdown/text file stored byte-exact — one Copy button for all of it.",
+    envPasteLabel: "Credentials for the whole project — paste them here (optional)",
+    envPastePlaceholder: "DATABASE_URL=postgres://…\nGitHub token: ghp_…\n- STRIPE_KEY = sk-live-…",
+    envPasteAria: "Paste your credentials — one per line (KEY=value, Name: value, bullets — all fine)",
+    envHintLead: "One credential per line —",
+    envHintMono1: "KEY=value",
+    envHintMid: ", spaced",
+    envHintMono2: "KEY = value",
+    envHintOr: ",",
+    envHintMono3: "Name: value",
+    envHintTail: "or markdown bullets all work;",
+    envHintComments: "comments are skipped. Saving creates the group and an item for every line — each masked as a secret, ready to copy together or one by one.",
+    envNoCreds: "No credentials recognized yet — each line needs a “=” or “:” separator (like DATABASE_URL=… or GitHub token: …). Saving is blocked until the box is fixed or cleared.",
+    envNoCredsBlocked: "No credentials recognized in the pasted text — each line needs a “=” or “:” separator, like DATABASE_URL=… or GitHub token: ghp_…. Clear the box to save an empty group.",
+    envCredsCount: (n: number) => `${n} credential${n === 1 ? "" : "s"}:`,
+    envBadLines: (n: number) => `${n} line${n === 1 ? "" : "s"} without a separator will be skipped`,
+    envLaterHint: "Prefer to type them in later? Save the group empty — an always-visible “Name + Value + Add” form sits at the top of the group.",
+    docPasteLabel: "Paste the whole document — it is stored exactly as pasted",
+    docPastePlaceholder: "# Project notes / credentials\n\nToken: …\nLogin: …\n\n(Anything — markdown, .env, plain text.)",
+    docPasteAria: "Paste the whole document — markdown or any text, stored verbatim",
+    docPasteHint: "Stored verbatim — every whitespace character, line break and blank line is kept. One prominent Copy button hands back the identical bytes; you can re-paste and save over it later.",
+    docSecretNote: "Copies stay out of clipboard history",
+    createGroup: "Create group",
+    createGroupWithDoc: "Create group with document",
+    createGroupWithCreds: (n: number) => `Create group + ${n} credential${n === 1 ? "" : "s"}`,
+    nameRequired: "Give the group a name first.",
+    copyGroup: "Copy group",
+    copyDocument: "Copy document",
+    copyGroupTitle: "Copy the NAME=value block",
+    copyDocumentTitle: "Copy the entire document, byte-identical",
+  },
+
+  /* ---- quick add (the group's inline member form) ---- */
+  quickAdd: {
+    aria: "Add an item to this group",
+    title: "Add an item",
+    note: "Name + value — it joins THIS group, nothing else changes.",
+    namePlaceholder: "Name — e.g. GitHub token",
+    nameAria: "Item name",
+    valuePlaceholder: "Value — token, key, password or URL",
+    valueAria: "Item value",
+    submit: "Add this item to the group",
+    linkNote: "Will be clickable as a link",
+  },
+
+  /* ---- the member row (a group's item row) ---- */
+  memberRow: {
+    fullEditorTitle: "Open the full editor — every field, more room",
+    openLink: "Open this link in your browser",
+    copyValue: "Copy this value",
+    hideValue: "Hide value",
+    revealValue: "Reveal value",
+    deleteMember: "Delete item (Undo from the toast)",
+    usedIn: (n: number) => `Used in ${n} groups`,
+  },
+
+  /* ---- document panel & full editor (the §40 document surfaces) ---- */
+  docPanel: {
+    storedAria: "Stored document",
+    copyDocument: "Copy document",
+    copyPlainTitle: "Copy the document as plain text (formatting is not included)",
+    copyEntire: "Copy the entire document",
+    storedVerbatim: "The whole pasted file is stored verbatim — every character, line break and blank line. Copy hands back the identical bytes.",
+    editDocument: "Edit document",
+    replaceDocument: "Replace the stored document",
+    fullEditor: "Full editor",
+    openFullEditor: "Open the full document editor",
+    contentAria: "Document content — paste the whole file here",
+    pastePlaceholder: "Paste the whole file — it will be stored exactly as pasted…",
+    contentLabel: "Document content",
+    richPlaceholder: "Write the document — formatting is kept…",
+    overwriteNote: "Save overwrites the stored document with exactly this text (byte-exact).",
+    saveDocument: "Save document",
+    copyFormatted: "Copy formatted",
+    copyFormattedTitle: "Copy with styling (standard clipboard)",
+    dirtyTitle: (name: string) => `Edit document ${name}`,
+    discardBody: (name: string) => `“${name}” has unsaved changes. Closing the editor discards them.`,
+  },
+
+  /* ---- rich text toolbar ---- */
+  richText: {
+    alignLeft: "Align left",
+    alignCenter: "Align center",
+    alignRight: "Align right",
+    clearFormatting: "Clear formatting",
+    toolbarAria: "Text formatting",
+  },
+
+  /* ---- the editor mode toggle ---- */
+  docMode: {
+    aria: "Editor mode",
+    plain: "Plain text",
+    rich: "Rich text",
+  },
+
+  /* ---- emoji picker (§88) ---- */
+  emojiPicker: {
+    insertAria: "Insert an emoji",
+    pickerAria: "Emoji picker",
+    title: "Emoji",
+    searchAria: "Search emoji by name",
+    searchPlaceholder: "Search emoji…",
+    loading: "Loading emojis…",
+    categoriesAria: "Emoji categories",
+    recent: "Recent",
+    recentAria: "Recent emoji",
+    resultsAria: "Emoji search results",
+    noRecent: "Nothing here yet — pick a few emojis first.",
+    noMatch: (query: string) => `No emoji matches “${query}”.`,
+    none: "No icon",
+    noneHint: "Keep the type glyph",
+    pickTitle: "Pick an icon",
+  },
+
+  /* ---- value field (§5.5) ---- */
+  valueField: {
+    reveal: "Reveal",
+    revealAria: "Reveal value",
+    hide: "Hide",
+    hideAria: "Hide value",
+    ariaLabel: "Value",
+    placeholder: "The token, prompt or note…",
+    hint: "Enter saves · Ctrl+Enter adds a line",
+  },
+
+  /* ---- the sidebar (§3.4; mobile: tabs.* where shared) ---- */
+  sidebar: {
+    navAria: "Clavis navigation",
+    all: "All",
+    recent: "Recent",
+    favorites: "Favorites",
+    shared: "Shared",
+    categories: "Categories",
+    tags: "Tags",
+    trash: "Trash",
+    settings: "Settings",
+    addCategory: "Add category",
+    countsLine: (items: number, groups: number) => `${items} items · ${groups} groups`,
+    newSubcategory: "New subcategory",
+    rename: "Rename",
+    subcategoriesMoveUp: "Subcategories move up one level; entries stay, uncategorized.",
+    deletedCategoryWithSubs: (name: string) => `Deleted category “${name}” — its subcategories moved up one level; its entries are now uncategorized.`,
+    deletedCategory: (name: string) => `Deleted category “${name}” — its entries are now uncategorized.`,
+    renamedToast: (name: string) => `Category renamed to “${name}”.`,
+    subcategoryAdded: (name: string, parent: string) => `Subcategory “${name}” added inside “${parent}”.`,
+    categoryAdded: (name: string) => `Category “${name}” added.`,
+    optionsAria: (name: string) => `Category options for ${name}`,
+    expand: (name: string) => `Expand ${name}`,
+    collapse: (name: string) => `Collapse ${name}`,
+    unpin: (name: string) => `Unpin ${name}`,
+    pin: (name: string) => `Pin ${name}`,
+    unpinTitle: "Unpin — remove from the mini palette",
+    pinTitle: "Pin — show this folder in the mini palette",
+    renameCategory: "Rename category",
+    newSubcategoryTitle: "New subcategory",
+    newCategoryTitle: "New category",
+    inside: (name: string) => `Inside “${name}”`,
+    subcategoryNamePlaceholder: "Subcategory name",
+    categoryNamePlaceholder: "Category name",
+    categoryNameAria: "Category name",
+  },
+
+  /* ---- the entry list column ---- */
+  entryList: {
+    searchAria: "Search entries",
+    new: "New",
+    newTitle: "New item or group",
+    newItem: "New item",
+    newItemNote: "One key, prompt or note",
+    newGroup: "New group",
+    newGroupNote: "All credentials for a project (.env)",
+    trashAria: "Trash list",
+    entriesAria: "Entry list",
+    flatListAria: "Entries",
+    deletedAria: "Deleted entries",
+    deletedOn: (date: string) => `deleted ${date}`,
+    trashEmpty: "Trash is empty.",
+    nothingUsed: "Nothing used yet — copy an entry and it shows up here.",
+    noShared: "No shared credentials yet — the overview on the right can detect them from your duplicates, or turn on Shared in any item.",
+  },
+
+  /* ---- the entry row ---- */
+  listRow: {
+    sharedTitle: "Shared credential — defined once, added to any project",
+    shared: "shared",
+    usedInGroups: (n: number) => `Used in ${n} groups`,
+    fullEditorTitle: "Open the full editor — every field, more room",
+    openFullAria: (name: string) => `Open ${name} in the full editor`,
+    copyTitle: "Copy to clipboard instantly",
+    copyBlockTitle: "Copy the whole KEY=value block",
+    copiedAria: (name: string) => `Copied ${name}`,
+    copyAriaItem: (name: string) => `Copy ${name}`,
+    copyAriaGroup: (name: string) => `Copy ${name} (whole block)`,
+    favoriteOn: (name: string) => `Favorite ${name}`,
+    favoriteOff: (name: string) => `Unfavorite ${name}`,
+    unfavoriteTitle: "Unfavorite — remove from Favorites",
+    favoriteTitle: "Favorite — show in Favorites",
+  },
+
+  /* ---- the tree (§61; mobile: tree.* — the lockstep pair) ---- */
+  tree: {
+    rootDrop: "Drop here to move to the top level",
+    entriesAria: "Entries tree",
+    nothingYet: "Nothing here yet.",
+    dragToMove: "Drag to move",
+    expand: (name: string) => `Expand ${name}`,
+    collapse: (name: string) => `Collapse ${name}`,
+    dragGrip: (name: string) => `Drag ${name}`,
+    /** The folder row's count line (the §41 subtree count; mobile parity). */
+    folderCount: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
+    goneItem: "That item is no longer available.",
+    goneGroup: "That group is no longer available.",
+    goneFolder: "That folder is no longer available.",
+    itemsAmongItems: "Items sort among items — drop between item rows.",
+    groupsAmongGroups: "Groups sort among groups — drop between group rows.",
+    itemsInGroup: "Items order inside a group — groups don't.",
+    documentNoJoin: "Documents hold one file — items can't join them.",
+    groupsNoNest: "Groups can't nest inside groups — put both in the same folder.",
+    foldersHoldGroups: "Folders hold groups — they don't join them.",
+  },
+
+  /* ---- the sort picker (the five modes; mobile: sortMenu.*) ---- */
+  sortMenu: {
+    title: "Sort",
+    trigger: (mode: string) => `Sort — ${mode}`,
+    manual: "Manual",
+    nameAsc: "A → Z",
+    nameDesc: "Z → A",
+    recentUsed: "Recently used",
+    recentAdded: "Recently added",
+  },
+
+  /* ---- the popup (§3.1; mobile: quick.*) ---- */
+  quick: {
+    dialogAria: "Clavis quick search",
+    backAria: "Back",
+    backTitle: "Back one level (Esc at the top closes)",
+    searchLabel: "Search Clavis",
+    searchPlaceholder: "Search Clavis…",
+    recent: "Recent",
+    pinnedFrequent: "Pinned & frequent",
+    footerCopy: "Copy",
+    footerOpen: "Open",
+    footerClose: "Close",
+    openClavis: "Open Clavis",
+    openClavisTitle: "Open the full Clavis window (Esc closes the popup)",
+    resultsAria: "Results",
+  },
+
+  /* ---- the manager shell ---- */
+  shell: {
+    appName: "Clavis",
+    loading: "Loading your keys…",
+    minimize: "Minimize",
+    minimizeAria: "Minimize Clavis",
+    maximize: "Maximize",
+    restore: "Restore",
+    restoreAria: "Restore window size",
+    close: "Close",
+    closeAria: "Close Clavis (it keeps running in the background)",
+    readOnly: "Read-only",
+    readOnlyNote: "Editing is disabled.",
+    recovered: "Recovered",
+    dismiss: "Dismiss notice",
+    shortcut: "Shortcut",
+    detailsAria: "Details",
+    deleteToast: (name: string) => `Deleted “${name}”`,
+    readOnlyToast: "Clavis is read-only right now.",
+    genericError: "Something went wrong.",
+  },
+
+  /* ---- load failure (§5.11; mobile: load.*) ---- */
+  load: {
+    failed: "Clavis could not load your data",
+    failedShort: "Couldn't load your Clavis data",
+    body: "The data folder could not be read. Check that it still exists and that Clavis can open it — then try again.",
+    retryAria: "Retry loading your data",
+  },
+
+  /* ---- groups, trash, undo (§5.7; mobile: item.*, trash.*, undo.*) ---- */
+  item: {
+    addedToGroup: (name: string) => `Added “${name}” to this group.`,
+  },
+  group: {
+    copyAllMarkdown: "Copy all as markdown",
+  },
+  trash: {
+    restored: (name: string) => `Restored “${name}”.`,
+    purged: (name: string) => `Deleted “${name}” forever.`,
+    emptied: "Trash emptied.",
+  },
+  undo: {
+    action: "Undo",
+  },
+
+  /* ---- shared items (§5.6 — the three-button sheets keep these exact strings) ---- */
+  shared: {
+    editTitle: (n: number) => `This item is used in ${n} groups`,
+    editBody: "Editing it here changes the value in every group that uses it:",
+    everywhere: (n: number) => `Update everywhere (${n} groups)`,
+    onlyThisGroup: (name: string) => `Only for “${name}” (keep a separate copy)`,
+    deleteBody: (name: string) => `Deleting “${name}” removes it from all of these groups:`,
+    deleteEverywhere: "Delete everywhere",
+  },
+
+  /* ---- the Shared view home (§48) ---- */
+  sharedHome: {
+    title: "Shared credentials",
+    lead: "Define a credential once — a GitHub token that works for every project — and add it to any number of groups. Change it once and every group updates.",
+    youHave: (n: number) => `You have ${n} ${n === 1 ? "shared credential" : "shared credentials"} so far.`,
+    duplicates: "Detected duplicates",
+    duplicatesAria: "Detected duplicates",
+    scanAgain: "Scan again",
+    scanAgainTitle: "Re-scan the vault for identical values across groups",
+    scanning: "Scanning your vault for identical values across groups…",
+    noDuplicates: "No duplicates detected — every value that appears in several groups is already one shared credential. Matching ignores leading/trailing spaces; quotes and letter case still have to match.",
+    foundLead: (n: number) => `Clavis found ${n} ${n === 1 ? "credential" : "credentials"}`,
+    foundMid: (n: number) => `with the same value in several groups. Merge ${n === 1 ? "it" : "them"}`,
+    foundTail: "into one shared credential and future changes happen once.",
+    notInGroup: "not in a group",
+    duplicateAria: (name: string) => `Duplicate credential ${name}`,
+    copies: (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`,
+    sameValueIn: (n: number) => `Same value in ${n} ${n === 1 ? "group" : "groups"} — change it once instead of`,
+    times: (n: number) => `${n} times.`,
+    mergeInto: "Merge into one shared credential",
+    mergedToast: (n: number, name: string) => `Merged ${n} ${n === 1 ? "copy" : "copies"} into one shared credential — “${name}”.`,
+    mergeDialogTitle: (n: number) => `Merge ${n} copies into one shared credential`,
+    merging: "Merging…",
+    mergeIntoOne: "Merge into one",
+    theseHold: (n: number) => `These ${n} items hold the same value. Clavis will keep`,
+    keepAs: "as one shared credential and point every group at it:",
+    extraCopies: (n: number) => `The ${n} extra ${n === 1 ? "copy moves" : "copies move"} to the Trash —`,
+    trashTail: "recoverable for 30 days. From then on, changing the value once updates every group at once.",
+    matchingNote: "Matching ignores leading/trailing spaces — the surviving copy keeps its stored value exactly as it is.",
+  },
+
+  /* ---- manage items modal (§5.6) ---- */
+  manageItems: {
+    title: "Manage items",
+    done: "Done",
+    groupOrder: "· copied as NAME=value lines in this order",
+    group: (name: string) => `Group “${name}”`,
+    currentItems: "Current items",
+    dragHint: "Drag the grip to reorder — this is the exact order Copy group uses.",
+    noItems: "No items yet — add the ones you copy together below.",
+    sharedHeader: "Shared credentials — one click adds them",
+    addSharedAria: (name: string) => `Add the shared credential “${name}” to this group`,
+    addSharedTitle: (name: string) => `Add shared credential ${name} to this group`,
+    addItems: "Add items",
+    searchPlaceholder: "Search items to add…",
+    searchAria: "Search items to add",
+    everythingHere: "Every item in your vault is already in this group.",
+    createNewHere: "Create new item here",
+    dragToReorder: "Drag to reorder",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    removeFromGroup: "Remove from group",
+  },
+
+  /* ---- import flows (§5.8; mobile: dataTools.*) ---- */
+  dataTools: {
+    importBackup: "Import backup",
+    importBackupTitle: "Import a clavis-backup .json",
+    importMarkdown: "Import Markdown / TXT",
+    importMarkdownTitle: "Import .md or .txt files",
+    importFolder: "Import folder",
+    importFolderTitle: "Import every .md and .txt file in a folder you pick",
+    dialogTitle: "Import backup",
+    merge: "Merge",
+    mergeTitle: "Add missing entries; keep the newer version of each",
+    replace: "Replace everything",
+    fragmentLead: "This is a partial export of the",
+    fragmentMid: "). Merging adds anything you don't already have.",
+    fragmentKindGroup: "group",
+    fragmentKindItem: "item",
+    fragmentItems: (n: number) => `${n} ${n === 1 ? "item" : "items"}`,
+    fragmentGroups: (n: number) => `${n} ${n === 1 ? "group" : "groups"}`,
+    contains: (items: number, groups: number, cats: number) => `The backup contains ${items} items, ${groups} groups and ${cats} categories.`,
+    replaceDiscards: (items: number, groups: number) => `Replacing discards your current ${items} items and ${groups} groups. Merging keeps both sides.`,
+    preImportNote: "A backup of your current data is made first, either way.",
+    notABackup: "Not a valid Clavis backup file.",
+    conflictsTitle: "Resolve import conflicts",
+    importNFiles: (n: number) => `Import ${n} file${n === 1 ? "" : "s"}`,
+    forEveryConflict: "For every conflict below:",
+    reasonKey: "same key as",
+    reasonName: "same name as",
+    reuse: "Reuse existing",
+    keepBoth: "Keep both",
+    fileLabel: (n: number) => `File ${n}`,
+  },
+
+  /* ---- settings (§5.9; mobile: settings.* where shared) ---- */
+  settings: {
+    ariaLabel: "Settings",
+    shortcut: "Shortcut",
+    captureAria: "Shortcut capture field",
+    captureHint: "Press keys now…",
+    stop: "Stop",
+    change: "Change",
+    changeAria: "Change shortcut",
+    modifierError: "Add at least one modifier — Ctrl, Alt or Shift.",
+    reservedError: "This shortcut is used by another app. Choose a different one.",
+    savedToast: (shortcut: string) => `Shortcut saved: ${shortcut}.`,
+    save: "Save shortcut",
+    shortcutNote: "Works everywhere — even when Clavis is not the focused app.",
+    appearance: "Appearance",
+    language: "Language",
+    darkMode: "Dark mode",
+    darkModeNote: "Bitwarden-style dark theme",
+    showLast4: "Show last 4 characters",
+    showLast4Note: "In masked previews, for values of 12+ characters",
+    startWithWindows: "Start with Windows",
+    startWithWindowsNote: "(Windows desktop edition)",
+    data: "Data",
+    exportEverything: "Export everything",
+    exportEverythingTitle: "Save a full backup",
+    exportMarkdown: "Export all as Markdown",
+    exportMarkdownTitle: "Save one .md file per item and group into a folder you pick",
+    dataFolder: "Data folder",
+    openDataFolder: "Open data folder",
+    openDataFolderTitle: "Open the folder in Windows Explorer",
+    backupsCount: (n: number) => `Backups (${n})`,
+    noBackups: "No backups yet — one is made automatically each day you change something.",
+    restoreTitle: (name: string) => `Restore backup from ${name}`,
+    restoreName: (name: string) => `Restore ${name}`,
+    about: "About",
+    aboutLine: "Clavis — your credentials, prompts and notes, one shortcut away.",
+    versionLine: (version: string, dataDir: string) => `Version ${version} · data folder ${dataDir}`,
+    bytes: (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`),
+  },
+
+  /* ---- the update card ---- */
+  updater: {
+    failedToast: "The update did not finish. Nothing was changed.",
+    availableToast: (version: string) => `Clavis ${version} is available`,
+    updateNow: "Update now",
+    checkFailed: "Could not check for updates.",
+    installFailed: "The update could not be installed.",
+    checking: "Checking GitHub for a newer release…",
+    checkingShort: "Checking…",
+    downloading: (pct: number) => `Downloading — ${Math.round(pct)}%`,
+    installing: "Installing — Clavis will restart…",
+    preparing: "Preparing the update…",
+    availableLine: (version: string) => `Clavis ${version} is available`,
+    upToDate: (version: string) => `You're up to date — ${version}`,
+    versionLine: (version: string) => `Version ${version}`,
+    updateTo: (version: string) => `Update to ${version}`,
+    installNow: "Install the update now",
+    installTitle: "Download and install — your data is never touched",
+    getInstaller: "Get the installer",
+    getInstallerTitle: "Open the release page in your browser",
+    check: "Check for updates",
+    checkTitle: "Compare your version with the latest GitHub release",
+    progressAria: "Update progress",
+    downloadInstaller: "Download installer",
+    releasePage: "Release page",
+    releasePageTitle: "Open the release page on GitHub",
+    updateNote: "Updating runs the new installer silently and relaunches Clavis.",
+    updateDataNote: "Your items, groups, categories and settings in %APPDATA%\\Clavis stay exactly as they are.",
+  },
+
+  /* ---- start from scratch (D§47; mobile: resetData.* — desktop-verbatim) ---- */
+  resetData: {
+    title: "Start from scratch",
+    description: "Erase everything and begin with the empty first-run state — nothing is left that could bring deleted or previous-version credentials back.",
+    eraseButton: "Erase all data…",
+    eraseButtonTitle: "Erase every credential, group, category, backup and the deletion memory",
+    modalTitle: "Start from scratch?",
+    erasesTitle: "This erases, permanently:",
+    bulletEntries: "Every credential, group and category — the Trash, recent and pinned state too",
+    bulletDeletionMemory: "The deletion memory (what keeps deleted entries deleted)",
+    bulletBackupsZero: "The automatic backups (none exist yet — and none will survive this)",
+    bulletBackups: (n: number) => `All ${n} automatic ${n === 1 ? "backup" : "backups"} — nothing old is left anywhere to restore from`,
+    keepLine: "Your app settings stay (shortcut, dark mode, window position)",
+    alsoReset: "Also reset app settings (shortcut, dark mode, Start with Windows, window position)",
+    confirm: "Erase everything",
+    erasedToast: "Everything was erased. Starting fresh.",
+    cannotUndo: "This cannot be undone. If you might want anything back, export a backup first.",
+  },
+
+  /* ---- the trash view (§5.7; mobile: trashView.*) ---- */
+  trashView: {
+    title: "Trash",
+    entryCount: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
+    keptNote: "· kept for 30 days, then purged",
+    emptyTrash: "Empty trash",
+    emptyTrashTitle: "Delete everything in the trash",
+    emptyHint: "Trash is empty. Deleted items rest here for 30 days.",
+    deletedOn: (date: string) => `· deleted ${date}`,
+    kindItem: "Item",
+    kindGroup: "Group",
+    restoreName: (name: string) => `Restore ${name}`,
+    deleteForeverName: (name: string) => `Delete ${name} forever`,
+    deleteForever: "Delete forever",
+  },
+
+  /* ---- the category select ---- */
+  categorySelect: {
+    noCategory: "No category",
+    newCategory: "New category…",
+    newNameAria: "New category name",
+    addAria: "Add category",
+  },
+
+  /* ---- the UI kit ---- */
+  ui: {
+    dialogAria: "Clavis dialog",
+    closeDialog: "Close dialog",
+    addTags: "Add tags…",
+    addTagAria: "Add tag",
+    removeTag: (tag: string) => `Remove tag ${tag}`,
+  },
+
+  /* ---- dirty-close guard (§53; mobile: editorDirty.*) ---- */
+  editorDirty: {
+    title: "Discard changes?",
+    keepEditing: "Keep editing",
+    discard: "Discard changes",
+    body: (name: string) => `“${name}” has unsaved changes. Closing the editor discards them.`,
+  },
+};
+
+export type Strings = typeof en;

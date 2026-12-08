@@ -7,6 +7,7 @@
 import { Link2 } from "lucide-react";
 import type { Group } from "@/lib/clavis/types";
 import { Btn, Modal } from "./ui-bits";
+import { useStrings } from "@/lib/clavis/i18n";
 import { Ix } from "./icons";
 
 function GroupList({ groups }: { groups: Group[] }) {
@@ -43,25 +44,26 @@ export function SharedEditModal({
   onUpdateEverywhere: () => void;
   onOnlyForGroup: () => void;
 }) {
+  const t = useStrings();
   return (
     <Modal
       open={open}
       onClose={onCancel}
-      title={`This item is used in ${groups.length} groups`}
+      title={t.shared.editTitle(groups.length)}
       footer={
         <>
-          <Btn variant="ghost" label="Cancel" onClick={onCancel} disabled={saving} />
+          <Btn variant="ghost" label={t.common.cancel} onClick={onCancel} disabled={saving} />
           {currentGroupName ? (
             <Btn
               variant="glass"
-              label={`Only for “${currentGroupName}” (keep a separate copy)`}
+              label={t.shared.onlyThisGroup(currentGroupName)}
               onClick={onOnlyForGroup}
               disabled={saving}
             />
           ) : null}
           <Btn
             variant="primary"
-            label={`Update everywhere (${groups.length} groups)`}
+            label={t.shared.everywhere(groups.length)}
             onClick={onUpdateEverywhere}
             disabled={saving}
           />
@@ -69,7 +71,7 @@ export function SharedEditModal({
       }
     >
       <p className="t-muted" style={{ margin: "0 0 var(--space-3) 0", fontSize: "var(--text-sm)" }}>
-        Editing it here changes the value in every group that uses it:
+        {t.shared.editBody}
       </p>
       <GroupList groups={groups} />
     </Modal>
@@ -91,20 +93,21 @@ export function SharedDeleteModal({
   onCancel: () => void;
   onDeleteEverywhere: () => void;
 }) {
+  const t = useStrings();
   return (
     <Modal
       open={open}
       onClose={onCancel}
-      title={`This item is used in ${groups.length} groups`}
+      title={t.shared.editTitle(groups.length)}
       footer={
         <>
-          <Btn variant="ghost" label="Cancel" onClick={onCancel} disabled={saving} />
-          <Btn variant="danger" icon={undefined} label="Delete everywhere" onClick={onDeleteEverywhere} disabled={saving} />
+          <Btn variant="ghost" label={t.common.cancel} onClick={onCancel} disabled={saving} />
+          <Btn variant="danger" icon={undefined} label={t.shared.deleteEverywhere} onClick={onDeleteEverywhere} disabled={saving} />
         </>
       }
     >
       <p className="t-muted" style={{ margin: "0 0 var(--space-3) 0", fontSize: "var(--text-sm)" }}>
-        Deleting “{name}” removes it from all of these groups:
+        {t.shared.deleteBody(name)}
       </p>
       <GroupList groups={groups} />
     </Modal>

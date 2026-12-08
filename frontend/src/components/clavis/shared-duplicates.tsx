@@ -23,6 +23,7 @@ import { Ix } from "./icons";
 import { Btn, Modal } from "./ui-bits";
 import { maskFromLast4 } from "./derive";
 import type { CallFn } from "@/lib/clavis/client";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, SharedDuplicateCluster } from "@/lib/clavis/types";
 
 export interface SharedHomeProps {
@@ -32,11 +33,12 @@ export interface SharedHomeProps {
 }
 
 function GroupChips({ names }: { names: string[] }) {
+  const t = useStrings();
   return (
     <span className="flex flex-wrap items-center" style={{ gap: "var(--space-1)" }}>
       {names.length === 0 ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-          not in a group
+          {t.sharedHome.notInGroup}
         </span>
       ) : (
         names.map((n) => (
@@ -67,11 +69,12 @@ function ClusterCard({
   busy: boolean;
   onMerge: (cluster: SharedDuplicateCluster) => void;
 }) {
+  const t = useStrings();
   return (
     <article
       className="glass-row flex flex-col"
       style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
-      aria-label={`Duplicate credential ${cluster.name}`}
+      aria-label={t.sharedHome.duplicateAria(cluster.name)}
     >
       <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
         <Ix icon={Key} size="sm" style={{ color: "var(--color-accent-text)" }} />
@@ -85,11 +88,11 @@ function ClusterCard({
           className="glass-chip"
           style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", flexShrink: 0 }}
         >
-          {cluster.copies} {cluster.copies === 1 ? "copy" : "copies"}
+          {t.sharedHome.copies(cluster.copies)}
         </span>
       </div>
       <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
-        Same value in {cluster.groupNames.length} {cluster.groupNames.length === 1 ? "group" : "groups"} — change it once instead of {cluster.copies} times.
+        {t.sharedHome.sameValueIn(cluster.groupNames.length)} {t.sharedHome.times(cluster.copies)}
       </p>
       <ul className="flex flex-col" style={{ gap: "var(--space-1)", margin: 0, padding: 0, listStyle: "none" }}>
         {cluster.members.map((m) => (
@@ -105,7 +108,7 @@ function ClusterCard({
         <Btn
           variant="primary"
           icon={GitMerge}
-          label="Merge into one shared credential"
+          label={t.sharedHome.mergeInto}
           onClick={() => onMerge(cluster)}
           disabled={readOnly || busy}
         />
@@ -115,6 +118,7 @@ function ClusterCard({
 }
 
 export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
+  const t = useStrings();
   /* null = the first scan is still running; [] = scanned and clean. */
   const [clusters, setClusters] = useState<SharedDuplicateCluster[] | null>(null);
   const [confirming, setConfirming] = useState<SharedDuplicateCluster | null>(null);
@@ -148,7 +152,7 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
     if (res.ok) {
       setConfirming(null);
       toast.success(
-        `Merged ${cluster.copies} ${cluster.copies === 1 ? "copy" : "copies"} into one shared credential — “${cluster.name}”.`
+        t.sharedHome.mergedToast(cluster.copies, cluster.name)
       );
       /* The state in the response refreshes the app; the scan effect above
          re-runs on the new state and the cluster disappears. */
@@ -171,51 +175,48 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
           <Ix icon={Link2} size="lg" style={{ color: "var(--color-accent-text)" }} />
           <h2 style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>
-            Shared credentials
+            {t.sharedHome.title}
           </h2>
         </div>
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-          Define a credential once — a GitHub token that works for every project — and add it to any
-          number of groups. Change it once and every group updates.
+          {t.sharedHome.lead}
           {sharedCount > 0 ? (
-            <> You have {sharedCount} {sharedCount === 1 ? "shared credential" : "shared credentials"} so far.</>
+            <> {t.sharedHome.youHave(sharedCount)}</>
           ) : null}
         </p>
       </header>
 
-      <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label="Detected duplicates">
+      <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.sharedHome.duplicatesAria}>
         <div className="flex items-center justify-between" style={{ gap: "var(--space-2)" }}>
           <span className="t-muted" style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", letterSpacing: "var(--tracking-label)", textTransform: "uppercase" }}>
-            Detected duplicates
+            {t.sharedHome.duplicates}
           </span>
           <Btn
             variant="ghost"
             icon={RefreshCw}
-            label="Scan again"
+            label={t.sharedHome.scanAgain}
             onClick={() => void scan()}
-            title="Re-scan the vault for identical values across groups"
+            title={t.sharedHome.scanAgainTitle}
           />
         </div>
 
         {clusters === null ? (
           <p className="t-muted" role="status" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-            Scanning your vault for identical values across groups…
+            {t.sharedHome.scanning}
           </p>
         ) : clusters.length === 0 ? (
           <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) 0" }}>
             <Ix icon={Check} size="sm" style={{ color: "var(--color-accent-text)" }} />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-              No duplicates detected — every value that appears in several groups is already one
-              shared credential. Matching ignores leading/trailing spaces; quotes and letter case
-              still have to match.
+              {t.sharedHome.noDuplicates}
             </span>
           </div>
         ) : (
           <>
             <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-              Clavis found {clusters.length} {clusters.length === 1 ? "credential" : "credentials"}{" "}
-              with the same value in several groups. Merge {clusters.length === 1 ? "it" : "them"}{" "}
-              into one shared credential and future changes happen once.
+              {t.sharedHome.foundLead(clusters.length)}{" "}
+              {t.sharedHome.foundMid(clusters.length)}{" "}
+              {t.sharedHome.foundTail}
             </p>
             {clusters.map((c) => (
               <ClusterCard key={c.itemId} cluster={c} readOnly={readOnly} busy={merging} onMerge={setConfirming} />
@@ -227,15 +228,15 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
       <Modal
         open={confirming !== null}
         onClose={() => setConfirming(null)}
-        title={`Merge ${confirming?.copies ?? 0} copies into one shared credential`}
+        title={t.sharedHome.mergeDialogTitle(confirming?.copies ?? 0)}
         width="min(500px, calc(100vw - var(--space-6)))"
         footer={
           <>
-            <Btn variant="ghost" label="Cancel" onClick={() => setConfirming(null)} disabled={merging} />
+            <Btn variant="ghost" label={t.common.cancel} onClick={() => setConfirming(null)} disabled={merging} />
             <Btn
               variant="primary"
               icon={GitMerge}
-              label={merging ? "Merging…" : "Merge into one"}
+              label={merging ? t.sharedHome.merging : t.sharedHome.mergeIntoOne}
               onClick={() => confirming && void merge(confirming)}
               disabled={merging || readOnly}
             />
@@ -245,9 +246,9 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
         {confirming ? (
           <>
             <p className="t-muted" style={{ margin: "0 0 var(--space-3) 0", fontSize: "var(--text-sm)" }}>
-              These {confirming.copies} items hold the same value. Clavis will keep{" "}
-              <strong>“{confirming.name}”</strong> as one shared credential and point every group at
-              it:
+              {t.sharedHome.theseHold(confirming.copies)}{" "}
+              <strong dir="auto">“{confirming.name}”</strong>{" "}
+              {t.sharedHome.keepAs}
             </p>
             <ul className="flex flex-col" style={{ gap: "var(--space-1)", margin: "0 0 var(--space-3) 0", padding: 0, listStyle: "none" }}>
               {confirming.groupNames.map((n) => (
@@ -258,14 +259,11 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
               ))}
             </ul>
             <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-              The {Math.max(confirming.copies - 1, 0)} extra{" "}
-              {Math.max(confirming.copies - 1, 0) === 1 ? "copy moves" : "copies move"} to the Trash —
-              recoverable for 30 days. From then on, changing the value once updates every group at
-              once.
+              {t.sharedHome.extraCopies(Math.max(confirming.copies - 1, 0))}{" "}
+              {t.sharedHome.trashTail}
             </p>
             <p className="t-muted" style={{ margin: "var(--space-3) 0 0 0", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-              Matching ignores leading/trailing spaces — the surviving copy keeps its stored value
-              exactly as it is.
+              {t.sharedHome.matchingNote}
             </p>
           </>
         ) : null}

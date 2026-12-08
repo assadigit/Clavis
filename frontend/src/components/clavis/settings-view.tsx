@@ -120,7 +120,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
     <section
       aria-label="Settings"
       className="clavis-col clavis-scroll flex flex-col"
-      style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "var(--space-5)", gap: "var(--space-5)", borderLeft: "1px solid var(--glass-border)", background: "var(--glass-bg)" }}
+      style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "var(--space-5)", gap: "var(--space-5)", borderInlineStart: "1px solid var(--glass-border)"   /* logical (§120) */, background: "var(--glass-bg)" }}
     >
       {/* ---------------- Shortcut ---------------- */}
       <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
@@ -238,7 +238,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
               No backups yet — one is made automatically each day you change something.
             </span>
           ) : (
-            <div className="clavis-scroll flex flex-col" style={{ gap: "var(--space-1)", maxHeight: "calc(var(--space-6) * 9)", overflowY: "auto", paddingRight: "var(--space-1)" }}>
+            <div className="clavis-scroll flex flex-col" style={{ gap: "var(--space-1)", maxHeight: "calc(var(--space-6) * 9)", overflowY: "auto", paddingInlineEnd: "var(--space-1)"   /* logical (§120): scrollbar gutter */ }}>
               {state.backups.map((b) => (
                 <div key={b.name} className="glass-row flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
                   <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>

@@ -9,6 +9,7 @@ import { RotateCcw, Trash2 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
 import { deletedEntries, formatDateTime } from "./derive";
+import { useStrings } from "@/lib/clavis/i18n";
 import { EntryTile, Ix } from "./icons";
 import { Btn } from "./ui-bits";
 
@@ -19,22 +20,23 @@ export interface TrashViewProps {
 }
 
 export function TrashView({ state, call, readOnly }: TrashViewProps) {
+  const t = useStrings();
   const entries = deletedEntries(state.data);
 
   async function restore(kind: "item" | "group", id: string, name: string) {
     const res = await call("restoreEntry", { kind, id });
-    if (res.ok) toast.success(`Restored “${name}”.`);
+    if (res.ok) toast.success(t.trash.restored(name));
   }
 
   async function purge(kind: "item" | "group", id: string, name: string) {
     const res = await call("purgeEntry", { kind, id });
-    if (res.ok) toast(`Deleted “${name}” forever.`);
+    if (res.ok) toast(t.trash.purged(name));
   }
 
   async function empty() {
     if (entries.length === 0) return;
     const res = await call("emptyTrash");
-    if (res.ok) toast.success("Trash emptied.");
+    if (res.ok) toast.success(t.trash.emptied);
   }
 
   return (
@@ -42,18 +44,18 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
       <header className="flex items-center" style={{ gap: "var(--space-3)" }}>
         <Ix icon={Trash2} size="lg" style={{ color: "var(--color-accent-text)" }} />
         <div className="flex-1">
-          <h2 style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>Trash</h2>
+          <h2 style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>{t.trashView.title}</h2>
           <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-            {entries.length} {entries.length === 1 ? "entry" : "entries"} · kept for 30 days, then purged
+            {t.trashView.entryCount(entries.length)} {t.trashView.keptNote}
           </span>
         </div>
         <Btn
           variant="danger"
           icon={Trash2}
-          label="Empty trash"
+          label={t.trashView.emptyTrash}
           onClick={() => void empty()}
           disabled={readOnly || entries.length === 0}
-          title="Delete everything in the trash"
+          title={t.trashView.emptyTrashTitle}
         />
       </header>
 
@@ -61,7 +63,7 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
         <div className="glass-row flex flex-col items-center" style={{ gap: "var(--space-2)", padding: "var(--space-5)", textAlign: "center" }}>
           <Ix icon={Trash2} size="lg" />
           <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-            Trash is empty. Deleted items rest here for 30 days.
+            {t.trashView.emptyHint}
           </span>
         </div>
       ) : (
@@ -78,27 +80,27 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
                   {e.name}
                 </span>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                  {e.kind === "group" ? "Group" : "Item"} · deleted {formatDateTime(e.deletedAt)}
+                  {e.kind === "group" ? t.trashView.kindGroup : t.trashView.kindItem} {t.trashView.deletedOn(formatDateTime(e.deletedAt))}
                 </span>
               </span>
               <span className="flex items-center" style={{ gap: "var(--space-2)", flexShrink: 0 }}>
                 <Btn
                   variant="glass"
                   icon={RotateCcw}
-                  label="Restore"
+                  label={t.common.restore}
                   onClick={() => void restore(e.kind, e.id, e.name)}
                   disabled={readOnly}
-                  ariaLabel={`Restore ${e.name}`}
-                  title={`Restore ${e.name}`}
+                  ariaLabel={t.trashView.restoreName(e.name)}
+                  title={t.trashView.restoreName(e.name)}
                 />
                 <Btn
                   variant="danger"
                   icon={Trash2}
-                  label="Delete forever"
+                  label={t.trashView.deleteForever}
                   onClick={() => void purge(e.kind, e.id, e.name)}
                   disabled={readOnly}
-                  ariaLabel={`Delete ${e.name} forever`}
-                  title={`Delete ${e.name} forever`}
+                  ariaLabel={t.trashView.deleteForeverName(e.name)}
+                  title={t.trashView.deleteForeverName(e.name)}
                 />
               </span>
             </div>

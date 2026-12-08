@@ -29,9 +29,15 @@ import { Manager } from "@/components/clavis/manager";
 import { Ix } from "@/components/clavis/icons";
 import { LoadErrorPanel, useMaximized } from "@/components/clavis/ui-bits";
 import { platform } from "@/desktop/platform";
+import { currentStrings, LocaleProvider, useStrings } from "@/lib/clavis/i18n";
 
 import "@fontsource-variable/inter";
 import "@fontsource/jetbrains-mono";
+/* The Farsi half (§120): Vazirmatn behind --font-ui under html[lang="fa"]
+   — English keeps Inter; the variable file carries every weight, the
+   static 400 makes the plain "Vazirmatn" fallback name real. */
+import "@fontsource-variable/vazirmatn";
+import "@fontsource/vazirmatn";
 import "@/globals.css";
 
 function entryName(state: ClavisState, kind: "item" | "group", id: string): string {
@@ -52,6 +58,7 @@ function FullMessage({ title, text }: { title: string; text: string }) {
 }
 
 function RecoveredBanner({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  const t = useStrings();
   return (
     <div
       className="glass-panel fixed left-1/2 top-0 flex -translate-x-1/2 flex-wrap items-center justify-center"
@@ -60,13 +67,13 @@ function RecoveredBanner({ text, onDismiss }: { text: string; onDismiss: () => v
     >
       <Ix icon={ShieldAlert} size="sm" style={{ color: "var(--color-warning-text)" }} />
       <span className="t-warning" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
-        Recovered
+        {t.shell.recovered}
       </span>
       <span style={{ fontSize: "var(--text-sm)" }}>{text}</span>
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss notice"
+        aria-label={t.shell.dismiss}
         className="clavis-btn clavis-btn-ghost"
         style={{ padding: "var(--space-1)" }}
       >
@@ -77,6 +84,7 @@ function RecoveredBanner({ text, onDismiss }: { text: string; onDismiss: () => v
 }
 
 function ShortcutConflictBanner({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  const t = useStrings();
   return (
     <div
       className="glass-panel fixed left-1/2 bottom-0 flex -translate-x-1/2 flex-wrap items-center justify-center"
@@ -85,13 +93,13 @@ function ShortcutConflictBanner({ text, onDismiss }: { text: string; onDismiss: 
     >
       <Ix icon={AlertTriangle} size="sm" style={{ color: "var(--color-warning-text)" }} />
       <span className="t-warning" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
-        Shortcut
+        {t.shell.shortcut}
       </span>
       <span style={{ fontSize: "var(--text-sm)" }}>{text}</span>
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss notice"
+        aria-label={t.shell.dismiss}
         className="clavis-btn clavis-btn-ghost"
         style={{ padding: "var(--space-1)" }}
       >
@@ -135,7 +143,7 @@ function ManagerRoot() {
       })
       .catch((err: unknown) => {
         if (aliveRef.current)
-          setLoadError(err instanceof Error ? err.message : "Could not load your Clavis data.");
+          setLoadError(err instanceof Error ? err.message : currentStrings().load.failedShort);
       })
       .finally(() => {
         loadingRef.current = false;
@@ -226,14 +234,14 @@ function ManagerRoot() {
       return res;
     }
     if (res.status === 409) {
-      toast.error(res.error ?? "Clavis is read-only right now.");
+      toast.error(res.error ?? currentStrings().shell.readOnlyToast);
       try {
         setState(await fetchState());
       } catch {
         /* keep the old snapshot */
       }
     } else {
-      toast.error(res.error ?? "Something went wrong.");
+      toast.error(res.error ?? currentStrings().shell.genericError);
     }
     return res;
   }, []);
@@ -245,13 +253,14 @@ function ManagerRoot() {
       const name = snap ? entryName(snap, kind, id) : "entry";
       void call("deleteEntry", { kind, id }).then((res) => {
         if (res.ok && res.undoToken) {
-          toast(`Deleted “${name}”`, {
+          const t = currentStrings();
+          toast(t.shell.deleteToast(name), {
             duration: 8000,
             action: {
-              label: "Undo",
+              label: t.undo.action,
               onClick: () => {
                 void call("undoDelete", { undoToken: res.undoToken }).then((r) => {
-                  if (r.ok) toast.success(`Restored “${name}”.`);
+                  if (r.ok) toast.success(t.trash.restored(name));
                 });
               },
             },
@@ -274,12 +283,12 @@ function ManagerRoot() {
            popup has had all along — no more dead end. Esc intentionally does
            nothing here; the manager window hides to tray as always. */
         <LoadErrorPanel
-          title="Clavis could not load your data"
-          body="The data folder could not be read. Check that it still exists and that Clavis can open it — then try again."
+          title={currentStrings().load.failed}
+          body={currentStrings().load.body}
           onRetry={() => void reload()}
         />
       ) : (
-        <FullMessage title="Clavis" text="Loading your keys…" />
+        <FullMessage title={currentStrings().shell.appName} text={currentStrings().shell.loading} />
       );
   } else {
     body = (
@@ -328,5 +337,11 @@ export { ManagerRoot };
 
 const mountPoint = document.getElementById("root");
 if (mountPoint) {
-  createRoot(mountPoint).render(<ManagerRoot />);
+  createRoot(mountPoint).render(
+    /* The locale provider (§120): dir/lang on <html>, the dictionary
+       seam, the per-device language — both entries wrap their roots. */
+    <LocaleProvider>
+      <ManagerRoot />
+    </LocaleProvider>
+  );
 }

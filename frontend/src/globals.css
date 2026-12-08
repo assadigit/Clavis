@@ -176,7 +176,7 @@ html.clavis-root body {
 }
 .clavis-tool-sep {
   align-self: stretch;
-  border-left: 1px solid var(--glass-border);
+  border-inline-start: 1px solid var(--glass-border);   /* logical (§120): mirrors in RTL */
   margin: var(--space-1) 0;
 }
 .clavis-mode {
@@ -211,15 +211,17 @@ html.clavis-root body {
 .clavis-rich-area ul,
 .clavis-rich-area ol {
   margin: var(--space-1) 0;
-  padding-left: var(--space-5);
+  padding-inline-start: var(--space-5);   /* logical (§120): list indent mirrors in RTL */
 }
 /* Anchored to the toolbar wrapper (position: relative around the toolbar):
    the panel opens directly under the toolbar, over the editable area, and
-   spans the editor's width — capped for very wide editors. */
+   spans the editor's width — capped for very wide editors. The inline-start
+   anchor (§120) puts it under the toolbar's leading edge in either
+   direction. */
 .clavis-emoji-panel {
   position: absolute;
   top: 100%;
-  left: 0;
+  inset-inline-start: 0;
   margin-top: var(--space-1);
   width: min(100%, calc(var(--space-6) * 22));
   background: var(--glass-bg);
@@ -458,7 +460,7 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
   font-weight: var(--weight-regular);
   line-height: 1.2;
   cursor: pointer;
-  text-align: left;
+  text-align: start;   /* logical (§120): menu labels follow the reading direction */
 }
 .clavis-menu-item:hover { background: var(--glass-bg-hover); }
 .clavis-menu-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }

@@ -120,7 +120,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
   return (
     <div
       className="clavis-member-row flex items-center"
-      style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", textAlign: "left" }}
+      style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", textAlign: "start" }}
     >
       <button
         type="button"
@@ -128,7 +128,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         onClick={onSelect}
         title={`Edit ${item.name}`}
         aria-label={rowLabel}
-        style={{ gap: "var(--space-2)", cursor: "pointer", textAlign: "left", background: "none", border: "none", padding: 0 }}
+        style={{ gap: "var(--space-2)", cursor: "pointer", textAlign: "start", background: "none", border: "none", padding: 0 }}
       >
         <EntryTypeIcon kind="item" isSecret={item.isSecret} size="md" />
         <span className="flex min-w-0 flex-1 flex-col items-start" style={{ gap: "calc(var(--space-1) / 2)" }}>

@@ -239,7 +239,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                     key={c.id}
                     type="button"
                     className="clavis-member-row clavis-focusable flex items-center"
-                    style={{ gap: "var(--space-3)", padding: "var(--space-3)", cursor: "pointer", textAlign: "left" }}
+                    style={{ gap: "var(--space-3)", padding: "var(--space-3)", cursor: "pointer", textAlign: "start" }}
                     aria-pressed={on}
                     aria-label={c.name}
                     onClick={() => {

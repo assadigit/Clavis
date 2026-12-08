@@ -80,7 +80,7 @@
   --glass-saturate: 100%;
   --glass-shadow: 0 1px 2px rgba(29, 41, 61, 0.05), 0 4px 16px rgba(29, 41, 61, 0.07);
   --overlay-shadow: 0 12px 32px rgba(29, 41, 61, 0.16);   /* menus, modals, popup */
-  --selected-bar: var(--color-primary);          /* 3px left bar on the selected row */
+  --selected-bar: var(--color-primary);          /* 3px bar on the selected row's start side (logical, §120) */
 
   /* ---- Wells: recessed list surfaces (a group's member list) ---- */
   --well-bg: var(--backdrop-base);               /* faint recessed tint on white cards */
@@ -189,3 +189,17 @@ html.solid {
 }
 
 /* Dark theme: same recipe — the html.solid token overrides above do the work */
+
+/* ==========================================================================
+   FARSI — the bilingual round (§120, docs/specs/bilingual-fa-en.md in
+   Clavis-mobile). ONE font seam: html[lang="fa"] (set by the
+   LocaleProvider) swaps --font-ui to Vazirmatn — the owner's "vazir font"
+   ask; the mobile has shipped the same family since §88. Vazirmatn
+   Variable carries every weight AND a full Latin set, so English words
+   inside a Farsi UI render in the same family (no fallback flash — the
+   mobile's rule). English keeps Inter; this override is the whole
+   typeface change.
+   ========================================================================== */
+html[lang="fa"] {
+  --font-ui: "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}

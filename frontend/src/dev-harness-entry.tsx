@@ -13,12 +13,17 @@ import { Manager } from "@/components/clavis/manager";
 import { applyTheme } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
+import { LocaleProvider } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
 import type { Creating, ListFilter, Selection } from "@/components/clavis/app-types";
 
 import "@fontsource-variable/inter";
 import "@fontsource/jetbrains-mono";
+/* The Farsi half (§120) — same font stack as the shipped entries, so the
+   harness is the fa-mode verification surface. */
+import "@fontsource-variable/vazirmatn";
+import "@fontsource/vazirmatn";
 import "@/globals.css";
 
 const T0 = "2026-11-24T10:00:00.000Z";
@@ -577,5 +582,11 @@ function HarnessRoot() {
 
 const mountPoint = document.getElementById("root");
 if (mountPoint) {
-  createRoot(mountPoint).render(<HarnessRoot />);
+  createRoot(mountPoint).render(
+    /* The locale provider (§120) — the harness carries it too, so fa mode
+       verifies in the browser round (dir/lang, Vazirmatn, the tree RTL). */
+    <LocaleProvider>
+      <HarnessRoot />
+    </LocaleProvider>
+  );
 }

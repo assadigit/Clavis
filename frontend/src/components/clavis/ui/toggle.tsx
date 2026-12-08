@@ -32,7 +32,7 @@ export function Toggle({
       style={{
         gap: "var(--space-3)",
         cursor: disabled ? "not-allowed" : "pointer",
-        textAlign: "left",
+        textAlign: "start",   /* logical (§120) */
         opacity: disabled ? 0.5 : 1,
         background: "transparent",
         border: "none",
@@ -96,7 +96,7 @@ export function CheckBox({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className="clavis-focusable flex items-center"
-      style={{ gap: "var(--space-2)", cursor: disabled ? "not-allowed" : "pointer", textAlign: "left", padding: 0, border: "none", background: "transparent" }}
+      style={{ gap: "var(--space-2)", cursor: disabled ? "not-allowed" : "pointer", textAlign: "start", padding: 0, border: "none", background: "transparent" }}   /* logical (§120) */
     >
       <span
         aria-hidden

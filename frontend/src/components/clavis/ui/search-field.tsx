@@ -33,7 +33,7 @@ export function SearchField({
         size="sm"
         style={{
           position: "absolute",
-          left: "var(--space-3)",
+          insetInlineStart: "var(--space-3)",   /* logical (§120): the leading icon mirrors in RTL */
           top: "50%",
           transform: "translateY(-50%)",
           color: "var(--text-muted)",
@@ -54,7 +54,7 @@ export function SearchField({
         style={{
           width: "100%",
           padding: "var(--space-2) var(--space-3)",
-          paddingLeft: "calc(var(--space-3) + var(--text-lg) + var(--space-1))",
+          paddingInlineStart: "calc(var(--space-3) + var(--text-lg) + var(--space-1))",   /* logical (§120) */
           fontSize: "var(--text-sm)",
           fontFamily: "var(--font-ui)",
           color: "var(--text)",

@@ -85,7 +85,7 @@ export function StartFromScratchCard({
         </p>
         <ul
           className="flex flex-col"
-          style={{ gap: "var(--space-1)", margin: "0 0 var(--space-3) 0", padding: 0, paddingLeft: "var(--space-4)", listStyle: "disc", fontSize: "var(--text-sm)" }}
+          style={{ gap: "var(--space-1)", margin: "0 0 var(--space-3) 0", padding: 0, paddingInlineStart: "var(--space-4)", listStyle: "disc",   /* logical (§120) */ fontSize: "var(--text-sm)" }}
         >
           <li>Every credential, group and category — the Trash, recent and pinned state too</li>
           <li>The deletion memory (what keeps deleted entries deleted)</li>

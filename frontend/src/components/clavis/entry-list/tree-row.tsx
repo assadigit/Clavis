@@ -16,6 +16,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import { EntryTypeIcon, Ix } from "../icons";
 import { EntryListRow } from "./entry-list-row";
+import { useStrings } from "@/lib/clavis/i18n";
 import { acceptsDrop, type DragDescriptor, type DropTarget, type TreeRow as TreeRowData } from "./tree";
 
 /** Width reserved for the disclosure chevron so every tree row aligns
@@ -63,14 +64,15 @@ function Grip({
   disabled: boolean;
   handle: Pick<ReturnType<typeof useDraggable>, "attributes" | "listeners">;
 }) {
+  const t = useStrings();
   if (disabled) return null;
   return (
     <button
       type="button"
       {...handle.attributes}
       {...handle.listeners}
-      aria-label={`Drag ${name}`}
-      title="Drag to move"
+      aria-label={t.tree.dragGrip(name)}
+      title={t.tree.dragToMove}
       className="clavis-focusable"
       style={{
         display: "inline-flex",
@@ -91,6 +93,7 @@ function Grip({
 
 export function TreeRowView(props: TreeRowViewProps) {
   const { row, index, readOnly, selected, onToggle, registerRef, activeDrag, overId } = props;
+  const t = useStrings();
   const dragDesc = dragOf(row);
   const target = targetOf(row);
   const dropKey = `drop:${row.key}`;
@@ -119,8 +122,8 @@ export function TreeRowView(props: TreeRowViewProps) {
       type="button"
       className="clavis-btn clavis-btn-ghost clavis-focusable"
       aria-expanded={row.expanded}
-      aria-label={row.expanded ? `Collapse ${row.name}` : `Expand ${row.name}`}
-      title={row.expanded ? `Collapse ${row.name}` : `Expand ${row.name}`}
+      aria-label={row.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
+      title={row.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
       onClick={(e) => {
         e.stopPropagation();
         onToggle(row.id);
@@ -139,7 +142,7 @@ export function TreeRowView(props: TreeRowViewProps) {
     const style: CSSProperties = {
       gap: "var(--space-3)",
       padding: "var(--space-2) var(--space-3)",
-      paddingLeft: `calc(var(--space-3) + ${row.depth} * var(--space-2))`,
+      paddingInlineStart: `calc(var(--space-3) + ${row.depth} * var(--space-2))`,   /* logical (§120) */
       minHeight: "calc(var(--space-4) + var(--space-4))",
       borderRadius: 0,
       transform: CSS.Transform.toString(drag.transform),
@@ -168,7 +171,7 @@ export function TreeRowView(props: TreeRowViewProps) {
             {row.name}
           </span>
           <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>
-            {row.count} {row.count === 1 ? "entry" : "entries"}
+            {t.tree.folderCount(row.count)}
           </span>
         </span>
         {grip}

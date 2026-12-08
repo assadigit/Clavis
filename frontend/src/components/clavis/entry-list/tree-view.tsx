@@ -31,6 +31,7 @@ import type { ClavisState } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ListFilter, Selection } from "../app-types";
 import { buildTreeRows, resolveDrop, type DragDescriptor, type DropTarget, type SortMode } from "./tree";
+import { useStrings } from "@/lib/clavis/i18n";
 import { TreeRowView } from "./tree-row";
 
 export interface TreeViewProps {
@@ -54,6 +55,7 @@ const HOVER_EXPAND_MS = 600;
 /** The "move to the top level" landing strip, rendered while a drag is
  *  active — the one affordance for lifting an entry out of every folder. */
 function RootStrip({ overId }: { overId: string | null }) {
+  const t = useStrings();
   const { setNodeRef, isOver } = useDroppable({ id: "drop:root", data: { target: { kind: "root" } } });
   return (
     <div
@@ -69,7 +71,7 @@ function RootStrip({ overId }: { overId: string | null }) {
       }}
     >
       <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-        Drop here to move to the top level
+        {t.tree.rootDrop}
       </span>
     </div>
   );
@@ -118,6 +120,7 @@ export function TreeView({
   onOpenEditor,
   sortMode,
 }: TreeViewProps) {
+  const t = useStrings();
   const data = state.data;
   /* Collapsed folder/group ids — session-only, starts fully expanded. */
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -287,7 +290,7 @@ export function TreeView({
     >
       <div
         role="tree"
-        aria-label="Entries tree"
+        aria-label={t.tree.entriesAria}
         tabIndex={0}
         className="clavis-scroll clavis-focusable clavis-divided flex flex-col"
         style={{ overflowY: "auto", flex: 1, minHeight: 0, paddingBottom: "var(--space-1)" }}
@@ -348,7 +351,7 @@ export function TreeView({
         {rows.length === 0 ? (
           <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}>
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-              Nothing here yet.
+              {t.tree.nothingYet}
             </span>
           </div>
         ) : null}

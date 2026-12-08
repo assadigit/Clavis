@@ -15,6 +15,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, ClipboardCopy, Link2, Maximize2, Star } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
+import { useStrings } from "@/lib/clavis/i18n";
 
 /** The v1.18.0 tree hooks (§61): when present, the row renders as a flat-
  *  ARIA treeitem (role/level/expanded), gains the leading cluster (chevron
@@ -77,6 +78,7 @@ export function EntryListRow({
   /** v1.18.0 (§61): the tree rendering hooks — absent in the flat list. */
   tree?: TreeRowHooks;
 }) {
+  const t = useStrings();
   const [copied, setCopied] = useState(false);
   /* The ✓ feedback beat (1400 ms) — moved verbatim from the list. */
   useEffect(() => {
@@ -88,7 +90,7 @@ export function EntryListRow({
   const rowStyle: CSSProperties = {
     gap: "var(--space-3)",
     padding: "var(--space-2) var(--space-3)",
-    paddingLeft:
+    paddingInlineStart:   /* logical (§120): the tree indent mirrors in RTL */
       tree && tree.indent > 0
         ? `calc(var(--space-3) + ${tree.indent} * var(--space-2))`
         : undefined,
@@ -126,11 +128,11 @@ export function EntryListRow({
           {row.isShared ? (
             <span
               className="glass-chip inline-flex items-center"
-              title="Shared credential — defined once, added to any project"
+              title={t.listRow.sharedTitle}
               style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--color-accent-text)", flexShrink: 0, lineHeight: 1.2 }}
             >
               <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)" }} />
-              shared
+              {t.listRow.shared}
             </span>
           ) : null}
         </span>
@@ -144,7 +146,7 @@ export function EntryListRow({
         <span
           className="flex items-center t-muted"
           style={{ gap: "calc(var(--space-1) / 2)", fontSize: "var(--text-xs)", flexShrink: 0 }}
-          title={`Used in ${row.shared} groups`}
+          title={t.listRow.usedInGroups(row.shared)}
         >
           <Ix icon={Link2} size="sm" />
           {row.shared}
@@ -152,7 +154,7 @@ export function EntryListRow({
       ) : null}
       {row.kind === "group" ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
-          {row.isDocument ? `document · ${(row.docChars ?? 0).toLocaleString()} chars` : `${row.memberCount ?? 0} items`}
+          {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
         </span>
       ) : null}
       {/* v1.13.0 (§55): open the full editor straight from the row — the
@@ -163,8 +165,8 @@ export function EntryListRow({
         <button
           type="button"
           className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-          aria-label={`Open ${row.name} in the full editor`}
-          title="Open the full editor — every field, more room"
+          aria-label={t.listRow.openFullAria(row.name)}
+          title={t.listRow.fullEditorTitle}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -179,8 +181,8 @@ export function EntryListRow({
       <button
         type="button"
         className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-        aria-label={copied ? `Copied ${row.name}` : `Copy ${row.name}${row.kind === "group" ? " (whole block)" : ""}`}
-        title={row.kind === "group" ? "Copy the whole KEY=value block" : "Copy to clipboard instantly"}
+        aria-label={copied ? t.listRow.copiedAria(row.name) : row.kind === "group" ? t.listRow.copyAriaGroup(row.name) : t.listRow.copyAriaItem(row.name)}
+        title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
           padding: "var(--space-1)",
           color: copied ? "var(--color-success-text)" : undefined,
@@ -204,8 +206,8 @@ export function EntryListRow({
         className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
         role="switch"
         aria-checked={row.pinned}
-        aria-label={`${row.pinned ? "Unfavorite" : "Favorite"} ${row.name}`}
-        title={row.pinned ? "Unfavorite — remove from Favorites" : "Favorite — show in Favorites"}
+        aria-label={row.pinned ? t.listRow.favoriteOff(row.name) : t.listRow.favoriteOn(row.name)}
+        title={row.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
         disabled={readOnly}
         style={{
           padding: "var(--space-1)",

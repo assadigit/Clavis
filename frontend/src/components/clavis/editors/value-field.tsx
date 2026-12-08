@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { maskValue } from "../derive";
 import { Btn, FieldHint, FieldLabel, TextArea } from "../ui-bits";
+import { useStrings } from "@/lib/clavis/i18n";
 
 export function ValueField({
   isEdit,
@@ -43,6 +44,7 @@ export function ValueField({
    *  this value is. */
   visibility?: string;
 }) {
+  const t = useStrings();
   const [revealed, setRevealed] = useState(false);
   /* v1.17.0 §59: only the MASKED (absent) level keeps the masked+reveal
    *  dance for secrets. */
@@ -51,23 +53,23 @@ export function ValueField({
   if (masked) {
     return (
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel htmlFor={id}>Value</FieldLabel>
+        <FieldLabel htmlFor={id}>{t.editorFields.value}</FieldLabel>
         <div className="glass-input flex items-center justify-between" style={{ padding: "var(--space-2) var(--space-3)", gap: "var(--space-2)" }}>
           <span className="t-mono t-muted truncate" dir="auto" style={{ fontSize: "var(--text-sm)" }}>
             {maskValue(value, showLast4)}
           </span>
-          <Btn variant="glass" icon={Eye} label="Reveal" onClick={() => setRevealed(true)} ariaLabel="Reveal value" />
+          <Btn variant="glass" icon={Eye} label={t.valueField.reveal} onClick={() => setRevealed(true)} ariaLabel={t.valueField.revealAria} />
         </div>
       </div>
     );
   }
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-      <FieldLabel htmlFor={id}>Value</FieldLabel>
+      <FieldLabel htmlFor={id}>{t.editorFields.value}</FieldLabel>
       <div className="flex flex-col" style={{ gap: "var(--space-1)", width: "100%" }}>
         {isEdit && secret && !visibility ? (
           <div className="flex justify-end">
-            <Btn variant="ghost" icon={EyeOff} label="Hide" onClick={() => setRevealed(false)} ariaLabel="Hide value" />
+            <Btn variant="ghost" icon={EyeOff} label={t.valueField.hide} onClick={() => setRevealed(false)} ariaLabel={t.valueField.hideAria} />
           </div>
         ) : null}
         <TextArea
@@ -77,12 +79,12 @@ export function ValueField({
           value={value}
           disabled={disabled}
           spellCheck={false}
-          aria-label="Value"
-          placeholder="The token, prompt or note…"
+          aria-label={t.valueField.ariaLabel}
+          placeholder={t.valueField.placeholder}
           rows={rows ?? 6}
           onChange={onChange}
         />
-        <FieldHint>Enter saves · Ctrl+Enter adds a line</FieldHint>
+        <FieldHint>{t.valueField.hint}</FieldHint>
       </div>
     </div>
   );

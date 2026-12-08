@@ -192,7 +192,7 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
             label="Edit document"
             onClick={() => void startEditing()}
             ariaLabel="Replace the stored document"
-            style={{ marginLeft: "auto", padding: "calc(var(--space-1) / 2) var(--space-2)" }}
+            style={{ marginInlineStart: "auto",   /* logical (§120): far end in either direction */ padding: "calc(var(--space-1) / 2) var(--space-2)" }}
           />
         ) : null}
       </div>

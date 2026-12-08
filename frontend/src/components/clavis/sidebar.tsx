@@ -46,6 +46,7 @@ import { Ix } from "./icons";
 import { Btn, Menu, MenuItem, Modal, TextInput } from "./ui-bits";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
+import { useLocale, useStrings } from "@/lib/clavis/i18n";
 
 export interface SidebarProps {
   state: ClavisState;
@@ -64,6 +65,7 @@ interface NavRowProps {
 }
 
 function NavRow({ icon, label, count, active, onClick }: NavRowProps) {
+  const { digits } = useLocale();
   return (
     <button
       type="button"
@@ -71,7 +73,7 @@ function NavRow({ icon, label, count, active, onClick }: NavRowProps) {
       data-selected={active ? "true" : "false"}
       onClick={onClick}
       className="glass-row clavis-focusable flex w-full items-center"
-      style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", cursor: "pointer", textAlign: "left" }}
+      style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", cursor: "pointer", textAlign: "start" }}
     >
       <Ix icon={icon} size="sm" style={{ color: active ? "var(--color-accent-text)" : "var(--text-muted)" }} />
       <span className="flex-1 truncate" style={{ fontSize: "var(--text-sm)", fontWeight: active ? "var(--weight-medium)" : "var(--weight-regular)" }}>
@@ -79,7 +81,7 @@ function NavRow({ icon, label, count, active, onClick }: NavRowProps) {
       </span>
       {count !== undefined ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
-          {count}
+          {digits(count)}
         </span>
       ) : null}
     </button>
@@ -105,6 +107,7 @@ type CatModal =
   | { mode: "rename"; id: string; name: string };
 
 export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarProps) {
+  const t = useStrings();
   const [catModal, setCatModal] = useState<CatModal | null>(null);
   const [catName, setCatName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -155,8 +158,8 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
         pick({ view: "category", categoryId: res.id });
         toast.success(
           catModal.parentId
-            ? `Subcategory “${name}” added inside “${catNameOf(catModal.parentId)}”.`
-            : `Category “${name}” added.`
+            ? t.sidebar.subcategoryAdded(name, catNameOf(catModal.parentId))
+            : t.sidebar.categoryAdded(name)
         );
         setCatModal(null);
         setCatName("");
@@ -164,7 +167,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
     } else if (catModal && catModal.mode === "rename") {
       const res = await call("renameCategory", { id: catModal.id, name });
       if (res.ok) {
-        toast.success(`Category renamed to “${name}”.`);
+        toast.success(t.sidebar.renamedToast(name));
         setCatModal(null);
         setCatName("");
       }
@@ -186,7 +189,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
           style={{
             gap: "var(--space-1)",
             /* Visual nesting: one indent step per level under the top. */
-            paddingLeft: `calc(var(--space-2) * ${node.depth})`,
+            paddingInlineStart: `calc(var(--space-2) * ${node.depth})`,   /* logical (§120): the nesting indent mirrors in RTL */
           }}
         >
           {hasChildren ? (
@@ -194,8 +197,8 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
               type="button"
               className="clavis-btn clavis-btn-ghost clavis-focusable"
               aria-expanded={!isCollapsed}
-              aria-label={isCollapsed ? `Expand ${c.name}` : `Collapse ${c.name}`}
-              title={isCollapsed ? `Expand ${c.name}` : `Collapse ${c.name}`}
+              aria-label={isCollapsed ? t.sidebar.expand(c.name) : t.sidebar.collapse(c.name)}
+              title={isCollapsed ? t.sidebar.expand(c.name) : t.sidebar.collapse(c.name)}
               onClick={() => toggleCollapse(c.id)}
               style={{ padding: "var(--space-1)", width: CHEVRON_SLOT, flexShrink: 0, display: "inline-flex", justifyContent: "center" }}
             >
@@ -221,11 +224,11 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
               className="clavis-btn clavis-btn-ghost clavis-focusable"
               role="switch"
               aria-checked={isPinned}
-              aria-label={isPinned ? `Unpin ${c.name}` : `Pin ${c.name}`}
+              aria-label={isPinned ? t.sidebar.unpin(c.name) : t.sidebar.pin(c.name)}
               title={
                 isPinned
-                  ? "Unpin — remove from the mini palette"
-                  : "Pin — show this folder in the mini palette"
+                  ? t.sidebar.unpinTitle
+                  : t.sidebar.pinTitle
               }
               style={{
                 padding: "var(--space-1)",
@@ -242,13 +245,13 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
           {!readOnly ? (
             <Menu
               triggerIcon={MoreHorizontal}
-              triggerTitle={`Category options for ${c.name}`}
+              triggerTitle={t.sidebar.optionsAria(c.name)}
               triggerStyle={{ padding: "var(--space-1)", flexShrink: 0 }}
               triggerVariant="ghost"
             >
               <MenuItem
                 icon={FolderPlus}
-                label="New subcategory"
+                label={t.sidebar.newSubcategory}
                 onClick={() => {
                   setCatName("");
                   setCatModal({ mode: "add", parentId: c.id });
@@ -256,7 +259,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
               />
               <MenuItem
                 icon={Pencil}
-                label="Rename"
+                label={t.common.rename}
                 onClick={() => {
                   setCatName(c.name);
                   setCatModal({ mode: "rename", id: c.id, name: c.name });
@@ -264,16 +267,16 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
               />
               <MenuItem
                 icon={Trash2}
-                label="Delete"
+                label={t.common.delete}
                 danger
-                hint={hasChildren ? "Subcategories move up one level; entries stay, uncategorized." : undefined}
+                hint={hasChildren ? t.sidebar.subcategoriesMoveUp : undefined}
                 onClick={async () => {
                   const res = await call("deleteCategory", { id: c.id });
                   if (res.ok) {
                     toast(
                       hasChildren
-                        ? `Deleted category “${c.name}” — its subcategories moved up one level; its entries are now uncategorized.`
-                        : `Deleted category “${c.name}” — its entries are now uncategorized.`
+                        ? t.sidebar.deletedCategoryWithSubs(c.name)
+                        : t.sidebar.deletedCategory(c.name)
                     );
                     if (filter.view === "category" && filter.categoryId === c.id) setFilter({ view: "all" });
                   }
@@ -289,16 +292,16 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
 
   return (
     <aside
-      aria-label="Clavis navigation"
+      aria-label={t.sidebar.navAria}
       className="clavis-sidebar-col clavis-col clavis-scroll flex flex-col"
-      style={{ width: "calc(var(--space-6) * 7)", flexShrink: 0, padding: "var(--space-3)", gap: "var(--space-1)", overflowY: "auto", borderRight: "1px solid var(--glass-border)" }}
+      style={{ width: "calc(var(--space-6) * 7)", flexShrink: 0, padding: "var(--space-3)", gap: "var(--space-1)", overflowY: "auto", borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120) */ }}
     >
-      <NavRow icon={Inbox} label="All" count={liveCount} active={filter.view === "all"} onClick={() => pick({ view: "all" })} />
-      <NavRow icon={History} label="Recent" count={recentCount} active={filter.view === "recent"} onClick={() => pick({ view: "recent" })} />
+      <NavRow icon={Inbox} label={t.sidebar.all} count={liveCount} active={filter.view === "all"} onClick={() => pick({ view: "all" })} />
+      <NavRow icon={History} label={t.sidebar.recent} count={recentCount} active={filter.view === "recent"} onClick={() => pick({ view: "recent" })} />
       {/* Favorites = the entries' pinned flag, renamed and starred to match
           the mobile's Favorites tab (one concept, one star, both apps). */}
-      <NavRow icon={Star} label="Favorites" count={pinnedCount} active={filter.view === "pinned"} onClick={() => pick({ view: "pinned" })} />
-      <NavRow icon={Link2} label="Shared" count={sharedCount} active={filter.view === "shared"} onClick={() => pick({ view: "shared" })} />
+      <NavRow icon={Star} label={t.sidebar.favorites} count={pinnedCount} active={filter.view === "pinned"} onClick={() => pick({ view: "pinned" })} />
+      <NavRow icon={Link2} label={t.sidebar.shared} count={sharedCount} active={filter.view === "shared"} onClick={() => pick({ view: "shared" })} />
 
       <div style={{ height: "var(--space-2)" }} />
       <SectionTitle
@@ -311,8 +314,8 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
                 setCatName("");
                 setCatModal({ mode: "add", parentId: null });
               }}
-              aria-label="Add category"
-              title="Add category"
+              aria-label={t.sidebar.addCategory}
+              title={t.sidebar.addCategory}
               style={{ padding: "var(--space-1)" }}
             >
               <Ix icon={Plus} size="sm" />
@@ -320,14 +323,14 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
           )
         }
       >
-        Categories
+        {t.sidebar.categories}
       </SectionTitle>
       {tree.map(renderCatNode)}
 
       {tags.length > 0 ? (
         <>
           <div style={{ height: "var(--space-2)" }} />
-          <SectionTitle>Tags</SectionTitle>
+          <SectionTitle>{t.sidebar.tags}</SectionTitle>
           {tags.map((t) => {
             const active = filter.view === "tag" && filter.tag === t;
             return (
@@ -347,21 +350,21 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
       <div style={{ marginTop: "auto", paddingTop: "var(--space-3)", borderTop: "1px solid var(--glass-border)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
         <NavRow
           icon={Trash2}
-          label="Trash"
+          label={t.sidebar.trash}
           count={trashCount}
           active={filter.view === "trash"}
           onClick={() => pick({ view: "trash" })}
         />
         <NavRow
           icon={Settings}
-          label="Settings"
+          label={t.sidebar.settings}
           active={filter.view === "settings"}
           onClick={() => pick({ view: "settings" })}
         />
         <div className="flex items-center t-muted" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", fontSize: "var(--text-xs)" }}>
           <Ix icon={Key} size="sm" style={{ color: "var(--color-accent-text)" }} />
           <span>
-            {liveItems(data).length} items · {liveGroups(data).length} groups
+            {t.sidebar.countsLine(liveItems(data).length, liveGroups(data).length)}
           </span>
         </div>
       </div>
@@ -371,18 +374,18 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
         onClose={() => setCatModal(null)}
         title={
           catModal?.mode === "rename"
-            ? "Rename category"
+            ? t.sidebar.renameCategory
             : catModal?.mode === "add" && catModal.parentId
-              ? "New subcategory"
-              : "New category"
+              ? t.sidebar.newSubcategoryTitle
+              : t.sidebar.newCategoryTitle
         }
         width="min(440px, calc(100vw - var(--space-6)))"
         footer={
           <>
-            <Btn variant="ghost" label="Cancel" onClick={() => setCatModal(null)} disabled={busy} />
+            <Btn variant="ghost" label={t.common.cancel} onClick={() => setCatModal(null)} disabled={busy} />
             <Btn
               variant="primary"
-              label={catModal?.mode === "rename" ? "Rename" : "Add"}
+              label={catModal?.mode === "rename" ? t.common.rename : t.common.add}
               onClick={() => void submitCategory()}
               disabled={busy || catName.trim() === ""}
             />
@@ -391,15 +394,15 @@ export function Sidebar({ state, call, readOnly, filter, setFilter }: SidebarPro
       >
         {catModal?.mode === "add" && catModal.parentId ? (
           <p className="t-muted" style={{ margin: "0 0 var(--space-2)", fontSize: "var(--text-sm)" }}>
-            Inside “{catNameOf(catModal.parentId)}”
+            {t.sidebar.inside(catNameOf(catModal.parentId))}
           </p>
         ) : null}
         <TextInput
           value={catName}
           onChange={(e) => setCatName(e.target.value)}
-          placeholder={catModal?.mode === "add" && catModal.parentId ? "Subcategory name" : "Category name"}
+          placeholder={catModal?.mode === "add" && catModal.parentId ? t.sidebar.subcategoryNamePlaceholder : t.sidebar.categoryNamePlaceholder}
           dir="auto"
-          aria-label="Category name"
+          aria-label={t.sidebar.categoryNameAria}
           autoFocus
           onKeyDown={(e) => {
             if (e.key === "Enter" && catName.trim() !== "") {

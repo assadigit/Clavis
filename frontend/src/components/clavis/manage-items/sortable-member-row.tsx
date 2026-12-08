@@ -95,8 +95,8 @@ export function SortableMemberRow({
           gap: "calc(var(--space-1) / 2)",
           flexShrink: 0,
           alignSelf: "stretch",
-          borderLeft: "1px solid var(--glass-border)",
-          paddingLeft: "var(--space-2)",
+          borderInlineStart: "1px solid var(--glass-border)",   /* logical (§120) */
+          paddingInlineStart: "var(--space-2)",
         }}
       >
         <button

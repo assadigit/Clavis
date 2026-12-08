@@ -366,7 +366,7 @@ export function GroupEditor(props: GroupEditorProps) {
               className="clavis-focusable glass-row"
               onClick={() => setCreateMode("items")}
               data-selected={createMode === "items" ? "true" : "false"}
-              style={{ flex: "1 1 calc(var(--space-6) * 6)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start", padding: "var(--space-3)", cursor: "pointer", textAlign: "left" }}
+              style={{ flex: "1 1 calc(var(--space-6) * 6)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start", padding: "var(--space-3)", cursor: "pointer", textAlign: "start" }}
             >
               <Ix icon={KeyRound} size="md" style={{ color: createMode === "items" ? "var(--color-accent-text)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
               <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
@@ -383,7 +383,7 @@ export function GroupEditor(props: GroupEditorProps) {
               className="clavis-focusable glass-row"
               onClick={() => setCreateMode("document")}
               data-selected={createMode === "document" ? "true" : "false"}
-              style={{ flex: "1 1 calc(var(--space-6) * 6)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start", padding: "var(--space-3)", cursor: "pointer", textAlign: "left" }}
+              style={{ flex: "1 1 calc(var(--space-6) * 6)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start", padding: "var(--space-3)", cursor: "pointer", textAlign: "start" }}
             >
               <Ix icon={FilePlus2} size="md" style={{ color: createMode === "document" ? "var(--color-accent-text)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
               <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>

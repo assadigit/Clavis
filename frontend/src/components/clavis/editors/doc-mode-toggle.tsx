@@ -6,11 +6,14 @@
  */
 "use client";
 
+import { useStrings } from "@/lib/clavis/i18n";
+
 export type DocMode = "plain" | "rich";
 
 export function DocModeToggle({ mode, onChange, disabled }: { mode: DocMode; onChange: (m: DocMode) => void; disabled?: boolean }) {
+  const t = useStrings();
   return (
-    <div className="clavis-tool-bar" role="radiogroup" aria-label="Editor mode">
+    <div className="clavis-tool-bar" role="radiogroup" aria-label={t.docMode.aria}>
       <button
         type="button"
         role="radio"
@@ -19,7 +22,7 @@ export function DocModeToggle({ mode, onChange, disabled }: { mode: DocMode; onC
         onClick={() => onChange("plain")}
         className="clavis-btn clavis-btn-ghost clavis-mode"
       >
-        Plain text
+        {t.docMode.plain}
       </button>
       <button
         type="button"
@@ -29,7 +32,7 @@ export function DocModeToggle({ mode, onChange, disabled }: { mode: DocMode; onC
         onClick={() => onChange("rich")}
         className="clavis-btn clavis-btn-ghost clavis-mode"
       >
-        Rich text
+        {t.docMode.rich}
       </button>
     </div>
   );

@@ -11,6 +11,7 @@
  * every move resolves to an EXISTING dispatch verb — zero format change.
  */
 import type { VaultData } from "@/lib/clavis/types";
+import { currentStrings } from "@/lib/clavis/i18n-core";
 import { isDocumentGroup, type Category, type Group, type Item } from "@/lib/clavis/types";
 import {
   categoryTree,
@@ -483,12 +484,12 @@ export function resolveDrop(
 ): DropAction {
   if (drag.kind === "item") {
     const item = liveItem(data, drag.id);
-    if (!item) return { op: "refuse", toast: "That item is no longer available." };
+    if (!item) return { op: "refuse", toast: currentStrings().tree.goneItem };
     /* v1.21.0: the gap between MEMBER rows of one group — reorder the
      * member reference (reorderGroupItems rewrites itemIds). */
     if (target.kind === "member-position") {
       const group = liveGroup(data, target.groupId);
-      if (!group) return { op: "refuse", toast: "That group is no longer available." };
+      if (!group) return { op: "refuse", toast: currentStrings().tree.goneGroup };
       if (!group.itemIds.includes(item.id))
         return {
           op: "refuse",
@@ -522,10 +523,10 @@ export function resolveDrop(
        * anchor must be an item, or null (the segment's end). */
       const anchor = target.beforeId !== null ? liveItem(data, target.beforeId) : undefined;
       if (target.beforeId !== null && !anchor)
-        return { op: "refuse", toast: "Items sort among items — drop between item rows." };
+        return { op: "refuse", toast: currentStrings().tree.itemsAmongItems };
       const destFolder = target.parentId !== null ? folderById(data, target.parentId) : undefined;
       if (target.parentId !== null && !destFolder)
-        return { op: "refuse", toast: "That folder is no longer available." };
+        return { op: "refuse", toast: currentStrings().tree.goneFolder };
       /* Siblings in display order (the store's entrySiblingsLocked
        * mirror), the moved item excluded. */
       const siblings = data.items
@@ -560,7 +561,7 @@ export function resolveDrop(
     }
     if (target.kind === "folder") {
       const folder = folderById(data, target.id);
-      if (!folder) return { op: "refuse", toast: "That folder is no longer available." };
+      if (!folder) return { op: "refuse", toast: currentStrings().tree.goneFolder };
       if (item.categoryId === target.id)
         return { op: "noop", toast: `“${item.name}” is already in “${folder.name}”.` };
       return {
@@ -572,9 +573,9 @@ export function resolveDrop(
     }
     if (target.kind === "group") {
       const group = liveGroup(data, target.id);
-      if (!group) return { op: "refuse", toast: "That group is no longer available." };
+      if (!group) return { op: "refuse", toast: currentStrings().tree.goneGroup };
       if (isDocumentGroup(group))
-        return { op: "refuse", toast: "Documents hold one file — items can't join them." };
+        return { op: "refuse", toast: currentStrings().tree.documentNoJoin };
       if (group.itemIds.includes(item.id))
         return { op: "noop", toast: `“${item.name}” is already in “${group.name}”.` };
       return {
@@ -597,18 +598,18 @@ export function resolveDrop(
 
   if (drag.kind === "group") {
     const group = liveGroup(data, drag.id);
-    if (!group) return { op: "refuse", toast: "That group is no longer available." };
+    if (!group) return { op: "refuse", toast: currentStrings().tree.goneGroup };
     /* v1.21.0: the gap between group rows — groups order among groups
      * (moveEntry's group track). Member gaps are item-only. */
     if (target.kind === "member-position")
-      return { op: "refuse", toast: "Items order inside a group — groups don't." };
+      return { op: "refuse", toast: currentStrings().tree.itemsInGroup };
     if (target.kind === "position") {
       const anchor = target.beforeId !== null ? liveGroup(data, target.beforeId) : undefined;
       if (target.beforeId !== null && !anchor)
-        return { op: "refuse", toast: "Groups sort among groups — drop between group rows." };
+        return { op: "refuse", toast: currentStrings().tree.groupsAmongGroups };
       const destFolder = target.parentId !== null ? folderById(data, target.parentId) : undefined;
       if (target.parentId !== null && !destFolder)
-        return { op: "refuse", toast: "That folder is no longer available." };
+        return { op: "refuse", toast: currentStrings().tree.goneFolder };
       const siblings = data.groups
         .filter(
           (g) => g.deletedAt === null && g.categoryId === (target.parentId ?? null) && g.id !== group.id
@@ -640,7 +641,7 @@ export function resolveDrop(
     }
     if (target.kind === "folder") {
       const folder = folderById(data, target.id);
-      if (!folder) return { op: "refuse", toast: "That folder is no longer available." };
+      if (!folder) return { op: "refuse", toast: currentStrings().tree.goneFolder };
       if (group.categoryId === target.id)
         return { op: "noop", toast: `“${group.name}” is already in “${folder.name}”.` };
       return {
@@ -653,7 +654,7 @@ export function resolveDrop(
     if (target.kind === "group")
       return {
         op: "refuse",
-        toast: "Groups can't nest inside groups — put both in the same folder.",
+        toast: currentStrings().tree.groupsNoNest,
       };
     if (group.categoryId === null)
       return { op: "noop", toast: `“${group.name}” is already at the top level.` };
@@ -667,15 +668,15 @@ export function resolveDrop(
 
   /* drag folder */
   const folder = folderById(data, drag.id);
-  if (!folder) return { op: "refuse", toast: "That folder is no longer available." };
+  if (!folder) return { op: "refuse", toast: currentStrings().tree.goneFolder };
   if (target.kind === "group" || target.kind === "member-position")
-    return { op: "refuse", toast: "Folders hold groups — they don't join them." };
+    return { op: "refuse", toast: currentStrings().tree.foldersHoldGroups };
   /* The gap insertion line: re-parent (or same-parent reorder) at the
    * position the line showed — moveCategory renumbers the siblings. */
   if (target.kind === "position") {
     const parent = target.parentId ? folderById(data, target.parentId) : undefined;
     if (target.parentId && !parent)
-      return { op: "refuse", toast: "That folder is no longer available." };
+      return { op: "refuse", toast: currentStrings().tree.goneFolder };
     if (parent) {
       if (parent.id === folder.id) return { op: "noop", toast: "" }; // can't nest beside itself
       if (isDescendantOrSelf(data, folder.id, parent.id))
@@ -732,7 +733,7 @@ export function resolveDrop(
   }
   /* folder → folder. Self-drops land here too — silent no-ops. */
   const dest = folderById(data, target.id);
-  if (!dest) return { op: "refuse", toast: "That folder is no longer available." };
+  if (!dest) return { op: "refuse", toast: currentStrings().tree.goneFolder };
   if (dest.id === folder.id) return { op: "noop", toast: "" };
   if (isDescendantOrSelf(data, folder.id, dest.id))
     return {
