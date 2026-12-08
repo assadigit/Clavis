@@ -130,6 +130,7 @@ export const en = {
     hint: "Automatic copying was blocked. The content below is already selected — press Ctrl+C (⌘C on Mac) to copy it, then paste it where you need it.",
     selectAll: "Select the whole content",
     dialog: (title: string) => `Content to copy manually: ${title}`,
+    withName: (name: string) => `Copy “${name}” manually`,
   },
 
   /* ---- item editor (§5.5; mobile: editorFields.*) ---- */
@@ -193,6 +194,7 @@ export const en = {
     duplicatedAs: (name: string) => `Duplicated as “${name} (copy)”.`,
     separateCopySaved: (name: string) => `Saved a separate copy for “${name}”.`,
     separateCopyFallback: "this group",
+    openFullEditorAria: "Open the full editor",
   },
 
   /* ---- group editor (§5.5/§5.6; mobile: editorFields.* where shared) ---- */
@@ -242,6 +244,11 @@ export const en = {
     copyDocument: "Copy document",
     copyGroupTitle: "Copy the NAME=value block",
     copyDocumentTitle: "Copy the entire document, byte-identical",
+    groupAdded: (name: string) => `Group “${name}” added.`,
+    groupAddedWithCreds: (name: string, n: number) => `Group “${name}” added with ${n} credential${n === 1 ? "" : "s"}.`,
+    metaLine: (items: number, used: number, updated: string) =>
+      `${items} ${items === 1 ? "item" : "items"} · used ${used}× · updated ${updated}`,
+    deleteGroup: "Delete group",
   },
 
   /* ---- quick add (the group's inline member form) ---- */
@@ -255,6 +262,7 @@ export const en = {
     valueAria: "Item value",
     submit: "Add this item to the group",
     linkNote: "Will be clickable as a link",
+    adding: "Adding…",
   },
 
   /* ---- the member row (a group's item row) ---- */
@@ -266,6 +274,11 @@ export const en = {
     revealValue: "Reveal value",
     deleteMember: "Delete item (Undo from the toast)",
     usedIn: (n: number) => `Used in ${n} groups`,
+    editAria: (name: string, secret: boolean) => `Edit ${name}${secret ? " (secret)" : ""}`,
+    openLinkAria: (url: string) => `Open ${url} in your browser`,
+    revealAria: (name: string) => `Reveal ${name}`,
+    hideAria: (name: string) => `Hide ${name}`,
+    deleteAria: (name: string) => `Delete ${name}`,
   },
 
   /* ---- document panel & full editor (the §40 document surfaces) ---- */
@@ -289,6 +302,7 @@ export const en = {
     copyFormattedTitle: "Copy with styling (standard clipboard)",
     dirtyTitle: (name: string) => `Edit document ${name}`,
     discardBody: (name: string) => `“${name}” has unsaved changes. Closing the editor discards them.`,
+    fullEditorTitle: "Open the full editor — the whole document, more room",
   },
 
   /* ---- rich text toolbar ---- */
@@ -298,6 +312,14 @@ export const en = {
     alignRight: "Align right",
     clearFormatting: "Clear formatting",
     toolbarAria: "Text formatting",
+    bold: "Bold",
+    italic: "Italic",
+    underline: "Underline",
+    strikethrough: "Strikethrough",
+    bulletedList: "Bulleted list",
+    numberedList: "Numbered list",
+    undo: "Undo",
+    redo: "Redo",
   },
 
   /* ---- the editor mode toggle ---- */
@@ -569,6 +591,16 @@ export const en = {
     moveUp: "Move up",
     moveDown: "Move down",
     removeFromGroup: "Remove from group",
+    memberCount: (n: number) => `${n} ${n === 1 ? "item" : "items"}`,
+    addN: (n: number) => `Add ${n} item${n === 1 ? "" : "s"}`,
+    addedNTo: (n: number, name: string) => `Added ${n} ${n === 1 ? "item" : "items"} to “${name}”.`,
+    addedOneTo: (name: string, group: string) => `Added “${name}” to “${group}”.`,
+    rowAria: (name: string, key: string) => `${name}, key ${key}`,
+    rowAriaShared: (name: string, n: number, key: string) => `${name}, used in ${n} ${n === 1 ? "group" : "groups"}, key ${key}`,
+    reorderAria: (name: string) => `Reorder ${name}`,
+    moveUpAria: (name: string) => `Move ${name} up`,
+    moveDownAria: (name: string) => `Move ${name} down`,
+    removeAria: (name: string) => `Remove ${name} from group`,
   },
 
   /* ---- import flows (§5.8; mobile: dataTools.*) ---- */
@@ -736,6 +768,12 @@ export const en = {
     keepEditing: "Keep editing",
     discard: "Discard changes",
     body: (name: string) => `“${name}” has unsaved changes. Closing the editor discards them.`,
+  },
+
+  /* ---- the editor result toasts (mobile: editorToasts.*) ---- */
+  editorToasts: {
+    added: (name: string) => `Added “${name}”.`,
+    saved: (name: string) => `Saved “${name}”.`,
   },
 };
 

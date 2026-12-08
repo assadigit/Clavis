@@ -28,7 +28,7 @@ import {
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
 import { autoKey } from "@/lib/clavis/dotenv";
-import { messages } from "@/lib/clavis/messages";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, CustomField, Group, Item } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
 import { allTags, formatDateTime, groupsContaining } from "./derive";
@@ -103,6 +103,8 @@ function draftFromItem(item: Item, value: string, fields: CustomField[]): ItemDr
 export function ItemEditor(props: ItemEditorProps) {
   const { mode, state, call, readOnly, item, prefillName, forGroupId, groupContextId, onDone, onSelectEntry, deleteEntry, onCancelCreate, variant = "inline", onOpenFullEditor, onClose } = props;
 
+  const t = useStrings();
+
   /* The state snapshot is redacted (values AND field values stripped), so
      the edit form fetches exactly this item's value + fields on mount — one
      "getValue" round-trip, nothing else ever holds them (v1.17.0 §59: the
@@ -127,7 +129,7 @@ export function ItemEditor(props: ItemEditorProps) {
         setLoadedFields(fields);
         setDraft((d) => ({ ...d, value: res.value as string, fields }));
       } else {
-        setLoadError("This item could not be loaded. Please reopen it.");
+        setLoadError(t.editorFields.loadFailed);
       }
     });
     return () => {
@@ -219,7 +221,7 @@ export function ItemEditor(props: ItemEditorProps) {
     if (readOnly || saving) return;
     const name = draft.name.trim();
     if (name === "") {
-      toast.error("Give the item a name first.");
+      toast.error(t.editorFields.nameRequired);
       return;
     }
     const base = {
@@ -247,11 +249,11 @@ export function ItemEditor(props: ItemEditorProps) {
         if (forGroupId) {
           const r2 = await call("addItemsToGroup", { groupId: forGroupId, itemIds: [res.id] });
           if (r2.ok) {
-            toast.success(`Added “${name}”.`);
+            toast.success(t.editorToasts.added(name));
             onDone({ kind: "item", id: res.id, groupContextId: forGroupId });
           }
         } else {
-          toast.success(`Added “${name}”.`);
+          toast.success(t.editorToasts.added(name));
           onDone({ kind: "item", id: res.id });
         }
       }
@@ -268,7 +270,7 @@ export function ItemEditor(props: ItemEditorProps) {
     }
     setSaving(true);
     const res = await call("updateItem", { id: item.id, patch });
-    if (res.ok) toast.success(`Saved “${patch.name}”.`);
+    if (res.ok) toast.success(t.editorToasts.saved(patch.name));
     setSaving(false);
   }
 
@@ -277,7 +279,7 @@ export function ItemEditor(props: ItemEditorProps) {
     setSaving(true);
     const res = await call("updateItem", { id: item.id, patch: pendingSave.patch });
     if (res.ok) {
-      toast.success(`Saved “${pendingSave.patch.name}”.`);
+      toast.success(t.editorToasts.saved(String(pendingSave.patch.name)));
       setPendingSave(null);
     }
     setSaving(false);
@@ -288,7 +290,7 @@ export function ItemEditor(props: ItemEditorProps) {
     setSaving(true);
     const res = await call("splitItemForGroup", { id: item.id, groupId: groupContextId, patch: pendingSave.patch });
     if (res.ok && res.id) {
-      toast.success(`Saved a separate copy for “${currentGroup?.name ?? "this group"}”.`);
+      toast.success(t.editorFields.separateCopySaved(currentGroup?.name ?? t.editorFields.separateCopyFallback));
       setPendingSave(null);
       onSelectEntry({ kind: "item", id: res.id, groupContextId });
     }
@@ -308,12 +310,12 @@ export function ItemEditor(props: ItemEditorProps) {
     const res = await call("copy", { kind: "item", id: item.id });
     if (res.ok) {
       if (res.copied) {
-        toast.success(messages.copied);
+        toast.success(t.copy.copied);
         if (res.containsSecret) {
-          toast(messages.copiedSecretNote);
+          toast(t.copy.copiedSecretNote);
         }
       } else {
-        toast.error(messages.copyFailed);
+        toast.error(t.copy.failed);
       }
     }
   }
@@ -322,7 +324,7 @@ export function ItemEditor(props: ItemEditorProps) {
     if (!item) return;
     const res = await call("duplicateItem", { id: item.id });
     if (res.ok && res.id) {
-      toast.success(`Duplicated as “${item.name} (copy)”.`);
+      toast.success(t.editorFields.duplicatedAs(item.name));
       onDone({ kind: "item", id: res.id });
     }
   }
@@ -335,7 +337,7 @@ export function ItemEditor(props: ItemEditorProps) {
         role="status"
       >
         <p className={loadError ? "t-danger" : "t-muted"} style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-          {loadError ?? "Loading…"}
+          {loadError ?? t.common.loading}
         </p>
       </div>
     );
@@ -354,18 +356,18 @@ export function ItemEditor(props: ItemEditorProps) {
       {currentGroup ? (
         <span className="glass-chip inline-flex items-center" style={{ gap: "var(--space-1)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)" }}>
           <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", color: "var(--color-accent-text)" }} />
-          editing within “{currentGroup.name}”
+          {t.editorFields.editingWithin(currentGroup.name)}
         </span>
       ) : null}
       {forGroupId ? (
         <span className="glass-chip inline-flex items-center" style={{ gap: "var(--space-1)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)" }}>
           <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", color: "var(--color-accent-text)" }} />
-          will be added to the group
+          {t.editorFields.willBeAdded}
         </span>
       ) : null}
       {mode === "edit" && item ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-          {effectiveSecret ? "Secret" : "Not secret"} · used {item.useCount}× · updated {formatDateTime(item.updatedAt)}
+          {t.editorFields.metaLine(effectiveSecret, item.useCount, formatDateTime(item.updatedAt))}
         </span>
       ) : null}
     </div>
@@ -375,14 +377,14 @@ export function ItemEditor(props: ItemEditorProps) {
   const fields = (
     <>
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel htmlFor={`clavis-item-name${idSuffix}`}>Name</FieldLabel>
+        <FieldLabel htmlFor={`clavis-item-name${idSuffix}`}>{t.editorFields.name}</FieldLabel>
         <TextInput
           id={`clavis-item-name${idSuffix}`}
           value={draft.name}
           disabled={readOnly}
           dir="auto"
           autoFocus={mode === "create" || variant === "modal"}
-          placeholder="GitHub token"
+          placeholder={t.editorFields.namePlaceholder}
           onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
         />
       </div>
@@ -396,12 +398,12 @@ export function ItemEditor(props: ItemEditorProps) {
         style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", marginTop: "calc(var(--space-1) * -1)" }}
       >
         <Ix icon={advanced ? ChevronDown : ChevronRight} size="sm" />
-        Advanced
+        {t.editorFields.advanced}
       </button>
 
       {showKeyField ? (
         <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-          <FieldLabel htmlFor={`clavis-item-key${idSuffix}`}>Key — used as NAME=value when the group is copied</FieldLabel>
+          <FieldLabel htmlFor={`clavis-item-key${idSuffix}`}>{t.editorFields.key}</FieldLabel>
           <TextInput
             id={`clavis-item-key${idSuffix}`}
             mono
@@ -428,7 +430,7 @@ export function ItemEditor(props: ItemEditorProps) {
       />
 
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>Category</FieldLabel>
+        <FieldLabel>{t.editorFields.category}</FieldLabel>
         <CategorySelect
           categoryId={draft.categoryId}
           onChange={(id) => setDraft((d) => ({ ...d, categoryId: id }))}
@@ -439,7 +441,7 @@ export function ItemEditor(props: ItemEditorProps) {
       </div>
 
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>Tags</FieldLabel>
+        <FieldLabel>{t.editorFields.tags}</FieldLabel>
         <TagInput
           value={draft.tags}
           onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
@@ -450,7 +452,7 @@ export function ItemEditor(props: ItemEditorProps) {
       </div>
 
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel htmlFor={`clavis-item-note${idSuffix}`}>Note</FieldLabel>
+        <FieldLabel htmlFor={`clavis-item-note${idSuffix}`}>{t.editorFields.note}</FieldLabel>
         <TextArea
           id={`clavis-item-note${idSuffix}`}
           mono
@@ -458,8 +460,8 @@ export function ItemEditor(props: ItemEditorProps) {
           value={draft.note}
           disabled={readOnly}
           rows={3}
-          aria-label="Note"
-          placeholder="Optional note…"
+          aria-label={t.editorFields.note}
+          placeholder={t.editorFields.notePlaceholder}
           onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))}
         />
       </div>
@@ -470,14 +472,14 @@ export function ItemEditor(props: ItemEditorProps) {
           the state snapshot. */}
       <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
         <div className="flex items-baseline justify-between" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
-          <FieldLabel>Custom fields</FieldLabel>
+          <FieldLabel>{t.editorFields.customFields}</FieldLabel>
           <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-            Ride the group copy as FIELDNAME=value lines
+            {t.editorFields.customFieldsHint}
           </span>
         </div>
         {draft.fields.length === 0 ? (
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-            No custom fields yet — add pairs like City, PIN or Expiry.
+            {t.editorFields.customFieldsEmpty}
           </p>
         ) : (
           draft.fields.map((f, i) => (
@@ -486,8 +488,8 @@ export function ItemEditor(props: ItemEditorProps) {
                 value={f.name}
                 disabled={readOnly}
                 dir="auto"
-                placeholder="Name — e.g. City"
-                aria-label={`Custom field ${i + 1} name`}
+                placeholder={t.editorFields.fieldNamePlaceholder}
+                aria-label={t.editorFields.fieldAriaName(i + 1)}
                 style={{ flex: "1 1 calc(var(--space-6) * 4)", minWidth: 0 }}
                 onChange={(e) =>
                   setDraft((d) => {
@@ -503,8 +505,8 @@ export function ItemEditor(props: ItemEditorProps) {
                 disabled={readOnly}
                 dir="auto"
                 spellCheck={false}
-                placeholder="Value"
-                aria-label={`Custom field ${f.name || `#${i + 1}`} value`}
+                placeholder={t.editorFields.fieldValuePlaceholder}
+                aria-label={t.editorFields.fieldAriaValue(f.name || `#${i + 1}`)}
                 style={{ flex: "2 1 calc(var(--space-6) * 6)", minWidth: 0 }}
                 onChange={(e) =>
                   setDraft((d) => {
@@ -517,8 +519,8 @@ export function ItemEditor(props: ItemEditorProps) {
               <button
                 type="button"
                 className="clavis-btn clavis-btn-ghost clavis-focusable"
-                aria-label={`Remove custom field ${f.name || `#${i + 1}`}`}
-                title="Remove this field"
+                aria-label={t.editorFields.removeField(f.name || `#${i + 1}`)}
+                title={t.editorFields.removeThisField}
                 disabled={readOnly}
                 style={{ padding: "var(--space-1)", flexShrink: 0 }}
                 onClick={() =>
@@ -534,7 +536,7 @@ export function ItemEditor(props: ItemEditorProps) {
           <Btn
             variant="glass"
             icon={Plus}
-            label="Add field"
+            label={t.editorFields.addField}
             disabled={readOnly}
             onClick={() => setDraft((d) => ({ ...d, fields: [...d.fields, { name: "", value: "" }] }))}
           />
@@ -548,22 +550,22 @@ export function ItemEditor(props: ItemEditorProps) {
         <Toggle
           checked={effectiveSecret}
           onChange={(v) => setDraft((d) => ({ ...d, isSecret: v }))}
-          label="Secret"
-          note="Masked everywhere"
+          label={t.editorFields.secret}
+          note={t.editorFields.secretNote}
           disabled={readOnly}
         />
         <Toggle
           checked={draft.shared}
           onChange={(v) => setDraft((d) => ({ ...d, shared: v }))}
-          label="Shared"
-          note="Define once, add to any project"
+          label={t.editorFields.shared}
+          note={t.editorFields.sharedNote}
           disabled={readOnly}
         />
         <Toggle
           checked={draft.pinned}
           onChange={(v) => setDraft((d) => ({ ...d, pinned: v }))}
-          label="Pinned"
-          note="Shows first"
+          label={t.editorFields.pinned}
+          note={t.editorFields.pinnedNote}
           disabled={readOnly}
         />
       </div>
@@ -573,17 +575,17 @@ export function ItemEditor(props: ItemEditorProps) {
           value in the open (the one envelope exception). showLast4 stays the
           master gate for hints; this never changes what is copied. */}
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>Value visibility in the app</FieldLabel>
+        <FieldLabel>{t.editorFields.visibility}</FieldLabel>
         <div
           role="radiogroup"
-          aria-label="Value visibility in the app"
+          aria-label={t.editorFields.visibility}
           className="flex flex-wrap"
           style={{ gap: "var(--space-2)" }}
         >
           {([
-            { level: "masked", label: "Masked", note: "Today's rules (dots)" },
-            { level: "partial", label: "Partial", note: "Dots + last 4" },
-            { level: "full", label: "Full", note: "Shown in the open" },
+            { level: "masked", label: t.editorFields.visibilityMasked, note: t.editorFields.visibilityMaskedNote },
+            { level: "partial", label: t.editorFields.visibilityPartial, note: t.editorFields.visibilityPartialNote },
+            { level: "full", label: t.editorFields.visibilityFull, note: t.editorFields.visibilityFullNote },
           ] as const).map((opt) => (
             <button
               key={opt.level}
@@ -612,15 +614,15 @@ export function ItemEditor(props: ItemEditorProps) {
         {draft.visibility !== "masked" ? (
           <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
             {draft.visibility === "partial"
-              ? "The last-4 hint shows in lists and the popup (when “Show last 4” is on in Settings)."
-              : "The value shows as-is in lists, the popup and member rows — your explicit choice."}
+              ? t.editorFields.visibilityHintPartial
+              : t.editorFields.visibilityHintFull}
           </span>
         ) : null}
       </div>
 
       {mode === "edit" && item && usedIn.length > 0 ? (
         <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-          <FieldLabel>Used in {usedIn.length} {usedIn.length === 1 ? "group" : "groups"}</FieldLabel>
+          <FieldLabel>{t.editorFields.usedIn(usedIn.length)}</FieldLabel>
           {usedIn.map((g) => (
             <button
               key={g.id}
@@ -634,7 +636,7 @@ export function ItemEditor(props: ItemEditorProps) {
                 {g.name}
               </span>
               <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
-                {g.itemIds.length} items
+                {t.editorFields.memberItems(g.itemIds.length)}
               </span>
             </button>
           ))}
@@ -651,7 +653,7 @@ export function ItemEditor(props: ItemEditorProps) {
       <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
         {!readOnly ? (
           dirty ? (
-            <Btn variant="primary" icon={Check} label={saving ? "Saving…" : "Save"} onClick={() => void save()} disabled={saving} />
+            <Btn variant="primary" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} />
           ) : (
             /* F-020 (UI-audit round 1 Phase 7): the save affordance exists
                from the start — a disabled "Saved" state when the form is
@@ -659,14 +661,14 @@ export function ItemEditor(props: ItemEditorProps) {
             <Btn
               variant="primary"
               icon={Check}
-              label="Saved"
+              label={t.common.saved}
               disabled
-              ariaLabel="Saved — no changes yet"
-              title="No changes yet"
+              ariaLabel={t.editorFields.savedNoChanges}
+              title={t.editorFields.noChangesYet}
             />
           )
         ) : null}
-        {mode === "create" ? <Btn variant="ghost" label="Cancel" onClick={onCancelCreate} /> : null}
+        {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
       </div>
       {mode === "edit" && item ? (
         <div className="flex flex-1 flex-wrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
@@ -674,27 +676,27 @@ export function ItemEditor(props: ItemEditorProps) {
             <Btn
               variant="glass"
               icon={Maximize2}
-              label="Full editor"
-              title="Open the full editor — every field, more room"
+              label={t.editorFields.fullEditor}
+              title={t.editorFields.fullEditorTitle}
               onClick={onOpenFullEditor}
             />
           ) : null}
-          <Btn variant="glass" icon={Copy} label="Copy" onClick={() => void copyItem()} title="Copy value" disabled={readOnly} />
-          <Btn variant="glass" icon={Copy} label="Duplicate" onClick={() => void duplicate()} title="Duplicate item" disabled={readOnly} />
-          <Menu triggerIcon={MoreHorizontal} triggerTitle="More actions" align="end" triggerVariant="glass" disabled={readOnly}>
+          <Btn variant="glass" icon={Copy} label={t.common.copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
+          <Btn variant="glass" icon={Copy} label={t.editorFields.duplicate} onClick={() => void duplicate()} title={t.editorFields.duplicateTitle} disabled={readOnly} />
+          <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
             {/* UI-audit round 1 Phase 4 (F-017/F-003): the lossless JSON
                 export sits above the lossy Markdown/TXT, with the plaintext
                 warning Settings already shows. */}
             <MenuItem
               icon={FileJson}
-              label="Export JSON (backup-safe)"
-              hint="Contains your real value in plain text."
+              label={t.editorFields.exportJson}
+              hint={t.export.containsValue}
               onClick={() => downloadExport("item-json", item.id)}
             />
-            <MenuItem icon={FileText} label="Export Markdown" onClick={() => downloadExport("item-md", item.id)} />
-            <MenuItem icon={FileText} label="Export Text" onClick={() => downloadExport("item-txt", item.id)} />
+            <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("item-md", item.id)} />
+            <MenuItem icon={FileText} label={t.editorFields.exportText} onClick={() => downloadExport("item-txt", item.id)} />
             <div aria-hidden style={{ borderTop: "1px solid var(--glass-border)", margin: "var(--space-1) 0" }} />
-            <MenuItem icon={Trash2} label="Delete item" danger onClick={onDeleteClick} disabled={readOnly} />
+            <MenuItem icon={Trash2} label={t.editorFields.deleteItem} danger onClick={onDeleteClick} disabled={readOnly} />
           </Menu>
         </div>
       ) : null}
@@ -739,7 +741,7 @@ export function ItemEditor(props: ItemEditorProps) {
           open
           onClose={requestClose}
           width="min(900px, calc(100vw - var(--space-6)))"
-          ariaLabel={`Edit item ${draft.name}`}
+          ariaLabel={t.editorFields.editItem(draft.name)}
           title={
             <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
               <EntryTile kind="item" isSecret={effectiveSecret} />
@@ -759,13 +761,13 @@ export function ItemEditor(props: ItemEditorProps) {
         <Modal
           open={confirmDiscard}
           onClose={cancelDiscard}
-          title="Discard changes?"
+          title={t.editorDirty.title}
           footer={
             <>
-              <Btn variant="ghost" label="Keep editing" onClick={cancelDiscard} />
+              <Btn variant="ghost" label={t.editorDirty.keepEditing} onClick={cancelDiscard} />
               <Btn
                 variant="danger"
-                label="Discard changes"
+                label={t.editorDirty.discard}
                 onClick={() => {
                   setConfirmDiscard(false);
                   onClose?.();
@@ -775,7 +777,7 @@ export function ItemEditor(props: ItemEditorProps) {
           }
         >
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-            “{item?.name}” has unsaved changes. Closing the editor discards them.
+            {t.editorDirty.body(item?.name ?? "")}
           </p>
         </Modal>
       </>
@@ -792,7 +794,7 @@ export function ItemEditor(props: ItemEditorProps) {
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
           <EntryTile kind="item" isSecret={effectiveSecret} lg />
           <h2 className="flex-1 truncate" style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }} dir="auto">
-            {mode === "create" ? "New item" : draft.name}
+            {mode === "create" ? t.editorFields.newItem : draft.name}
           </h2>
           {/* v1.12.0 (§53): the always-visible launch affordance — long
               values push the footer's "Full editor" button below the fold,
@@ -803,8 +805,8 @@ export function ItemEditor(props: ItemEditorProps) {
               type="button"
               className="clavis-btn clavis-btn-ghost clavis-focusable"
               onClick={onOpenFullEditor}
-              aria-label="Open the full editor"
-              title="Open the full editor — every field, more room"
+              aria-label={t.editorFields.openFullEditorAria}
+              title={t.editorFields.fullEditorTitle}
               style={{ padding: "var(--space-1)", flexShrink: 0 }}
             >
               <Ix icon={Maximize2} size="sm" />

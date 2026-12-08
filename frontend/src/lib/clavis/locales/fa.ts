@@ -119,6 +119,7 @@ export const fa: Strings = {
     hint: "کپی خودکار مسدود شد. محتوای زیر از قبل انتخاب شده — برای کپی Ctrl+C را بفشارید، سپس هر جا لازم بود بچسبانید.",
     selectAll: "انتخاب کل محتوا",
     dialog: (title) => `محتوایی که دستی کپی می‌شود: ${title}`,
+    withName: (name) => `کپی دستی «${name}»`,
   },
 
   /* ---- ویرایشگر آیتم ---- */
@@ -182,6 +183,7 @@ export const fa: Strings = {
     duplicatedAs: (name) => `به‌صورت «${name} (رونوشت)» تکثیر شد.`,
     separateCopySaved: (name) => `رونوشتی جدا برای «${name}» ذخیره شد.`,
     separateCopyFallback: "این گروه",
+    openFullEditorAria: "باز کردن ویرایشگر کامل",
   },
 
   /* ---- ویرایشگر گروه ---- */
@@ -231,6 +233,11 @@ export const fa: Strings = {
     copyDocument: "کپی سند",
     copyGroupTitle: "کپی بلوک NAME=value",
     copyDocumentTitle: "کپی کل سند، بایت‌به‌بایت",
+    groupAdded: (name) => `گروه «${name}» افزوده شد.`,
+    groupAddedWithCreds: (name, n) => `گروه «${name}» با ${n.toLocaleString("fa-IR")} اعتبارنامه افزوده شد.`,
+    metaLine: (items, used, updated) =>
+      `${items.toLocaleString("fa-IR")} آیتم · ${used.toLocaleString("fa-IR")} بار استفاده · به‌روزرسانی ${updated}`,
+    deleteGroup: "حذف گروه",
   },
 
   /* ---- افزودن سریع ---- */
@@ -244,6 +251,7 @@ export const fa: Strings = {
     valueAria: "مقدار آیتم",
     submit: "افزودن این آیتم به گروه",
     linkNote: "به‌صورت لینک کلیک‌پذیر خواهد بود",
+    adding: "در حال افزودن…",
   },
 
   /* ---- ردیف عضو ---- */
@@ -255,6 +263,11 @@ export const fa: Strings = {
     revealValue: "نمایش مقدار",
     deleteMember: "حذف آیتم (واگردانی از اعلان)",
     usedIn: (n) => `در ${n.toLocaleString("fa-IR")} گروه`,
+    editAria: (name, secret) => `ویرایش ${name}${secret ? " (محرمانه)" : ""}`,
+    openLinkAria: (url) => `باز کردن ${url} در مرورگر`,
+    revealAria: (name) => `نمایش ${name}`,
+    hideAria: (name) => `پنهان کردن ${name}`,
+    deleteAria: (name) => `حذف ${name}`,
   },
 
   /* ---- پنل سند و ویرایشگر کامل آن ---- */
@@ -278,6 +291,7 @@ export const fa: Strings = {
     copyFormattedTitle: "کپی با قالب‌بندی (کلیپ‌بورد استاندارد)",
     dirtyTitle: (name) => `ویرایش سند ${name}`,
     discardBody: (name) => `«${name}» تغییرهای ذخیره‌نشده دارد. بستن ویرایشگر آن‌ها را دور می‌ریزد.`,
+    fullEditorTitle: "باز کردن ویرایشگر کامل — کل سند، جادارتر",
   },
 
   /* ---- نوار ابزار متن غنی ---- */
@@ -287,6 +301,14 @@ export const fa: Strings = {
     alignRight: "تراز به راست",
     clearFormatting: "پاک‌کردن قالب‌بندی",
     toolbarAria: "قالب‌بندی متن",
+    bold: "درشت",
+    italic: "مورب",
+    underline: "زیرخط",
+    strikethrough: "خط‌خورده",
+    bulletedList: "فهرست نقطه‌ای",
+    numberedList: "فهرست شماره‌دار",
+    undo: "واگرد",
+    redo: "ازنو",
   },
 
   /* ---- کلید حالت ویرایشگر ---- */
@@ -557,6 +579,16 @@ export const fa: Strings = {
     moveUp: "بردن به بالا",
     moveDown: "بردن به پایین",
     removeFromGroup: "برداشتن از گروه",
+    memberCount: (n) => `${n.toLocaleString("fa-IR")} آیتم`,
+    addN: (n) => `افزودن ${n.toLocaleString("fa-IR")} آیتم`,
+    addedNTo: (n, name) => `${n.toLocaleString("fa-IR")} آیتم به «${name}» افزوده شد.`,
+    addedOneTo: (name, group) => `«${name}» به «${group}» افزوده شد.`,
+    rowAria: (name, key) => `${name}، کلید ${key}`,
+    rowAriaShared: (name, n, key) => `${name}، استفاده‌شده در ${n.toLocaleString("fa-IR")} گروه، کلید ${key}`,
+    reorderAria: (name) => `مرتب‌سازی ${name}`,
+    moveUpAria: (name) => `بردن ${name} به بالا`,
+    moveDownAria: (name) => `بردن ${name} به پایین`,
+    removeAria: (name) => `برداشتن ${name} از گروه`,
   },
 
   /* ---- درون‌ریزی ---- */
@@ -729,5 +761,11 @@ export const fa: Strings = {
     keepEditing: "ادامهٔ ویرایش",
     discard: "دور انداختن تغییرها",
     body: (name) => `«${name}» تغییرهای ذخیره‌نشده دارد. بستن ویرایشگر آن‌ها را دور می‌ریزد.`,
+  },
+
+  /* ---- نان‌تایپ‌های نتیجهٔ ویرایشگرها ---- */
+  editorToasts: {
+    added: (name) => `«${name}» افزوده شد.`,
+    saved: (name) => `«${name}» ذخیره شد.`,
   },
 };
