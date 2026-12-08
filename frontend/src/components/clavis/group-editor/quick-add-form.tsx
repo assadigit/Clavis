@@ -14,7 +14,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Link2, Plus } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
-import { messages } from "@/lib/clavis/messages";
+import { useStrings } from "@/lib/clavis/i18n";
 import { isHttpUrl } from "../derive";
 import { Btn, FieldHint, Toggle, TextInput } from "../ui-bits";
 
@@ -28,6 +28,7 @@ export interface QuickAddFormProps {
 }
 
 export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormProps) {
+  const t = useStrings();
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [isSecret, setIsSecret] = useState(true);
@@ -40,7 +41,7 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
     if (readOnly || busy) return;
     const n = name.trim();
     if (n === "") {
-      toast.error("Give the item a name first.");
+      toast.error(t.editorFields.nameRequired);
       return;
     }
     setBusy(true);
@@ -50,7 +51,7 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
     });
     setBusy(false);
     if (res.ok && res.id) {
-      toast.success(messages.itemAddedToGroup(n));
+      toast.success(t.item.addedToGroup(n));
       setName("");
       setValue("");
       setSecretTouched(false);
@@ -72,7 +73,7 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
     <form
       className="clavis-members-box flex flex-col"
       style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
-      aria-label="Add an item to this group"
+      aria-label={t.quickAdd.aria}
       onSubmit={(e) => {
         e.preventDefault();
         void add();
@@ -80,8 +81,8 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
       onKeyDown={onKeyDown}
     >
       <div className="flex items-baseline justify-between" style={{ gap: "var(--space-2)" }}>
-        <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>Add an item</span>
-        <FieldHint>Name + value — it joins THIS group, nothing else changes.</FieldHint>
+        <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>{t.quickAdd.title}</span>
+        <FieldHint>{t.quickAdd.note}</FieldHint>
       </div>
       <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
         <TextInput
@@ -89,8 +90,8 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
           onChange={(e) => setName(e.target.value)}
           disabled={readOnly || busy}
           dir="auto"
-          placeholder="Name — e.g. GitHub token"
-          aria-label="Item name"
+          placeholder={t.quickAdd.namePlaceholder}
+          aria-label={t.quickAdd.nameAria}
           style={{ flex: "1 1 calc(var(--space-6) * 5)", minWidth: 0 }}
         />
         <TextInput
@@ -105,18 +106,18 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
           disabled={readOnly || busy}
           dir="auto"
           spellCheck={false}
-          placeholder="Value — token, key, password or URL"
-          aria-label="Item value"
+          placeholder={t.quickAdd.valuePlaceholder}
+          aria-label={t.quickAdd.valueAria}
           style={{ flex: "2 1 calc(var(--space-6) * 7)", minWidth: 0 }}
         />
         <Btn
           type="submit"
           variant="primary"
           icon={Plus}
-          label={busy ? "Adding…" : "Add"}
+          label={busy ? t.quickAdd.adding : t.common.add}
           onClick={() => void add()}
           disabled={readOnly || busy || name.trim() === ""}
-          ariaLabel="Add this item to the group"
+          ariaLabel={t.quickAdd.submit}
         />
       </div>
       <div className="flex flex-wrap items-center" style={{ gap: "var(--space-3)" }}>
@@ -126,14 +127,14 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
             setIsSecret(v);
             setSecretTouched(true);
           }}
-          label="Secret"
-          note="Masked everywhere"
+          label={t.editorFields.secret}
+          note={t.editorFields.secretNote}
           disabled={readOnly || busy}
         />
         {looksLikeUrl ? (
           <span className="flex items-center t-muted" style={{ gap: "calc(var(--space-1) / 2)", fontSize: "var(--text-xs)" }}>
             <Link2 size="var(--text-xs)" style={{ color: "var(--color-accent-text)" }} />
-            Will be clickable as a link
+            {t.quickAdd.linkNote}
           </span>
         ) : null}
       </div>

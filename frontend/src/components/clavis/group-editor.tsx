@@ -13,7 +13,7 @@ import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, L
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
 import { parseCredentialBlock } from "@/lib/clavis/dotenv";
-import { messages } from "@/lib/clavis/messages";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, Group } from "@/lib/clavis/types";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
@@ -58,6 +58,8 @@ function draftFromGroup(group: Group): GroupDraft {
 
 export function GroupEditor(props: GroupEditorProps) {
   const { mode, state, call, readOnly, group, onDone, onSelectEntry, deleteEntry, onManageItems, onOpenFullEditor, onOpenDocumentEditor, onCancelCreate } = props;
+
+  const t = useStrings();
 
   const [draft, setDraft] = useState<GroupDraft>(() =>
     group
@@ -131,7 +133,7 @@ export function GroupEditor(props: GroupEditorProps) {
     if (readOnly || saving) return;
     const name = draft.name.trim();
     if (name === "") {
-      toast.error("Give the group a name first.");
+      toast.error(t.groupEditor.nameRequired);
       return;
     }
     setSaving(true);
@@ -141,7 +143,7 @@ export function GroupEditor(props: GroupEditorProps) {
       if (createMode === "document") {
         if (docText === "") {
           setSaving(false);
-          toast.error(messages.docEmptyWarning);
+          toast.error(t.doc.emptyWarning);
           return;
         }
         const res = await call("createGroupFromDoc", {
@@ -149,7 +151,7 @@ export function GroupEditor(props: GroupEditorProps) {
         });
         setSaving(false);
         if (res.ok && res.id) {
-          toast.success(messages.docCreated(name));
+          toast.success(t.doc.created(name));
           onDone({ kind: "group", id: res.id });
         }
         return;
@@ -165,7 +167,7 @@ export function GroupEditor(props: GroupEditorProps) {
         /* Pasted text that parses to ZERO credentials must never be silently
            discarded into an empty group — make the user fix or clear it. */
         setSaving(false);
-        toast.error("No credentials recognized in the pasted text — each line needs a “=” or “:” separator, like DATABASE_URL=… or GitHub token: ghp_…. Clear the box to save an empty group.");
+        toast.error(t.groupEditor.envNoCredsBlocked);
         return;
       }
       if (text !== "" && credsFound > 0) {
@@ -173,19 +175,19 @@ export function GroupEditor(props: GroupEditorProps) {
           input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, text },
         });
         if (res.ok && res.id) {
-          toast.success(`Group “${name}” added with ${credsFound} credential${credsFound === 1 ? "" : "s"}.`);
+          toast.success(t.groupEditor.groupAddedWithCreds(name, credsFound));
           onDone({ kind: "group", id: res.id });
         }
       } else {
         const res = await call("createGroup", { input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned } });
         if (res.ok && res.id) {
-          toast.success(`Group “${name}” added.`);
+          toast.success(t.groupEditor.groupAdded(name));
           onDone({ kind: "group", id: res.id });
         }
       }
     } else if (group) {
       const res = await call("updateGroup", { id: group.id, patch: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned } });
-      if (res.ok) toast.success(`Saved “${name}”.`);
+      if (res.ok) toast.success(t.editorToasts.saved(name));
     }
     setSaving(false);
   }
@@ -199,16 +201,16 @@ export function GroupEditor(props: GroupEditorProps) {
     const res = await call("copy", { kind: "group", id: group.id });
     if (res.ok) {
       if (res.copied) {
-        toast.success(res.lineCount != null ? messages.copiedLines(res.lineCount) : messages.copied);
+        toast.success(res.lineCount != null ? t.copy.copiedLines(res.lineCount) : t.copy.copied);
         if (res.containsSecret) {
-          toast(messages.copiedSecretNote);
+          toast(t.copy.copiedSecretNote);
         }
       } else {
         /* Fallback: the platform blocked the copy — fetch the exact payload
            (getGroupCopyText) and show it pre-selected for a manual Ctrl+C. */
         const fb = await call("getGroupCopyText", { id: group.id });
         if (fb.ok && typeof fb.text === "string") setManualText(fb.text);
-        else toast.error(messages.copyFailed);
+        else toast.error(t.copy.failed);
       }
     }
   }
@@ -221,12 +223,12 @@ export function GroupEditor(props: GroupEditorProps) {
     const res = await call("copyGroupMarkdown", { id: group.id });
     if (res.ok) {
       if (res.copied) {
-        toast.success(messages.copied);
-        toast(messages.copiedSecretNote);
+        toast.success(t.copy.copied);
+        toast(t.copy.copiedSecretNote);
       } else {
         const fb = await call("getGroupCopyText", { id: group.id });
         if (fb.ok && typeof fb.text === "string") setManualText(fb.text);
-        else toast.error(messages.copyFailed);
+        else toast.error(t.copy.failed);
       }
     }
   }
@@ -240,30 +242,30 @@ export function GroupEditor(props: GroupEditorProps) {
       <header className="flex items-center" style={{ gap: "var(--space-3)" }}>
         <EntryTile kind="group" isSecret={false} lg />
         <h2 className="flex-1 truncate" style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }} dir="auto">
-          {mode === "create" ? "New group" : draft.name}
+          {mode === "create" ? t.groupEditor.newGroup : draft.name}
         </h2>
       </header>
       {mode === "edit" && group ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-          {members.length} {members.length === 1 ? "item" : "items"} · used {group.useCount}× · updated {formatDateTime(group.updatedAt)}
+          {t.groupEditor.metaLine(members.length, group.useCount, formatDateTime(group.updatedAt))}
         </span>
       ) : null}
 
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel htmlFor="clavis-group-name">Name</FieldLabel>
+        <FieldLabel htmlFor="clavis-group-name">{t.editorFields.name}</FieldLabel>
         <TextInput
           id="clavis-group-name"
           value={draft.name}
           disabled={readOnly}
           dir="auto"
           autoFocus={mode === "create"}
-          placeholder="Acme API credentials"
+          placeholder={t.groupEditor.namePlaceholder}
           onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
         />
       </div>
 
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>Category</FieldLabel>
+        <FieldLabel>{t.editorFields.category}</FieldLabel>
         <CategorySelect
           categoryId={draft.categoryId}
           onChange={(id) => setDraft((d) => ({ ...d, categoryId: id }))}
@@ -274,7 +276,7 @@ export function GroupEditor(props: GroupEditorProps) {
       </div>
 
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>Tags</FieldLabel>
+        <FieldLabel>{t.editorFields.tags}</FieldLabel>
         <TagInput
           value={draft.tags}
           onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
@@ -287,8 +289,8 @@ export function GroupEditor(props: GroupEditorProps) {
       <Toggle
         checked={draft.pinned}
         onChange={(v) => setDraft((d) => ({ ...d, pinned: v }))}
-        label="Pinned"
-        note="Shows first"
+        label={t.editorFields.pinned}
+        note={t.editorFields.pinnedNote}
         disabled={readOnly}
       />
 
@@ -306,16 +308,16 @@ export function GroupEditor(props: GroupEditorProps) {
           }
         />
       ) : mode === "edit" && group ? (
-        <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label="Members">
+        <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.groupEditor.membersAria}>
           <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", minHeight: "var(--text-xl)" }}>
-            <FieldLabel>Members</FieldLabel>
+            <FieldLabel>{t.groupEditor.members}</FieldLabel>
             {!readOnly ? (
               <Btn
                 variant="primary"
                 icon={Plus}
-                label="Add item"
+                label={t.groupEditor.addItem}
                 onClick={() => onManageItems?.()}
-                ariaLabel="Add and manage items in this group"
+                ariaLabel={t.groupEditor.addItemNote}
               />
             ) : null}
           </div>
@@ -323,13 +325,13 @@ export function GroupEditor(props: GroupEditorProps) {
               adding an item happens HERE, inside the open group, through the
               atomic createItemInGroup action — it can never create a group. */}
           {!readOnly ? <QuickAddForm groupId={group.id} call={call} readOnly={readOnly} /> : null}
-          <FieldHint>Copied as NAME=value lines, in this order. Each row copies its own value.</FieldHint>
+          <FieldHint>{t.groupEditor.copyOrderHint}</FieldHint>
 
           {members.length === 0 ? (
             <div className="clavis-members-box flex flex-col items-center" style={{ gap: "var(--space-2)", padding: "var(--space-4)", textAlign: "center" }}>
               <Ix icon={Layers} size="lg" style={{ color: "var(--color-accent-text)" }} />
               <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-                No items yet. Add the first one above, or use “Add item” to manage existing ones.
+                {t.groupEditor.noItems}
               </span>
             </div>
           ) : (
@@ -357,8 +359,8 @@ export function GroupEditor(props: GroupEditorProps) {
       ) : (
         <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label="Members">
           {/* The two storage modes (§40) — chosen here, at creation. */}
-          <FieldLabel>What goes into this group?</FieldLabel>
-          <div className="flex flex-wrap" style={{ gap: "var(--space-2)" }} role="radiogroup" aria-label="Group storage mode">
+          <FieldLabel>{t.groupEditor.storageTitle}</FieldLabel>
+          <div className="flex flex-wrap" style={{ gap: "var(--space-2)" }} role="radiogroup" aria-label={t.groupEditor.storageAria}>
             <button
               type="button"
               role="radio"
@@ -370,9 +372,9 @@ export function GroupEditor(props: GroupEditorProps) {
             >
               <Ix icon={KeyRound} size="md" style={{ color: createMode === "items" ? "var(--color-accent-text)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
               <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
-                <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>Add items one by one</span>
+                <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>{t.groupEditor.modeItems}</span>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                  Named credentials (token, key, link) — each with its own Copy button.
+                  {t.groupEditor.modeItemsNote}
                 </span>
               </span>
             </button>
@@ -387,9 +389,9 @@ export function GroupEditor(props: GroupEditorProps) {
             >
               <Ix icon={FilePlus2} size="md" style={{ color: createMode === "document" ? "var(--color-accent-text)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
               <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
-                <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>Paste whole document</span>
+                <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>{t.groupEditor.modeDocument}</span>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                  One markdown/text file stored byte-exact — one Copy button for all of it.
+                  {t.groupEditor.modeDocumentNote}
                 </span>
               </span>
             </button>
@@ -397,7 +399,7 @@ export function GroupEditor(props: GroupEditorProps) {
 
           {createMode === "items" ? (
             <>
-              <FieldLabel>Credentials for the whole project — paste them here (optional)</FieldLabel>
+              <FieldLabel>{t.groupEditor.envPasteLabel}</FieldLabel>
               <TextArea
                 value={envText}
                 onChange={(e) => setEnvText(e.target.value)}
@@ -405,26 +407,26 @@ export function GroupEditor(props: GroupEditorProps) {
                 mono
                 rows={6}
                 id="clavis-group-env"
-                placeholder={"DATABASE_URL=postgres://…\nGitHub token: ghp_…\n- STRIPE_KEY = sk-live-…"}
-                aria-label="Paste your credentials — one per line (KEY=value, Name: value, bullets — all fine)"
+                placeholder={t.groupEditor.envPastePlaceholder}
+                aria-label={t.groupEditor.envPasteAria}
                 spellCheck={false}
                 dir="auto"
                 style={{ fontSize: "var(--text-sm)" }}
               />
               <FieldHint>
-                One credential per line — <span className="t-mono">KEY=value</span>, spaced <span className="t-mono">KEY = value</span>, <span className="t-mono">Name: value</span> or markdown bullets all work; <span className="t-mono">#</span> comments are skipped. Saving creates the group and an item for every line — each masked as a secret, ready to copy together or one by one.
+                {t.groupEditor.envHintLead} <span className="t-mono">{t.groupEditor.envHintMono1}</span>{t.groupEditor.envHintMid} <span className="t-mono">{t.groupEditor.envHintMono2}</span>{t.groupEditor.envHintOr} <span className="t-mono">{t.groupEditor.envHintMono3}</span> {t.groupEditor.envHintTail} <span className="t-mono">#</span> {t.groupEditor.envHintComments}
               </FieldHint>
               {envPreview && envText.trim() !== "" ? (
                 <div className="glass-row flex flex-wrap items-center" style={{ gap: "calc(var(--space-1) / 2)", padding: "var(--space-2) var(--space-3)", border: "1px solid var(--glass-border)" }} aria-live="polite">
                   <Ix icon={Layers} size="sm" style={{ color: "var(--color-accent-text)" }} />
                   {envPreview.creds.length === 0 ? (
                     <span className="t-warning" style={{ fontSize: "var(--text-xs)" }}>
-                      No credentials recognized yet — each line needs a “=” or “:” separator (like DATABASE_URL=… or GitHub token: …). Saving is blocked until the box is fixed or cleared.
+                      {t.groupEditor.envNoCreds}
                     </span>
                   ) : (
                     <span className="flex flex-wrap items-center" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
                       <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
-                        {envPreview.creds.length} credential{envPreview.creds.length === 1 ? "" : "s"}:
+                        {t.groupEditor.envCredsCount(envPreview.creds.length)}
                       </span>
                       {envPreview.creds.map((c) => (
                         <span key={c.key} className="t-mono glass-chip" title={`${c.name} → ${c.key}`} style={{ fontSize: "var(--text-xs)", padding: "calc(var(--space-1) / 2) var(--space-2)", maxWidth: "calc(var(--space-6) * 6)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -433,18 +435,18 @@ export function GroupEditor(props: GroupEditorProps) {
                       ))}
                       {envPreview.bad > 0 ? (
                         <span className="t-warning" style={{ fontSize: "var(--text-xs)" }}>
-                          {envPreview.bad} line{envPreview.bad === 1 ? "" : "s"} without a separator will be skipped
+                          {t.groupEditor.envBadLines(envPreview.bad)}
                         </span>
                       ) : null}
                     </span>
                   )}
                 </div>
               ) : null}
-              <FieldHint>Prefer to type them in later? Save the group empty — an always-visible “Name + Value + Add” form sits at the top of the group.</FieldHint>
+              <FieldHint>{t.groupEditor.envLaterHint}</FieldHint>
             </>
           ) : (
             <>
-              <FieldLabel htmlFor="clavis-group-doc">Paste the whole document — it is stored exactly as pasted</FieldLabel>
+              <FieldLabel htmlFor="clavis-group-doc">{t.groupEditor.docPasteLabel}</FieldLabel>
               <TextArea
                 value={docText}
                 onChange={(e) => setDocText(e.target.value)}
@@ -452,28 +454,26 @@ export function GroupEditor(props: GroupEditorProps) {
                 mono
                 rows={12}
                 id="clavis-group-doc"
-                placeholder={"# Project notes / credentials\n\nToken: …\nLogin: …\n\n(Anything — markdown, .env, plain text.)"}
-                aria-label="Paste the whole document — markdown or any text, stored verbatim"
+                placeholder={t.groupEditor.docPastePlaceholder}
+                aria-label={t.groupEditor.docPasteAria}
                 spellCheck={false}
                 dir="auto"
                 style={{ fontSize: "var(--text-sm)" }}
               />
-              <FieldHint>
-                Stored verbatim — every whitespace character, line break and blank line is kept. One prominent Copy button hands back the identical bytes; you can re-paste and save over it later.
-              </FieldHint>
+              <FieldHint>{t.groupEditor.docPasteHint}</FieldHint>
               {docPreview ? (
                 <div className="glass-row flex flex-wrap items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", border: "1px solid var(--glass-border)" }} aria-live="polite">
                   <Ix icon={FilePlus2} size="sm" style={{ color: "var(--color-accent-text)" }} />
                   <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
-                    {messages.docStats(docPreview.chars, docPreview.lines)}
+                    {t.doc.stats(docPreview.chars, docPreview.lines)}
                   </span>
                 </div>
               ) : null}
               <Toggle
                 checked={docSecret}
                 onChange={setDocSecret}
-                label="Secret"
-                note="Copies stay out of clipboard history"
+                label={t.editorFields.secret}
+                note={t.groupEditor.docSecretNote}
                 disabled={readOnly}
               />
             </>
@@ -498,16 +498,14 @@ export function GroupEditor(props: GroupEditorProps) {
                 icon={mode === "create" && createMode === "document" ? FilePlus2 : mode === "create" ? ClipboardPaste : Check}
                 label={
                   saving
-                    ? "Saving…"
+                    ? t.common.saving
                     : mode === "create" && createMode === "document"
-                      ? docText === ""
-                        ? "Create group with document"
-                        : `Create group with document`
+                      ? t.groupEditor.createGroupWithDoc
                       : mode === "create" && envPreview && envPreview.creds.length > 0
-                        ? `Create group + ${envPreview.creds.length} credential${envPreview.creds.length === 1 ? "" : "s"}`
+                        ? t.groupEditor.createGroupWithCreds(envPreview.creds.length)
                         : mode === "create"
-                          ? "Create group"
-                          : "Save"
+                          ? t.groupEditor.createGroup
+                          : t.common.save
                 }
                 onClick={() => void save()}
                 disabled={saving}
@@ -518,44 +516,44 @@ export function GroupEditor(props: GroupEditorProps) {
               <Btn
                 variant="primary"
                 icon={Check}
-                label="Saved"
+                label={t.common.saved}
                 disabled
-                ariaLabel="Saved — no changes yet"
-                title="No changes yet"
+                ariaLabel={t.editorFields.savedNoChanges}
+                title={t.editorFields.noChangesYet}
               />
             )
           ) : null}
-          {mode === "create" ? <Btn variant="ghost" label="Cancel" onClick={onCancelCreate} /> : null}
+          {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
         </div>
         {mode === "edit" && group ? (
           <div className="flex flex-1 flex-wrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
             <Btn
               variant="glass"
               icon={Copy}
-              label={isDocumentGroup(group) ? "Copy document" : "Copy group"}
+              label={isDocumentGroup(group) ? t.groupEditor.copyDocument : t.groupEditor.copyGroup}
               onClick={() => void copyGroup()}
-              title={isDocumentGroup(group) ? "Copy the entire document, byte-identical" : "Copy the NAME=value block"}
+              title={isDocumentGroup(group) ? t.groupEditor.copyDocumentTitle : t.groupEditor.copyGroupTitle}
               disabled={readOnly}
             />
-            <Menu triggerIcon={MoreHorizontal} triggerTitle="More actions" align="end" triggerVariant="glass" disabled={readOnly}>
+            <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
               {/* "Copy all as markdown" (§40): the whole group as one markdown
                   document on the clipboard. */}
-              <MenuItem icon={Copy} label="Copy all as markdown" onClick={() => void copyGroupMarkdown()} />
+              <MenuItem icon={Copy} label={t.group.copyAllMarkdown} onClick={() => void copyGroupMarkdown()} />
               {/* UI-audit round 1 Phase 4 (F-017/F-003): lossless JSON export
                   first, plaintext warning included (same sentence as
                   Settings, singular — the menu is for this one entry). */}
               <MenuItem
                 icon={FileJson}
-                label="Export JSON (backup-safe)"
-                hint="Contains your real value in plain text."
+                label={t.editorFields.exportJson}
+                hint={t.export.containsValue}
                 onClick={() => downloadExport("group-json", group.id)}
               />
-              <MenuItem icon={FileText} label="Export Markdown" onClick={() => downloadExport("group-md", group.id)} />
-              <MenuItem icon={FileText} label="Export Text" onClick={() => downloadExport("group-txt", group.id)} />
+              <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("group-md", group.id)} />
+              <MenuItem icon={FileText} label={t.editorFields.exportText} onClick={() => downloadExport("group-txt", group.id)} />
               <div aria-hidden style={{ borderTop: "1px solid var(--glass-border)", margin: "var(--space-1) 0" }} />
               <MenuItem
                 icon={Trash2}
-                label="Delete group"
+                label={t.groupEditor.deleteGroup}
                 danger
                 onClick={() => deleteEntry("group", group.id)}
               />
@@ -566,7 +564,7 @@ export function GroupEditor(props: GroupEditorProps) {
 
       <ManualCopyModal
         open={manualText !== null}
-        title={`Copy “${draft.name}” manually`}
+        title={t.manualCopy.withName(draft.name)}
         text={manualText ?? ""}
         onClose={() => setManualText(null)}
       />

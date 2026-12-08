@@ -21,7 +21,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Copy, FileText, Maximize2, Pencil, Save, X } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
-import { messages } from "@/lib/clavis/messages";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { Group } from "@/lib/clavis/types";
 import { ManualCopyModal } from "../manual-copy-modal";
 import { Ix } from "../icons";
@@ -44,6 +44,7 @@ export interface DocumentPanelProps {
 }
 
 export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpenFullEditor }: DocumentPanelProps) {
+  const t = useStrings();
   /* The document text lives in the backend only; both the copy fallback and
      the editor fetch it on demand ("getGroupDocument"), mirroring how the
      item editor fetches one value. */
@@ -70,11 +71,11 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
     if (res.ok && res.copied) {
       toast.success(
         res.lineCount != null
-          ? messages.copiedEntryLines(group.name, res.lineCount)
-          : messages.copiedEntry(group.name)
+          ? t.copy.copiedEntryLines(group.name, res.lineCount)
+          : t.copy.copiedEntry(group.name)
       );
       if (res.containsSecret) {
-        toast(messages.copiedSecretNote);
+        toast(t.copy.copiedSecretNote);
       }
       return;
     }
@@ -142,19 +143,19 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
       if (richToPlain(html).trim() === "") {
         /* Byte-exact means byte-exact in both directions: saving an empty
            editor would wipe the document — require the user to write. */
-        toast.error(messages.docEmptyWarning);
+        toast.error(t.doc.emptyWarning);
         return;
       }
       payload = richDocFromHtml(html);
     } else if (draft === "") {
-      toast.error(messages.docEmptyWarning);
+      toast.error(t.doc.emptyWarning);
       return;
     }
     setSaving(true);
     const res = await call("setGroupDocument", { id: group.id, document: payload });
     setSaving(false);
     if (res.ok) {
-      toast.success(messages.docSaved(group.name));
+      toast.success(t.doc.saved(group.name));
       setEditing(false);
       setDraft(null);
       setBaseline(null);
@@ -162,36 +163,36 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
   }
 
   return (
-    <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label="Stored document">
+    <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.docPanel.storedAria}>
       {/* THE copy button — one prominent affordance for the whole payload. */}
       <Btn
         variant="primary"
         icon={Copy}
-        label="Copy document"
+        label={t.docPanel.copyDocument}
         onClick={() => void copyDocument()}
         disabled={readOnly}
-        title="Copy the document as plain text (formatting is not included)"
-        ariaLabel="Copy the entire document"
+        title={t.docPanel.copyPlainTitle}
+        ariaLabel={t.docPanel.copyEntire}
         style={{ alignSelf: "flex-start", minWidth: "calc(var(--space-6) * 8)" }}
       />
       <FieldHint>
         {group.docRich
-          ? messages.docRichHint
-          : "The whole pasted file is stored verbatim — every character, line break and blank line. Copy hands back the identical bytes."}
+          ? t.doc.richHint
+          : t.docPanel.storedVerbatim}
       </FieldHint>
 
       <div className="glass-row flex flex-wrap items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
         <Ix icon={FileText} size="sm" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
         <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
-          {messages.docStats(docChars, docLines)}
+          {t.doc.stats(docChars, docLines)}
         </span>
         {!readOnly && !editing ? (
           <Btn
             variant="ghost"
             icon={Pencil}
-            label="Edit document"
+            label={t.docPanel.editDocument}
             onClick={() => void startEditing()}
-            ariaLabel="Replace the stored document"
+            ariaLabel={t.docPanel.replaceDocument}
             style={{ marginInlineStart: "auto",   /* logical (§120): far end in either direction */ padding: "calc(var(--space-1) / 2) var(--space-2)" }}
           />
         ) : null}
@@ -200,8 +201,8 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
       <Toggle
         checked={group.isSecret ?? true}
         onChange={(v) => void call("updateGroup", { id: group.id, patch: { isSecret: v } })}
-        label="Secret"
-        note="Copies stay out of clipboard history"
+        label={t.editorFields.secret}
+        note={t.groupEditor.docSecretNote}
         disabled={readOnly}
       />
 
@@ -221,21 +222,21 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
               <Btn
                 variant="ghost"
                 icon={Maximize2}
-                label="Full editor"
+                label={t.docPanel.fullEditor}
                 onClick={() => {
                   const carry = draft;
                   onOpenFullEditor(carry);
                   cancelEditing();
                 }}
                 disabled={saving}
-                ariaLabel="Open the full document editor"
-                title="Open the full editor — the whole document, more room"
+                ariaLabel={t.docPanel.openFullEditor}
+                title={t.docPanel.fullEditorTitle}
               />
             </div>
           ) : null}
           {loading || draft === null ? (
             <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }} role="status">
-              Loading…
+              {t.common.loading}
             </p>
           ) : (
             <>
@@ -249,8 +250,8 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
                   disabled={readOnly || saving}
                   rows={12}
                   spellCheck={false}
-                  aria-label="Document content — paste the whole file here"
-                  placeholder="Paste the whole file — it will be stored exactly as pasted…"
+                  aria-label={t.docPanel.contentAria}
+                  placeholder={t.docPanel.pastePlaceholder}
                   style={{ fontSize: "var(--text-sm)" }}
                 />
               ) : (
@@ -258,25 +259,25 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
                   value={htmlFromRichDoc(draft)}
                   onChange={(html) => setDraft(richDocFromHtml(html))}
                   disabled={readOnly || saving}
-                  ariaLabel="Document content"
-                  placeholder="Write the document — formatting is kept…"
+                  ariaLabel={t.docPanel.contentLabel}
+                  placeholder={t.docPanel.richPlaceholder}
                   rows={12}
                 />
               )}
               <FieldHint>
                 {mode === "rich"
-                  ? messages.docRichHint
-                  : "Save overwrites the stored document with exactly this text (byte-exact)."}
+                  ? t.doc.richHint
+                  : t.docPanel.overwriteNote}
               </FieldHint>
               <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
                 <Btn
                   variant="primary"
                   icon={Save}
-                  label={saving ? "Saving…" : "Save document"}
+                  label={saving ? t.common.saving : t.docPanel.saveDocument}
                   onClick={() => void saveDocument()}
                   disabled={saving || !dirty}
                 />
-                <Btn variant="ghost" icon={X} label="Cancel" onClick={cancelEditing} disabled={saving} />
+                <Btn variant="ghost" icon={X} label={t.common.cancel} onClick={cancelEditing} disabled={saving} />
               </div>
             </>
           )}
@@ -285,23 +286,23 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
 
       <ManualCopyModal
         open={manual !== null}
-        title={`Copy “${group.name}” manually`}
+        title={t.manualCopy.withName(group.name)}
         text={manual ?? ""}
         onClose={() => setManual(null)}
       />
       <Modal
         open={confirmStrip}
         onClose={() => setConfirmStrip(false)}
-        title={messages.docStripTitle}
+        title={t.doc.stripTitle}
         footer={
           <>
-            <Btn variant="ghost" label={messages.docStripKeep} onClick={() => setConfirmStrip(false)} />
-            <Btn variant="danger" label={messages.docStripConfirm} onClick={stripFormatting} />
+            <Btn variant="ghost" label={t.doc.stripKeep} onClick={() => setConfirmStrip(false)} />
+            <Btn variant="danger" label={t.doc.stripConfirm} onClick={stripFormatting} />
           </>
         }
       >
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-          {messages.docStripBody(group.name)}
+          {t.doc.stripBody(group.name)}
         </p>
       </Modal>
     </section>

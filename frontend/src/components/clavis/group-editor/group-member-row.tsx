@@ -25,7 +25,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
-import { messages } from "@/lib/clavis/messages";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { Item } from "@/lib/clavis/types";
 import { isHttpUrl, maskFromLast4 } from "../derive";
 import { EntryTypeIcon, Ix } from "../icons";
@@ -51,6 +51,7 @@ export interface GroupMemberRowProps {
 }
 
 export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, onSelect, onDelete, onOpenFull }: GroupMemberRowProps) {
+  const t = useStrings();
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [value, setValue] = useState<string | null>(null);
@@ -75,7 +76,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
       if (res.containsSecret) {
-        toast(messages.copiedSecretNote);
+        toast(t.copy.copiedSecretNote);
       }
       return;
     }
@@ -111,7 +112,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         ? FIXED_MASK
         : "";
 
-  const rowLabel = `Edit ${item.name}${item.isSecret ? " (secret)" : ""}`;
+  const rowLabel = t.memberRow.editAria(item.name, item.isSecret);
 
   /* Structure note: the edit target is its OWN button (flex-1) and the
      copy/reveal/delete actions are SIBLING buttons — no interactive element
@@ -126,7 +127,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         type="button"
         className="clavis-focusable flex min-w-0 flex-1 items-center"
         onClick={onSelect}
-        title={`Edit ${item.name}`}
+        title={t.memberRow.editAria(item.name, false)}
         aria-label={rowLabel}
         style={{ gap: "var(--space-2)", cursor: "pointer", textAlign: "start", background: "none", border: "none", padding: 0 }}
       >
@@ -157,8 +158,8 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         <button
           type="button"
           className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-          aria-label={`Open ${item.name} in the full editor`}
-          title="Open the full editor — every field, more room"
+          aria-label={t.listRow.openFullAria(item.name)}
+          title={t.memberRow.fullEditorTitle}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
           onClick={onOpenFull}
         >
@@ -171,8 +172,8 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         <button
           type="button"
           className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-          title="Open this link in your browser"
-          aria-label={`Open ${url} in your browser`}
+          title={t.memberRow.openLink}
+          aria-label={t.memberRow.openLinkAria(url)}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
           onClick={() => void call("openUrl", { url })}
         >
@@ -185,8 +186,8 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
       <button
         type="button"
         className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-        aria-label={copied ? `Copied ${item.name}` : `Copy ${item.name}`}
-        title="Copy this value"
+        aria-label={copied ? t.listRow.copiedAria(item.name) : t.listRow.copyAriaItem(item.name)}
+        title={t.memberRow.copyValue}
         style={{ padding: "var(--space-1)", flexShrink: 0, color: copied ? "var(--color-success-text)" : undefined }}
         onClick={() => void copyValue()}
       >
@@ -201,8 +202,8 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
           className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
           role="switch"
           aria-checked={revealed}
-          aria-label={revealed ? `Hide ${item.name}` : `Reveal ${item.name}`}
-          title={revealed ? "Hide value" : "Reveal value"}
+          aria-label={revealed ? t.memberRow.hideAria(item.name) : t.memberRow.revealAria(item.name)}
+          title={revealed ? t.memberRow.hideValue : t.memberRow.revealValue}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
           onClick={() => void toggleReveal()}
         >
@@ -215,8 +216,8 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         <button
           type="button"
           className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-          aria-label={`Delete ${item.name}`}
-          title="Delete item (Undo from the toast)"
+          aria-label={t.memberRow.deleteAria(item.name)}
+          title={t.memberRow.deleteMember}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
           onClick={onDelete}
         >
@@ -226,7 +227,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
 
       <ManualCopyModal
         open={manual !== null}
-        title={`Copy “${item.name}” manually`}
+        title={t.manualCopy.withName(item.name)}
         text={manual ?? ""}
         onClose={() => setManual(null)}
       />

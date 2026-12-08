@@ -26,7 +26,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Copy, FileText, Save, X } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
-import { messages } from "@/lib/clavis/messages";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { Group } from "@/lib/clavis/types";
 import { Ix } from "../icons";
 import { Btn, FieldHint, Modal, TextArea } from "../ui-bits";
@@ -45,12 +45,8 @@ export interface DocumentFullEditorProps {
   onClose: () => void;
 }
 
-/** The backend's stats rule (service.go): rune count, newline+1 lines. */
-function draftStats(text: string): string {
-  return messages.docStats([...text].length, text === "" ? 0 : text.split("\n").length);
-}
-
 export function DocumentFullEditor({ group, call, readOnly, initialText, onClose }: DocumentFullEditorProps) {
+  const t = useStrings();
   const [draft, setDraft] = useState<string | null>(initialText);
   const [mode, setMode] = useState<DocMode>(initialText !== null && isRichDoc(initialText) ? "rich" : "plain");
   /* The draft as it entered this editor — the dirty baseline. A mode
@@ -131,19 +127,19 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
       if (richToPlain(html).trim() === "") {
         /* Byte-exact means byte-exact in both directions: saving an empty
            editor would wipe the document — require the user to write. */
-        toast.error(messages.docEmptyWarning);
+        toast.error(t.doc.emptyWarning);
         return;
       }
       payload = richDocFromHtml(html);
     } else if (draft === "") {
-      toast.error(messages.docEmptyWarning);
+      toast.error(t.doc.emptyWarning);
       return;
     }
     setSaving(true);
     const res = await call("setGroupDocument", { id: group.id, document: payload });
     setSaving(false);
     if (res.ok) {
-      toast.success(messages.docSaved(group.name));
+      toast.success(t.doc.saved(group.name));
       onClose();
     }
   }
@@ -157,7 +153,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
     const html = sanitizeRich(htmlFromRichDoc(draft));
     const plain = richToPlain(html);
     if (plain.trim() === "") {
-      toast.error(messages.docEmptyWarning);
+      toast.error(t.doc.emptyWarning);
       return;
     }
     try {
@@ -166,26 +162,27 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         "text/html": new Blob([html], { type: "text/html" }),
       });
       await navigator.clipboard.write([item]);
-      toast.success(messages.copiedFormatted);
+      toast.success(t.copy.formatted);
     } catch {
       try {
         await navigator.clipboard.writeText(plain);
-        toast(messages.copyFormattedFallback);
+        toast(t.copy.formattedFallback);
       } catch {
-        toast.error(messages.copyFailed);
+        toast.error(t.copy.failed);
       }
     }
   }
 
+  /* The backend's stats rule (service.go): rune count, newline+1 lines. */
   const statsText =
     draft === null
       ? ""
       : mode === "rich"
         ? (() => {
             const s = richStats(htmlFromRichDoc(draft));
-            return messages.docStats(s.chars, s.lines);
+            return t.doc.stats(s.chars, s.lines);
           })()
-        : draftStats(draft);
+        : t.doc.stats([...draft].length, draft === "" ? 0 : draft.split("\n").length);
 
   return (
     <>
@@ -193,7 +190,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         open
         onClose={requestClose}
         width="min(900px, calc(100vw - var(--space-6)))"
-        ariaLabel={`Edit document ${group.name}`}
+        ariaLabel={t.docPanel.dirtyTitle(group.name)}
         title={
           <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
             <Ix icon={FileText} size="md" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
@@ -207,20 +204,20 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
             <Btn
               variant="primary"
               icon={Save}
-              label={saving ? "Saving…" : "Save document"}
+              label={saving ? t.common.saving : t.docPanel.saveDocument}
               onClick={() => void save()}
               disabled={saving || !dirty}
             />
             {mode === "rich" ? (
-              <Btn variant="glass" icon={Copy} label="Copy formatted" onClick={() => void copyFormatted()} disabled={saving} title="Copy with styling (standard clipboard)" />
+              <Btn variant="glass" icon={Copy} label={t.docPanel.copyFormatted} onClick={() => void copyFormatted()} disabled={saving} title={t.docPanel.copyFormattedTitle} />
             ) : null}
-            <Btn variant="ghost" icon={X} label="Cancel" onClick={requestClose} disabled={saving} />
+            <Btn variant="ghost" icon={X} label={t.common.cancel} onClick={requestClose} disabled={saving} />
           </>
         }
       >
         {loading || draft === null ? (
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }} role="status">
-            Loading…
+            {t.common.loading}
           </p>
         ) : (
           <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
@@ -240,8 +237,8 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
                 disabled={readOnly || saving}
                 rows={24}
                 spellCheck={false}
-                aria-label="Document content — paste the whole file here"
-                placeholder="Paste the whole file — it will be stored exactly as pasted…"
+                aria-label={t.docPanel.contentAria}
+                placeholder={t.docPanel.pastePlaceholder}
                 style={{ fontSize: "var(--text-sm)" }}
               />
             ) : (
@@ -249,15 +246,15 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
                 value={htmlFromRichDoc(draft)}
                 onChange={(html) => setDraft(richDocFromHtml(html))}
                 disabled={readOnly || saving}
-                ariaLabel="Document content"
-                placeholder="Write the document — formatting is kept…"
+                ariaLabel={t.docPanel.contentLabel}
+                placeholder={t.docPanel.richPlaceholder}
                 rows={24}
               />
             )}
             <FieldHint>
               {mode === "rich"
-                ? messages.docRichHint
-                : "Save overwrites the stored document with exactly this text (byte-exact)."}
+                ? t.doc.richHint
+                : t.docPanel.overwriteNote}
             </FieldHint>
           </div>
         )}
@@ -265,13 +262,13 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
       <Modal
         open={confirmDiscard}
         onClose={cancelDiscard}
-        title="Discard changes?"
+        title={t.editorDirty.title}
         footer={
           <>
-            <Btn variant="ghost" label="Keep editing" onClick={cancelDiscard} />
+            <Btn variant="ghost" label={t.editorDirty.keepEditing} onClick={cancelDiscard} />
             <Btn
               variant="danger"
-              label="Discard changes"
+              label={t.editorDirty.discard}
               onClick={() => {
                 setConfirmDiscard(false);
                 onClose();
@@ -281,22 +278,22 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         }
       >
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-          “{group.name}” has unsaved changes. Closing the editor discards them.
+          {t.editorDirty.body(group.name)}
         </p>
       </Modal>
       <Modal
         open={confirmStrip}
         onClose={cancelStrip}
-        title={messages.docStripTitle}
+        title={t.doc.stripTitle}
         footer={
           <>
-            <Btn variant="ghost" label={messages.docStripKeep} onClick={cancelStrip} />
-            <Btn variant="danger" label={messages.docStripConfirm} onClick={stripFormatting} />
+            <Btn variant="ghost" label={t.doc.stripKeep} onClick={cancelStrip} />
+            <Btn variant="danger" label={t.doc.stripConfirm} onClick={stripFormatting} />
           </>
         }
       >
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
-          {messages.docStripBody(group.name)}
+          {t.doc.stripBody(group.name)}
         </p>
       </Modal>
     </>
