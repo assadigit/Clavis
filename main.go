@@ -140,8 +140,7 @@ func main() {
 		return
 	}
 	st.SetVaultMeta(vaultNameOf(vres), vaultListMeta(vres))
-	svc.dataRoot = dataDir()
-	svc.vaultBootMigrated = vres.Migrated
+	svc.SetupVaults(dataDir(), vres.Migrated)
 	core := &service.Service{Store: st}
 	svc.core = core
 	core.RegisterShortcut = svc.RegisterShortcut

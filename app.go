@@ -28,6 +28,7 @@ import (
 	"clavis/internal/store"
 	"clavis/internal/system"
 	"clavis/internal/updater"
+	"clavis/internal/vaults"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -52,15 +53,11 @@ type Clavis struct {
 	manager *application.WebviewWindow
 	tray    *application.SystemTray
 
-	/* v1.23.0 (the vault round, DECISIONS §67): the vault registry state
-	   the verbs in app_vaults.go operate on. dataRoot is the vaults root
-	   (dataDir()); the registry is re-read from disk on every verb (the
-	   file is the source of truth), and bootMigrationDone suppresses the
-	   one-time migration toast after its first emission. */
-	vaultMu           sync.Mutex
-	dataRoot          string
-	vaultBootMigrated bool
-	vaultToastShown   bool
+	/* v1.23.0 (the vault round, DECISIONS §67): the vault registry
+	   controller the verbs in app_vaults.go delegate to (SetupVaults
+	   wires it from main; the package-level vaultsCtl is the nil-guard
+	   fallback for the shell tests). */
+	vaultCtl *vaults.Controller
 
 	hkMu         sync.Mutex
 	hkPaused     bool
