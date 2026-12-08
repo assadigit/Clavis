@@ -4,16 +4,19 @@
  */
 "use client";
 
+import { useStrings } from "@/lib/clavis/i18n";
+
 export type FileChoice = "reuse" | "keepBoth";
 
 export function ChoicePair({ value, onChange }: { value: FileChoice; onChange: (c: FileChoice) => void }) {
+  const t = useStrings();
   const style = (active: boolean): React.CSSProperties => ({
     background: active ? "var(--color-primary)" : "var(--glass-bg)",
     color: active ? "var(--text-on-primary)" : "var(--text)",
     borderColor: active ? "transparent" : "var(--glass-border)",
   });
   return (
-    <span className="flex items-center" style={{ gap: "var(--space-1)", flexShrink: 0 }} role="group" aria-label="Conflict resolution">
+    <span className="flex items-center" style={{ gap: "var(--space-1)", flexShrink: 0 }} role="group" aria-label={t.dataTools.conflictsAria}>
       <button
         type="button"
         className="clavis-btn"
@@ -21,7 +24,7 @@ export function ChoicePair({ value, onChange }: { value: FileChoice; onChange: (
         onClick={() => onChange("reuse")}
         aria-pressed={value === "reuse"}
       >
-        Reuse existing
+        {t.dataTools.reuse}
       </button>
       <button
         type="button"
@@ -30,7 +33,7 @@ export function ChoicePair({ value, onChange }: { value: FileChoice; onChange: (
         onClick={() => onChange("keepBoth")}
         aria-pressed={value === "keepBoth"}
       >
-        Keep both
+        {t.dataTools.keepBoth}
       </button>
     </span>
   );

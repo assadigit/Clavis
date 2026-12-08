@@ -36,6 +36,7 @@ import {
 import { Ix } from "./icons";
 import { Btn, FieldLabel, SectionHeader, Toggle } from "./ui-bits";
 import { formatDateTime } from "./derive";
+import { useLocale, useStrings, LOCALE_ORDER } from "@/lib/clavis/i18n";
 import { UpdateCard } from "./settings/update-card";
 import { ImportFlows } from "./settings/import-flows";
 import { StartFromScratchCard } from "./settings/reset-data";
@@ -46,13 +47,12 @@ export interface SettingsViewProps {
   readOnly: boolean;
 }
 
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-}
+/* formatBytes moved to the dictionary (§120): settings.bytes formats
+ * Farsi digits in fa mode; the component reads it through useStrings. */
 
 export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
+  const t = useStrings();
+  const { locale, setLocale } = useLocale();
   const settings = state.data.settings;
 
   /* ---- Shortcut capture ---- */
@@ -78,12 +78,12 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
     if (isModifierKey(e)) return;
     const mods = activeModifiers(e);
     if (mods.length === 0) {
-      setShortcutError("Add at least one modifier — Ctrl, Alt or Shift.");
+      setShortcutError(t.settings.modifierError);
       return;
     }
     const key = displayKey(e);
     if (isBrowserReservedShortcut(mods, key)) {
-      setShortcutError("This shortcut is used by another app. Choose a different one.");
+      setShortcutError(t.settings.reservedError);
       return;
     }
     setDraftShortcut([...mods, key].join("+"));
@@ -96,7 +96,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
     setSavingShortcut(true);
     const res = await call("updateSettings", { patch: { shortcut: draftShortcut } });
     if (res.ok) {
-      toast.success(`Shortcut saved: ${draftShortcut}.`);
+      toast.success(t.settings.savedToast(draftShortcut));
       setDraftShortcut(null);
     }
     setSavingShortcut(false);
@@ -105,7 +105,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
   async function onExportAllMarkdown() {
     const res = await platform.exportAllMarkdown();
     if (res.ok && res.count) {
-      toast.success(`Exported ${res.count} Markdown files.`);
+      toast.success(t.export.markdownCount(res.count));
     } else if (res.error) {
       toast.error(res.error);
     }
@@ -113,22 +113,22 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
 
   async function restoreBackup(name: string) {
     const res = await call("restoreBackup", { name });
-    if (res.ok) toast.success(`Backup “${name}” restored.`);
+    if (res.ok) toast.success(t.dataTools.restored(name));
   }
 
   return (
     <section
-      aria-label="Settings"
+      aria-label={t.settings.ariaLabel}
       className="clavis-col clavis-scroll flex flex-col"
       style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "var(--space-5)", gap: "var(--space-5)", borderInlineStart: "1px solid var(--glass-border)"   /* logical (§120) */, background: "var(--glass-bg)" }}
     >
       {/* ---------------- Shortcut ---------------- */}
       <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-        <SectionHeader icon={Keyboard} title="Shortcut" />
+        <SectionHeader icon={Keyboard} title={t.settings.shortcut} />
         <div
           tabIndex={0}
           data-shortcut-capture="true"
-          aria-label="Shortcut capture field"
+          aria-label={t.settings.captureAria}
           onKeyDown={onCaptureKeyDown}
           onClick={() => {
             if (!readOnly) setCapturing(true);
@@ -138,17 +138,17 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
         >
           <span style={{ fontSize: "var(--text-sm)" }}>
             {capturing ? (
-              <span className="t-accent">Press keys now…</span>
+              <span className="t-accent">{t.settings.captureHint}</span>
             ) : (
               draftShortcut ?? settings.shortcut
             )}
           </span>
           <Btn
             variant="ghost"
-            label={capturing ? "Stop" : "Change"}
+            label={capturing ? t.settings.stop : t.settings.change}
             onClick={() => setCapturing((c) => !c)}
             disabled={readOnly}
-            ariaLabel="Change shortcut"
+            ariaLabel={t.settings.changeAria}
           />
         </div>
         {shortcutError ? (
@@ -161,27 +161,27 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
           <Btn
             variant="primary"
             icon={Check}
-            label="Save shortcut"
+            label={t.settings.save}
             onClick={() => void saveShortcut()}
             disabled={readOnly || !draftShortcut || draftShortcut === settings.shortcut || savingShortcut}
           />
         </div>
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
-          Works everywhere — even when Clavis is not the focused app.
+          {t.settings.shortcutNote}
         </p>
       </div>
 
       {/* ---------------- Appearance ---------------- */}
       <div className="flex flex-col" style={{ gap: "var(--space-3)" }}>
-        <SectionHeader icon={Palette} title="Appearance" />
+        <SectionHeader icon={Palette} title={t.settings.appearance} />
         <Toggle
           checked={settings.solidMode}
           onChange={(v) => {
             applyTheme(v);
             if (!readOnly) void call("updateSettings", { patch: { solidMode: v } });
           }}
-          label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={MoonStar} size="sm" /> Dark mode</span>}
-          note="Bitwarden-style dark theme"
+          label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={MoonStar} size="sm" /> {t.settings.darkMode}</span>}
+          note={t.settings.darkModeNote}
           disabled={readOnly}
         />
         <Toggle
@@ -189,8 +189,8 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
           onChange={(v) => {
             if (!readOnly) void call("updateSettings", { patch: { showLast4: v } });
           }}
-          label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={Eye} size="sm" /> Show last 4 characters</span>}
-          note="In masked previews, for values of 12+ characters"
+          label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={Eye} size="sm" /> {t.settings.showLast4}</span>}
+          note={t.settings.showLast4Note}
           disabled={readOnly}
         />
         <Toggle
@@ -198,44 +198,76 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
           onChange={(v) => {
             if (!readOnly) void call("updateSettings", { patch: { startWithWindows: v } });
           }}
-          label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={MoonStar} size="sm" /> Start with Windows</span>}
-          note="(Windows desktop edition)"
+          label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={MoonStar} size="sm" /> {t.settings.startWithWindows}</span>}
+          note={t.settings.startWithWindowsNote}
           disabled={readOnly}
         />
+
+        {/* §120: the Language row — a per-device display choice persisted
+            in localStorage (clavis.locale), exactly like the theme; it
+            never enters the vault's Settings struct. The webview applies
+            dir/lang live (no restart, §120 §5 "the restart rule"). */}
+        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+          <FieldLabel>{t.settings.language}</FieldLabel>
+          <div className="flex flex-wrap" role="group" aria-label={t.settings.language} style={{ gap: "var(--space-2)" }}>
+            {LOCALE_ORDER.map((code) => {
+              const active = locale === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  className="clavis-btn clavis-focusable"
+                  aria-pressed={active}
+                  onClick={() => setLocale(code)}
+                  style={{
+                    background: active ? "var(--color-primary)" : "var(--glass-bg)",
+                    color: active ? "var(--text-on-primary)" : "var(--text)",
+                    borderColor: active ? "transparent" : "var(--glass-border)",
+                    padding: "var(--space-1) var(--space-3)",
+                    fontSize: "var(--text-sm)",
+                    cursor: "pointer",
+                  }}
+                >
+                  {code === "en" ? "English" : "فارسی"}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* ---------------- Data ---------------- */}
       <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-        <SectionHeader icon={HardDrive} title="Data" />
+        <SectionHeader icon={HardDrive} title={t.settings.data} />
         <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
-          <Btn variant="primary" icon={Download} label="Export everything" onClick={() => void downloadExport("backup")} title="Save a full backup" />
+          <Btn variant="primary" icon={Download} label={t.settings.exportEverything} onClick={() => void downloadExport("backup")} title={t.settings.exportEverythingTitle} />
           {/* UI-audit round 1 Phase 11 (F-026): the import flows moved
               move-only to settings/import-flows.tsx (buttons, hidden inputs
               and both dialogs — same DOM order, same behavior). */}
           <ImportFlows state={state} call={call} readOnly={readOnly} />
-          <Btn variant="glass" icon={Files} label="Export all as Markdown" onClick={() => void onExportAllMarkdown()} title="Save one .md file per item and group into a folder you pick" />
+          <Btn variant="glass" icon={Files} label={t.settings.exportMarkdown} onClick={() => void onExportAllMarkdown()} title={t.settings.exportMarkdownTitle} />
         </div>
         <p className="t-warning flex items-center" style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)" }}>
           <Ix icon={AlertTriangle} size="sm" />
-          Exported files contain your real secrets in plain text. Keep them out of project folders you commit to Git.
+          {t.export.plaintextWarning}
         </p>
 
         <div className="flex flex-col" style={{ gap: "var(--space-1)", marginTop: "var(--space-2)" }}>
-          <FieldLabel>Data folder</FieldLabel>
+          <FieldLabel>{t.settings.dataFolder}</FieldLabel>
           <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
             <p className="t-mono t-muted flex min-w-0 flex-1 items-center" style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)", wordBreak: "break-all" }}>
               <Ix icon={HardDrive} size="sm" />
               {state.dataDir}
             </p>
-            <Btn variant="glass" icon={FolderOpen} label="Open data folder" onClick={() => void platform.openDataFolder()} title="Open the folder in Windows Explorer" />
+            <Btn variant="glass" icon={FolderOpen} label={t.settings.openDataFolder} onClick={() => void platform.openDataFolder()} title={t.settings.openDataFolderTitle} />
           </div>
         </div>
 
         <div className="flex flex-col" style={{ gap: "var(--space-1)", marginTop: "var(--space-2)" }}>
-          <FieldLabel>Backups ({state.backups.length})</FieldLabel>
+          <FieldLabel>{t.settings.backupsCount(state.backups.length)}</FieldLabel>
           {state.backups.length === 0 ? (
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-              No backups yet — one is made automatically each day you change something.
+              {t.settings.noBackups}
             </span>
           ) : (
             <div className="clavis-scroll flex flex-col" style={{ gap: "var(--space-1)", maxHeight: "calc(var(--space-6) * 9)", overflowY: "auto", paddingInlineEnd: "var(--space-1)"   /* logical (§120): scrollbar gutter */ }}>
@@ -246,17 +278,17 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                       {b.name}
                     </span>
                     <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                      {formatDateTime(b.takenAt)} · {formatBytes(b.sizeBytes)}
+                      {formatDateTime(b.takenAt)} · {t.settings.bytes(b.sizeBytes)}
                     </span>
                   </span>
                   <Btn
                     variant="glass"
                     icon={RotateCcw}
-                    label="Restore"
+                    label={t.common.restore}
                     onClick={() => void restoreBackup(b.name)}
                     disabled={readOnly}
-                    ariaLabel={`Restore backup from ${b.name}`}
-                    title={`Restore ${b.name}`}
+                    ariaLabel={t.settings.restoreTitle(b.name)}
+                    title={t.settings.restoreName(b.name)}
                   />
                 </div>
               ))}
@@ -270,12 +302,12 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
 
       {/* ---------------- About ---------------- */}
       <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-        <SectionHeader icon={Info} title="About" />
+        <SectionHeader icon={Info} title={t.settings.about} />
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-          Clavis — your credentials, prompts and notes, one shortcut away.
+          {t.settings.aboutLine}
         </p>
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
-          Version {state.appVersion} · data folder {state.dataDir}
+          {t.settings.versionLine(state.appVersion, state.dataDir)}
         </p>
         <UpdateCard currentVersion={state.appVersion} />
       </div>

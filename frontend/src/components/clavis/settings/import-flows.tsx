@@ -17,6 +17,7 @@ import type { ClavisState } from "@/lib/clavis/types";
 import { Ix } from "../icons";
 import { Btn, CheckBox, Modal } from "../ui-bits";
 import { ChoicePair, type FileChoice } from "./choice-pair";
+import { useStrings } from "@/lib/clavis/i18n";
 
 interface FilesImportState {
   files: { name: string; content: string }[];
@@ -40,6 +41,7 @@ export function ImportFlows({
   const filesInputRef = useRef<HTMLInputElement | null>(null);
   const [backupImport, setBackupImport] = useState<{ json: string; preview: BackupPreview } | null>(null);
   const [filesImport, setFilesImport] = useState<FilesImportState | null>(null);
+  const t = useStrings();
   const [importBusy, setImportBusy] = useState(false);
 
   async function onBackupFileChosen(e: React.ChangeEvent<HTMLInputElement>) {
@@ -51,7 +53,7 @@ export function ImportFlows({
     if (!res.ok) return;
     const preview = res.preview as BackupPreview;
     if (!preview.valid) {
-      toast.error(preview.error ?? "Not a valid Clavis backup file.");
+      toast.error(preview.error ?? t.dataTools.notABackup);
       return;
     }
     setBackupImport({ json, preview });
@@ -63,7 +65,7 @@ export function ImportFlows({
     const res = await call("importBackup", { mode, json: backupImport.json });
     if (res.ok && res.summary) {
       toast.success(
-        `Imported — added ${res.summary.added}, updated ${res.summary.updated}, skipped ${res.summary.skipped}.`
+        t.dataTools.importedToast(res.summary.added, res.summary.updated, res.summary.skipped)
       );
       setBackupImport(null);
     }
@@ -144,7 +146,7 @@ export function ImportFlows({
     });
     if (res.ok && res.summary) {
       toast.success(
-        `Imported — added ${res.summary.added}, updated ${res.summary.updated}, skipped ${res.summary.skipped}.`
+        t.dataTools.importedToast(res.summary.added, res.summary.updated, res.summary.skipped)
       );
       setFilesImport(null);
     }
@@ -166,9 +168,9 @@ export function ImportFlows({
 
   return (
     <>
-      <Btn variant="glass" icon={Upload} label="Import backup" onClick={() => backupInputRef.current?.click()} disabled={readOnly} title="Import a clavis-backup .json" />
-      <Btn variant="glass" icon={FileText} label="Import Markdown / TXT" onClick={() => filesInputRef.current?.click()} disabled={readOnly} title="Import .md or .txt files" />
-      <Btn variant="glass" icon={FolderInput} label="Import folder" onClick={() => void onImportFolderPicked()} disabled={readOnly} title="Import every .md and .txt file in a folder you pick" />
+      <Btn variant="glass" icon={Upload} label={t.dataTools.importBackup} onClick={() => backupInputRef.current?.click()} disabled={readOnly} title={t.dataTools.importBackupTitle} />
+      <Btn variant="glass" icon={FileText} label={t.dataTools.importMarkdown} onClick={() => filesInputRef.current?.click()} disabled={readOnly} title={t.dataTools.importMarkdownTitle} />
+      <Btn variant="glass" icon={FolderInput} label={t.dataTools.importFolder} onClick={() => void onImportFolderPicked()} disabled={readOnly} title={t.dataTools.importFolderTitle} />
       <input ref={backupInputRef} type="file" accept=".json,application/json" hidden tabIndex={-1} aria-hidden onChange={(e) => void onBackupFileChosen(e)} />
       <input ref={filesInputRef} type="file" accept=".md,.txt,.markdown,text/plain,text/markdown" multiple hidden tabIndex={-1} aria-hidden onChange={(e) => void onFilesChosen(e)} />
 
@@ -176,34 +178,34 @@ export function ImportFlows({
       <Modal
         open={backupImport !== null}
         onClose={() => setBackupImport(null)}
-        title="Import backup"
+        title={t.dataTools.dialogTitle}
         footer={
           backupImport?.preview.fragment ? (
             /* UI-audit round 1 Phase 4: a partial export can only merge — it
                is not a vault, so Replace-everything would be a lie. */
             <>
-              <Btn variant="ghost" label="Cancel" onClick={() => setBackupImport(null)} disabled={importBusy} />
+              <Btn variant="ghost" label={t.common.cancel} onClick={() => setBackupImport(null)} disabled={importBusy} />
               <Btn
                 variant="primary"
-                label="Merge"
+                label={t.dataTools.merge}
                 onClick={() => void applyBackupImport("merge")}
                 disabled={importBusy}
-                title="Add missing entries; keep the newer version of each"
+                title={t.dataTools.mergeTitle}
               />
             </>
           ) : (
             <>
-              <Btn variant="ghost" label="Cancel" onClick={() => setBackupImport(null)} disabled={importBusy} />
+              <Btn variant="ghost" label={t.common.cancel} onClick={() => setBackupImport(null)} disabled={importBusy} />
               <Btn
                 variant="glass"
-                label="Merge"
+                label={t.dataTools.merge}
                 onClick={() => void applyBackupImport("merge")}
                 disabled={importBusy}
-                title="Add missing entries; keep the newer version of each"
+                title={t.dataTools.mergeTitle}
               />
               <Btn
                 variant="danger"
-                label="Replace everything"
+                label={t.dataTools.replace}
                 onClick={() => void applyBackupImport("replace")}
                 disabled={importBusy}
               />
@@ -215,34 +217,28 @@ export function ImportFlows({
           <div className="flex flex-col" style={{ gap: "var(--space-3)" }}>
             {backupImport.preview.fragment ? (
               <p style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-                This is a partial export of the{" "}
-                {backupImport.preview.fragment.type === "group" ? "group" : "item"}{" "}
+                {t.dataTools.fragmentLead}{" "}
+                {backupImport.preview.fragment.type === "group" ? t.dataTools.fragmentKindGroup : t.dataTools.fragmentKindItem}{" "}
                 <strong dir="auto">“{backupImport.preview.fragment.name}”</strong> (
-                {backupImport.preview.incoming.items}{" "}
-                {backupImport.preview.incoming.items === 1 ? "item" : "items"},{" "}
-                {backupImport.preview.incoming.groups}{" "}
-                {backupImport.preview.incoming.groups === 1 ? "group" : "groups"}). Merging adds
-                anything you don't already have.
+                {t.dataTools.fragmentItems(backupImport.preview.incoming.items)},{" "}
+                {t.dataTools.fragmentGroups(backupImport.preview.incoming.groups)}
+                {t.dataTools.fragmentMid}
               </p>
             ) : (
               <>
                 <p style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-                  The backup contains{" "}
                   <strong>
-                    {backupImport.preview.incoming.items} items, {backupImport.preview.incoming.groups} groups and{" "}
-                    {backupImport.preview.incoming.categories} categories
+                    {t.dataTools.contains(backupImport.preview.incoming.items, backupImport.preview.incoming.groups, backupImport.preview.incoming.categories)}
                   </strong>
-                  .
                 </p>
                 <p style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-                  Replacing discards your current {state.data.items.filter((i) => !i.deletedAt).length} items and{" "}
-                  {state.data.groups.filter((g) => !g.deletedAt).length} groups. Merging keeps both sides.
+                  {t.dataTools.replaceDiscards(state.data.items.filter((i) => !i.deletedAt).length, state.data.groups.filter((g) => !g.deletedAt).length)}
                 </p>
               </>
             )}
             <p className="t-muted flex items-center" style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)" }}>
               <Ix icon={Info} size="sm" />
-              A backup of your current data is made first, either way.
+              {t.dataTools.preImportNote}
             </p>
           </div>
         ) : null}
@@ -252,15 +248,15 @@ export function ImportFlows({
       <Modal
         open={filesImport !== null}
         onClose={() => setFilesImport(null)}
-        title="Resolve import conflicts"
+        title={t.dataTools.conflictsTitle}
         width="min(640px, calc(100vw - var(--space-6)))"
         footer={
           <>
-            <Btn variant="ghost" label="Cancel" onClick={() => setFilesImport(null)} disabled={importBusy} />
+            <Btn variant="ghost" label={t.common.cancel} onClick={() => setFilesImport(null)} disabled={importBusy} />
             <Btn
               variant="primary"
               icon={Check}
-              label={`Import ${filesImport?.parsedCount ?? 0} file${(filesImport?.parsedCount ?? 0) === 1 ? "" : "s"}`}
+              label={t.dataTools.importNFiles(filesImport?.parsedCount ?? 0)}
               onClick={() => void applyFilesImport()}
               disabled={importBusy}
             />
@@ -272,12 +268,12 @@ export function ImportFlows({
             <CheckBox
               checked={filesImport.applyAll}
               onChange={(v) => setFilesImport((s) => (s ? { ...s, applyAll: v } : s))}
-              label="Apply to all"
+              label={t.common.applyToAll}
             />
             {filesImport.applyAll ? (
               <div className="glass-row flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
                 <span className="flex-1" style={{ fontSize: "var(--text-sm)" }}>
-                  For every conflict below:
+                  {t.dataTools.forEveryConflict}
                 </span>
                 <ChoicePair
                   value={filesImport.globalChoice}
@@ -289,7 +285,7 @@ export function ImportFlows({
               <div key={fi} className="flex flex-col" style={{ gap: "var(--space-1)" }}>
                 <span className="t-muted flex items-center" style={{ gap: "var(--space-2)", fontSize: "var(--text-xs)" }}>
                   <Ix icon={FileText} size="sm" />
-                  {filesImport.files[fi]?.name ?? `File ${fi + 1}`}
+                  {filesImport.files[fi]?.name ?? t.dataTools.fileLabel(fi + 1)}
                 </span>
                 {conflicts.map((c, k) => (
                   <div
@@ -302,12 +298,12 @@ export function ImportFlows({
                         “{c.name}”
                       </span>
                       <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                        {c.reason === "key" ? "same key as" : "same name as"} “{c.existingName}” ({c.kind})
+                        {c.reason === "key" ? t.dataTools.reasonKey : t.dataTools.reasonName} “{c.existingName}” ({c.kind})
                       </span>
                     </span>
                     {filesImport.applyAll ? (
                       <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                        {filesImport.globalChoice === "reuse" ? "Reuse existing" : "Keep both"}
+                        {filesImport.globalChoice === "reuse" ? t.dataTools.reuse : t.dataTools.keepBoth}
                       </span>
                     ) : (
                       <ChoicePair

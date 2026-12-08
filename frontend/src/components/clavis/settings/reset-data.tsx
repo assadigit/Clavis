@@ -15,6 +15,7 @@ import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
 import { Ix } from "../icons";
 import { Btn, CheckBox, FieldLabel, Modal, SectionHeader } from "../ui-bits";
+import { useStrings } from "@/lib/clavis/i18n";
 
 export function StartFromScratchCard({
   state,
@@ -27,6 +28,7 @@ export function StartFromScratchCard({
 }) {
   const [open, setOpen] = useState(false);
   const [alsoResetSettings, setAlsoResetSettings] = useState(false);
+  const t = useStrings();
   const [working, setWorking] = useState(false);
 
   async function doReset() {
@@ -36,7 +38,7 @@ export function StartFromScratchCard({
     setWorking(false);
     if (res.ok) {
       setOpen(false);
-      toast.success("Everything was erased. Starting fresh.");
+      toast.success(t.resetData.erasedToast);
     }
   }
 
@@ -44,21 +46,20 @@ export function StartFromScratchCard({
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-      <SectionHeader icon={Eraser} title="Start from scratch" />
+      <SectionHeader icon={Eraser} title={t.resetData.title} />
       <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-        Erase everything and begin with the empty first-run state — nothing is left that could
-        bring deleted or previous-version credentials back.
+        {t.resetData.description}
       </p>
       <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
         <Btn
           variant="danger"
-          label="Erase all data…"
+          label={t.resetData.eraseButton}
           onClick={() => {
             setAlsoResetSettings(false);
             setOpen(true);
           }}
           disabled={readOnly}
-          title="Erase every credential, group, category, backup and the deletion memory"
+          title={t.resetData.eraseButtonTitle}
         />
       </div>
 
@@ -67,13 +68,13 @@ export function StartFromScratchCard({
         onClose={() => {
           if (!working) setOpen(false);
         }}
-        title="Start from scratch?"
+        title={t.resetData.modalTitle}
         footer={
           <>
-            <Btn variant="ghost" label="Cancel" onClick={() => setOpen(false)} disabled={working} />
+            <Btn variant="ghost" label={t.common.cancel} onClick={() => setOpen(false)} disabled={working} />
             <Btn
               variant="danger"
-              label="Erase everything"
+              label={t.resetData.confirm}
               onClick={() => void doReset()}
               disabled={working}
             />
@@ -81,26 +82,26 @@ export function StartFromScratchCard({
         }
       >
         <p className="t-muted" style={{ margin: "0 0 var(--space-3) 0", fontSize: "var(--text-sm)" }}>
-          This erases, permanently:
+          {t.resetData.erasesTitle}
         </p>
         <ul
           className="flex flex-col"
           style={{ gap: "var(--space-1)", margin: "0 0 var(--space-3) 0", padding: 0, paddingInlineStart: "var(--space-4)", listStyle: "disc",   /* logical (§120) */ fontSize: "var(--text-sm)" }}
         >
-          <li>Every credential, group and category — the Trash, recent and pinned state too</li>
-          <li>The deletion memory (what keeps deleted entries deleted)</li>
+          <li>{t.resetData.bulletEntries}</li>
+          <li>{t.resetData.bulletDeletionMemory}</li>
           <li>
             {nBackups === 0
-              ? "The automatic backups (none exist yet — and none will survive this)"
-              : `All ${nBackups} automatic ${nBackups === 1 ? "backup" : "backups"} — nothing old is left anywhere to restore from`}
+              ? t.resetData.bulletBackupsZero
+              : t.resetData.bulletBackups(nBackups)}
           </li>
         </ul>
         <div className="flex flex-col" style={{ gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
-          <FieldLabel>Your app settings stay (shortcut, dark mode, window position)</FieldLabel>
+          <FieldLabel>{t.resetData.keepLine}</FieldLabel>
           <CheckBox
             checked={alsoResetSettings}
             onChange={setAlsoResetSettings}
-            label="Also reset app settings (shortcut, dark mode, Start with Windows, window position)"
+            label={t.resetData.alsoReset}
           />
         </div>
         <p
@@ -108,7 +109,7 @@ export function StartFromScratchCard({
           style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)" }}
         >
           <Ix icon={AlertTriangle} size="sm" />
-          This cannot be undone. If you might want anything back, export a backup first.
+          {t.resetData.cannotUndo}
         </p>
       </Modal>
     </div>

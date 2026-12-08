@@ -580,8 +580,12 @@ export const fa: Strings = {
     contains: (items, groups, cats) => `این پشتیبان ${items.toLocaleString("fa-IR")} آیتم، ${groups.toLocaleString("fa-IR")} گروه و ${cats.toLocaleString("fa-IR")} پوشه دارد.`,
     replaceDiscards: (items, groups) => `جایگزینی، ${items.toLocaleString("fa-IR")} آیتم و ${groups.toLocaleString("fa-IR")} گروه کنونی‌تان را دور می‌ریزد. ادغام هر دو سویه را نگه می‌دارد.`,
     preImportNote: "هر چه بشود، نخست از داده‌های کنونی‌تان پشتیبان گرفته می‌شود.",
+    restored: (name) => `پشتیبان «${name}» بازگردانی شد.`,
     notABackup: "این پرونده یک پشتیبان معتبر Clavis نیست.",
+    importedToast: (added, updated, skipped) =>
+      `درون‌ریزی شد — ${added.toLocaleString("fa-IR")} افزوده، ${updated.toLocaleString("fa-IR")} به‌روزرسانی، ${skipped.toLocaleString("fa-IR")} نادیده گرفته شد.`,
     conflictsTitle: "چرخش تداخل‌های درون‌ریزی",
+    conflictsAria: "چرخش تداخل",
     importNFiles: (n) => `درون‌ریزی ${n.toLocaleString("fa-IR")} پرونده`,
     forEveryConflict: "برای هر تداخل زیر:",
     reasonKey: "هم‌کلید با",
@@ -663,6 +667,7 @@ export const fa: Strings = {
     releasePage: "صفحهٔ انتشار",
     releasePageTitle: "باز کردن صفحهٔ انتشار در GitHub",
     updateNote: "به‌روزرسانی، نصب‌کنندهٔ جدید را بی‌صدا اجرا و Clavis را دوباره راه‌اندازی می‌کند.",
+    updateNotePortable: "به‌روزرسانی، پروندهٔ exe پرتابل را در همان‌جا جایگزین می‌کند و Clavis را دوباره راه‌اندازی می‌کند.",
     updateDataNote: "آیتم‌ها، گروه‌ها، پوشه‌ها و تنظیمات شما در %APPDATA%\\Clavis دقیقاً همان‌گونه می‌مانند که هستند.",
   },
 

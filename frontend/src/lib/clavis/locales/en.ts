@@ -592,8 +592,12 @@ export const en = {
     contains: (items: number, groups: number, cats: number) => `The backup contains ${items} items, ${groups} groups and ${cats} categories.`,
     replaceDiscards: (items: number, groups: number) => `Replacing discards your current ${items} items and ${groups} groups. Merging keeps both sides.`,
     preImportNote: "A backup of your current data is made first, either way.",
+    restored: (name: string) => `Backup “${name}” restored.`,
     notABackup: "Not a valid Clavis backup file.",
+    importedToast: (added: number, updated: number, skipped: number) =>
+      `Imported — added ${added}, updated ${updated}, skipped ${skipped}.`,
     conflictsTitle: "Resolve import conflicts",
+    conflictsAria: "Conflict resolution",
     importNFiles: (n: number) => `Import ${n} file${n === 1 ? "" : "s"}`,
     forEveryConflict: "For every conflict below:",
     reasonKey: "same key as",
@@ -670,6 +674,7 @@ export const en = {
     releasePage: "Release page",
     releasePageTitle: "Open the release page on GitHub",
     updateNote: "Updating runs the new installer silently and relaunches Clavis.",
+    updateNotePortable: "Updating swaps the portable exe in place and relaunches Clavis.",
     updateDataNote: "Your items, groups, categories and settings in %APPDATA%\\Clavis stay exactly as they are.",
   },
 

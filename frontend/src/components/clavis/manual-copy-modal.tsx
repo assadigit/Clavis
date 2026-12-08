@@ -11,7 +11,7 @@
 
 import { useEffect, useRef } from "react";
 import { CheckCheck } from "lucide-react";
-import { messages } from "@/lib/clavis/messages";
+import { useStrings } from "@/lib/clavis/i18n";
 import { Btn, FieldHint, Modal } from "./ui-bits";
 
 export interface ManualCopyModalProps {
@@ -24,6 +24,7 @@ export interface ManualCopyModalProps {
 }
 
 export function ManualCopyModal({ open, title, text, onClose }: ManualCopyModalProps) {
+  const t = useStrings();
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
 
   /* Select the whole payload whenever the dialog opens (and on re-focus) so
@@ -43,7 +44,7 @@ export function ManualCopyModal({ open, title, text, onClose }: ManualCopyModalP
   return (
     <Modal
       open={open}
-      title={messages.manualCopyTitle}
+      title={t.manualCopy.title}
       onClose={onClose}
       width="min(720px, calc(100vw - var(--space-6)))"
       footer={
@@ -51,11 +52,11 @@ export function ManualCopyModal({ open, title, text, onClose }: ManualCopyModalP
           <Btn
             variant="glass"
             icon={CheckCheck}
-            label="Select all"
+            label={t.common.selectAll}
             onClick={() => areaRef.current?.select()}
-            ariaLabel="Select the whole content"
+            ariaLabel={t.manualCopy.selectAll}
           />
-          <Btn variant="primary" label="Done" onClick={onClose} />
+          <Btn variant="primary" label={t.common.done} onClick={onClose} />
         </>
       }
     >
@@ -63,14 +64,14 @@ export function ManualCopyModal({ open, title, text, onClose }: ManualCopyModalP
         <p style={{ margin: 0, fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }} dir="auto">
           {title}
         </p>
-        <FieldHint>{messages.manualCopyHint}</FieldHint>
+        <FieldHint>{t.manualCopy.hint}</FieldHint>
         <textarea
           ref={areaRef}
           readOnly
           value={text}
           rows={12}
           dir="auto"
-          aria-label={`Content to copy manually: ${title}`}
+          aria-label={t.manualCopy.dialog(title)}
           onFocus={(e) => e.currentTarget.select()}
           className="glass-input clavis-scroll"
           style={{

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Check, Download, ExternalLink, RefreshCw } from "lucide-react";
 import { platform } from "@/desktop/platform";
+import { useStrings } from "@/lib/clavis/i18n";
 import { Btn } from "../ui-bits";
 import { Ix } from "../icons";
 
@@ -43,6 +44,7 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [installing, setInstalling] = useState(false);
+  const t = useStrings();
   const [progress, setProgress] = useState<{ stage: string; pct: number } | null>(null);
 
   /* Go → JS progress/notice events. */
@@ -52,16 +54,16 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
         if (p.stage === "failed") {
           setInstalling(false);
           setProgress(null);
-          toast.error("The update did not finish. Nothing was changed.");
+          toast.error(t.updater.failedToast);
         } else {
           setProgress({ stage: p.stage, pct: p.pct });
         }
       }),
       platform.onUpdateAvailable((a) => {
-        toast(`Clavis ${a.latest} is available`, {
+        toast(t.updater.availableToast(a.latest), {
           duration: 10000,
           action: {
-            label: "Update now",
+            label: t.updater.updateNow,
             onClick: () => {
               void doInstall();
             },
@@ -81,7 +83,7 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
     if (res.ok) {
       setInfo(res);
     } else {
-      setError(res.error ?? "Could not check for updates.");
+      setError(res.error ?? t.updater.checkFailed);
     }
     setChecking(false);
   }
@@ -94,7 +96,7 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
     if (!res.ok) {
       setInstalling(false);
       setProgress(null);
-      toast.error(res.error ?? "The update could not be installed.");
+      toast.error(res.error ?? t.updater.installFailed);
     }
     /* On success the app restarts into the new version; no else branch. */
   }
@@ -103,29 +105,29 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
   const busy = checking || installing;
 
   let status: React.ReactNode;
-  if (checking) status = "Checking GitHub for a newer release…";
+  if (checking) status = t.updater.checking;
   else if (installing)
     status =
       progress?.stage === "downloading"
-        ? `Downloading — ${Math.round(progress.pct)}%`
+        ? t.updater.downloading(progress.pct)
         : progress?.stage === "installing"
-          ? "Installing — Clavis will restart…"
-          : "Preparing the update…";
+          ? t.updater.installing
+          : t.updater.preparing;
   else if (info?.available)
     status = (
       <span className="t-accent flex items-center" style={{ gap: "var(--space-2)" }}>
         <Ix icon={Download} size="sm" />
-        Clavis {info.latest} is available
+        {t.updater.availableLine(info.latest)}
       </span>
     );
   else if (checked)
     status = (
       <span className="flex items-center" style={{ gap: "var(--space-2)" }}>
         <Ix icon={Check} size="sm" style={{ color: "var(--color-success-text, var(--color-accent-text))" }} />
-        You're up to date — {info?.latest ?? currentVersion}
+        {t.updater.upToDate(info?.latest ?? currentVersion)}
       </span>
     );
-  else status = `Version ${currentVersion}`;
+  else status = t.updater.versionLine(currentVersion);
 
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
@@ -138,29 +140,29 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
             <Btn
               variant="primary"
               icon={Download}
-              label={`Update to ${info.latest}`}
+              label={t.updater.updateTo(info.latest)}
               onClick={() => void doInstall()}
-              ariaLabel="Install the update now"
-              title="Download and install — your data is never touched"
+              ariaLabel={t.updater.installNow}
+              title={t.updater.installTitle}
             />
           ) : null}
           {info?.available && !info.installable ? (
             <Btn
               variant="primary"
               icon={Download}
-              label="Get the installer"
+              label={t.updater.getInstaller}
               onClick={() => void platform.openReleasePage(info.url)}
-              title="Open the release page in your browser"
+              title={t.updater.getInstallerTitle}
             />
           ) : null}
           <Btn
             variant="glass"
             icon={RefreshCw}
-            label={checking ? "Checking…" : "Check for updates"}
+            label={checking ? t.updater.checkingShort : t.updater.check}
             onClick={() => void doCheck()}
             disabled={busy}
-            ariaLabel="Check for updates"
-            title="Compare your version with the latest GitHub release"
+            ariaLabel={t.updater.check}
+            title={t.updater.checkTitle}
           />
         </span>
       </div>
@@ -168,7 +170,7 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
       {installing && progress ? (
         <div
           role="progressbar"
-          aria-label="Update progress"
+          aria-label={t.updater.progressAria}
           aria-valuenow={Math.max(0, Math.min(100, Math.round(progress.pct)))}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -208,24 +210,24 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
               <Btn
                 variant="glass"
                 icon={Download}
-                label="Download installer"
+                label={t.updater.downloadInstaller}
                 onClick={() => void platform.openReleasePage(info.url)}
-                title="Open the release page in your browser"
+                title={t.updater.getInstallerTitle}
               />
             ) : null}
             <Btn
               variant="ghost"
               icon={ExternalLink}
-              label="Release page"
+              label={t.updater.releasePage}
               onClick={() => void platform.openReleasePage(info.url)}
-              title="Open the release page on GitHub"
+              title={t.updater.releasePageTitle}
             />
           </div>
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
             {info.mode === "installed"
-              ? "Updating runs the new installer silently and relaunches Clavis."
-              : "Updating swaps the portable exe in place and relaunches Clavis."}{" "}
-            Your items, groups, categories and settings in %APPDATA%\Clavis stay exactly as they are.
+              ? t.updater.updateNote
+              : t.updater.updateNotePortable}{" "}
+            {t.updater.updateDataNote}
           </p>
         </div>
       ) : null}

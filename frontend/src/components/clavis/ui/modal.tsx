@@ -13,6 +13,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Ix } from "../icons";
 import { useEscStack } from "./dismiss";
+import { useStrings } from "@/lib/clavis/i18n";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -55,6 +56,7 @@ export function Modal({
    *  is rich content (an icon + live name) instead of a plain string. */
   ariaLabel?: string;
 }) {
+  const t = useStrings();
   useEscStack(open, onClose);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -125,7 +127,7 @@ export function Modal({
         className="glass-panel clavis-pop-in relative flex flex-col"
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === "string" ? title : ariaLabel ?? "Clavis dialog"}
+        aria-label={typeof title === "string" ? title : ariaLabel ?? t.ui.dialogAria}
         style={{
           width: width ?? "min(560px, calc(100vw - var(--space-6)))",
           maxHeight: "calc(var(--clavis-modal-vh, 100dvh) - var(--space-6))",
@@ -141,7 +143,7 @@ export function Modal({
             type="button"
             className="clavis-btn clavis-btn-ghost"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={t.ui.closeDialog}
             style={{ padding: "var(--space-1)" }}
           >
             <Ix icon={X} size="sm" />

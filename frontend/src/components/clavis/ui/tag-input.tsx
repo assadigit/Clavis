@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Hash, X } from "lucide-react";
 import { Ix } from "../icons";
 import { useDismiss } from "./dismiss";
+import { useStrings } from "@/lib/clavis/i18n";
 
 export function TagInput({
   value,
@@ -22,6 +23,7 @@ export function TagInput({
   disabled?: boolean;
   id?: string;
 }) {
+  const tt = useStrings();
   const [input, setInput] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
@@ -82,7 +84,7 @@ export function TagInput({
                 e.stopPropagation();
                 onChange(value.filter((x) => x !== t));
               }}
-              aria-label={`Remove tag ${t}`}
+              aria-label={tt.ui.removeTag(t)}
               className="clavis-focusable"
               style={{ display: "inline-flex", color: "var(--text-muted)", background: "transparent", border: "none", cursor: "pointer", padding: 0 }}
             >
@@ -95,8 +97,8 @@ export function TagInput({
           value={input}
           disabled={disabled}
           dir="auto"
-          placeholder={value.length === 0 ? "Add tags…" : ""}
-          aria-label="Add tag"
+          placeholder={value.length === 0 ? tt.ui.addTags : ""}
+          aria-label={tt.ui.addTagAria}
           onChange={(e) => {
             setInput(e.target.value);
             setOpen(true);
