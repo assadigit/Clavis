@@ -26,6 +26,7 @@ import {
 } from "@dnd-kit/sortable";
 import { Check, Layers, Link2, Plus } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, Group } from "@/lib/clavis/types";
 import { groupMemberKeys, rowPreview, sharedCountMap, sharedItems } from "./derive";
 import { EntryTypeIcon, Ix } from "./icons";
@@ -44,6 +45,7 @@ export interface ManageItemsModalProps {
 
 export function ManageItemsModal(props: ManageItemsModalProps) {
   const { group, state, call, readOnly, onClose, onCreateItemHere } = props;
+  const t = useStrings();
   const [addQuery, setAddQuery] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
@@ -97,7 +99,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
     if (readOnly || picked.size === 0) return;
     const res = await call("addItemsToGroup", { groupId: group.id, itemIds: [...picked] });
     if (res.ok) {
-      toast.success(`Added ${picked.size} ${picked.size === 1 ? "item" : "items"} to “${group.name}”.`);
+      toast.success(t.manageItems.addedNTo(picked.size, group.name));
       setPicked(new Set());
       setAddQuery("");
     }
@@ -107,7 +109,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
   async function addSharedNow(itemId: string, name: string) {
     if (readOnly) return;
     const res = await call("addItemsToGroup", { groupId: group.id, itemIds: [itemId] });
-    if (res.ok) toast.success(`Added “${name}” to “${group.name}”.`);
+    if (res.ok) toast.success(t.manageItems.addedOneTo(name, group.name));
   }
 
   function createHere() {
@@ -123,15 +125,15 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
       title={
         <span className="flex items-center" style={{ gap: "var(--space-2)" }}>
           <Ix icon={Layers} size="md" style={{ color: "var(--color-accent-text)" }} />
-          Manage items
+          {t.manageItems.title}
         </span>
       }
       footer={
         <>
           <span className="t-muted flex-1 truncate" style={{ fontSize: "var(--text-xs)" }} dir="auto">
-            {members.length} {members.length === 1 ? "item" : "items"} · copied as NAME=value lines in this order
+            {t.manageItems.memberCount(members.length)} {t.manageItems.groupOrder}
           </span>
-          <Btn variant="primary" label="Done" onClick={onClose} />
+          <Btn variant="primary" label={t.manageItems.done} onClick={onClose} />
         </>
       }
     >
@@ -142,8 +144,8 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
           <span className="t-muted truncate" style={{ fontSize: "var(--text-sm)" }} dir="auto">
             Group “{group.name}”
           </span>
-          <FieldLabel>Current items</FieldLabel>
-          <FieldHint>Drag the grip to reorder — this is the exact order Copy group uses.</FieldHint>
+          <FieldLabel>{t.manageItems.currentItems}</FieldLabel>
+          <FieldHint>{t.manageItems.dragHint}</FieldHint>
         </div>
 
         {members.length === 0 ? (
@@ -153,7 +155,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
           >
             <Ix icon={Layers} size="lg" style={{ color: "var(--color-accent-text)" }} />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-              No items yet — add the ones you copy together below.
+              {t.manageItems.noItems}
             </span>
           </div>
         ) : (
@@ -195,8 +197,8 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                       type="button"
                       className="glass-chip clavis-focusable inline-flex items-center"
                       style={{ gap: "var(--space-1)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", cursor: "pointer", color: "var(--color-accent-text)", maxWidth: "100%" }}
-                      title={`Add the shared credential “${i.name}” to this group`}
-                      aria-label={`Add shared credential ${i.name} to this group`}
+                      title={t.manageItems.addSharedAria(i.name)}
+                      aria-label={t.manageItems.addSharedTitle(i.name)}
                       onClick={() => void addSharedNow(i.id, i.name)}
                     >
                       <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", flexShrink: 0 }} />
@@ -207,7 +209,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                 </div>
               </div>
             ) : null}
-            <FieldLabel>Add items</FieldLabel>
+            <FieldLabel>{t.manageItems.addItems}</FieldLabel>
             <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
               {/* F-027 (UI-audit round 1 Phase 10): shared SearchField. */}
               <SearchField
@@ -219,13 +221,13 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                     void applyPicked();
                   }
                 }}
-                placeholder="Search items to add…"
-                ariaLabel="Search items to add"
+                placeholder={t.manageItems.searchPlaceholder}
+                ariaLabel={t.manageItems.searchAria}
                 autoFocus
               />
               <Btn
                 variant="primary"
-                label={picked.size > 0 ? `Add ${picked.size} item${picked.size === 1 ? "" : "s"}` : "Add items"}
+                label={picked.size > 0 ? t.manageItems.addN(picked.size) : t.manageItems.addItems}
                 onClick={() => void applyPicked()}
                 disabled={picked.size === 0}
               />
@@ -286,11 +288,11 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                   className="t-muted"
                   style={{ fontSize: "var(--text-sm)", padding: "var(--space-2) var(--space-3)", textAlign: "center" }}
                 >
-                  {addQuery.trim() === "" ? "Every item in your vault is already in this group." : "Nothing found."}
+                  {addQuery.trim() === "" ? t.manageItems.everythingHere : t.nothing.found}
                 </span>
               ) : null}
             </div>
-            <Btn variant="ghost" icon={Plus} label="Create new item here" onClick={createHere} />
+            <Btn variant="ghost" icon={Plus} label={t.manageItems.createNewHere} onClick={createHere} />
           </div>
         ) : null}
       </div>

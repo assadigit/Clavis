@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Ix } from "../icons";
+import { useStrings } from "@/lib/clavis/i18n";
 import { useDismiss } from "../ui/dismiss";
 import { EmojiPanel, EmojiTrigger } from "./emoji-picker";
 
@@ -52,44 +53,43 @@ export interface RichTextEditorProps {
 interface ToolDef {
   cmd: string;
   icon: LucideIcon;
-  label: string;
   /** Active-state key; omit for commands without one (undo/redo/clear). */
   stateKey?: string;
 }
 
 const INLINE_TOOLS: ToolDef[] = [
-  { cmd: "bold", icon: Bold, label: "Bold", stateKey: "bold" },
-  { cmd: "italic", icon: Italic, label: "Italic", stateKey: "italic" },
-  { cmd: "underline", icon: Underline, label: "Underline", stateKey: "underline" },
-  { cmd: "strikeThrough", icon: Strikethrough, label: "Strikethrough", stateKey: "strikeThrough" },
+  { cmd: "bold", icon: Bold, stateKey: "bold" },
+  { cmd: "italic", icon: Italic, stateKey: "italic" },
+  { cmd: "underline", icon: Underline, stateKey: "underline" },
+  { cmd: "strikeThrough", icon: Strikethrough, stateKey: "strikeThrough" },
 ];
 
 const ALIGN_TOOLS: ToolDef[] = [
-  { cmd: "justifyLeft", icon: AlignLeft, label: "Align left", stateKey: "justifyLeft" },
-  { cmd: "justifyCenter", icon: AlignCenter, label: "Align center", stateKey: "justifyCenter" },
-  { cmd: "justifyRight", icon: AlignRight, label: "Align right", stateKey: "justifyRight" },
+  { cmd: "justifyLeft", icon: AlignLeft, stateKey: "justifyLeft" },
+  { cmd: "justifyCenter", icon: AlignCenter, stateKey: "justifyCenter" },
+  { cmd: "justifyRight", icon: AlignRight, stateKey: "justifyRight" },
 ];
 
 const LIST_TOOLS: ToolDef[] = [
-  { cmd: "insertUnorderedList", icon: List, label: "Bulleted list", stateKey: "insertUnorderedList" },
-  { cmd: "insertOrderedList", icon: ListOrdered, label: "Numbered list", stateKey: "insertOrderedList" },
+  { cmd: "insertUnorderedList", icon: List, stateKey: "insertUnorderedList" },
+  { cmd: "insertOrderedList", icon: ListOrdered, stateKey: "insertOrderedList" },
 ];
 
 const HISTORY_TOOLS: ToolDef[] = [
-  { cmd: "undo", icon: Undo2, label: "Undo" },
-  { cmd: "redo", icon: Redo2, label: "Redo" },
-  { cmd: "removeFormat", icon: Eraser, label: "Clear formatting" },
+  { cmd: "undo", icon: Undo2 },
+  { cmd: "redo", icon: Redo2 },
+  { cmd: "removeFormat", icon: Eraser },
 ];
 
 type ActiveMap = Partial<Record<string, boolean>>;
 
-function ToolButton({ tool, pressed, disabled, onExec }: { tool: ToolDef; pressed?: boolean; disabled?: boolean; onExec: (cmd: string) => void }) {
+function ToolButton({ tool, label, pressed, disabled, onExec }: { tool: ToolDef; label: string; pressed?: boolean; disabled?: boolean; onExec: (cmd: string) => void }) {
   return (
     <button
       type="button"
       disabled={disabled}
-      title={tool.label}
-      aria-label={tool.label}
+      title={label}
+      aria-label={label}
       aria-pressed={tool.stateKey ? (pressed === true ? "true" : "false") : undefined}
       /* mousedown is swallowed so the editor's selection survives the click */
       onMouseDown={(e) => e.preventDefault()}
@@ -106,6 +106,22 @@ function ToolDivider() {
 }
 
 export function RichTextEditor({ value, onChange, disabled, ariaLabel, placeholder, rows = 12, id }: RichTextEditorProps) {
+  const t = useStrings();
+  /* The toolbar labels are locale state; the tool definitions are not. */
+  const toolLabels: Record<string, string> = {
+    bold: t.richText.bold,
+    italic: t.richText.italic,
+    underline: t.richText.underline,
+    strikeThrough: t.richText.strikethrough,
+    justifyLeft: t.richText.alignLeft,
+    justifyCenter: t.richText.alignCenter,
+    justifyRight: t.richText.alignRight,
+    insertUnorderedList: t.richText.bulletedList,
+    insertOrderedList: t.richText.numberedList,
+    undo: t.richText.undo,
+    redo: t.richText.redo,
+    removeFormat: t.richText.clearFormatting,
+  };
   const edRef = useRef<HTMLDivElement | null>(null);
   /* null = "never synced"; the first effect pass writes the initial HTML. */
   const lastEmitted = useRef<string | null>(null);
@@ -229,23 +245,23 @@ export function RichTextEditor({ value, onChange, disabled, ariaLabel, placehold
           under the toolbar, over the editable area) and spans the editor's
           full width — never the 28px trigger (harness round v1.15.0). */}
       <div ref={toolbarWrapRef} className="relative">
-        <div className="clavis-tool-bar" role="toolbar" aria-label="Text formatting">
-          {INLINE_TOOLS.map((t) => (
-            <ToolButton key={t.cmd} tool={t} pressed={active[t.stateKey as string]} disabled={disabled} onExec={exec} />
+        <div className="clavis-tool-bar" role="toolbar" aria-label={t.richText.toolbarAria}>
+          {INLINE_TOOLS.map((tool) => (
+            <ToolButton key={tool.cmd} tool={tool} label={toolLabels[tool.cmd]} pressed={active[tool.stateKey as string]} disabled={disabled} onExec={exec} />
           ))}
           <ToolDivider />
-          {ALIGN_TOOLS.map((t) => (
-            <ToolButton key={t.cmd} tool={t} pressed={active[t.stateKey as string]} disabled={disabled} onExec={exec} />
+          {ALIGN_TOOLS.map((tool) => (
+            <ToolButton key={tool.cmd} tool={tool} label={toolLabels[tool.cmd]} pressed={active[tool.stateKey as string]} disabled={disabled} onExec={exec} />
           ))}
           <ToolDivider />
-          {LIST_TOOLS.map((t) => (
-            <ToolButton key={t.cmd} tool={t} pressed={active[t.stateKey as string]} disabled={disabled} onExec={exec} />
+          {LIST_TOOLS.map((tool) => (
+            <ToolButton key={tool.cmd} tool={tool} label={toolLabels[tool.cmd]} pressed={active[tool.stateKey as string]} disabled={disabled} onExec={exec} />
           ))}
           <ToolDivider />
           <EmojiTrigger open={emojiOpen} onToggle={toggleEmoji} disabled={disabled} />
           <ToolDivider />
-          {HISTORY_TOOLS.map((t) => (
-            <ToolButton key={t.cmd} tool={t} disabled={disabled} onExec={exec} />
+          {HISTORY_TOOLS.map((tool) => (
+            <ToolButton key={tool.cmd} tool={tool} label={toolLabels[tool.cmd]} disabled={disabled} onExec={exec} />
           ))}
         </div>
         {emojiOpen ? <EmojiPanel onInsert={insertEmoji} onClose={closeEmoji} flip={emojiFlip} /> : null}

@@ -18,9 +18,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Smile } from "lucide-react";
 import { Ix } from "../icons";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { EmojiEntry, EmojiGroup } from "./emoji-types";
 
-/** Short tab labels for the nine CLDR groups (dataset order). */
+/** Short tab labels for the nine CLDR groups (dataset order). These are the
+ *  DATASET'S own group names — data, not UI chrome — so they stay as-is in
+ *  every locale, exactly like the English emoji names the search matches. */
 const GROUP_TABS: { title: string; short: string }[] = [
   { title: "Smileys & Emotion", short: "Smileys" },
   { title: "People & Body", short: "People" },
@@ -69,12 +72,13 @@ function saveRecents(list: string[]): void {
 /** The toolbar trigger. The panel itself is owned by RichTextEditor so it
  *  can span the editor's full width (see the file header). */
 export function EmojiTrigger({ open, onToggle, disabled }: { open: boolean; onToggle: () => void; disabled?: boolean }) {
+  const t = useStrings();
   return (
     <button
       type="button"
       disabled={disabled}
-      title="Emoji"
-      aria-label="Insert an emoji"
+      title={t.emojiPicker.title}
+      aria-label={t.emojiPicker.insertAria}
       aria-haspopup="true"
       aria-expanded={open}
       /* mousedown is swallowed so the editor's selection survives the click */
@@ -88,6 +92,7 @@ export function EmojiTrigger({ open, onToggle, disabled }: { open: boolean; onTo
 }
 
 export function EmojiPanel({ onInsert, onClose, flip }: { onInsert: (emoji: string) => void; onClose: () => void; flip?: boolean }) {
+  const t = useStrings();
   const [groups, setGroups] = useState<EmojiGroup[] | null>(null);
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState("");
@@ -142,26 +147,26 @@ export function EmojiPanel({ onInsert, onClose, flip }: { onInsert: (emoji: stri
   }
 
   return (
-    <div className="clavis-emoji-panel" data-flip={flip === true ? "true" : "false"} role="dialog" aria-label="Emoji picker">
+    <div className="clavis-emoji-panel" data-flip={flip === true ? "true" : "false"} role="dialog" aria-label={t.emojiPicker.pickerAria}>
       <input
         type="search"
         className="glass-input"
-        aria-label="Search emoji by name"
-        placeholder="Search emoji…"
+        aria-label={t.emojiPicker.searchAria}
+        placeholder={t.emojiPicker.searchPlaceholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         style={{ fontSize: "var(--text-sm)", padding: "var(--space-1) var(--space-2)" }}
       />
       {groups === null ? (
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", padding: "var(--space-2)" }} role="status">
-          Loading emojis…
+          {t.emojiPicker.loading}
         </p>
       ) : (
         <>
-          <div className="clavis-emoji-tabs" role="tablist" aria-label="Emoji categories">
+          <div className="clavis-emoji-tabs" role="tablist" aria-label={t.emojiPicker.categoriesAria}>
             {recents.length > 0 && search === "" ? (
               <button type="button" role="tab" aria-selected={tab === -1} onClick={() => setTab(-1)} className="clavis-emoji-tab">
-                Recent
+                {t.emojiPicker.recent}
               </button>
             ) : null}
             {GROUP_TABS.map((g, i) => (
@@ -180,13 +185,13 @@ export function EmojiPanel({ onInsert, onClose, flip }: { onInsert: (emoji: stri
           </div>
           {results.length === 0 ? (
             <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", padding: "var(--space-2)" }}>
-              {search === "" ? "Nothing here yet — pick a few emojis first." : `No emoji matches “${query.trim()}”.`}
+              {search === "" ? t.emojiPicker.noRecent : t.emojiPicker.noMatch(query.trim())}
             </p>
           ) : (
             <div
               className="clavis-emoji-grid clavis-scroll"
               role="listbox"
-              aria-label={search === "" ? (tab === -1 ? "Recent emoji" : GROUP_TABS[tab]?.title) : "Emoji search results"}
+              aria-label={search === "" ? (tab === -1 ? t.emojiPicker.recentAria : GROUP_TABS[tab]?.title) : t.emojiPicker.resultsAria}
               onMouseDown={(e) => e.preventDefault()}
             >
               {results.map((e) => (

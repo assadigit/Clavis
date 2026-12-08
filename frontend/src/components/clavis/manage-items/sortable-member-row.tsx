@@ -9,6 +9,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
 import { EntryTypeIcon, Ix } from "../icons";
+import { useStrings } from "@/lib/clavis/i18n";
 import { MemberRowBody } from "../ui-bits";
 
 /* The big-screen member card: taller than the editor's summary rows, grip +
@@ -43,10 +44,11 @@ export function SortableMemberRow({
   canMoveDown: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: itemId });
+  const t = useStrings();
   const rowLabel =
     shared > 0
-      ? `${name}, used in ${shared} ${shared === 1 ? "group" : "groups"}, key ${valueKey}`
-      : `${name}, key ${valueKey}`;
+      ? t.manageItems.rowAriaShared(name, shared, valueKey)
+      : t.manageItems.rowAria(name, valueKey);
   return (
     <div
       ref={setNodeRef}
@@ -67,8 +69,8 @@ export function SortableMemberRow({
           type="button"
           {...attributes}
           {...listeners}
-          aria-label={`Reorder ${name}`}
-          title="Drag to reorder"
+          aria-label={t.manageItems.reorderAria(name)}
+          title={t.manageItems.dragToReorder}
           className="clavis-focusable"
           style={{
             display: "inline-flex",
@@ -103,8 +105,8 @@ export function SortableMemberRow({
           type="button"
           onClick={onMoveUp}
           disabled={disabled || !canMoveUp}
-          aria-label={`Move ${name} up`}
-          title="Move up"
+          aria-label={t.manageItems.moveUpAria(name)}
+          title={t.manageItems.moveUp}
           className="clavis-btn clavis-btn-ghost clavis-row-action"
           style={{ padding: "var(--space-1)" }}
         >
@@ -114,8 +116,8 @@ export function SortableMemberRow({
           type="button"
           onClick={onMoveDown}
           disabled={disabled || !canMoveDown}
-          aria-label={`Move ${name} down`}
-          title="Move down"
+          aria-label={t.manageItems.moveDownAria(name)}
+          title={t.manageItems.moveDown}
           className="clavis-btn clavis-btn-ghost clavis-row-action"
           style={{ padding: "var(--space-1)" }}
         >
@@ -125,8 +127,8 @@ export function SortableMemberRow({
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          aria-label={`Remove ${name} from group`}
-          title="Remove from group"
+          aria-label={t.manageItems.removeAria(name)}
+          title={t.manageItems.removeFromGroup}
           className="clavis-btn clavis-btn-ghost clavis-row-action"
           style={{ padding: "var(--space-1)", color: "var(--color-danger-text)" }}
         >

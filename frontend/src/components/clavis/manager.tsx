@@ -116,9 +116,9 @@ export function Manager(props: ManagerProps) {
           kind === "item"
             ? data.items.find((i) => i.id === id)?.name
             : data.groups.find((g) => g.id === id)?.name;
-        /* F-012 (UI-audit round 1 Phase 7): one voice — messages.ts. Item
-           copies are one value (lineCount means nothing); groups report
-           their block size. */
+        /* F-012 (UI-audit round 1 Phase 7): one voice — messages.ts, now
+           retired into the dictionary's copy.* section. Item copies are one
+           value (lineCount means nothing); groups report their block size. */
         const m = currentStrings();
         toast.success(
           kind === "group" && res.lineCount != null && name
