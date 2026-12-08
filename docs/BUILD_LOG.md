@@ -279,3 +279,10 @@ Short running entries. (Newest last.)
 - Gates re-run this session on the released head: Go 1.27.3 user-space — gofmt clean, `go test ./internal/...` green; frontend — 264/264 vitest, `tsc --noEmit` + vite build clean, token lint clean, AA contrast 30/30.
 - Version 1.21.0 in all five places (the `app.go` line via a byte-safe python patch — tabs untouched, the ad51df3 lesson); tag `v1.21.0`.
 - **The release:** the Release workflow ran green on the tag push and the release is live with both artifacts in the self-updater's exact names — the run/release ids and artifact digests are recorded in HANDOFF (this session's entry).
+
+
+## The bilingual round, Session A in flight (2026-12-08) — the infrastructure + the first two harvest sweeps
+
+- v1.21.0 shipped first (its own ledger above). Then: the shared dictionary (`frontend/src/lib/clavis/locales/{en,fa}.ts`, ~360 keys, `fa: typeof en` — a missing/extra key is a compile error, verified biting with a deliberately broken copy), the locale seam (`i18n.tsx` LocaleProvider/useStrings/useLocale + React-free `i18n-core.ts` currentStrings for client.ts and the pure tree.ts), Vazirmatn (variable + static 400, both entries + the harness), `--font-ui` under `html[lang="fa"]`, the layout-effect dir/lang, the 18-site logical-property audit, the Language row (localStorage `clavis.locale`), ~28 surfaces migrated, the completeness vitest.
+- Harvest scripts (byte-exact, count-validated, idempotent): the agent sandbox keeps them under `scripts/harvest_batch{1..4}.py` + `rtl_audit_inline.py` — the pattern for the editors sweep.
+- Gates at the boundary: tsc clean, 268/268 vitest, vite build, token lint, AA contrast 30/30. REMAINING: the editors family, messages.ts retirement, the zero-literal grep gate, the fa-mode harness round, the v1.22.0 release ritual (glossary in the notes).
