@@ -18,6 +18,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
@@ -92,6 +93,30 @@ func (c *Clavis) GetState() service.StateEnvelope {
 
 // Dispatch is the single frontend entry point: action + JSON payload.
 func (c *Clavis) Dispatch(action, payloadJSON string) map[string]any {
+	/* v1.23.0 (the vault round): the vault verbs ride the same single
+	   entry point as every other action (the frontend's call() seam), so
+	   the dev harness's fake verbs and the real app share one path. The
+	   methods stay exported too (platform.ts's listVaults). */
+	switch action {
+	case "vaultList":
+		return c.ListVaults()
+	case "createVault", "renameVault", "switchVault", "removeVault":
+		var p map[string]any
+		if json.Unmarshal([]byte(payloadJSON), &p) != nil {
+			p = map[string]any{}
+		}
+		get := func(k string) string { v, _ := p[k].(string); return v }
+		switch action {
+		case "createVault":
+			return c.CreateVault(get("name"))
+		case "renameVault":
+			return c.RenameVault(get("id"), get("name"))
+		case "switchVault":
+			return c.SwitchVault(get("id"))
+		default:
+			return c.RemoveVault(get("id"))
+		}
+	}
 	before := c.core.Store.Version()
 	res := c.core.Dispatch(action, payloadJSON)
 	/* Cross-window sync (v1.3.2): the Manager and the popup are separate

@@ -102,7 +102,15 @@ export interface VaultListResult {
 
 export async function vaultList(): Promise<VaultListResult> {
   try {
-    return (await Call.ByName("main.Clavis.ListVaults")) as VaultListResult;
+    const res = (await apiCall("vaultList")) as Partial<VaultListResult> & ApiResult;
+    return {
+      ok: res.ok,
+      error: res.error,
+      vaults: res.vaults ?? [],
+      activeId: res.activeId ?? "",
+      activeName: res.activeName ?? "",
+      migrated: res.migrated ?? false,
+    };
   } catch (err) {
     return {
       ok: false,
@@ -116,35 +124,27 @@ export async function vaultList(): Promise<VaultListResult> {
 }
 
 export async function vaultCreate(name: string): Promise<{ ok: boolean; error?: string; id?: string }> {
-  try {
-    return (await Call.ByName("main.Clavis.CreateVault", name)) as { ok: boolean; error?: string; id?: string };
-  } catch (err) {
-    return { ok: false, error: String((err as Error)?.message ?? err) };
-  }
+  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
+  const res = (await apiCall("vaultCreate", { name })) as ApiResult & { id?: string };
+  return { ok: res.ok, error: res.error, id: res.id };
 }
 
 export async function vaultRename(id: string, name: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    return (await Call.ByName("main.Clavis.RenameVault", id, name)) as { ok: boolean; error?: string };
-  } catch (err) {
-    return { ok: false, error: String((err as Error)?.message ?? err) };
-  }
+  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
+  const res = (await apiCall("vaultRename", { id, name })) as ApiResult;
+  return { ok: res.ok, error: res.error };
 }
 
 export async function vaultSwitch(id: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    return (await Call.ByName("main.Clavis.SwitchVault", id)) as { ok: boolean; error?: string };
-  } catch (err) {
-    return { ok: false, error: String((err as Error)?.message ?? err) };
-  }
+  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
+  const res = (await apiCall("vaultSwitch", { id })) as ApiResult;
+  return { ok: res.ok, error: res.error };
 }
 
 export async function vaultRemove(id: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    return (await Call.ByName("main.Clavis.RemoveVault", id)) as { ok: boolean; error?: string };
-  } catch (err) {
-    return { ok: false, error: String((err as Error)?.message ?? err) };
-  }
+  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
+  const res = (await apiCall("vaultRemove", { id })) as ApiResult;
+  return { ok: res.ok, error: res.error };
 }
 
 export type ExportWhat =
