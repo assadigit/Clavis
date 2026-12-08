@@ -2102,17 +2102,6 @@ func (s *Store) ClearRecoveredNotice() {
 	s.recoveredNotice = nil
 }
 
-/*
-v1.23.0 (the vault round, DECISIONS §67): the vault metadata rides the
-
-	state snapshot as plain metadata — a vault name is a user-chosen label,
-	like a category name (never redacted; DataDir already crosses today).
-	SetVaultMeta is the ClearRecoveredNotice precedent: an in-memory
-	version++ with no disk write, so registry-only changes (rename, create,
-	remove-from-list) invalidate the service memo and the
-	clavis:data-changed broadcast re-seeds both windows. The app layer sets
-	it after every open/switch/rename.
-*/
 // SetVaultMeta (v1.23.0, DECISIONS §67) sets the vault metadata State
 // carries: the active vault's id + name and the registry list — plain,
 // never-redacted labels. It is the ClearRecoveredNotice precedent: an
@@ -2126,6 +2115,14 @@ func (s *Store) SetVaultMeta(active VaultMeta, list []VaultMeta) {
 	s.version++
 	s.vault = active
 	s.vaults = list
+}
+
+// ActiveVault returns the active vault's metadata (zero value before the
+// app layer wires it — the tests' bare stores).
+func (s *Store) ActiveVault() VaultMeta {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.vault
 }
 
 // RestoreBackup replaces the data with a named backup (§5.9 Data list).
