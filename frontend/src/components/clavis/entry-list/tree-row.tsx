@@ -167,7 +167,7 @@ export function TreeRowView(props: TreeRowViewProps) {
         {chevron}
         <EntryTypeIcon kind="category" isSecret={false} size="sm" style={{ color: "var(--text-muted)" }} />
         <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
-          <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
+          <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
             {row.name}
           </span>
           <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>

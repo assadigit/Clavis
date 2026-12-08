@@ -76,7 +76,7 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
             >
               <EntryTile kind={e.kind} isSecret={e.isSecret} />
               <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
-                <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>
+                <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>
                   {e.name}
                 </span>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>

@@ -15,7 +15,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, ClipboardCopy, Link2, Maximize2, Star } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
-import { useStrings } from "@/lib/clavis/i18n";
+import { useLocale, useStrings } from "@/lib/clavis/i18n";
 
 /** The v1.18.0 tree hooks (§61): when present, the row renders as a flat-
  *  ARIA treeitem (role/level/expanded), gains the leading cluster (chevron
@@ -79,6 +79,7 @@ export function EntryListRow({
   tree?: TreeRowHooks;
 }) {
   const t = useStrings();
+  const { digits } = useLocale();
   const [copied, setCopied] = useState(false);
   /* The ✓ feedback beat (1400 ms) — moved verbatim from the list. */
   useEffect(() => {
@@ -122,7 +123,7 @@ export function EntryListRow({
       <EntryTile kind={row.kind} isSecret={row.isSecret} />
       <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
         <span className="flex items-center" style={{ gap: "var(--space-1)", minWidth: 0 }}>
-          <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
+          <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
             {row.name}
           </span>
           {row.isShared ? (
@@ -149,7 +150,7 @@ export function EntryListRow({
           title={t.listRow.usedInGroups(row.shared)}
         >
           <Ix icon={Link2} size="sm" />
-          {row.shared}
+          {digits(row.shared)}
         </span>
       ) : null}
       {row.kind === "group" ? (
