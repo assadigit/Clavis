@@ -29,7 +29,10 @@ func (c *Clavis) ExportSave(what, id string) map[string]any {
 			return service.Fail("Could not build the backup.", 400)
 		}
 		body = b
-		filename = "clavis-backup-" + time.Now().Format("20060102-1504") + ".json"
+		/* v1.23.0 (the vault round): the filename carries the active
+		   vault's id — two vaults' exports never collide in a Downloads
+		   folder; imports validate content, never filenames. */
+		filename = store.BackupExportFilename(c.core.Store.ActiveVault().ID, time.Now())
 		filterName, pattern = "Clavis backup", "*.json"
 	case "item-md", "group-md":
 		target, err := c.core.Store.ExportEntryMarkdown(store.EntryKind(kindOf(what)), id)

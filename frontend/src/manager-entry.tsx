@@ -154,6 +154,17 @@ function ManagerRoot() {
     reload();
   }, [reload]);
 
+  /* v1.23.0 (the vault round): the one-time migration notice — the boot
+     that moved the legacy root into vaults\<id> toasts exactly once
+     (ListVaults' migrated flag self-clears after this first read). */
+  useEffect(() => {
+    void platform.listVaults().then((res) => {
+      if (res && res.ok && res.migrated) {
+        toast(currentStrings().vault.migrated);
+      }
+    });
+  }, []);
+
   /* ---- cross-window re-sync (v1.3.2) ----
      Pull: when the Manager comes back (tray / popup button go through
      ShowManager → the clavis:manager-shown event; taskbar and Alt-Tab

@@ -176,6 +176,33 @@ describe("Popup cross-window sync (v1.3.2)", () => {
     });
   });
 
+  it("re-seeds on clavis:data-changed after a VAULT SWITCH — no cross-vault row leak (v1.23.0)", async () => {
+    /* The switch choreography broadcasts the same §40 seam; the popup
+       must re-fetch and show ONLY the new vault's rows. Main holds
+       "GitHub token"; the switched-to vault holds a different entry. */
+    const mainVault = state();
+    const notesVault = state();
+    notesVault.vault = { id: "v-notes", name: "Notes" };
+    notesVault.data.items = [
+      { ...notesVault.data.items[0], id: "note-1", name: "Grocery list", value: "" },
+    ];
+    vi.mocked(Call.ByName)
+      .mockResolvedValueOnce(mainVault as never) // initial (mount) load
+      .mockResolvedValue(notesVault as never); // every fetch after the switch
+
+    render(<PopupRoot />);
+    expect(await screen.findByText("GitHub token")).toBeTruthy();
+
+    // The Manager switches vaults; Go broadcasts clavis:data-changed.
+    await act(async () => {
+      eventCallback("clavis:data-changed")();
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("GitHub token")).toBeNull();
+    });
+    expect(await screen.findByText("Grocery list")).toBeTruthy();
+  });
+
   it("a failed copy re-syncs the snapshot (fast Enter on a since-deleted row)", async () => {
     const live = state();
     vi.mocked(Call.ByName)
