@@ -27,6 +27,9 @@ function Switcher(props: Partial<Parameters<typeof VaultSwitcher>[0]> = {}) {
       active={MAIN}
       vaults={[MAIN, NOTES]}
       onSwitch={async () => undefined}
+      /* v1.23.0 (the harness round's find #3): the create thread is part of
+         the component's contract now — the helper pins a no-op verb. */
+      onCreate={vi.fn(async () => true)}
       onManage={() => undefined}
       readOnly={false}
       dataDir="C:\\fake\\data"
@@ -95,6 +98,29 @@ describe("VaultSwitcher", () => {
     ) as HTMLElement;
     await user.click(main);
     expect(onSwitch).not.toHaveBeenCalled();
+  });
+
+  /* v1.23.0 (the harness round's find #3): the dropdown's New vault… must
+     reach the REAL create verb — the dialog used to close and pretend
+     success while nothing was created (the prop never threaded). */
+  it("threads the dropdown's New vault… into the create verb", async () => {
+    const onCreate = vi.fn().mockResolvedValue(true);
+    const user = userEvent.setup();
+    render(<Switcher onCreate={onCreate} />);
+    await user.click(screen.getByTestId("vault-switcher-row"));
+    const menu = await screen.findByTestId("vault-switcher-menu");
+    const newVault = [...menu.querySelectorAll('[role="menuitem"]')].find(
+      (el) => el.textContent?.includes("New vault…"),
+    ) as HTMLElement;
+    await user.click(newVault);
+    const input = await screen.findByLabelText("Vault name");
+    await user.type(input, "Journal");
+    await user.click(screen.getByRole("button", { name: "Create vault" }));
+    expect(onCreate).toHaveBeenCalledWith("Journal");
+    // The dialog closed only on the verb's success.
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Vault name")).toBeNull(),
+    );
   });
 
   it("keyboard: Enter opens, arrows walk, Enter switches, Esc closes", async () => {

@@ -58,6 +58,11 @@ export interface SidebarProps {
   /** v1.23.0 (the vault round): switch vaults — the parent runs the
    *  §53 dirty-editor guard BEFORE the verb; it owns the toast. */
   onSwitchVault?: (id: string, name: string) => Promise<void>;
+  /** v1.23.0: create a vault (the switcher's dialog + the manage modal
+   *  share the parent's verb; the toast is the parent's). Unwired here
+   *  the dialog refuses to “succeed” — a visible no-op, never a fake
+   *  success. */
+  onCreateVault?: (name: string) => Promise<boolean>;
   /** Open the manager-owned Manage vaults modal. */
   onManageVaults?: () => void;
 }
@@ -112,7 +117,7 @@ type CatModal =
   | { mode: "add"; parentId: string | null }
   | { mode: "rename"; id: string; name: string };
 
-export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVault, onManageVaults }: SidebarProps) {
+export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVault, onCreateVault, onManageVaults }: SidebarProps) {
   const t = useStrings();
   const [catModal, setCatModal] = useState<CatModal | null>(null);
   const [catName, setCatName] = useState("");
@@ -307,6 +312,13 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
         vaults={state.vaults}
         onSwitch={async (id, name) => {
           await onSwitchVault?.(id, name);
+        }}
+        onCreate={async (name) => {
+          /* v1.23.0 (the harness round's find #3): the create verb MUST
+             thread down to the dialog — unwired, refuse visibly (the
+             dialog stays open, no fake success), never silently no-op. */
+          if (!onCreateVault) return false;
+          return onCreateVault(name);
         }}
         onManage={() => onManageVaults?.()}
         readOnly={readOnly}

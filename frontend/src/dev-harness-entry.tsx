@@ -8,12 +8,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { Manager } from "@/components/clavis/manager";
 import { applyTheme } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
-import { LocaleProvider } from "@/lib/clavis/i18n";
+import { LocaleProvider, currentStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
 import type { Creating, ListFilter, Selection } from "@/components/clavis/app-types";
@@ -364,6 +364,17 @@ function HarnessRoot() {
   useEffect(() => {
     applyTheme(state.data.settings.solidMode);
   }, [state.data.settings.solidMode]);
+
+  /* v1.23.0 (the vault round): the one-time migration notice, surfacing
+     in the harness only on `?migrated=1` — the same once-toast the real
+     manager-entry fires off ListVaults' migrated flag (the string and the
+     toast rendering verify in the browser round without changing the
+     default harness boot). */
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("migrated") === "1") {
+      toast(currentStrings().vault.migrated);
+    }
+  }, []);
 
   /* The fake backend: mutates the in-memory vault, then publishes a fresh
      state object — the same data-changed loop the real app runs. */

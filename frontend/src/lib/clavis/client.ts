@@ -85,67 +85,12 @@ export async function apiCall(
   }
 }
 
-/* ---- the vault verbs (v1.23.0, the vault round) — direct app methods
- *  (main.Clavis.*), like ExportSave; listVaults carries the one-time
- *  migration notice. The dev harness overrides this module's apiCall
- *  family through its own call seam; these four functions exist so the
- *  real app never routes vault verbs through Dispatch. ---- */
-
-export interface VaultListResult {
-  ok: boolean;
-  error?: string;
-  vaults: { id: string; name: string }[];
-  activeId: string;
-  activeName: string;
-  migrated: boolean;
-}
-
-export async function vaultList(): Promise<VaultListResult> {
-  try {
-    const res = (await apiCall("vaultList")) as Partial<VaultListResult> & ApiResult;
-    return {
-      ok: res.ok,
-      error: res.error,
-      vaults: res.vaults ?? [],
-      activeId: res.activeId ?? "",
-      activeName: res.activeName ?? "",
-      migrated: res.migrated ?? false,
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      error: String((err as Error)?.message ?? err),
-      vaults: [],
-      activeId: "",
-      activeName: "",
-      migrated: false,
-    };
-  }
-}
-
-export async function vaultCreate(name: string): Promise<{ ok: boolean; error?: string; id?: string }> {
-  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
-  const res = (await apiCall("vaultCreate", { name })) as ApiResult & { id?: string };
-  return { ok: res.ok, error: res.error, id: res.id };
-}
-
-export async function vaultRename(id: string, name: string): Promise<{ ok: boolean; error?: string }> {
-  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
-  const res = (await apiCall("vaultRename", { id, name })) as ApiResult;
-  return { ok: res.ok, error: res.error };
-}
-
-export async function vaultSwitch(id: string): Promise<{ ok: boolean; error?: string }> {
-  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
-  const res = (await apiCall("vaultSwitch", { id })) as ApiResult;
-  return { ok: res.ok, error: res.error };
-}
-
-export async function vaultRemove(id: string): Promise<{ ok: boolean; error?: string }> {
-  /* v1.23.0: rides Dispatch so the harness fakes and the real app share one path. */
-  const res = (await apiCall("vaultRemove", { id })) as ApiResult;
-  return { ok: res.ok, error: res.error };
-}
+/* v1.23.0 (the vault round): the vault verbs have NO wrappers here — the
+ * Manager rides its call() prop (the one seam), whose action names
+ * ("createVault"/"renameVault"/"switchVault"/"removeVault") are the ones
+ * the Go Dispatch passthrough and the dev harness's fake backend both
+ * speak. platform.ts keeps listVaults (the exported method the migration
+ * notice reads at boot). */
 
 export type ExportWhat =
   | "backup"

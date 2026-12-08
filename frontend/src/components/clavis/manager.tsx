@@ -26,7 +26,6 @@ import { Btn, Modal, useMaximized } from "./ui-bits";
 import { liveGroups, liveItems } from "./derive";
 import type { CallFn } from "@/lib/clavis/client";
 import { currentStrings, useStrings } from "@/lib/clavis/i18n";
-import { vaultCreate, vaultRemove, vaultRename, vaultSwitch } from "@/lib/clavis/client";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ClavisState } from "@/lib/clavis/types";
 
@@ -111,35 +110,50 @@ export function Manager(props: ManagerProps) {
       setFullEditId(null);
       setDocEdit(null);
       setSelection(null);
-      const res = await vaultSwitch(id);
+      /* v1.23.0: rides the call() seam (the one path the real app's
+         Dispatch passthrough, the tests' mock call and the dev harness's
+         fake verbs all share — the harness round's find #2: the client.ts
+         wrappers used mismatched action names, so the verbs silently
+         no-opped in the harness and fell through to the service
+         dispatcher in the real app). */
+      const res = await call("switchVault", { id });
       if (res.ok) toastVaultSwitched(name);
       else if (res.error) toastVaultRefused(res.error);
     },
-    [],
+    [call],
   );
-  const doVaultCreate = useCallback(async (name: string): Promise<boolean> => {
-    const res = await vaultCreate(name);
-    if (res.ok) {
-      toastVaultCreated(name);
-      setSelection(null);
-      setCreating(null);
-      setFullEditId(null);
-      setDocEdit(null);
-      return true;
-    }
-    if (res.error) toastVaultRefused(res.error);
-    return false;
-  }, []);
-  const doVaultRename = useCallback(async (id: string, name: string) => {
-    const res = await vaultRename(id, name);
-    if (res.ok) toastVaultRenamed();
-    else if (res.error) toastVaultRefused(res.error);
-  }, []);
-  const doVaultRemove = useCallback(async (id: string) => {
-    const res = await vaultRemove(id);
-    if (res.ok) toastVaultRemoved();
-    else if (res.error) toastVaultRefused(res.error);
-  }, []);
+  const doVaultCreate = useCallback(
+    async (name: string): Promise<boolean> => {
+      const res = await call("createVault", { name });
+      if (res.ok) {
+        toastVaultCreated(name);
+        setSelection(null);
+        setCreating(null);
+        setFullEditId(null);
+        setDocEdit(null);
+        return true;
+      }
+      if (res.error) toastVaultRefused(res.error);
+      return false;
+    },
+    [call],
+  );
+  const doVaultRename = useCallback(
+    async (id: string, name: string) => {
+      const res = await call("renameVault", { id, name });
+      if (res.ok) toastVaultRenamed();
+      else if (res.error) toastVaultRefused(res.error);
+    },
+    [call],
+  );
+  const doVaultRemove = useCallback(
+    async (id: string) => {
+      const res = await call("removeVault", { id });
+      if (res.ok) toastVaultRemoved();
+      else if (res.error) toastVaultRefused(res.error);
+    },
+    [call],
+  );
 
   const data = state.data;
   const liveCount = liveItems(data).length + liveGroups(data).length;
@@ -426,6 +440,7 @@ export function Manager(props: ManagerProps) {
             filter={filter}
             setFilter={setFilter}
             onSwitchVault={requestVaultSwitch}
+            onCreateVault={doVaultCreate}
             onManageVaults={() => setManagingVaults(true)}
           />
           {filter.view === "settings" ? (

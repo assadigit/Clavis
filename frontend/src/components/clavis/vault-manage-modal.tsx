@@ -81,6 +81,11 @@ export function VaultManageModal(props: VaultManageModalProps) {
           </>
         }
       >
+        {/* The count line — the spec's `vault.count` key: Farsi digits
+            ride the fa locale's own formatting («۲ خزانه»), Latin in en. */}
+        <div className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }} data-testid="vault-manage-count">
+          {t.vault.count(vaults.length)}
+        </div>
         <div className="clavis-scroll" style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", maxHeight: "calc(var(--clavis-modal-vh, 100dvh) - var(--space-12))", overflowY: "auto" }} data-testid="vault-manage-list">
           {vaults.map((v) => {
             const isActive = v.id === active.id;

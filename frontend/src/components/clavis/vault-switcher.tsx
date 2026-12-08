@@ -38,6 +38,11 @@ export interface VaultSwitcherProps {
   vaults: VaultMeta[];
   /** Switch to a vault (the parent runs the dirty-guard first). */
   onSwitch: (id: string, name: string) => Promise<void>;
+  /** Runs the createVault verb; true on success (the dialog closes only
+   *  then — the harness round's find #3: without this thread the dialog
+   *  “succeeded” while nothing was created, so the prop is required
+   *  here, not optional). */
+  onCreate: (name: string) => Promise<boolean>;
   /** Open the Manage vaults modal (manager-owned state). */
   onManage: () => void;
   /** Read-only mode hides create (a vault write), not switching. */
@@ -47,7 +52,7 @@ export interface VaultSwitcherProps {
   dataDir: string;
 }
 
-export function VaultSwitcher({ active, vaults, onSwitch, onManage, readOnly }: VaultSwitcherProps) {
+export function VaultSwitcher({ active, vaults, onSwitch, onCreate, onManage, readOnly }: VaultSwitcherProps) {
   const t = useStrings();
   const [open, setOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -260,7 +265,7 @@ export function VaultSwitcher({ active, vaults, onSwitch, onManage, readOnly }: 
           )
         : null}
 
-      <VaultCreateDialog open={createOpen} onClose={() => setCreateOpen(false)} />
+      <VaultCreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={onCreate} />
     </>
   );
 }

@@ -5,7 +5,7 @@
  * Fake data only (FAKE-* values). Wails runtime mocked.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Sidebar } from "./sidebar";
 import type { ClavisState } from "@/lib/clavis/types";
@@ -224,5 +224,39 @@ describe("Sidebar shared credentials view (v1.6.0)", () => {
     );
     await user.click(screen.getByText("Shared"));
     expect(setFilter).toHaveBeenCalledWith({ view: "shared" });
+  });
+});
+
+/* -------- v1.23.0 (the vault round): the create-verb thread (the harness
+   round's find #3 — the switcher's New vault… used to close the dialog and
+   pretend success with no verb wired; the thread is pinned here) -------- */
+
+describe("Sidebar vault create thread (v1.23.0)", () => {
+  it("threads the switcher's New vault… into the parent's create verb", async () => {
+    const onCreateVault = vi.fn().mockResolvedValue(true);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(
+      <Sidebar
+        state={state()}
+        call={call}
+        readOnly={false}
+        filter={{ view: "all" }}
+        setFilter={vi.fn()}
+        onCreateVault={onCreateVault}
+      />,
+    );
+    await user.click(screen.getByTestId("vault-switcher-row"));
+    const menu = await screen.findByTestId("vault-switcher-menu");
+    const newVault = [...menu.querySelectorAll('[role="menuitem"]')].find(
+      (el) => el.textContent?.includes("New vault…"),
+    ) as HTMLElement;
+    await user.click(newVault);
+    const input = await screen.findByLabelText("Vault name");
+    await user.type(input, "Journal");
+    await user.click(screen.getByRole("button", { name: "Create vault" }));
+    expect(onCreateVault).toHaveBeenCalledWith("Journal");
+    // The dialog closed only on the verb's success.
+    await waitFor(() => expect(screen.queryByLabelText("Vault name")).toBeNull());
   });
 });
