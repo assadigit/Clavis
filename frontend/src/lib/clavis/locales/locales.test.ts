@@ -9,8 +9,6 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/lib/clavis/locales/en";
 import { fa } from "@/lib/clavis/locales/fa";
 
-type Leaf = string | ((...args: never[]) => string);
-
 const keyTree = (node: unknown, prefix = ""): string[] => {
   if (typeof node === "string" || typeof node === "function") return [prefix];
   if (node === null || typeof node !== "object") return [];
