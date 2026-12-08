@@ -32,6 +32,7 @@ import type { Selection } from "./app-types";
 import { applyTheme } from "./glass";
 import { Popup } from "./popup";
 import { LoadErrorPanel } from "./ui-bits";
+import { currentStrings } from "@/lib/clavis/i18n";
 import { platform } from "@/desktop/platform";
 
 export function PopupRoot() {
@@ -242,8 +243,8 @@ function PopupLoadError({ onRetry, onHide }: { onRetry: () => void; onHide: () =
   }, [onHide]);
   return (
     <LoadErrorPanel
-      title="Couldn&apos;t load your Clavis data"
-      body="The data folder could not be read. Check that it still exists and that Clavis can open it — then try again."
+      title={currentStrings().load.failedShort}
+      body={currentStrings().load.body}
       onRetry={onRetry}
     />
   );

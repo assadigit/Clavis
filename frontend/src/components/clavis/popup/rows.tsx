@@ -25,6 +25,7 @@
 import { Fragment, useMemo } from "react";
 import { Check, ChevronRight, ClipboardCopy, Search } from "lucide-react";
 import { compareEntries, compareRecent, homeEntries, searchEntries } from "@/lib/clavis/search";
+import { useStrings } from "@/lib/clavis/i18n";
 import type { SearchEntry } from "@/lib/clavis/search";
 import type { Group, Item, VaultData } from "@/lib/clavis/types";
 import { groupById, groupMemberKeys, metaLine, rowPreview, subtreeCounts } from "../derive";
@@ -241,6 +242,7 @@ export function PopupRows({
   /** Open the Manager's new-item form (optionally prefilled with the query). */
   onCreateItem: (prefillName?: string) => void;
 }) {
+  const t = useStrings();
   const renderRow = (row: PopupRow, i: number) => {
     const key = rowKeyOf(row);
     const isCopied = copied?.rowKey === key;
@@ -314,7 +316,7 @@ export function PopupRows({
     <div
       id="clavis-popup-list"
       role="listbox"
-      aria-label="Results"
+      aria-label={t.quick.resultsAria}
       className="clavis-popup-rows clavis-scroll flex flex-col"
       style={{ gap: 0, padding: "0 var(--space-2) calc(var(--space-1) / 2)" }}
     >
@@ -338,14 +340,14 @@ export function PopupRows({
           >
             <Ix icon={Search} size="sm" style={{ color: "var(--color-accent-text)" }} />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-              Nothing here yet. Press Ctrl+N to add your first item.
+              {t.nothing.emptyPopup}
             </span>
           </button>
         ) : drilling ? (
           <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-1) var(--space-2)", minHeight: "var(--clavis-row-h)" }}>
             <Ix icon={Search} size="sm" />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-              Nothing found.
+              {t.nothing.found}
             </span>
           </div>
         ) : (
@@ -357,7 +359,7 @@ export function PopupRows({
           >
             <Ix icon={Search} size="sm" style={{ color: "var(--color-accent-text)" }} />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-              Nothing found. Press Enter to create “{query.trim()}”.
+              {t.nothing.foundCreate(query.trim())}
             </span>
           </button>
         )

@@ -23,7 +23,7 @@ import { TrashView } from "./trash-view";
 import { Btn, useMaximized } from "./ui-bits";
 import { liveGroups, liveItems } from "./derive";
 import type { CallFn } from "@/lib/clavis/client";
-import { messages } from "@/lib/clavis/messages";
+import { currentStrings, useStrings } from "@/lib/clavis/i18n";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ClavisState } from "@/lib/clavis/types";
 
@@ -45,6 +45,7 @@ export interface ManagerProps {
 
 export function Manager(props: ManagerProps) {
   const { state, call, readOnly, filter, setFilter, query, setQuery, selection, setSelection, creating, setCreating, onHide, deleteEntry } = props;
+  const t = useStrings();
   /* Real window: the maximize state is mirrored for the button glyph.
      F-027 (UI-audit round 1 Phase 10): the shared hook replaces this
      component's own resize listener. */
@@ -118,15 +119,16 @@ export function Manager(props: ManagerProps) {
         /* F-012 (UI-audit round 1 Phase 7): one voice — messages.ts. Item
            copies are one value (lineCount means nothing); groups report
            their block size. */
+        const m = currentStrings();
         toast.success(
           kind === "group" && res.lineCount != null && name
-            ? messages.copiedEntryLines(name, res.lineCount)
-            : messages.copiedEntry(name ?? "entry")
+            ? m.copy.copiedEntryLines(name, res.lineCount)
+            : m.copy.copiedEntry(name ?? "entry")
         );
         return true;
       }
       if (res.ok) {
-        toast.error(messages.copyFailed);
+        toast.error(currentStrings().copy.failed);
       }
       return false;
     },
@@ -238,11 +240,11 @@ export function Manager(props: ManagerProps) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center" style={{ gap: "var(--space-3)", padding: "var(--space-5)", textAlign: "center" }}>
           <Ix icon={Key} size="lg" style={{ color: "var(--color-accent-text)" }} />
-          <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>Welcome to Clavis</p>
+          <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>{t.welcome.title}</p>
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", maxWidth: "calc(var(--space-6) * 15)", lineHeight: "var(--leading-relaxed)" }}>
-            Your keys, prompts and notes will live here. Add your first item in the list, then press{" "}
+            {t.welcome.detailLead}{" "}
             <ShortcutKeycaps shortcut={data.settings.shortcut} />{" "}
-            anytime to summon it.
+            {t.welcome.detailTail}
           </p>
         </div>
       );
@@ -250,15 +252,15 @@ export function Manager(props: ManagerProps) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center" style={{ gap: "var(--space-3)", padding: "var(--space-5)", textAlign: "center" }}>
         <Ix icon={Key} size="lg" style={{ color: "var(--color-accent-text)" }} />
-        <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>Nothing selected</p>
+        <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>{t.nothing.selected}</p>
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", maxWidth: "calc(var(--space-6) * 15)" }}>
-          Pick an entry from the list to see it here.
+          {t.nothing.selectedBody}
         </p>
         {/* F-010 (UI-audit round 1 Phase 6): one row, one center line —
             alignItems centers the two variants so their glyphs sit level. */}
         <div className="flex flex-wrap justify-center" style={{ gap: "var(--space-2)", marginTop: "var(--space-2)", alignItems: "center" }}>
-          <Btn variant="primary" icon={Plus} label="New item" onClick={() => startCreating("item")} disabled={readOnly} />
-          <Btn variant="glass" icon={Key} label="New group" onClick={() => startCreating("group")} disabled={readOnly} />
+          <Btn variant="primary" icon={Plus} label={t.editorFields.newItem} onClick={() => startCreating("item")} disabled={readOnly} />
+          <Btn variant="glass" icon={Key} label={t.groupEditor.newGroup} onClick={() => startCreating("group")} disabled={readOnly} />
         </div>
       </div>
     );
@@ -300,15 +302,15 @@ export function Manager(props: ManagerProps) {
                 against clientWidth, which is 0 for inline elements. A flex
                 child is blockified anyway, but this keeps the title
                 draggable even if the row stops being flex one day. */}
-            <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)", display: "inline-block" }}>Clavis</span>
+            <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)", display: "inline-block" }}>{t.shell.appName}</span>
           </div>
           <div className="flex items-center">
             <button
               type="button"
               className="clavis-titlebar-btn"
               onClick={() => platform.minimiseManager()}
-              aria-label="Minimize Clavis"
-              title="Minimize"
+              aria-label={t.shell.minimizeAria}
+              title={t.shell.minimize}
             >
               <Ix icon={Minus} size="sm" />
             </button>
@@ -316,8 +318,8 @@ export function Manager(props: ManagerProps) {
               type="button"
               className="clavis-titlebar-btn"
               onClick={() => platform.toggleMaximiseManager()}
-              aria-label={maximized ? "Restore window size" : "Maximize"}
-              title={maximized ? "Restore" : "Maximize"}
+              aria-label={maximized ? t.shell.restoreAria : t.shell.maximize}
+              title={maximized ? t.shell.restore : t.shell.maximize}
             >
               <Ix icon={maximized ? Minimize2 : Maximize2} size="sm" />
             </button>
@@ -326,8 +328,8 @@ export function Manager(props: ManagerProps) {
               className="clavis-titlebar-btn"
               data-close="true"
               onClick={onHide}
-              aria-label="Close Clavis (it keeps running in the background)"
-              title="Close"
+              aria-label={t.shell.closeAria}
+              title={t.shell.close}
             >
               <Ix icon={X} size="sm" />
             </button>
@@ -342,11 +344,11 @@ export function Manager(props: ManagerProps) {
           >
             <Ix icon={Lock} size="sm" style={{ color: "var(--color-warning-text)" }} />
             <span className="t-warning" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
-              Read-only
+              {t.shell.readOnly}
             </span>
             <span style={{ fontSize: "var(--text-sm)" }}>{state.readOnlyReason}</span>
             <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-              Editing is disabled.
+              {t.shell.readOnlyNote}
             </span>
           </div>
         ) : null}
@@ -382,7 +384,7 @@ export function Manager(props: ManagerProps) {
                 call={call}
               />
               <aside
-                aria-label="Details"
+                aria-label={t.shell.detailsAria}
                 className="clavis-detail-col clavis-col flex flex-col"
                 style={{ flex: 1, minWidth: 0, overflow: "hidden", background: "var(--glass-bg)" }}
               >

@@ -37,7 +37,7 @@ import { AppWindow, ChevronLeft, Folder, Layers } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { buildSearchEntries, compareRecent, homeEntries } from "@/lib/clavis/search";
 import type { ClavisState } from "@/lib/clavis/types";
-import { messages } from "@/lib/clavis/messages";
+import { currentStrings, useStrings } from "@/lib/clavis/i18n";
 import type { Selection } from "./app-types";
 import { groupById, liveGroups, liveItems, subtreeCounts } from "./derive";
 import { Ix } from "./icons";
@@ -72,6 +72,7 @@ export interface PopupProps {
 }
 
 export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenManager, onReportSelection, fill }: PopupProps) {
+  const t = useStrings();
   const [query, setQuery] = useState("");
   const [sel, setSel] = useState(0);
   /* v1.11.0 §51: the drill-down path as a stack — [Prompts, Image
@@ -118,14 +119,14 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     const pool = homeEntries(entries);
     const used = pool.filter((e) => e.lastUsedAt > 0).sort(compareRecent);
     const recentCount = Math.min(used.length, RECENT_LIMIT);
-    if (recentCount > 0) map.set(0, "Recent");
+    if (recentCount > 0) map.set(0, t.quick.recent);
     const fillCount = Math.min(
       pool.length - used.length,
       Math.max(0, RECENT_LIMIT - recentCount)
     );
-    if (fillCount > 0) map.set(recentCount, "Pinned & frequent");
+    if (fillCount > 0) map.set(recentCount, t.quick.pinnedFrequent);
     return map;
-  }, [query, entries]);
+  }, [query, entries, t]);   /* t: a locale switch re-labels the headers (§120) */
 
   /* The current drill-down location (top of the stack). */
   const loc: NavLoc | null = nav.length > 0 ? nav[nav.length - 1] : null;
@@ -178,15 +179,16 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     const res = await call("copy", { kind, id });
     if (res.ok) {
       if (res.copied) {
+        const m = currentStrings();
         const label =
-          kind === "group" && res.lineCount != null ? messages.copiedLabelLines(res.lineCount) : messages.copiedLabel;
+          kind === "group" && res.lineCount != null ? m.copy.labelLines(res.lineCount) : m.copy.label;
         setCopied({ rowKey, label });
         if (res.containsSecret) {
-          toast(messages.copiedSecretNote);
+          toast(currentStrings().copy.copiedSecretNote);
         }
         window.setTimeout(() => onHide(), 500);
       } else {
-        toast.error(messages.copyFailed);
+        toast.error(currentStrings().copy.failed);
       }
     }
     setBusy(false);
@@ -312,10 +314,10 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     .join(" › ");
   const countLabel = locGroup
     ? locGroup.mode === "document"
-      ? `document · ${(locGroup.docChars ?? 0).toLocaleString()} chars`
-      : `${locGroup.itemIds.filter((id) => itemMap.has(id)).length} items`
+      ? t.common.docCount(locGroup.docChars ?? 0)
+      : t.common.itemsCount(locGroup.itemIds.filter((id) => itemMap.has(id)).length)
     : locCat
-      ? `${catCounts.get(locCat.id) ?? 0} entries`
+      ? t.common.entriesCount(catCounts.get(locCat.id) ?? 0)
       : "";
 
   return (
@@ -323,7 +325,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
       className={fill ? "clavis-desk-popup fixed inset-0" : "fixed inset-0 flex justify-center"}
       style={{ zIndex: 70 }}
       role="dialog"
-      aria-label="Clavis quick search"
+      aria-label={t.quick.dialogAria}
     >
       {!fill ? <div className="clavis-scrim absolute inset-0" onMouseDown={onHide} aria-hidden /> : null}
       <div
@@ -362,8 +364,8 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 <button
                   type="button"
                   onClick={back}
-                  aria-label="Back"
-                  title="Back one level (Esc at the top closes)"
+                  aria-label={t.quick.backAria}
+                  title={t.quick.backTitle}
                   className="clavis-btn clavis-btn-ghost"
                   style={{ padding: "var(--space-1)" }}
                 >
@@ -396,8 +398,8 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 aria-controls="clavis-popup-list"
                 aria-activedescendant={rows.length > 0 ? `clavis-pop-row-${selIdx}` : undefined}
                 aria-autocomplete="list"
-                aria-label="Search Clavis"
-                placeholder="Search Clavis…"
+                aria-label={t.quick.searchLabel}
+                placeholder={t.quick.searchPlaceholder}
                 spellCheck={false}
                 autoComplete="off"
                 className="glass-input"
@@ -432,16 +434,16 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
             >
               <span className="flex items-center" style={{ gap: "var(--space-1)" }}>
                 <kbd className="clavis-keycap">↵</kbd>
-                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>Copy</span>
+                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>{t.quick.footerCopy}</span>
               </span>
               <span className="flex items-center" style={{ gap: "var(--space-1)" }}>
                 {/* v1.11.0 §51: → opens groups AND folders now. */}
                 <kbd className="clavis-keycap">→</kbd>
-                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>Open</span>
+                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>{t.quick.footerOpen}</span>
               </span>
               <span className="flex items-center" style={{ gap: "var(--space-1)" }}>
                 <kbd className="clavis-keycap">Esc</kbd>
-                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>Close</span>
+                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>{t.quick.footerClose}</span>
               </span>
               {/* v1.9.0 (user request): the popup's one affirmative action is
                   the CTA — Bitwarden brand blue, white text, hover darkens. */}
@@ -451,13 +453,13 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                   onHide();
                   onOpenManager();
                 }}
-                title="Open the full Clavis window (Esc closes the popup)"
+                title={t.quick.openClavisTitle}
                 className="clavis-btn clavis-btn-primary clavis-focusable ml-auto flex items-center"
                 style={{ gap: "var(--space-1)", padding: "var(--space-1) var(--space-3)", flexShrink: 0 }}
               >
                 <Ix icon={AppWindow} size="sm" />
                 <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)" }}>
-                  Open Clavis
+                  {t.quick.openClavis}
                 </span>
               </button>
             </footer>
