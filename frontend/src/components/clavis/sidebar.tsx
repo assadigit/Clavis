@@ -306,7 +306,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
         active={state.vault}
         vaults={state.vaults}
         onSwitch={async (id, name) => {
-          if (onSwitchVault) await onSwitchVault(id, name);
+          await onSwitchVault?.(id, name);
         }}
         onManage={() => onManageVaults?.()}
         readOnly={readOnly}

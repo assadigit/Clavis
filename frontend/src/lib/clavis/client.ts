@@ -85,6 +85,68 @@ export async function apiCall(
   }
 }
 
+/* ---- the vault verbs (v1.23.0, the vault round) — direct app methods
+ *  (main.Clavis.*), like ExportSave; listVaults carries the one-time
+ *  migration notice. The dev harness overrides this module's apiCall
+ *  family through its own call seam; these four functions exist so the
+ *  real app never routes vault verbs through Dispatch. ---- */
+
+export interface VaultListResult {
+  ok: boolean;
+  error?: string;
+  vaults: { id: string; name: string }[];
+  activeId: string;
+  activeName: string;
+  migrated: boolean;
+}
+
+export async function vaultList(): Promise<VaultListResult> {
+  try {
+    return (await Call.ByName("main.Clavis.ListVaults")) as VaultListResult;
+  } catch (err) {
+    return {
+      ok: false,
+      error: String((err as Error)?.message ?? err),
+      vaults: [],
+      activeId: "",
+      activeName: "",
+      migrated: false,
+    };
+  }
+}
+
+export async function vaultCreate(name: string): Promise<{ ok: boolean; error?: string; id?: string }> {
+  try {
+    return (await Call.ByName("main.Clavis.CreateVault", name)) as { ok: boolean; error?: string; id?: string };
+  } catch (err) {
+    return { ok: false, error: String((err as Error)?.message ?? err) };
+  }
+}
+
+export async function vaultRename(id: string, name: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    return (await Call.ByName("main.Clavis.RenameVault", id, name)) as { ok: boolean; error?: string };
+  } catch (err) {
+    return { ok: false, error: String((err as Error)?.message ?? err) };
+  }
+}
+
+export async function vaultSwitch(id: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    return (await Call.ByName("main.Clavis.SwitchVault", id)) as { ok: boolean; error?: string };
+  } catch (err) {
+    return { ok: false, error: String((err as Error)?.message ?? err) };
+  }
+}
+
+export async function vaultRemove(id: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    return (await Call.ByName("main.Clavis.RemoveVault", id)) as { ok: boolean; error?: string };
+  } catch (err) {
+    return { ok: false, error: String((err as Error)?.message ?? err) };
+  }
+}
+
 export type ExportWhat =
   | "backup"
   | "item-md"

@@ -16,14 +16,17 @@ import { DocumentFullEditor } from "./group-editor/document-full-editor";
 import { Ix, ShortcutKeycaps } from "./icons";
 import { ItemEditor } from "./item-editor";
 import { ManageItemsModal } from "./manage-items-modal";
+import { VaultManageModal, toastVaultCreated, toastVaultRefused, toastVaultRemoved, toastVaultRenamed } from "./vault-manage-modal";
+import { toastVaultSwitched } from "./vault-switcher";
 import { SettingsView } from "./settings-view";
 import { SharedHome } from "./shared-duplicates";
 import { Sidebar } from "./sidebar";
 import { TrashView } from "./trash-view";
-import { Btn, useMaximized } from "./ui-bits";
+import { Btn, Modal, useMaximized } from "./ui-bits";
 import { liveGroups, liveItems } from "./derive";
 import type { CallFn } from "@/lib/clavis/client";
 import { currentStrings, useStrings } from "@/lib/clavis/i18n";
+import { vaultCreate, vaultRemove, vaultRename, vaultSwitch } from "@/lib/clavis/client";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ClavisState } from "@/lib/clavis/types";
 
@@ -54,6 +57,13 @@ export function Manager(props: ManagerProps) {
      survives the editor remounts that every membership change triggers
      (the editor's key includes the group's updatedAt). */
   const [managingGroupId, setManagingGroupId] = useState<string | null>(null);
+  /* v1.23.0 (the vault round): the Manage vaults modal — manager-owned,
+   *  beside managingGroupId, for the same remount-survival reason. */
+  const [managingVaults, setManagingVaults] = useState(false);
+  /* The §53 dirty-guard-before-switch: a pending switch waits here while
+   *  an open editor/create form (whose draft would be silently discarded)
+   *  asks the user to confirm. */
+  const [pendingVaultSwitch, setPendingVaultSwitch] = useState<{ id: string; name: string } | null>(null);
   /* v1.12.0 (DECISIONS §53): the full-modal item editor — owned HERE, like
    *  managingGroupId, so a save inside it (which re-keys the inline editor
    *  behind) never closes the modal mid-edit. */
@@ -81,6 +91,55 @@ export function Manager(props: ManagerProps) {
     []
   );
   const closeDocEditor = useCallback(() => setDocEdit(null), []);
+
+  /* v1.23.0 (the vault round): the switch choreography's frontend half.
+   *  The §53 guard first: a full editor, a document editor or a create
+   *  form holds a draft a switch would silently discard — ask. */
+  const editingSession = creating !== null || fullEditId !== null || docEdit !== null;
+  const requestVaultSwitch = useCallback(
+    async (id: string, name: string) => {
+      if (editingSession) setPendingVaultSwitch({ id, name });
+      else await doVaultSwitch(id, name);
+    },
+    [creating, fullEditId, docEdit, editingSession],
+  );
+  const doVaultSwitch = useCallback(
+    async (id: string, name: string) => {
+      setPendingVaultSwitch(null);
+      /* Close the open editor sessions (the guard already confirmed). */
+      setCreating(null);
+      setFullEditId(null);
+      setDocEdit(null);
+      setSelection(null);
+      const res = await vaultSwitch(id);
+      if (res.ok) toastVaultSwitched(name);
+      else if (res.error) toastVaultRefused(res.error);
+    },
+    [],
+  );
+  const doVaultCreate = useCallback(async (name: string): Promise<boolean> => {
+    const res = await vaultCreate(name);
+    if (res.ok) {
+      toastVaultCreated(name);
+      setSelection(null);
+      setCreating(null);
+      setFullEditId(null);
+      setDocEdit(null);
+      return true;
+    }
+    if (res.error) toastVaultRefused(res.error);
+    return false;
+  }, []);
+  const doVaultRename = useCallback(async (id: string, name: string) => {
+    const res = await vaultRename(id, name);
+    if (res.ok) toastVaultRenamed();
+    else if (res.error) toastVaultRefused(res.error);
+  }, []);
+  const doVaultRemove = useCallback(async (id: string) => {
+    const res = await vaultRemove(id);
+    if (res.ok) toastVaultRemoved();
+    else if (res.error) toastVaultRefused(res.error);
+  }, []);
 
   const data = state.data;
   const liveCount = liveItems(data).length + liveGroups(data).length;
@@ -303,6 +362,12 @@ export function Manager(props: ManagerProps) {
                 child is blockified anyway, but this keeps the title
                 draggable even if the row stops being flex one day. */}
             <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)", display: "inline-block" }}>{t.shell.appName}</span>
+            {/* v1.23.0: the manager title bar carries the active vault's
+                name — Clavis — <vault>; the name span is dir=auto (§66). */}
+            <span aria-hidden style={{ color: "var(--text-muted)" }}>—</span>
+            <span dir="auto" className="truncate" style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-medium)", display: "inline-block", minWidth: 0 }} data-testid="titlebar-vault-name">
+              {state.vault.name}
+            </span>
           </div>
           <div className="flex items-center">
             <button
@@ -360,6 +425,8 @@ export function Manager(props: ManagerProps) {
             readOnly={readOnly}
             filter={filter}
             setFilter={setFilter}
+            onSwitchVault={requestVaultSwitch}
+            onManageVaults={() => setManagingVaults(true)}
           />
           {filter.view === "settings" ? (
             <SettingsView state={state} call={call} readOnly={readOnly} />
@@ -394,6 +461,45 @@ export function Manager(props: ManagerProps) {
           )}
         </div>
       </div>
+
+      {managingVaults ? (
+        <VaultManageModal
+          open
+          vaults={state.vaults}
+          active={state.vault}
+          dataDir={state.dataDir}
+          onSwitch={requestVaultSwitch}
+          onCreate={doVaultCreate}
+          onRename={doVaultRename}
+          onRemove={doVaultRemove}
+          onClose={() => setManagingVaults(false)}
+          readOnly={readOnly}
+        />
+      ) : null}
+
+      {/* The §53 dirty-guard confirm before a vault switch. */}
+      <Modal
+        open={pendingVaultSwitch !== null}
+        onClose={() => setPendingVaultSwitch(null)}
+        title={t.editorDirty.title}
+        width="min(440px, calc(100vw - var(--space-6)))"
+        footer={
+          <>
+            <Btn variant="ghost" label={t.editorDirty.keepEditing} onClick={() => setPendingVaultSwitch(null)} />
+            <Btn
+              variant="danger"
+              label={t.editorDirty.discard}
+              onClick={() => {
+                if (pendingVaultSwitch) void doVaultSwitch(pendingVaultSwitch.id, pendingVaultSwitch.name);
+              }}
+            />
+          </>
+        }
+      >
+        <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
+          {t.editorDirty.body(currentStrings().vault.label)}
+        </p>
+      </Modal>
 
       {managingGroup ? (
         <ManageItemsModal
