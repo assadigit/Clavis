@@ -88,6 +88,7 @@ Companion file: `frontend/src/design-tokens.css` (all colors, glass, type, spaci
 - Backups: `%APPDATA%\Clavis\backups\`.
 - Both the installed app and the portable app read this same file, so a version change never loses data and the portable app "finds its database automatically".
 - If the folder or file does not exist, create it with the starter content (4.3).
+- **Multiple vaults (v1.23.0):** the data root keeps only the vault **registry**; each vault lives in its own folder `%APPDATA%\Clavis\vaults\<id>\` holding exactly the per-vault layout — `clavis-data.json` + `backups\` + `deletions.json` + `clavis.lock`. The registry `vaults.json` is a plain JSON array of `{id, name, createdAt, lastOpenedAt}` (plus a reserved `path` field for a future "any folder on disk" release), device-local only: never exported, never backed up, never synced. The **active vault at boot is the entry with the newest `lastOpenedAt`**. A one-time byte-preserving migration moved the legacy root layout into `vaults\<id>\` on v1.23.0's first boot over a legacy install (pre-migration backup first, the name "Main", renamable); fresh installs write the vaults layout directly and never the legacy root.
 
 ### 4.2 File format (JSON, UTF-8, human-readable, indented)
 
@@ -142,6 +143,15 @@ Create three categories: **Credentials**, **Prompts**, **Notes**. No sample item
 - **Migration:** on load, if `schemaVersion` is lower than the app's, back up first, then migrate step by step. If it is **higher** than the app understands, do not touch the file: show "This data was created by a newer version of Clavis. Please update the app." and run read-only.
 - **Corrupt file recovery:** if the file cannot be parsed, automatically restore the newest valid backup, keep the broken file as `clavis-data.broken-<timestamp>.json`, and tell the user in a visible banner.
 - **Trash:** deleting is a soft delete (`deletedAt`). Trash items are purged 30 days after deletion (check on startup).
+- **Exports (v1.23.0):** the exported backup FILENAME carries the vault's id — `clavis-backup-<date>-<id>.json` — so two vaults' exports never collide in a Downloads folder. Imports validate content, never filenames; exports made by older versions (and by any other vault) keep importing unchanged.
+
+### 4.5 Multiple vaults — the registry and switching (v1.23.0)
+
+- **Vault names are registry-only** in v1 (DECISIONS §67): renaming is instant — no file moves, no vault-file format change (`schemaVersion` stays 1; pre-v1.23.0 vaults re-save byte-identical; every existing vault and backup loads everywhere).
+- **Switching** (one tap from the sidebar dropdown): the frontend guards dirty editors first (the §53 pattern); the Go side closes the store, opens the target vault's folder (rolling back to the previous vault if the open fails), re-applies the new vault's settings consumers (hotkey + tray tooltip, autostart) and re-seeds both windows (a snapshot version bump + the `clavis:data-changed` broadcast — the popup always shows the ACTIVE vault's entries, never another vault's).
+- **What resets on a switch:** everything that lives in the store — search, recents, favorites, trash, undo. What never resets (device-level): language (§120), dark mode, tree sort, the app chrome itself. The Windows clipboard is OS state and is not cleared (same as an app restart).
+- **Remove from list** removes the registry entry ONLY — the vault's folder and files stay on disk (the modal shows the folder path and says so). Two refusals: the ACTIVE vault cannot be removed (switch away first), and the LAST vault cannot be removed (no vault-less state exists).
+- **Registry damage:** if `vaults.json` cannot be parsed, the boot rebuilds it by scanning `vaults\` (any subfolder holding `clavis-data.json` is a vault; the name falls back to the id, renamable). Vault folders are never deleted because the registry is broken.
 
 ---
 
