@@ -744,3 +744,13 @@ Clean tree on `main`. No unfinished migrations, no leftover TODOs from this sess
 ## Spec hunt (from the §12 setup, still accurate)
 
 `docs/SPEC.md` was spot-checked against the code for §5.4/§5.5/§5.6 (they match; §5.4 now documents both editor presentations). `docs/ui-audit/round-1/` is a completed audit round and stays where it is. Minor drift noticed (not blocking): SPEC §5.4's field list predates the v1.6.0 Shared toggle (DECISIONS §44) — the code and DECISIONS are the truth. A full line-by-line SPEC audit has NOT been done; only the sections above were verified.
+
+---
+
+## Session 2026-12-12 (later) — the UX & reliability round spec (§71 — no code; the twin of the mobile's §126)
+
+**Goal:** the owner's four reports — the "GitHub token" placeholder in new-entry forms, the jagged drag/drop folder reorder, name-only search (must find ALL content, Obsidian-style), backups 3-recent + show-all + manual — audited and specced for BOTH apps.
+
+**Status: DONE — the spec is grafted.** `docs/specs/ux-reliability-round.md` + DECISIONS §71 (the mobile twin's `docs/specs/ux-reliability-round.md` + its DECISIONS §126, pushed this session too). The four roots, code-level: the placeholder is item-editor heritage (`locales/en.ts:151`; the mobile's ONE-string-serves-three-editors is the owner's exact bug); search's gap is the §59 values-never-matched index; the mobile drag roughness is its hand-rolled PanResponder pipeline (a coding limit — its spec's W3 reworks it; the desktop's dnd-kit just needs autoscroll + a wider GapStrip band + drop settle); backups are flat lists with DailyKeep=10 and no manual verb. **Four sessions, four lockstep pairs: W1 writing v1.25.0 + v0.25.0, W2 search v1.26.0 + v0.26.0, W3 drag v1.27.0 + v0.27.0, W4 backups v1.28.0 + v0.28.0** — guardrails G1–G6 (the §59 envelope untouched by the search amendment, keys frozen, vault format never changes, semantics kept, fa walked-not-diffed, CI green before each release).
+
+**Next session: W1 — the UX-writing round, strings-only, both apps.** Read this file + docs/specs/ux-reliability-round.md + DECISIONS §71 first; the per-target placeholder table is in the spec; the glossary rides v1.25.0's Release notes.
