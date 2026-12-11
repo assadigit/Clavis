@@ -216,7 +216,7 @@ describe("Start from scratch (v1.7.0 §47)", () => {
     const dialog = await screen.findByRole("dialog");
     const text = dialog.textContent ?? "";
     expect(text).toContain("This erases, permanently:");
-    expect(text).toContain("Every credential, group and category");
+    expect(text).toContain("Every credential, group and folder");
     expect(text).toContain("All 3 automatic backups");
     expect(text).toContain("Your app settings stay");
     expect(text).toContain("This cannot be undone.");

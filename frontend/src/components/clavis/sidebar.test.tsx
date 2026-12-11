@@ -131,10 +131,10 @@ describe("Sidebar category tree", () => {
   it("New subcategory creates inside the parent (createCategory with parentId)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
-    await user.click(screen.getByTitle("Category options for Projects"));
-    await user.click(screen.getByText("New subcategory"));
+    await user.click(screen.getByTitle("Folder options for Projects"));
+    await user.click(screen.getByText("New subfolder"));
     expect(screen.getByText("Inside “Projects”")).toBeTruthy();
-    await user.type(screen.getByLabelText("Category name"), "Clavis");
+    await user.type(screen.getByLabelText("Folder name"), "Clavis");
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(call).toHaveBeenCalledWith("createCategory", { name: "Clavis", parentId: "p" });
   });
@@ -142,8 +142,8 @@ describe("Sidebar category tree", () => {
   it("the plain + button creates a top-level category (parentId null)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
-    await user.click(screen.getByRole("button", { name: "Add category" }));
-    await user.type(screen.getByLabelText("Category name"), "Servers");
+    await user.click(screen.getByRole("button", { name: "Add folder" }));
+    await user.type(screen.getByLabelText("Folder name"), "Servers");
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(call).toHaveBeenCalledWith("createCategory", { name: "Servers", parentId: null });
   });
@@ -151,9 +151,9 @@ describe("Sidebar category tree", () => {
   it("delete on a parent warns that subcategories move up, then calls deleteCategory", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
-    await user.click(screen.getByTitle("Category options for Projects"));
+    await user.click(screen.getByTitle("Folder options for Projects"));
     expect(
-      screen.getByText("Subcategories move up one level; entries stay, uncategorized."),
+      screen.getByText("Subfolders move up one level; entries stay, unfiled."),
     ).toBeTruthy();
     await user.click(screen.getByText("Delete"));
     expect(call).toHaveBeenCalledWith("deleteCategory", { id: "p" });

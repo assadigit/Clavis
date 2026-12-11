@@ -30,6 +30,16 @@
  * pluralization is part of the string (functions). In `fa`, the
  * functions format numbers with toLocaleString("fa-IR") — Farsi digits in
  * UI chrome only; en keeps its exact historical bytes.
+ *
+ * THE CONTAINER'S WORD (§125, docs/specs/folder-category-unification.md):
+ * the one user-created container speaks ONE word — folder — in every
+ * user-facing value (en here; fa has said پوشه since the tree round).
+ * The i18n KEY names and the wire names stay frozen (G5): `categoryId`,
+ * `categories[]` and the `@` search prefix's semantics never change.
+ * The one deliberate carry-over: `emojiPicker.categoriesAria` keeps
+ * "categories" — the Unicode emoji dataset's own taxonomy word (like the
+ * CLDR GROUP_TABS, dataset vocabulary, not the container; fa says
+ * دسته‌های ایموجی, a different word from پوشه).
  */
 export const en = {
   /* ---- common short labels (shared with the mobile everywhere) ---- */
@@ -81,7 +91,7 @@ export const en = {
     placeholder: "Search Clavis…",
     ariaLabel: "Search Clavis",
     entries: "Search entries",
-    placeholderTags: "Search… (try #tag or @category)",
+    placeholderTags: "Search… (try #tag or @folder)",
     trash: "Search trash…",
   },
 
@@ -141,7 +151,7 @@ export const en = {
     namePlaceholder: "GitHub token",
     key: "Key — used as NAME=value when the group is copied",
     value: "Value",
-    category: "Category",
+    category: "Folder",
     tags: "Tags",
     note: "Note",
     notePlaceholder: "Optional note…",
@@ -337,6 +347,9 @@ export const en = {
     searchAria: "Search emoji by name",
     searchPlaceholder: "Search emoji…",
     loading: "Loading emojis…",
+    /* §125: the Unicode emoji dataset's own taxonomy word (like the CLDR
+     * GROUP_TABS, dataset vocabulary — not the folder container; fa says
+     * دسته‌های ایموجی, never پوشه). The grep gate's one pinned exception. */
     categoriesAria: "Emoji categories",
     recent: "Recent",
     recentAria: "Recent emoji",
@@ -366,34 +379,34 @@ export const en = {
     recent: "Recent",
     favorites: "Favorites",
     shared: "Shared",
-    categories: "Categories",
+    categories: "Folders",
     tags: "Tags",
     trash: "Trash",
     settings: "Settings",
-    addCategory: "Add category",
+    addCategory: "Add folder",
     countsLine: (items: number, groups: number) => `${items} items · ${groups} groups`,
-    newSubcategory: "New subcategory",
+    newSubcategory: "New subfolder",
     rename: "Rename",
-    subcategoriesMoveUp: "Subcategories move up one level; entries stay, uncategorized.",
-    deletedCategoryWithSubs: (name: string) => `Deleted category “${name}” — its subcategories moved up one level; its entries are now uncategorized.`,
-    deletedCategory: (name: string) => `Deleted category “${name}” — its entries are now uncategorized.`,
-    renamedToast: (name: string) => `Category renamed to “${name}”.`,
-    subcategoryAdded: (name: string, parent: string) => `Subcategory “${name}” added inside “${parent}”.`,
-    categoryAdded: (name: string) => `Category “${name}” added.`,
-    optionsAria: (name: string) => `Category options for ${name}`,
+    subcategoriesMoveUp: "Subfolders move up one level; entries stay, unfiled.",
+    deletedCategoryWithSubs: (name: string) => `Deleted folder “${name}” — its subfolders moved up one level; its entries are now unfiled.`,
+    deletedCategory: (name: string) => `Deleted folder “${name}” — its entries are now unfiled.`,
+    renamedToast: (name: string) => `Folder renamed to “${name}”.`,
+    subcategoryAdded: (name: string, parent: string) => `Subfolder “${name}” added inside “${parent}”.`,
+    categoryAdded: (name: string) => `Folder “${name}” added.`,
+    optionsAria: (name: string) => `Folder options for ${name}`,
     expand: (name: string) => `Expand ${name}`,
     collapse: (name: string) => `Collapse ${name}`,
     unpin: (name: string) => `Unpin ${name}`,
     pin: (name: string) => `Pin ${name}`,
     unpinTitle: "Unpin — remove from the mini palette",
     pinTitle: "Pin — show this folder in the mini palette",
-    renameCategory: "Rename category",
-    newSubcategoryTitle: "New subcategory",
-    newCategoryTitle: "New category",
+    renameCategory: "Rename folder",
+    newSubcategoryTitle: "New subfolder",
+    newCategoryTitle: "New folder",
     inside: (name: string) => `Inside “${name}”`,
-    subcategoryNamePlaceholder: "Subcategory name",
-    categoryNamePlaceholder: "Category name",
-    categoryNameAria: "Category name",
+    subcategoryNamePlaceholder: "Subfolder name",
+    categoryNamePlaceholder: "Folder name",
+    categoryNameAria: "Folder name",
   },
 
   /* ---- the entry list column ---- */
@@ -621,7 +634,7 @@ export const en = {
     fragmentKindItem: "item",
     fragmentItems: (n: number) => `${n} ${n === 1 ? "item" : "items"}`,
     fragmentGroups: (n: number) => `${n} ${n === 1 ? "group" : "groups"}`,
-    contains: (items: number, groups: number, cats: number) => `The backup contains ${items} items, ${groups} groups and ${cats} categories.`,
+    contains: (items: number, groups: number, cats: number) => `The backup contains ${items} items, ${groups} groups and ${cats} folders.`,
     replaceDiscards: (items: number, groups: number) => `Replacing discards your current ${items} items and ${groups} groups. Merging keeps both sides.`,
     preImportNote: "A backup of your current data is made first, either way.",
     restored: (name: string) => `Backup “${name}” restored.`,
@@ -708,7 +721,7 @@ export const en = {
     releasePageTitle: "Open the release page on GitHub",
     updateNote: "Updating runs the new installer silently and relaunches Clavis.",
     updateNotePortable: "Updating swaps the portable exe in place and relaunches Clavis.",
-    updateDataNote: "Your items, groups, categories and settings in %APPDATA%\\Clavis stay exactly as they are.",
+    updateDataNote: "Your items, groups, folders and settings in %APPDATA%\\Clavis stay exactly as they are.",
   },
 
   /* ---- start from scratch (D§47; mobile: resetData.* — desktop-verbatim) ---- */
@@ -716,10 +729,10 @@ export const en = {
     title: "Start from scratch",
     description: "Erase everything and begin with the empty first-run state — nothing is left that could bring deleted or previous-version credentials back.",
     eraseButton: "Erase all data…",
-    eraseButtonTitle: "Erase every credential, group, category, backup and the deletion memory",
+    eraseButtonTitle: "Erase every credential, group, folder, backup and the deletion memory",
     modalTitle: "Start from scratch?",
     erasesTitle: "This erases, permanently:",
-    bulletEntries: "Every credential, group and category — the Trash, recent and pinned state too",
+    bulletEntries: "Every credential, group and folder — the Trash, recent and pinned state too",
     bulletDeletionMemory: "The deletion memory (what keeps deleted entries deleted)",
     bulletBackupsZero: "The automatic backups (none exist yet — and none will survive this)",
     bulletBackups: (n: number) => `All ${n} automatic ${n === 1 ? "backup" : "backups"} — nothing old is left anywhere to restore from`,
@@ -748,10 +761,10 @@ export const en = {
 
   /* ---- the category select ---- */
   categorySelect: {
-    noCategory: "No category",
-    newCategory: "New category…",
-    newNameAria: "New category name",
-    addAria: "Add category",
+    noCategory: "No folder",
+    newCategory: "New folder…",
+    newNameAria: "New folder name",
+    addAria: "Add folder",
   },
 
   /* ---- the UI kit ---- */
