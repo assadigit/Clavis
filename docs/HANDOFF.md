@@ -8,6 +8,8 @@
 
 **Next session: nothing pending in THIS repo** beyond the owner's real-machine smoke test. **The lockstep pair's other half — Clavis Mobile v0.24.0 (versionCode 26, its DECISIONS §125) — runs in its own repo** (its ledger stood at §124 and its build had not run when this half landed, confirmed by the read-only reference clone; the two halves interlock by voice, not by data). Phase 2 candidates parked on the roadmap: kind filter chips, tag chips + #tag autocomplete, saved filters, the refusal sentences' word, SPEC.md's prose cleanup.
 
+**Needs the owner's attention (pre-existing, NOT this round's work — AGENTS §4 report-don't-fix):** CI's Go job has been red on **govulncheck** since the §125 spec-graft commit (run 48759765814 — before this session touched anything): 5 Go **standard-library** advisories (GO-2026-7037/7038 + 3 more, net/http + encoding/json + mime/multipart), all **fixed in go1.27.5**, while `go.mod` pins `go 1.27.4`. Clavis code is not at fault and every functional gate (fmt/vet/tests/build) is green; the fix is a one-line toolchain bump (`go 1.27.4` → `go 1.27.5` in `go.mod`) — but that changes the toolchain that builds the shipped exe, so it deserves its own small round with its own gates rather than riding this strings-only release. The Release workflow runs no govulncheck, so v1.24.0's publication is unaffected.
+
 ## Session 2026-12-08 (e) — the multi-vault BUILD COMPLETE: M1–M6 landed + v1.23.0 released (the vault switcher; the harness round caught three real bugs on the way)
 
 **Goal:** execute the DECIDED spec `docs/specs/multi-vault.md` (A/A/A, DECISIONS §67) milestone by milestone and release v1.23.0 as the lockstep reference — one install, many vaults, one-tap switching, per-vault independent backups.
