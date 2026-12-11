@@ -1,3 +1,15 @@
+## Session 2026-12-12 — the "I still dont see V24" fact-check + the v1.24.x release-title polish (no code)
+
+**Goal:** the owner reported "I still dont see V24 in the github" — verify the live release state end to end and answer.
+
+**Status: DONE AND VERIFIED LIVE — v24 IS on GitHub.** Everything re-verified this session: the repo is public (`private: false`), `main` at `ffbedda` fully pushed, tags `v1.24.0` + `v1.24.1` on origin, both releases published, non-draft, non-prerelease, with both artifacts in the self-updater's exact names (`Clavis-Setup-1.24.1.exe` re-downloaded and byte-verified: 7,972,455 bytes, sha256 `ed95a35abe7c17…`, PE "MZ"); `releases/latest` = v1.24.1; CI on main green (runs 48769798568 + 48771182341, govulncheck included); the release pages serve HTTP 200 to an anonymous browser. **The naming answer for the owner: the desktop's "v24" ships as `v1.24.0` (the §125 folder unification) plus the `v1.24.1` re-cut — the `vMAJOR.MINOR.PATCH` shape the Release workflow's version guard and the self-updater require; there is no (and must be no) literal `v24` tag.** The one real gap found and fixed (cheap + reversible, DECISIONS §70): the v1.24.x releases carried bare titles while all 36 earlier ones are descriptive — patched the `name` field only via the API: **"v1.24.0 — Folders: one container, one word"** / **"v1.24.1 — toolchain fix, CI green again"**, verified live on the public Releases page. If the owner was looking at **Clavis-mobile** for `v0.24.0`: that half is its own repo's session, untouched here (read-only check: its latest release stands at v0.23.0).
+
+**Direct links for the owner:** https://github.com/assadigit/Clavis/releases · https://github.com/assadigit/Clavis/releases/tag/v1.24.0 · https://github.com/assadigit/Clavis/releases/tag/v1.24.1
+
+**What the owner should check on a real machine:** unchanged from the v1.24.1 round — `releases/latest` serves v1.24.1; the device checklist rides the Release notes.
+
+**Next session: nothing pending in THIS repo** beyond the owner's real-machine smoke test. The mobile repo's v0.24.0 (its §125) runs in its own session. Phase 2 candidates: kind filter chips, tag chips + #tag autocomplete, saved filters, the refusal sentences' word, SPEC.md's prose cleanup.
+
 ## Session 2026-12-11 (later) — the govulncheck round: the go1.27.5 toolchain bump, v1.24.1 released (CI green again — the §125 strings re-cut on the fixed toolchain)
 
 **Goal:** the owner answered the HANDOFF flag: "Make repo public, the ci will be okay then release the version."
