@@ -82,7 +82,10 @@ export const en = {
   nothing: {
     selected: "Nothing selected",
     selectedBody: "Pick an entry from the list to see it here.",
-    found: "Nothing found.",
+    /* §126 W1: the search-empty line says what's next (the mobile's
+     * quick sheet says the same words — lockstep); foundCreate (the
+     * popup's create-on-Enter flow) stays as it is. */
+    found: "Nothing found — try another word.",
     foundCreate: (query: string) => `Nothing found. Press Enter to create “${query}”.`,
     nothingYet: "Nothing here yet.",
     emptyPopup: "Nothing here yet. Press Ctrl+N to add your first item.",
@@ -101,6 +104,10 @@ export const en = {
     copiedLines: (n: number) => `Copied ${n} ${n === 1 ? "line" : "lines"}.`,
     copiedEntry: (name: string) => `Copied ${name}.`,
     copiedEntryLines: (name: string, n: number) => `Copied ${n} ${n === 1 ? "line" : "lines"} — ${name}.`,
+    /* §126 W1 note: this row is the messages.ts descent BOTH apps share
+     * (the mobile renders it through its vendored fa dictionary — the
+     * byte-verified §119 voice). Rewording it here alone would drift the
+     * apps; the cross-repo reword rides a dedicated vendor round. */
     failed: "Could not copy that value. Try again.",
     copiedSecretNote: "Copied — kept out of clipboard history.",
     label: "Copied",
@@ -112,7 +119,8 @@ export const en = {
   /* ---- export feedback (§5.8) ---- */
   export: {
     saved: (path: string) => `Saved: ${path}`,
-    failed: "The export was not saved.",
+    /* §126 W1: the recovery-first one-sentence shape. */
+    failed: "Try again — the export was not saved.",
     markdownCount: (n: number) => `Exported ${n} Markdown files.`,
     plaintextWarning:
       "Exported files contain your real secrets in plain text. Keep them out of project folders you commit to Git.",
@@ -148,7 +156,9 @@ export const en = {
     newItem: "New item",
     editItem: (name: string) => `Edit item ${name}`,
     name: "Name",
-    namePlaceholder: "GitHub token",
+    /* §126 W1 (the owner's placeholder report): the example shape — the
+     * value is an example, never a suggestion for the name. */
+    namePlaceholder: "e.g. GitHub token",
     key: "Key — used as NAME=value when the group is copied",
     value: "Value",
     category: "Folder",
@@ -160,8 +170,11 @@ export const en = {
     secretNote: "Masked everywhere",
     shared: "Shared",
     sharedNote: "Define once, add to any project",
-    pinned: "Pinned",
-    pinnedNote: "Shows first",
+    pinned: "Add to favorites",
+    /* §126 W1: the star concept speaks Favorites (§122's one star, one
+     * concept, both apps — the item editor's toggle was the last "Pinned"
+     * survivor beside rows that already said Favorite). */
+    pinnedNote: "Shows first in lists",
     customFields: "Custom fields",
     customFieldsHint: "Ride the group copy as FIELDNAME=value lines",
     customFieldsEmpty: "No custom fields yet — add pairs like City, PIN or Expiry.",
@@ -182,7 +195,7 @@ export const en = {
     visibilityHintPartial: "The last-4 hint shows in lists and the popup (when “Show last 4” is on in Settings).",
     visibilityHintFull: "The value shows as-is in lists, the popup and member rows — your explicit choice.",
     nameRequired: "Give the item a name first.",
-    loadFailed: "This item could not be loaded. Please reopen it.",
+    loadFailed: "Reopen the item — it could not be loaded.",
     savedNoChanges: "Saved — no changes yet",
     noChangesYet: "No changes yet",
     fullEditor: "Full editor",
@@ -450,7 +463,9 @@ export const en = {
   tree: {
     rootDrop: "Drop here to move to the top level",
     entriesAria: "Entries tree",
-    nothingYet: "Nothing here yet.",
+    /* §126 W1: the tree's empty row says what's next (the mobile's
+     * TreeList says the same words — lockstep). */
+    nothingYet: "Nothing here yet — add an item.",
     dragToMove: "Drag to move",
     expand: (name: string) => `Expand ${name}`,
     collapse: (name: string) => `Collapse ${name}`,
@@ -487,7 +502,11 @@ export const en = {
     searchLabel: "Search Clavis",
     searchPlaceholder: "Search Clavis…",
     recent: "Recent",
-    pinnedFrequent: "Pinned & frequent",
+    /* §126 W1: the star concept speaks Favorites (§122's one star, one
+     * concept — the header was the last "Pinned" survivor on the
+     * desktop's star surfaces; the mobile's quick sheet says the same
+     * words). */
+    pinnedFrequent: "Favorites & frequent",
     footerCopy: "Copy",
     footerOpen: "Open",
     footerClose: "Close",
@@ -515,7 +534,8 @@ export const en = {
     detailsAria: "Details",
     deleteToast: (name: string) => `Deleted “${name}”`,
     readOnlyToast: "Clavis is read-only right now.",
-    genericError: "Something went wrong.",
+    /* §126 W1: the catch-all error gains the recovery-first shape. */
+    genericError: "Try again — something went wrong.",
   },
 
   /* ---- load failure (§5.11; mobile: load.*) ---- */
@@ -638,7 +658,7 @@ export const en = {
     replaceDiscards: (items: number, groups: number) => `Replacing discards your current ${items} items and ${groups} groups. Merging keeps both sides.`,
     preImportNote: "A backup of your current data is made first, either way.",
     restored: (name: string) => `Backup “${name}” restored.`,
-    notABackup: "Not a valid Clavis backup file.",
+    notABackup: "Try another file — that one is not a Clavis backup.",
     importedToast: (added: number, updated: number, skipped: number) =>
       `Imported — added ${added}, updated ${updated}, skipped ${skipped}.`,
     noImportable: "No importable Clavis markdown or text files were found.",
@@ -698,8 +718,8 @@ export const en = {
     failedToast: "The update did not finish. Nothing was changed.",
     availableToast: (version: string) => `Clavis ${version} is available`,
     updateNow: "Update now",
-    checkFailed: "Could not check for updates.",
-    installFailed: "The update could not be installed.",
+    checkFailed: "Try again — the update check failed.",
+    installFailed: "Try again — the update did not install.",
     checking: "Checking GitHub for a newer release…",
     checkingShort: "Checking…",
     downloading: (pct: number) => `Downloading — ${Math.round(pct)}%`,
@@ -732,7 +752,7 @@ export const en = {
     eraseButtonTitle: "Erase every credential, group, folder, backup and the deletion memory",
     modalTitle: "Start from scratch?",
     erasesTitle: "This erases, permanently:",
-    bulletEntries: "Every credential, group and folder — the Trash, recent and pinned state too",
+    bulletEntries: "Every credential, group and folder — the Trash, recent and favorites state too",
     bulletDeletionMemory: "The deletion memory (what keeps deleted entries deleted)",
     bulletBackupsZero: "The automatic backups (none exist yet — and none will survive this)",
     bulletBackups: (n: number) => `All ${n} automatic ${n === 1 ? "backup" : "backups"} — nothing old is left anywhere to restore from`,

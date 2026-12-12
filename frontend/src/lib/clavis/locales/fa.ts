@@ -62,7 +62,8 @@ export const fa: Strings = {
   nothing: {
     selected: "چیزی انتخاب نشده",
     selectedBody: "یک ورودی از فهرست انتخاب کنید تا اینجا ببینید.",
-    found: "چیزی پیدا نشد.",
+    /* §126 W1: ردیفِ خالیِ جستجو می‌گوید قدمِ بعدی چیست (هم‌قفل با موبایل). */
+    found: "چیزی پیدا نشد — واژهٔ دیگری را امتحان کنید.",
     foundCreate: (query) => `چیزی پیدا نشد. Enter را فشار دهید تا «${query}» ساخته شود.`,
     nothingYet: "هنوز چیزی اینجا نیست.",
     emptyPopup: "هنوز چیزی اینجا نیست. برای افزودن نخستین آیتم Ctrl+N را فشار دهید.",
@@ -81,6 +82,9 @@ export const fa: Strings = {
     copiedLines: (n) => `${n.toLocaleString("fa-IR")} خط کپی شد.`,
     copiedEntry: (name) => `${name} کپی شد.`,
     copiedEntryLines: (name, n) => `${n.toLocaleString("fa-IR")} خط کپی شد — ${name}.`,
+    /* §126 W1: این رشته میراثِ messages.ts است که هر دو اپ می‌خوانند (موبایل آن را
+     * از واژه‌نامهٔ فروشورده می‌گیرد — صدای §119). تغییر یک‌سویه‌اش صدای دو اپ را
+     * از هم دور می‌کند؛ بازنویسیِ میان‌ریپو به دورِ فروشوردهٔ بعدی می‌رود. */
     failed: "آن مقدار کپی نشد. دوباره تلاش کنید.",
     copiedSecretNote: "کپی شد — از تاریخچهٔ کلیپ‌بورد بیرون ماند.",
     label: "کپی شد",
@@ -92,7 +96,7 @@ export const fa: Strings = {
   /* ---- بازخورد خروجی ---- */
   export: {
     saved: (path) => `ذخیره شد: ${path}`,
-    failed: "خروجی ذخیره نشد.",
+    failed: "دوباره تلاش کنید — خروجی ذخیره نشد.",
     markdownCount: (n) => `${n.toLocaleString("fa-IR")} پروندهٔ Markdown خارج‌بری شد.`,
     plaintextWarning:
       "پرونده‌های خارج‌بری‌شده رازهای واقعی شما را به‌صورت متن ساده دارند. آن‌ها را از پوشه‌های پروژه‌ای که در Git ثبت می‌کنید دور نگه دارید.",
@@ -127,7 +131,8 @@ export const fa: Strings = {
     newItem: "آیتم جدید",
     editItem: (name) => `ویرایش آیتم ${name}`,
     name: "نام",
-    namePlaceholder: "توکن GitHub",
+    /* §126 W1: شکلِ مثال — مقدارِ جانگهدار مثال است، نه پیشنهادِ نام. */
+    namePlaceholder: "مثلاً توکن GitHub",
     key: "کلید — هنگام کپی گروه به‌صورت NAME=value به‌کار می‌رود",
     value: "مقدار",
     category: "پوشه",
@@ -139,8 +144,9 @@ export const fa: Strings = {
     secretNote: "همه‌جا نقاب‌دار",
     shared: "مشترک",
     sharedNote: "یک‌بار تعریف کنید، به هر پروژه بیفزایید",
-    pinned: "سنجاق‌شده",
-    pinnedNote: "اول نشان می‌دهد",
+    pinned: "افزودن به علاقه‌مندی‌ها",
+    /* §126 W1: مفهوم ستاره همه‌جا «علاقه‌مندی» می‌گوید — §122. */
+    pinnedNote: "در فهرست‌ها اول دیده می‌شود",
     customFields: "فیلدهای سفارشی",
     customFieldsHint: "در کپی گروه به‌صورت خط‌های FIELDNAME=value می‌نشینند",
     customFieldsEmpty: "هنوز فیلد سفارشی نیست — جفت‌هایی مانند City، PIN یا Expiry بیفزایید.",
@@ -155,13 +161,13 @@ export const fa: Strings = {
     visibilityMasked: "پوشانده",
     visibilityMaskedNote: "قوانین امروز (نقطه‌ها)",
     visibilityPartial: "نیمه‌پوشانده",
-    visibilityPartialNote: "نقطه‌ها + ۴ رقم آخر",
+    visibilityPartialNote: "نقطه‌ها + ۴ نویسهٔ آخر",
     visibilityFull: "کامل",
-    visibilityFullNote: "در فضای باز نشان می‌دهد",
-    visibilityHintPartial: "راهنمای ۴ رقم آخر در فهرست‌ها و پاپ‌آپ دیده می‌شود (وقتی «نمایش ۴ رقم آخر» در تنظیمات روشن است).",
+    visibilityFullNote: "همان‌گونه که هست نشان می‌دهد",
+    visibilityHintPartial: "راهنمای ۴ نویسهٔ آخر در فهرست‌ها و پاپ‌آپ دیده می‌شود (وقتی «نمایش ۴ نویسهٔ آخر» در تنظیمات روشن است).",
     visibilityHintFull: "مقدار در فهرست‌ها، پاپ‌آپ و ردیف‌های عضو همان‌گونه که هست دیده می‌شود — انتخاب صریح شما.",
     nameRequired: "نخست به آیتم یک نام بدهید.",
-    loadFailed: "این آیتم بارگذاری نشد. لطفاً دوباره بازش کنید.",
+    loadFailed: "دوباره بازش کنید — این آیتم بارگذاری نشد.",
     savedNoChanges: "ذخیره شد — هنوز تغییری نیست",
     noChangesYet: "هنوز تغییری نیست",
     fullEditor: "ویرایشگر کامل",
@@ -426,7 +432,8 @@ export const fa: Strings = {
   tree: {
     rootDrop: "برای بردن به سطح بالا اینجا رها کنید",
     entriesAria: "درخت ورودی‌ها",
-    nothingYet: "هنوز چیزی اینجا نیست.",
+    /* §126 W1: ردیفِ خالیِ درخت می‌گوید قدمِ بعدی چیست (هم‌قفل با موبایل). */
+    nothingYet: "هنوز چیزی اینجا نیست — یک آیتم بیفزایید.",
     dragToMove: "برای جابه‌جایی بکشید",
     expand: (name) => `بازکردن ${name}`,
     collapse: (name) => `بستن ${name}`,
@@ -462,7 +469,9 @@ export const fa: Strings = {
     searchLabel: "جستجوی Clavis",
     searchPlaceholder: "جستجوی Clavis…",
     recent: "اخیر",
-    pinnedFrequent: "سنجاق‌شده و پرکاربرد",
+    /* §126 W1: مفهوم ستاره اینجا هم «علاقه‌مندی» می‌گوید — آخرین جای‌ماندهٔ
+     * «سنجاق‌شده» در سطوحِ ستارهٔ دسکتاپ. */
+    pinnedFrequent: "علاقه‌مندی‌ها و پرکاربرد",
     footerCopy: "کپی",
     footerOpen: "باز کردن",
     footerClose: "بستن",
@@ -490,7 +499,7 @@ export const fa: Strings = {
     detailsAria: "جزئیات",
     deleteToast: (name) => `«${name}» حذف شد`,
     readOnlyToast: "Clavis الان فقط‌خواندنی است.",
-    genericError: "مشکلی پیش آمد.",
+    genericError: "دوباره تلاش کنید — مشکلی پیش آمد.",
   },
 
   /* ---- شکست بارگذاری ---- */
@@ -596,9 +605,9 @@ export const fa: Strings = {
     importBackup: "درون‌ریزی پشتیبان",
     importBackupTitle: "درون‌ریزی یک پروندهٔ clavis-backup با پسوند json.",
     importMarkdown: "درون‌ریزی Markdown / TXT",
-    importMarkdownTitle: "درون‌ریزی پرونده‌های md. یا txt.",
+    importMarkdownTitle: "درون‌ریزی پرونده‌های ‎.md یا ‎.txt",
     importFolder: "درون‌ریزی پوشه",
-    importFolderTitle: "درون‌ریزی همهٔ پرونده‌های md. و txt. یک پوشه به انتخاب شما",
+    importFolderTitle: "درون‌ریزی همهٔ پرونده‌های ‎.md و ‎.txt یک پوشه به انتخاب شما",
     dialogTitle: "درون‌ریزی پشتیبان",
     merge: "ادغام",
     mergeTitle: "افزودن مدخل‌های نداشته؛ نگه‌داشتن تازه‌ترین نسخه از هرکدام",
@@ -613,7 +622,7 @@ export const fa: Strings = {
     replaceDiscards: (items, groups) => `جایگزینی، ${items.toLocaleString("fa-IR")} آیتم و ${groups.toLocaleString("fa-IR")} گروه کنونی‌تان را دور می‌ریزد. ادغام هر دو سویه را نگه می‌دارد.`,
     preImportNote: "هر چه بشود، نخست از داده‌های کنونی‌تان پشتیبان گرفته می‌شود.",
     restored: (name) => `پشتیبان «${name}» بازگردانی شد.`,
-    notABackup: "این پرونده یک پشتیبان معتبر Clavis نیست.",
+    notABackup: "پروندهٔ دیگری را امتحان کنید — این یک پشتیبان معتبر Clavis نیست.",
     importedToast: (added, updated, skipped) =>
       `درون‌ریزی شد — ${added.toLocaleString("fa-IR")} افزوده، ${updated.toLocaleString("fa-IR")} به‌روزرسانی، ${skipped.toLocaleString("fa-IR")} نادیده گرفته شد.`,
     noImportable: "هیچ پروندهٔ markdown یا متنیِ Clavis قابل درون‌ریزی پیدا نشد.",
@@ -646,7 +655,7 @@ export const fa: Strings = {
     language: "زبان",
     darkMode: "حالت تاریک",
     darkModeNote: "پوستهٔ تیره به سبک Bitwarden",
-    showLast4: "نمایش ۴ رقم آخر",
+    showLast4: "نمایش ۴ نویسهٔ آخر",
     showLast4Note: "در پیش‌نمایش‌های نقاب‌دار، برای مقدارهای ۱۲+ نویسه",
     startWithWindows: "آغاز با Windows",
     startWithWindowsNote: "(نسخهٔ رومیزی Windows)",
@@ -654,7 +663,7 @@ export const fa: Strings = {
     exportEverything: "خروجی گرفتن از همه‌چیز",
     exportEverythingTitle: "ذخیرهٔ یک پشتیبان کامل",
     exportMarkdown: "خروجی همه به‌صورت Markdown",
-    exportMarkdownTitle: "ذخیرهٔ یک پروندهٔ md. برای هر آیتم و گروه در پوشه‌ای که برمی‌گزینید",
+    exportMarkdownTitle: "ذخیرهٔ یک پروندهٔ ‎.md برای هر آیتم و گروه در پوشه‌ای که برمی‌گزینید",
     dataFolder: "پوشهٔ داده",
     openDataFolder: "باز کردن پوشهٔ داده",
     openDataFolderTitle: "باز کردن پوشه در Windows Explorer",
@@ -678,8 +687,8 @@ export const fa: Strings = {
     failedToast: "به‌روزرسانی کامل نشد. چیزی تغییر نکرد.",
     availableToast: (version) => `Clavis ${version} در دسترس است`,
     updateNow: "همین حالا به‌روزرسانی",
-    checkFailed: "بررسی برای به‌روزرسانی ممکن نشد.",
-    installFailed: "به‌روزرسانی نصب نشد.",
+    checkFailed: "دوباره تلاش کنید — بررسی به‌روزرسانی ممکن نشد.",
+    installFailed: "دوباره تلاش کنید — نصب به‌روزرسانی ممکن نشد.",
     checking: "در حال بررسی GitHub برای نسخه‌ای تازه‌تر…",
     checkingShort: "در حال بررسی…",
     downloading: (pct) => `در حال دانلود — ${Math.round(pct).toLocaleString("fa-IR")}٪`,
@@ -712,7 +721,7 @@ export const fa: Strings = {
     eraseButtonTitle: "پاک‌کردن هر اعتبارنامه، گروه، پوشه، پشتیبان و حافظهٔ حذف",
     modalTitle: "شروع از صفر؟",
     erasesTitle: "این کار، برای همیشه پاک می‌کند:",
-    bulletEntries: "همهٔ اعتبارنامه‌ها، گروه‌ها و پوشه‌ها — سطل زباله، اخیرها و وضعیت سنجاق‌شده‌ها هم",
+    bulletEntries: "همهٔ اعتبارنامه‌ها، گروه‌ها و پوشه‌ها — سطل زباله، اخیرها و وضعیت علاقه‌مندی‌ها هم",
     bulletDeletionMemory: "حافظهٔ حذف (همان که حذف‌شده‌ها را حذف‌شده نگه می‌دارد)",
     bulletBackupsZero: "پشتیبان‌های خودکار (هنوز هیچ نیست — و هیچ‌کدام از این کار بیرون نمی‌آیند)",
     bulletBackups: (n) => `همهٔ ${n.toLocaleString("fa-IR")} پشتیبان خودکار — هیچ چیز کهنه‌ای هیچ‌جا نمی‌ماند که از آن بازگردانی کنید`,

@@ -109,7 +109,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
   const topRows = useTopRows(query, entries, itemMap, groupMap, catCounts);
 
   /* Section labels for the default list: "Recent" over the recent block,
-     "Pinned & frequent" over the fill. Headers are presentation-only —
+     "Favorites & frequent" over the fill. Headers are presentation-only —
      selection indices still address the flat row list. */
   const topHeaders = useMemo(() => {
     const map = new Map<number, string>();

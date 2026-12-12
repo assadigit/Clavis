@@ -10,7 +10,7 @@
  * v1.3.2 cross-window sync regression tests: the Manager is a separate
  * webview, and the popup snapshot used to be load-once — credentials
  * deleted in the Manager kept appearing in the popup's "Recent" and
- * "Pinned & frequent" sections until an app restart. The snapshot now
+ * "Favorites & frequent" sections until an app restart. The snapshot now
  * re-fetches on every show and on the clavis:data-changed broadcast.
  *
  * The Wails runtime is mocked — these tests run in plain jsdom.
@@ -131,7 +131,7 @@ function eventCallback(name: string): () => void {
 describe("Popup cross-window sync (v1.3.2)", () => {
   it("an entry deleted in the Manager disappears when the popup is shown again", async () => {
     /* The reported bug: delete credentials in the Manager, open the popup
-       with the hotkey — they still sat under "Recent" / "Pinned & frequent"
+       with the hotkey — they still sat under "Recent" / "Favorites & frequent"
        because the popup's snapshot was loaded once at window mount. */
     const live = state();
     const afterDelete = state();
