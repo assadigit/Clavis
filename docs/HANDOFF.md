@@ -1,3 +1,20 @@
+## Session 2026-12-12 (later) — §71 W1 the UX-writing round's desktop half: v1.25.0's code DONE + PUSHED (CI green); the release flow next
+
+**Goal:** the owner's first report (the "GitHub token" placeholder; "audit the ux writing of the app and desktop client software") executed as W1 — strings-only, both dictionaries, sentence-level.
+
+**Status: code half DONE and pushed (99cdb62) with CI green (run 48916163524); the release flow is the next window's first steps (below).** The W1 change set: the placeholder reworded at the root ("e.g. GitHub token" / «مثلاً توکن GitHub» — the group/quick-add placeholders kept per the spec, their fa mirrors walked clean), every failure row lacking recovery reworded to the one-sentence recovery-first shape, the search-empty/tree-empty lines say what's next (lockstep sentences with the mobile), the star concept speaks Favorites everywhere (§122's rule — the last "Pinned" survivors reworded; the sidebar's folder pinning keeps its own word), and the fa WALK's four finds (رقم→نویسه in the last-4 trio, «در فضای باز»→«همان‌گونه که هست», the ".md/.txt" extension dots, copy.failed parked for the cross-repo vendor round — both ledgers record it). 24 rows in the glossary. Gates all green at the flying tree (gofmt, GOOS=windows vet, internal tests, the cross-build, govulncheck, tsc+vite, 291/291 vitest, token lint, string lint, AA 30/30); version 1.25.0 in all five places (scripts/w1_version_stamp.py).
+
+**The release flow, next (in order):**
+1. The annotated tag `v1.25.0` on the ledger tree (this graft) — the summary tag message.
+2. Push the tag → the Release workflow (windows-latest) builds both artifacts (`Clavis-Portable-1.25.0.exe`, `Clavis-Setup-1.25.0.exe` — the self-updater's exact names) and publishes the Release.
+3. Patch the Release body via the API: the W1 what's-new + the device checklist (the placeholders on every create form, both languages; "Favorites & frequent" in the popup; the reworded error toasts) + the FULL regenerated glossary (`cd frontend && bunx bun ../scripts/gen_glossary.ts`).
+4. Verify live: `releases/latest` → v1.25.0, both assets downloadable (byte-verify one), the release page HTTP 200.
+5. Graft the flown record into BUILD_LOG + DECISIONS §71 W1's status + HANDOFF (pointing at W2 — the full-content search + the scope setting, v1.26.0, the spec's split table is the plan of record) and push.
+
+The mobile twin (v0.25.0/vc27) flies in its own repo — its Path A failed at ZERO steps again (the fourth §123 signature; the billing wall), Path B (the box-local §41/§42 recipe) is armed there.
+
+---
+
 ## Session 2026-12-12 — the "I still dont see V24" fact-check + the v1.24.x release-title polish (no code)
 
 **Goal:** the owner reported "I still dont see V24 in the github" — verify the live release state end to end and answer.
