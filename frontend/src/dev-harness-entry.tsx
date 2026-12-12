@@ -352,6 +352,16 @@ function fakeGroup(id: string, name: string, itemIds: string[], categoryId: stri
   };
 }
 
+/** §71 W2 (v1.26.0): the Go ContentMatches rune-wise subsequence, mirrored
+ * for the harness's fake content pass (search.go's IsSubsequence). */
+function isHarnessSubsequence(word: string, field: string): boolean {
+  let i = 0;
+  for (const ch of field) {
+    if (i < word.length && ch === word[i]) i++;
+  }
+  return i === word.length;
+}
+
 function HarnessRoot() {
   const vaultRef = useRef<HarnessVault>(makeVault());
   const [state, setState] = useState<ClavisState>(() => vaultRef.current.state);
@@ -699,6 +709,56 @@ function HarnessRoot() {
         vault.state.vaults = [...vault.registry];
         publish();
         return { ok: true, status: 200 };
+      }
+      /* §71 W2 (v1.26.0): the settings verbs, faked faithfully — the toggle
+         flips live in the harness's state (publish carries the fresh
+         settings, so the scope hint under the box moves without a
+         restart), and the content pass mirrors Go's ContentMatches: every
+         plain word (prefix of, or rune-wise subsequence of, the lowercased
+         content — #tag/@folder tokens are frontend-side) must match the
+         entry's content (item value + custom-field values / a document
+         group's doc), over LIVE entries only, and the answer is IDS ONLY
+         — never a snippet, exactly like the backend. */
+      case "updateSettings": {
+        const patch = (p.patch ?? {}) as Record<string, unknown>;
+        const settings = vault.state.data.settings;
+        if (typeof patch.shortcut === "string") settings.shortcut = patch.shortcut;
+        if (typeof patch.startWithWindows === "boolean") settings.startWithWindows = patch.startWithWindows;
+        if (typeof patch.solidMode === "boolean") settings.solidMode = patch.solidMode;
+        if (typeof patch.showLast4 === "boolean") settings.showLast4 = patch.showLast4;
+        if (typeof patch.searchRedact === "boolean") settings.searchRedact = patch.searchRedact;
+        publish();
+        return { ok: true, status: 200 };
+      }
+      case "contentMatches": {
+        const words = String(p.query ?? "")
+          .trim()
+          .split(/\s+/)
+          .filter((tok) => tok !== "" && !tok.startsWith("#") && !tok.startsWith("@"))
+          .map((tok) => tok.toLowerCase());
+        if (words.length === 0) return { ok: true, status: 200, ids: [] };
+        const matches = (content: string): boolean => {
+          const lower = content.toLowerCase();
+          return words.every(
+            (w) => lower.startsWith(w) || isHarnessSubsequence(w, lower),
+          );
+        };
+        const ids: string[] = [];
+        for (const it of vault.state.data.items) {
+          if (it.deletedAt !== null) continue;
+          const parts: string[] = [];
+          const value = vault.values.get(it.id);
+          if (value) parts.push(value);
+          for (const f of vault.fields.get(it.id) ?? []) parts.push(f.value);
+          if (parts.length === 0) continue;
+          if (matches(parts.join("\n"))) ids.push(it.id);
+        }
+        for (const g of vault.state.data.groups) {
+          if (g.deletedAt !== null || g.mode !== "document") continue;
+          const doc = vault.docs.get(g.id);
+          if (doc && matches(doc)) ids.push(g.id);
+        }
+        return { ok: true, status: 200, ids };
       }
       default:
         return { ok: true, status: 200 };

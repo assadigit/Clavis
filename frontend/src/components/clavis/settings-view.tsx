@@ -21,6 +21,7 @@ import {
   MoonStar,
   Palette,
   RotateCcw,
+  SearchX,
 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
@@ -191,6 +192,24 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
           }}
           label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={Eye} size="sm" /> {t.settings.showLast4}</span>}
           note={t.settings.showLast4Note}
+          disabled={readOnly}
+        />
+        {/* §71 W2 (v1.26.0, the §59 amendment's setting): "Redact content
+            from search" — the ShowLast4 row's neighbor. DEFAULT OFF
+            (absent = false: the Go field is omitempty) = nothing redacted
+            = the full-content search (item values, custom-field values and
+            group documents all match); ON restores today's §59
+            metadata-only index — the frontend then never asks Go for
+            content ids. The flip is LIVE: every search surface re-reads
+            the fresh state and re-merges (no restart); the hint under both
+            search boxes says which scope is active. */}
+        <Toggle
+          checked={settings.searchRedact ?? false}
+          onChange={(v) => {
+            if (!readOnly) void call("updateSettings", { patch: { searchRedact: v } });
+          }}
+          label={<span className="flex items-center" style={{ gap: "var(--space-2)" }}><Ix icon={SearchX} size="sm" /> {t.settings.searchRedact}</span>}
+          note={t.settings.searchRedactNote}
           disabled={readOnly}
         />
         <Toggle

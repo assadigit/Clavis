@@ -9,7 +9,7 @@
  * The Wails runtime is mocked — these tests run in plain jsdom.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Popup } from "./popup";
 import type { ClavisState } from "@/lib/clavis/types";
@@ -284,5 +284,62 @@ describe("Popup nested folder navigation (v1.11.0 §51)", () => {
     /* Inside Prompts the selected row is the SUBFOLDER — nothing Ctrl+E
        could open, so the selection reports null (v1.11.0 §51). */
     expect(onReportSelection).toHaveBeenLastCalledWith(null);
+  });
+});
+
+/* ── §71 W2 (v1.26.0) — the full-content scope + its setting ────────── */
+
+describe("Popup content scope (§71 W2)", () => {
+  /** A call seam that answers contentMatches with Go's ids and logs every
+   * action — the W1-style fake plus the one new verb. */
+  function loggingCall(ids: string[], log: string[] = []): { call: CallFn; log: string[] } {
+    const call = vi.fn(async (action: string, _payload?: Record<string, unknown>) => {
+      log.push(action);
+      if (action === "contentMatches") return { ok: true, status: 200, ids };
+      return { ok: true, status: 200, copied: true, lineCount: 1, containsSecret: true };
+    }) as unknown as CallFn;
+    return { call, log };
+  }
+
+  it("a value word finds its row when Go's content pass matches (the default OFF)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    /* "prod-db" matches NOTHING in the fixture's metadata (names, keys,
+       notes, tags) — only an item's VALUE could hold it; the fake Go pass
+       says i2's content matches. */
+    const { call, log } = loggingCall(["i2"]);
+    setup({ call });
+    await user.type(screen.getByLabelText("Search Clavis"), "prod-db");
+    await act(async () => {}); // flush the ids promise
+    /* The merged row reveals the NAME, never the matched text — and the
+       "Nothing found" empty state is gone. */
+    expect(screen.getByText("Grafana token")).toBeTruthy();
+    expect(screen.queryByText(/Nothing found/i)).toBeNull();
+    expect(log).toContain("contentMatches");
+  });
+
+  it("with the toggle ON (searchRedact) the backend is never asked and the value word finds nothing", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call, log } = loggingCall(["i2"]); // the fake would answer — it must not be asked
+    const redacted = state();
+    redacted.data.settings.searchRedact = true;
+    setup({ call, state: redacted });
+    await user.type(screen.getByLabelText("Search Clavis"), "prod-db");
+    await act(async () => {});
+    expect(log).not.toContain("contentMatches");
+    /* Today's §59 behavior: metadata-only — the create-on-Enter flow
+       stays exactly as it was (the W2 guard). */
+    expect(screen.getByText(/Nothing found\. Press Enter to create/i)).toBeTruthy();
+  });
+
+  it("the scope hint under the box reflects the LIVE state (both words)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setup();
+    await user.type(screen.getByLabelText("Search Clavis"), "git");
+    expect(screen.getByText("Searches names, notes and content")).toBeTruthy();
+    const redacted = state();
+    redacted.data.settings.searchRedact = true;
+    cleanup();
+    setup({ state: redacted });
+    expect(screen.getByText("Names, notes and tags only")).toBeTruthy();
   });
 });

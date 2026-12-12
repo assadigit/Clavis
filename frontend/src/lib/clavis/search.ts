@@ -191,9 +191,27 @@ interface Tiered {
   entry: SearchEntry;
 }
 
+/**
+ * searchEntries — the instant engine (SPEC §5.1: no debounce). Metadata
+ * matching and ranking are UNCHANGED (name/key/note/category/tag/
+ * fieldNames, tiers 3/2/1).
+ *
+ * §71 W2 (v1.26.0 — the §59 amendment, search-only): `contentIds` — the
+ * Go ContentMatches result (ids only, never snippets) — merges into the
+ * candidate pool at the note tier: an entry the metadata pass did NOT
+ * fully match joins at tier 1 when its id is in the set (a content hit
+ * ranks exactly like a note hit). Names keep their tiers: an entry the
+ * metadata pass matched at 3/2 keeps that tier even when its id is also in
+ * the content set (the seen-dedupe below). #tag / @folder filters stay
+ * frontend-side and untouched — they already ran over `entries` before
+ * the merge, so a content id that fails them can never join. With
+ * `contentIds` omitted (the "Redact content from search" toggle ON — or
+ * any pre-W2 caller), the loop is byte-identical to today's behavior.
+ */
 export function searchEntries(
   query: string,
-  entries: SearchEntry[]
+  entries: SearchEntry[],
+  contentIds?: ReadonlySet<string> | null
 ): SearchEntry[] {
   const { words, tags, cats } = parseQuery(query);
 
@@ -218,6 +236,9 @@ export function searchEntries(
   }
 
   const tiered: Tiered[] = [];
+  /* §71 W2: the dedupe keeps the metadata tier for entries both passes
+   * found (names keep 3/2 — the content merge never demotes them). */
+  const merged = new Set<string>();
   for (const e of entries) {
     let tier = Infinity;
     let ok = true;
@@ -229,7 +250,16 @@ export function searchEntries(
       }
       tier = Math.min(tier, t);
     }
-    if (ok) tiered.push({ tier, entry: e });
+    if (ok) {
+      tiered.push({ tier, entry: e });
+      merged.add(e.id);
+      continue;
+    }
+    // §71 W2: the content merge — Go's ids join at the note tier.
+    if (contentIds != null && contentIds.has(e.id) && !merged.has(e.id)) {
+      tiered.push({ tier: 1, entry: e });
+      merged.add(e.id);
+    }
   }
   tiered.sort(compareRanked);
   return tiered.map((t) => t.entry);

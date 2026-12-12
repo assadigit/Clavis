@@ -35,7 +35,7 @@ import (
 )
 
 // AppVersion is embedded in the exe and written into the data file.
-const AppVersion = "1.25.0"
+const AppVersion = "1.26.0"
 
 // shortcutTakenMessage is the §3.3 conflict message.
 const shortcutTakenMessage = "This shortcut is used by another app. Choose a different one."
@@ -89,6 +89,19 @@ func (c *Clavis) SetRuntime(app *application.App, popup, manager *application.We
 // pure core so the whole action surface stays testable without Windows).
 func (c *Clavis) GetState() service.StateEnvelope {
 	return c.core.GetState()
+}
+
+// ContentMatches — v1.26.0 (§71 W2, the §59 amendment, SEARCH-ONLY): the
+// full-content scope's Wails binding. The store's decrypted vault is
+// matched IN GO (item values, custom-field values, group documents) and
+// ONLY the match ids cross to the webview — never a snippet, never the
+// matched text (§59's envelope is not even approached). The frontend's
+// instant engine merges the ids into its candidate pool at the note tier;
+// with "Redact content from search" ON the frontend never calls this.
+// The same ids also ride the "contentMatches" dispatch action (the
+// call() seam the dev harness and the tests speak).
+func (c *Clavis) ContentMatches(query string) []string {
+	return c.core.ContentMatches(query)
 }
 
 // Dispatch is the single frontend entry point: action + JSON payload.

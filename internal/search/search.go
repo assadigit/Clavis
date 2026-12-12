@@ -130,6 +130,90 @@ func IsSubsequence(word, field string) bool {
 	return i == len(wr)
 }
 
+/*
+ContentMatches — v1.26.0 (§71 W2, the §59 amendment, SEARCH-ONLY): the
+full-content scope's Go half. The values live in the store's decrypted
+vault IN GO and never cross to the webview (§5.2/§59) — this function
+reads the content in-process and returns MATCH IDS ONLY: never snippets,
+never the matched text, never the content itself. The frontend's rows
+reveal names from the redacted snapshot; the ids only say WHICH entries
+matched.
+
+The rules mirror the mobile's §126 W2 engine:
+  - one item's content = its value + its custom-field VALUES, joined by
+    newlines (itemContent below — the mobile's itemContent shape);
+  - one group's content = its document text (document mode only);
+  - a word matches the content under the TIER-1 rule: a case-insensitive
+    prefix of, or a rune-wise fuzzy subsequence of, the lowercased content;
+  - ALL plain words of the query must match the content (AND);
+  - #tag / @category tokens are frontend-side filters (metadata) and are
+    ignored here — the caller applies them to the pool the ids merge into;
+  - an item's visibility NEVER gates this index (a masked item is still
+    findable by its value while the scope allows content — the hit reveals
+    the row's name, nothing else).
+
+Ranking stays the frontend's merge: a content hit ranks like a note hit
+(tier 1); names keep their tiers 3/2. Empty/absent content never matches;
+an empty (or filter-only) query returns no ids.
+*/
+func ContentMatches(data store.VaultData, query string) []string {
+	q := ParseQuery(query)
+	if len(q.Words) == 0 {
+		return []string{}
+	}
+	ids := []string{}
+	for _, it := range data.Items {
+		if it.DeletedAt != nil {
+			continue
+		}
+		content := itemContent(it)
+		if content == "" {
+			continue
+		}
+		lower := strings.ToLower(content)
+		if wordsMatchContent(lower, q.Words) {
+			ids = append(ids, it.ID)
+		}
+	}
+	for _, g := range data.Groups {
+		if g.DeletedAt != nil || g.Document == "" {
+			continue
+		}
+		lower := strings.ToLower(g.Document)
+		if wordsMatchContent(lower, q.Words) {
+			ids = append(ids, g.ID)
+		}
+	}
+	return ids
+}
+
+// itemContent joins the item's value + custom-field values with newlines
+// (the mobile's §126 W2 itemContent shape) so one query word can match
+// across either surface.
+func itemContent(it store.Item) string {
+	parts := []string{}
+	if it.Value != "" {
+		parts = append(parts, it.Value)
+	}
+	for _, f := range it.Fields {
+		if f.Value != "" {
+			parts = append(parts, f.Value)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// wordsMatchContent: every word must match the lowercased content (the
+// tier-1 rule: prefix or fuzzy subsequence).
+func wordsMatchContent(lowerContent string, words []string) bool {
+	for _, w := range words {
+		if !strings.HasPrefix(lowerContent, w) && !IsSubsequence(w, lowerContent) {
+			return false
+		}
+	}
+	return true
+}
+
 // wordTier: 0 = no match, 1 = fuzzy/other field, 2 = name prefix, 3 = exact.
 func wordTier(word string, e Entry) int {
 	name := strings.ToLower(e.Name)

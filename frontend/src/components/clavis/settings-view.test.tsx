@@ -243,3 +243,38 @@ describe("Start from scratch (v1.7.0 §47)", () => {
     expect(call).toHaveBeenCalledWith("resetAllData", { keepSettings: false });
   });
 });
+
+/* ── §71 W2 (v1.26.0) — "Redact content from search" (the ShowLast4
+      row's neighbor, DEFAULT OFF = the full-content search) ─────────── */
+
+describe("SettingsView search-scope toggle (§71 W2)", () => {
+  it("renders the row beside Show last 4 characters, OFF by default (absent = OFF)", () => {
+    setup();
+    /* The default state fixture carries no searchRedact key — the Go
+       field is omitempty, so OFF vaults never even carry it. */
+    const redact = screen.getByRole("switch", { name: /Redact content from search/i });
+    expect(redact.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText("When on, secret values are skipped when searching.")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /Show last 4 characters/i })).toBeTruthy();
+  });
+
+  it("flipping the switch dispatches updateSettings with the searchRedact patch", async () => {
+    const { call } = setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole("switch", { name: /Redact content from search/i }));
+    expect(call).toHaveBeenCalledWith("updateSettings", {
+      patch: { searchRedact: true },
+    });
+  });
+
+  it("an ON vault renders the switch checked", () => {
+    const onState = state();
+    onState.data.settings.searchRedact = true;
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(<SettingsView state={onState} call={call} readOnly={false} />);
+    expect(
+      screen.getByRole("switch", { name: /Redact content from search/i }).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+});

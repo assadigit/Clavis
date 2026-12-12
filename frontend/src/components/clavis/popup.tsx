@@ -35,6 +35,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppWindow, ChevronLeft, Folder, Layers } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
+import { useContentIds } from "@/lib/clavis/content-search";
 import { buildSearchEntries, compareRecent, homeEntries } from "@/lib/clavis/search";
 import type { ClavisState } from "@/lib/clavis/types";
 import { currentStrings, useStrings } from "@/lib/clavis/i18n";
@@ -94,6 +95,14 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
   const noData = liveItems(state.data).length === 0 && liveGroups(state.data).length === 0;
 
   const entries = useMemo(() => buildSearchEntries(state.data), [state.data]);
+  /* §71 W2: the live content scope. With "Redact content from search"
+   * OFF (the default — settings.searchRedact is absent when OFF: the Go
+   * field is omitempty), Go's content ids merge into the palette's ranked
+   * pool at the note tier, one call per keystroke (the instant engine
+   * stays primary — no debounce; stale answers are discarded inside the
+   * hook). With the toggle ON the hook NEVER calls the backend and
+   * holds no ids — today's §59 metadata-only behavior, by construction. */
+  const contentIds = useContentIds(query, !(state.data.settings.searchRedact ?? false), call);
   const itemMap = useMemo(
     () => new Map(state.data.items.filter((i) => i.deletedAt === null).map((i) => [i.id, i])),
     [state.data.items]
@@ -106,7 +115,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
      the folder rows' "N entries" preview and the header count. */
   const catCounts = useMemo(() => subtreeCounts(state.data), [state.data]);
 
-  const topRows = useTopRows(query, entries, itemMap, groupMap, catCounts);
+  const topRows = useTopRows(query, entries, itemMap, groupMap, catCounts, contentIds);
 
   /* Section labels for the default list: "Recent" over the recent block,
      "Favorites & frequent" over the fill. Headers are presentation-only —
@@ -134,7 +143,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
   const locCat = loc?.kind === "category" ? state.data.categories.find((c) => c.id === loc.id) ?? null : null;
   const drilling = loc !== null;
 
-  const locRows = useLocationRows(loc, query, entries, itemMap, groupMap, state.data);
+  const locRows = useLocationRows(loc, query, entries, itemMap, groupMap, state.data, contentIds);
 
   const rows = drilling ? locRows : topRows;
   const headers = drilling ? NO_HEADERS : topHeaders;
@@ -412,6 +421,22 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                   padding: "var(--space-1) var(--space-2)",
                 }}
               />
+              {/* §71 W2: the live scope hint under the box — which world
+               * the current search covers (OFF, the default = names,
+               * notes AND content; ON = today's metadata-only index). The
+               * words move the moment the Settings toggle flips — the
+               * palette re-renders from the fresh state. */}
+              <p
+                className="t-muted"
+                style={{
+                  margin: "calc(var(--space-1) / 2) var(--space-2) 0",
+                  fontSize: "var(--text-xs)",
+                }}
+              >
+                {(state.data.settings.searchRedact ?? false)
+                  ? t.search.scopeMetadata
+                  : t.search.scopeFull}
+              </p>
             </div>
             <PopupRows
               rows={rows}

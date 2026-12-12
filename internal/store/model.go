@@ -75,9 +75,19 @@ type Settings struct {
 	// GlassIntensity is reserved and unused (the slider feature was
 	// removed; UI-audit round 1 Phase 9, F-025). Kept so old data files
 	// keep loading; NormalizeVault still clamps it defensively.
-	GlassIntensity int            `json:"glassIntensity"`
-	ShowLast4      bool           `json:"showLast4"`
-	ManagerBounds  *ManagerBounds `json:"managerBounds"`
+	GlassIntensity int `json:"glassIntensity"`
+	// SearchRedact is the search-scope toggle (v1.26.0 §71 W2, the §59
+	// amendment's setting): true = "Redact content from search" — today's
+	// §59 metadata-only index (the desktop never even calls ContentMatches,
+	// so no value is read for search); false/absent (the DEFAULT) = nothing
+	// redacted = the full-content search. A display-scope preference in the
+	// showLast4 shape — patched through SettingsPatch, normalized in
+	// NormalizeVault; omitempty keeps vaults written by older versions
+	// byte-identical, and older Clavis builds simply ignore the unknown
+	// key (§4.2 lenient loading).
+	SearchRedact  bool           `json:"searchRedact,omitempty"`
+	ShowLast4     bool           `json:"showLast4"`
+	ManagerBounds *ManagerBounds `json:"managerBounds"`
 }
 
 // Category is a user-created category. ParentID nests it under another
@@ -260,7 +270,11 @@ func DefaultSettings() Settings {
 		SolidMode:        false,
 		GlassIntensity:   100,
 		ShowLast4:        true,
-		ManagerBounds:    nil,
+		// §71 W2: DEFAULT OFF — nothing redacted, the full-content search
+		// is the owner-chosen default (false is the zero value; spelled out
+		// here so the default is documented at the struct's own birthplace).
+		SearchRedact:  false,
+		ManagerBounds: nil,
 	}
 }
 

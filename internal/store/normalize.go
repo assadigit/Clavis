@@ -109,6 +109,10 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 			settings.GlassIntensity = g
 		}
 		settings.ShowLast4 = normBool(sm["showLast4"], settings.ShowLast4)
+		// §71 W2 (v1.26.0): the search-scope toggle — absent/false = the
+		// full-content search (the default); true = today's §59
+		// metadata-only index. The showLast4 normBool shape exactly.
+		settings.SearchRedact = normBool(sm["searchRedact"], settings.SearchRedact)
 		if mb, ok := sm["managerBounds"].(map[string]any); ok {
 			x, _ := mb["x"].(float64)
 			y, _ := mb["y"].(float64)

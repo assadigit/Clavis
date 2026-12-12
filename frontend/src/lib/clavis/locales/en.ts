@@ -96,6 +96,12 @@ export const en = {
     entries: "Search entries",
     placeholderTags: "Search… (try #tag or @folder)",
     trash: "Search trash…",
+    /* §71 W2 (v1.26.0): the live scope hint under the search box (the
+     * popup's and the Manager's) — the words move the moment the Settings
+     * toggle flips (OFF, the default = the full content search; ON =
+     * today's metadata-only index). */
+    scopeFull: "Searches names, notes and content",
+    scopeMetadata: "Names, notes and tags only",
   },
 
   /* ---- the copy voice (the retired messages.ts, 1:1 onto @clavis/strings' copy.*) ---- */
@@ -693,6 +699,13 @@ export const en = {
     darkModeNote: "Bitwarden-style dark theme",
     showLast4: "Show last 4 characters",
     showLast4Note: "In masked previews, for values of 12+ characters",
+    /* §71 W2 (v1.26.0, the §59 amendment's setting): the search-scope
+     * toggle — the ShowLast4 row's neighbor. DEFAULT OFF = nothing
+     * redacted = the full content search (the owner's "off mode"); ON
+     * restores today's §59 metadata-only index. The fa mirror is
+     * byte-identical to the mobile's (§126 W2 — lockstep). */
+    searchRedact: "Redact content from search",
+    searchRedactNote: "When on, secret values are skipped when searching.",
     startWithWindows: "Start with Windows",
     startWithWindowsNote: "(Windows desktop edition)",
     data: "Data",

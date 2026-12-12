@@ -45,6 +45,12 @@ export interface ApiResult {
   fields?: import("@/lib/clavis/types").CustomField[];
   document?: string;
   text?: string;
+  /** "contentMatches" (§71 W2, v1.26.0): the full-content scope's match
+   *  IDS — and ONLY ids, never snippets or matched text (the Go side
+   *  reads the decrypted vault in-process; §59's envelope is not even
+   *  crossed). The instant engine merges them into its candidate pool at
+   *  the note tier; the frontend never asks when the scope toggle is ON. */
+  ids?: string[];
   summary?: { added: number; updated: number; skipped: number };
   preview?: BackupPreview | FilesPreview;
   /** "detectSharedDuplicates": the backend scan result (v1.8.0 §48) —

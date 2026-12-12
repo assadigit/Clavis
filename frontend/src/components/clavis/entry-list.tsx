@@ -32,6 +32,7 @@ import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
 import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
 import { buildSearchEntries, searchEntries } from "@/lib/clavis/search";
+import { useContentIds } from "@/lib/clavis/content-search";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
@@ -117,6 +118,12 @@ export function EntryList({
 
   const entries = useMemo(() => buildSearchEntries(data), [data]);
 
+  /* §71 W2: the live content scope over the Manager's list — same gate as
+   * the popup's. OFF (the default) = Go's content ids merge at the note
+   * tier, one call per keystroke (the instant engine stays primary —
+   * no debounce); ON = never called, today's §59 metadata-only ranking. */
+  const contentIds = useContentIds(query, !(data.settings.searchRedact ?? false), call);
+
   const results: ListRow[] = useMemo(() => {
     let items = liveItems(data);
     let groups = liveGroups(data);
@@ -144,7 +151,7 @@ export function EntryList({
     }
     const ids = new Set<string>([...items.map((i) => i.id), ...groups.map((g) => g.id)]);
     const filtered = entries.filter((e) => ids.has(e.id));
-    let ranked = searchEntries(query, filtered);
+    let ranked = searchEntries(query, filtered, contentIds);
     if (filter.view === "recent") {
       /* §5.1: the 10 most recently used/copied — items AND groups. */
       const lastUsed = new Map<string, number>();
@@ -192,7 +199,7 @@ export function EntryList({
         isShared: it?.shared === true,
       };
     });
-  }, [data, entries, filter, query]);
+  }, [data, entries, filter, query, contentIds]);
 
   const trashResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -237,13 +244,27 @@ export function EntryList({
     >
       <header className="flex items-center" style={{ gap: "var(--space-2)" }}>
         {/* F-027 (UI-audit round 1 Phase 10): the shared SearchField
-            replaces this file's copy of the icon-positioning + input styles. */}
-        <SearchField
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={isTrash ? t.search.trash : t.search.placeholderTags}
-          ariaLabel={t.entryList.searchAria}
-        />
+            replaces this file's copy of the icon-positioning + input styles.
+            §71 W2: the column wraps the field + the live scope hint — the
+            words under the box say which world the current search covers
+            (they move when the Settings toggle flips; the trash view is
+            metadata-only by construction, so it carries no hint). */}
+        <div className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
+          <SearchField
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={isTrash ? t.search.trash : t.search.placeholderTags}
+            ariaLabel={t.entryList.searchAria}
+          />
+          {!isTrash ? (
+            <p
+              className="t-muted"
+              style={{ margin: 0, paddingLeft: "var(--space-3)", fontSize: "var(--text-xs)" }}
+            >
+              {(data.settings.searchRedact ?? false) ? t.search.scopeMetadata : t.search.scopeFull}
+            </p>
+          ) : null}
+        </div>
         {!isTrash ? (
           <Menu
             triggerIcon={Plus}

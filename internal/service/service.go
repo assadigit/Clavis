@@ -24,6 +24,7 @@ import (
 	"unicode/utf16"
 
 	"clavis/internal/clipboard"
+	"clavis/internal/search"
 	"clavis/internal/store"
 	"clavis/internal/system"
 )
@@ -242,6 +243,15 @@ func (s *Service) SetClipboardSeam(f func(text string, secret bool) bool) {
 // GetState returns the full snapshot for the frontend.
 func (s *Service) GetState() StateEnvelope {
 	return redactState(s.Store.State(), osTransparency())
+}
+
+// ContentMatches — §71 W2 (v1.26.0, the §59 amendment): the full-content
+// scope over the store's DECRYPTED vault, read in-process; returns match
+// IDS ONLY (search.ContentMatches documents the rules). The exported
+// Clavis.ContentMatches binding delegates here, and the "contentMatches"
+// dispatch action wraps the ids for the frontend's call() seam.
+func (s *Service) ContentMatches(query string) []string {
+	return search.ContentMatches(s.Store.State().Data, query)
 }
 
 func (s *Service) stateMap() map[string]any {
@@ -757,6 +767,20 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			}
 			return map[string]any{"ok": true, "value": value, "fields": fields}
 		}
+	case "contentMatches":
+		{
+			/* §71 W2 (v1.26.0, the §59 amendment — SEARCH-ONLY): the
+			   full-content scope's read action. The Go side matches the
+			   query's words against the DECRYPTED vault's content
+			   (item values, custom-field values, group documents) in
+			   process and returns MATCH IDS ONLY — never a snippet, never
+			   the matched text; the webview never sees a value through
+			   this path (§59's envelope is not even crossed). The
+			   frontend's instant engine merges the ids into its candidate
+			   pool at the note tier; with the "Redact content from
+			   search" toggle ON the frontend NEVER calls this. */
+			return map[string]any{"ok": true, "ids": s.ContentMatches(getStr(p, "query"))}
+		}
 	case "importBackupPreview":
 		{
 			preview := s.Store.ImportBackupPreview(getStr(p, "json"))
@@ -1015,6 +1039,7 @@ func (s *Service) updateSettings(patch map[string]any) map[string]any {
 			SolidMode:        getBool(patch, "solidMode"),
 			GlassIntensity:   glass,
 			ShowLast4:        getBool(patch, "showLast4"),
+			SearchRedact:     getBool(patch, "searchRedact"),
 			ManagerBounds:    mgrBounds,
 			ManagerBoundsSet: true,
 		})
@@ -1025,6 +1050,7 @@ func (s *Service) updateSettings(patch map[string]any) map[string]any {
 			SolidMode:        getBool(patch, "solidMode"),
 			GlassIntensity:   glass,
 			ShowLast4:        getBool(patch, "showLast4"),
+			SearchRedact:     getBool(patch, "searchRedact"),
 		})
 	}
 	if err != nil {

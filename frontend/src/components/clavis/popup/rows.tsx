@@ -49,18 +49,23 @@ export interface NavLoc {
  * Build the top-level (search or recent+pinned) rows. Pure core of
  * useTopRows — back() also calls it directly with query "" so it can land
  * the selection on the exact rows the home view will show.
+ *
+ * §71 W2: `contentIds` — Go's full-content ids (the useContentIds hook's
+ * live set) merge into the ranked pool at the note tier; omitted (the
+ * scope toggle ON) leaves the ranking byte-identical to today's.
  */
 export function buildTopRows(
   query: string,
   entries: SearchEntry[],
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
-  catCounts: Map<string, number>
+  catCounts: Map<string, number>,
+  contentIds?: ReadonlySet<string> | null
 ): PopupRow[] {
   /* v1.11.0 §51: the default list carries pinned folders; typing finds
    * every folder by name (unpinned folders stay out of the home pool). */
   const pool = query.trim() === "" ? homeEntries(entries) : entries;
-  const results = searchEntries(query, pool);
+  const results = searchEntries(query, pool, contentIds);
   let list: SearchEntry[];
   if (query.trim() === "") {
     /* §5.1: the 10 most recently used/copied entries (items AND groups),
@@ -131,6 +136,9 @@ function entryToRow(
  * you descend before you pick — then the groups and standalone items filed
  * directly in it. Pure core of useLocationRows; back() calls it directly
  * to restore the selection on the parent view.
+ *
+ * §71 W2: `contentIds` rides the same content merge — a member whose
+ * value matched joins the member search at the note tier.
  */
 export function buildLocationRows(
   loc: NavLoc,
@@ -138,7 +146,8 @@ export function buildLocationRows(
   entries: SearchEntry[],
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
-  data: VaultData
+  data: VaultData,
+  contentIds?: ReadonlySet<string> | null
 ): PopupRow[] {
   if (loc.kind === "group") {
     const drillGroup = groupById(data, loc.id);
@@ -146,7 +155,7 @@ export function buildLocationRows(
     const memberEntries = entries.filter(
       (e) => e.kind === "item" && drillGroup.itemIds.includes(e.id)
     );
-    const results = searchEntries(query, memberEntries);
+    const results = searchEntries(query, memberEntries, contentIds);
     const keyed = groupMemberKeys(drillGroup, data);
     const keyById = new Map(keyed.map((m) => [m.item.id, m.key]));
     return results.map((e) => {
@@ -168,7 +177,7 @@ export function buildLocationRows(
     const it = itemMap.get(e.id);
     return it !== undefined && it.categoryId === loc.id;
   });
-  const results = searchEntries(query, inside);
+  const results = searchEntries(query, inside, contentIds);
   /* Subfolders always first, search order preserved within each class. */
   const folders = results.filter((e) => e.kind === "category");
   const rest = results.filter((e) => e.kind !== "category");
@@ -180,11 +189,12 @@ export function useTopRows(
   entries: SearchEntry[],
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
-  catCounts: Map<string, number>
+  catCounts: Map<string, number>,
+  contentIds?: ReadonlySet<string> | null
 ): PopupRow[] {
   return useMemo(
-    () => buildTopRows(query, entries, itemMap, groupMap, catCounts),
-    [query, entries, itemMap, groupMap, catCounts]
+    () => buildTopRows(query, entries, itemMap, groupMap, catCounts, contentIds),
+    [query, entries, itemMap, groupMap, catCounts, contentIds]
   );
 }
 
@@ -194,11 +204,12 @@ export function useLocationRows(
   entries: SearchEntry[],
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
-  data: VaultData
+  data: VaultData,
+  contentIds?: ReadonlySet<string> | null
 ): PopupRow[] {
   return useMemo(
-    () => (loc ? buildLocationRows(loc, query, entries, itemMap, groupMap, data) : []),
-    [loc, query, entries, itemMap, groupMap, data]
+    () => (loc ? buildLocationRows(loc, query, entries, itemMap, groupMap, data, contentIds) : []),
+    [loc, query, entries, itemMap, groupMap, data, contentIds]
   );
 }
 

@@ -6,7 +6,7 @@
 
 export const CURRENT_SCHEMA_VERSION = 1;
 // Bumped by the release workflow (release.yml compares the tag with this).
-export const APP_VERSION = "1.25.0";
+export const APP_VERSION = "1.26.0";
 
 export type EntryKind = "item" | "group";
 
@@ -148,6 +148,13 @@ export interface Settings {
    *  Go model mirrors this comment: see internal/store/model.go.) */
   glassIntensity: number;
   showLast4: boolean;
+  /** §71 W2 (v1.26.0): "Redact content from search" — true = today's §59
+   *  metadata-only search (the frontend never asks Go for content ids);
+   *  ABSENT (the Go field is omitempty so OFF vaults stay byte-identical)
+   *  = false = the DEFAULT = the full-content search. Always read as
+   *  `settings.searchRedact ?? false`. Device choice in the showLast4
+   *  shape (internal/store/model.go — the Go struct documents the pair). */
+  searchRedact?: boolean;
   managerBounds: ManagerBounds | null;
 }
 

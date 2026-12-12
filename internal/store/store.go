@@ -123,6 +123,11 @@ type SettingsPatch struct {
 	SolidMode        *bool
 	GlassIntensity   *int
 	ShowLast4        *bool
+	// SearchRedact is the §71 W2 search-scope toggle (the ShowLast4
+	// pointer shape exactly): nil = leave unchanged; non-nil = the new
+	// device choice — true = "Redact content from search" (today's §59
+	// metadata-only index), false = the full-content search.
+	SearchRedact     *bool
 	ManagerBounds    *ManagerBounds // non-nil replaces; nilWith set → clear
 	ManagerBoundsSet bool
 	ManagerBoundsNil bool
@@ -1883,6 +1888,11 @@ func (s *Store) UpdateSettings(patch SettingsPatch) error {
 	}
 	if patch.ShowLast4 != nil {
 		st.ShowLast4 = *patch.ShowLast4
+	}
+	// §71 W2 (v1.26.0): the search-scope toggle rides the settings patch
+	// exactly like ShowLast4 (nil = untouched).
+	if patch.SearchRedact != nil {
+		st.SearchRedact = *patch.SearchRedact
 	}
 	if patch.ManagerBoundsSet {
 		st.ManagerBounds = patch.ManagerBounds
