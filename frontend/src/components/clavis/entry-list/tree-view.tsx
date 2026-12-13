@@ -121,12 +121,12 @@ function GapStrip({ id, target, overId }: { id: string; target: DropTarget; over
     >
       <div
         style={{
-          height: hot ? "4px" : "var(--drop-line)",
+          height: hot ? "var(--drop-line-hot)" : "var(--drop-line)",
           width: "100%",
           borderRadius: "var(--radius-chip)",
           background: hot ? "var(--color-accent-text)" : "var(--glass-border)",
           opacity: hot ? 1 : 0.7,
-          transition: `height 120ms ease, background 120ms ease, opacity 120ms ease`,
+          transition: "height var(--motion-toast) ease, background var(--motion-toast) ease, opacity var(--motion-toast) ease",
         }}
       />
     </div>
@@ -477,7 +477,7 @@ export function TreeView({
               borderRadius: "var(--radius-row)",
               background: "var(--color-surface)",
               border: "1px solid var(--color-accent-text)",
-              boxShadow: "var(--shadow-1, 0 4px 12px rgb(0 0 0 / 0.18))",
+              boxShadow: "var(--overlay-shadow)",
               fontSize: "var(--text-sm)",
               fontWeight: "var(--weight-medium)",
               color: "var(--text-primary)",

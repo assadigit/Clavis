@@ -61,8 +61,12 @@
   /* Decorative glyph ink (drag grips): deliberately fainter than
      --text-muted — an affordance, never text. */
   --text-faint: #8D9AAF;
-  /* The drag-and-drop insertion line's thickness (gap drops). */
+  /* The drag-and-drop insertion line's thickness (gap drops). §71 W3:
+     --drop-line-hot is the thickness the hovered strip thickens to (the
+     hover affordance); --drop-settle-ms is the drop-settle beat. */
   --drop-line: 2px;
+  --drop-line-hot: 4px;
+  --drop-settle-ms: 150ms;
 
   /* ---- Backdrop / canvas ---- */
   --backdrop-base: #F3F6F9;                 /* flat canvas (BW background-alt) */

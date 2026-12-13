@@ -242,8 +242,8 @@ describe("§71 W3 the drag polish (source-pinned, jsdom-safe)", () => {
     expect(src).toMatch(/AUTOSCROLL_BAND = 80;/);
     /* The hover affordance + the smooth-band transition ride the
        strip's own style block (a CSS transition, not a flip). */
-    expect(src).toMatch(/height: hot \? "4px" : "var\(--drop-line\)"/);
-    expect(src).toMatch(/transition: `height 120ms ease/);
+    expect(src).toMatch(/height: hot \? "var\(--drop-line-hot\)" : "var\(--drop-line\)"/);
+    expect(src).toMatch(/transition: "height var\(--motion-toast\) ease/);
     /* The container autoscroll exists and is ref-bound to the tree's
        own scroller (dnd-kit's droppables never scroll ancestors). */
     expect(src).toMatch(/scrollRef\.current = el/);
