@@ -220,3 +220,40 @@ describe("the tree gives way to the flat list", () => {
     expect(screen.getByRole("list", { name: "Entries" })).toBeTruthy();
   });
 });
+
+/* ── §71 W3 — the drag polish's testable half ────────────────────────────── */
+
+describe("§71 W3 the drag polish (source-pinned, jsdom-safe)", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => cleanup());
+
+  it("the GapStrip constants: a ≥8px hit band, a settle ≤ the 150ms spec beat", async () => {
+    /* jsdom cannot drag (dnd-kit needs real rects — the header's own
+       note), so the polish's constants are pinned at the source: the
+       band the pointer must land in, the step/frame of the autoscroll,
+       and the settle duration. A regression that re-thins the band or
+       lengthens the snap fails here. */
+    const src = await vi.importActual<typeof import("fs")>("fs").then((fs) =>
+      fs.readFileSync("src/components/clavis/entry-list/tree-view.tsx", "utf8"),
+    );
+    expect(src).toMatch(/GAP_BAND_PX = 10;/);
+    expect(src).toMatch(/DROP_SETTLE_MS = 150;/);
+    expect(src).toMatch(/AUTOSCROLL_STEP = 12;/);
+    expect(src).toMatch(/AUTOSCROLL_BAND = 80;/);
+    /* The hover affordance + the smooth-band transition ride the
+       strip's own style block (a CSS transition, not a flip). */
+    expect(src).toMatch(/height: hot \? "4px" : "var\(--drop-line\)"/);
+    expect(src).toMatch(/transition: `height 120ms ease/);
+    /* The container autoscroll exists and is ref-bound to the tree's
+       own scroller (dnd-kit's droppables never scroll ancestors). */
+    expect(src).toMatch(/scrollRef\.current = el/);
+    expect(src).toMatch(/requestAnimationFrame\(step\)/);
+    /* The settle overlay renders under DragOverlay with the 150ms
+       fade+scale. */
+    expect(src).toMatch(/<DragOverlay dropAnimation=\{null\}>/);
+    expect(src).toMatch(/setSettling\(true\);/);
+    /* The tree still keeps the activation distance audit's verdict:
+       4px, the standard — untouched per the W3 spec. */
+    expect(src).toMatch(/activationConstraint: \{ distance: 4 \}/);
+  });
+});

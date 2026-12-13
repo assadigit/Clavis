@@ -18,6 +18,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Keybo
 import { toast } from "sonner";
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   closestCenter,
@@ -33,6 +34,8 @@ import type { ListFilter, Selection } from "../app-types";
 import { buildTreeRows, resolveDrop, type DragDescriptor, type DropTarget, type SortMode } from "./tree";
 import { useStrings } from "@/lib/clavis/i18n";
 import { TreeRowView } from "./tree-row";
+import { Ix } from "../icons";
+import { GripVertical } from "lucide-react";
 
 export interface TreeViewProps {
   state: ClavisState;
@@ -51,6 +54,23 @@ export interface TreeViewProps {
 /** Resting the pointer on a collapsed folder's drop target this long
  * expands it — nesting into closed folders without a detour. */
 const HOVER_EXPAND_MS = 600;
+
+/** §71 W3 — the GapStrip's hit band: 10 px (≥ the 8 px the report
+ * asked for; the old --space-3 band measured 12 px but the inner line
+ * read as 2 px, so the AIM felt thin), with the line thickening + the
+ * brand color on hover. */
+const GAP_BAND_PX = 10;
+
+/** §71 W3 — the drop-settle: DragOverlay fades/scales into the row's
+ * landing slot over 150 ms, killing the snap. */
+const DROP_SETTLE_MS = 150;
+
+/** §71 W3 — container autoscroll: the tree's own scroller. dnd-kit's
+ * measured droppables never scroll ancestors, so a long drag dead-ends
+ * at the viewport edge; the context scrolls it on proximity instead.
+ * The band (px from the container's edge) and the step per frame. */
+const AUTOSCROLL_BAND = 80;
+const AUTOSCROLL_STEP = 12;
 
 /** The "move to the top level" landing strip, rendered while a drag is
  *  active — the one affordance for lifting an entry out of every folder. */
@@ -78,11 +98,14 @@ function RootStrip({ overId }: { overId: string | null }) {
 }
 
 /** The insert-between landing line, rendered in the gap above a row while
- *  a drag is active: dropping on it moves the dragged row to exactly that
- *  sibling position — folders reorder among folders (moveCategory),
- *  entries among their own kind (moveEntry, v1.21.0), member rows inside
- *  their group (reorderGroupItems). The ranked list never had a position
- *  to drop on; the gap is the feature. */
+ * a drag is active: dropping on it moves the dragged row to exactly that
+ * sibling position — folders reorder among folders (moveCategory),
+ * entries among their own kind (moveEntry, v1.21.0), member rows inside
+ * their group (reorderGroupItems). The ranked list never had a position
+ * to drop on; the gap is the feature. §71 W3: the hit band is a fixed
+ * 10 px (≥ 8 — the "inaccurate" half of the report), the line inside it
+ * THICKENS to 4 px and takes the brand color on hover (the affordance),
+ * with a CSS transition so the affordance reads as a spring, not a flip. */
 function GapStrip({ id, target, overId }: { id: string; target: DropTarget; overId: string | null }) {
   const { setNodeRef, isOver } = useDroppable({
     id,
@@ -94,14 +117,16 @@ function GapStrip({ id, target, overId }: { id: string; target: DropTarget; over
       ref={setNodeRef}
       data-dropline={hot ? "true" : undefined}
       aria-hidden
-      style={{ height: "var(--space-3)", display: "flex", alignItems: "center", flexShrink: 0 }}
+      style={{ height: `${GAP_BAND_PX}px`, display: "flex", alignItems: "center", flexShrink: 0 }}
     >
       <div
         style={{
-          height: "var(--drop-line)",
+          height: hot ? "4px" : "var(--drop-line)",
           width: "100%",
           borderRadius: "var(--radius-chip)",
           background: hot ? "var(--color-accent-text)" : "var(--glass-border)",
+          opacity: hot ? 1 : 0.7,
+          transition: `height 120ms ease, background 120ms ease, opacity 120ms ease`,
         }}
       />
     </div>
@@ -127,6 +152,10 @@ export function TreeView({
   /* Live drag state (drop-target highlight + the root strip's life). */
   const [activeDrag, setActiveDrag] = useState<DragDescriptor | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  /* §71 W3 — the settle overlay: the active row's name + the 150 ms
+     fade/scale that lands the chip into the slot. */
+  const [overlayName, setOverlayName] = useState<string | null>(null);
+  const [settling, setSettling] = useState(false);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const focusIdx = useRef(-1);
   /* Hover-to-expand: the folder under the pointer and its pending timer. */
@@ -145,6 +174,59 @@ export function TreeView({
       ),
     [data, filter, collapsed, sortMode]
   );
+
+  /* §71 W3 — container autoscroll: dnd-kit's measured droppables never
+     scroll ancestors, so a long drag dead-ends at the viewport edge.
+     The tree's own scroll container rides a ref; onDragOver arms a
+     rAF loop while the pointer sits inside the edge band, one step
+     (12 px) per frame — smooth, cancels the moment the drag ends or
+     the pointer leaves the band. */
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const autoScrollDir = useRef(0);
+  const autoScrollRaf = useRef<number | null>(null);
+  const pointerY = useRef(0);
+  const stopAutoScroll = useCallback(() => {
+    autoScrollDir.current = 0;
+    if (autoScrollRaf.current !== null) {
+      cancelAnimationFrame(autoScrollRaf.current);
+      autoScrollRaf.current = null;
+    }
+  }, []);
+  const armAutoScroll = useCallback(
+    (clientY: number) => {
+      pointerY.current = clientY;
+      const el = scrollRef.current;
+      if (el === null) return;
+      const rect = el.getBoundingClientRect();
+      const fromTop = clientY - rect.top;
+      const fromBottom = rect.bottom - clientY;
+      let dir = 0;
+      if (fromTop < AUTOSCROLL_BAND && fromTop < rect.height / 2) dir = -1;
+      else if (fromBottom < AUTOSCROLL_BAND && fromBottom < rect.height / 2) dir = 1;
+      if (dir !== 0 && el.scrollHeight - el.clientHeight < 1) dir = 0; // nothing to scroll
+      if (dir === autoScrollDir.current) return;
+      autoScrollDir.current = dir;
+      if (dir === 0) {
+        stopAutoScroll();
+        return;
+      }
+      if (autoScrollRaf.current !== null) return; // already looping
+      const step = () => {
+        if (autoScrollDir.current === 0) {
+          autoScrollRaf.current = null;
+          return;
+        }
+        const scroller = scrollRef.current;
+        if (scroller !== null) {
+          scroller.scrollTop += autoScrollDir.current * AUTOSCROLL_STEP;
+        }
+        autoScrollRaf.current = requestAnimationFrame(step);
+      };
+      autoScrollRaf.current = requestAnimationFrame(step);
+    },
+    [stopAutoScroll]
+  );
+  useEffect(() => stopAutoScroll, [stopAutoScroll]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -191,16 +273,28 @@ export function TreeView({
     setActiveDrag(null);
     setOverId(null);
     scheduleExpand(null);
+    stopAutoScroll();
   };
 
   function onDragStart(e: DragStartEvent) {
     setActiveDrag((e.active.data.current as { drag?: DragDescriptor } | undefined)?.drag ?? null);
+    /* §71 W3: the active row's name rides the overlay settle. */
+    const activeRow = rows.find((r) => r.key === String(e.active.id));
+    setOverlayName(activeRow !== undefined ? activeRow.name : null);
+    setSettling(false);
   }
 
   function onDragEnd(e: DragEndEvent) {
     const drag = (e.active.data.current as { drag?: DragDescriptor } | undefined)?.drag;
     const target = (e.over?.data.current as { target?: DropTarget } | undefined)?.target;
-    clearDrag();
+    /* §71 W3 — the drop-settle: 150 ms of overlay fade+scale into the
+       landing slot before the drag state tears down, killing the snap.
+       The settle is visual only; the dispatch below is immediate. */
+    setSettling(true);
+    window.setTimeout(() => {
+      clearDrag();
+      setSettling(false);
+    }, DROP_SETTLE_MS);
     if (!drag || !target || readOnly) return;
     const action = resolveDrop(data, drag, target);
     if (action.toast === "") return; // silent self-drop
@@ -277,6 +371,10 @@ export function TreeView({
       onDragOver={(e) => {
         const id = e.over ? String(e.over.id) : null;
         setOverId(id);
+        /* §71 W3 — container autoscroll: the pointer's proximity to the
+           tree scroller's edges arms the rAF loop; leaving the band (or
+           ending the drag) stops it. */
+        armAutoScroll(e.activatorEvent instanceof PointerEvent ? e.activatorEvent.clientY : pointerY.current);
         /* Hover-to-expand: over a collapsed folder's row → arm the timer. */
         let folderId: string | null = null;
         if (id !== null && id.startsWith("drop:folder:")) {
@@ -286,9 +384,15 @@ export function TreeView({
         scheduleExpand(folderId);
       }}
       onDragEnd={onDragEnd}
-      onDragCancel={clearDrag}
+      onDragCancel={() => {
+        clearDrag();
+        setSettling(false);
+      }}
     >
       <div
+        ref={(el) => {
+          scrollRef.current = el;
+        }}
         role="tree"
         aria-label={t.tree.entriesAria}
         tabIndex={0}
@@ -357,6 +461,38 @@ export function TreeView({
         ) : null}
         {activeDrag !== null && !readOnly ? <RootStrip overId={overId} /> : null}
       </div>
+      {/* §71 W3 — the drop-settle: during the drag the overlay rides the
+          pointer as the dragged row's name chip; on drop it fades + scales
+          into the landing slot over 150 ms (the snap killed), then the
+          drag state tears down and the row re-renders in place. */}
+      <DragOverlay dropAnimation={null}>
+        {activeDrag !== null && overlayName !== null ? (
+          <div
+            data-dragoverlay="true"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "var(--space-2)",
+              padding: "var(--space-2) var(--space-3)",
+              borderRadius: "var(--radius-row)",
+              background: "var(--color-surface)",
+              border: "1px solid var(--color-accent-text)",
+              boxShadow: "var(--shadow-1, 0 4px 12px rgb(0 0 0 / 0.18))",
+              fontSize: "var(--text-sm)",
+              fontWeight: "var(--weight-medium)",
+              color: "var(--text-primary)",
+              opacity: settling ? 0 : 1,
+              transform: settling ? "scale(0.92)" : "scale(1)",
+              transition: `opacity ${DROP_SETTLE_MS}ms ease, transform ${DROP_SETTLE_MS}ms ease`,
+            }}
+          >
+            <Ix icon={GripVertical} size="sm" style={{ color: "var(--text-faint)" }} />
+            <span className="truncate" dir="auto">
+              {overlayName}
+            </span>
+          </div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   );
 }
