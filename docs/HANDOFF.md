@@ -1,38 +1,33 @@
-## Session 2026-12-12 (later) — §71 W1 the UX-writing round's desktop half: v1.25.0 RELEASED (the code 99cdb62 + the ledgers 2f2ac0d + the flight this entry)
+## Session 2026-12-13 — §71 W3 the drag/drop rework round's desktop half: v1.27.0 RELEASED (the code 4c13709 + 71285cc + the flight this entry) — the mobile twin's APK flight PENDING (its §123 billing wall)
 
-**Goal:** the owner's first report (the "GitHub token" placeholder; "audit the ux writing of the app and desktop client software") executed as W1 — strings-only, both dictionaries, sentence-level.
+**Goal:** the owner's second report ("drag/drop folder reorder is jagged and rough") executed as the desktop half of W3 — the dnd-kit polish around the right library, the semantics untouched (G4).
 
-**Status: DONE and RELEASED — v1.25.0 is live.** The code half (99cdb62, CI green run 48916163524), the ledger graft (2f2ac0d, CI green run 48917239525), the annotated tag v1.25.0 on the ledger tree, the Release workflow GREEN (run 48917255755), **Release 479080578 live** with both artifacts in the self-updater's exact names and byte-verified by re-download (`Clavis-Portable-1.25.0.exe` 14,371,840 bytes, sha256 6b3ebf50…; `Clavis-Setup-1.25.0.exe` 7,972,785 bytes, sha256 1e78e208…), `releases/latest` → v1.25.0, the descriptive title + the full notes body (the W1 what's-new + the device checklist + the 20-row reword table + the FULL regenerated glossary) patched via the API. One cosmetic note: the annotated tag's message carries a doubled word («توکن توکن GitHub») — a published tag is never moved; the release body and the ledgers carry the correct words. The W1 change set: the placeholder reworded at the root ("e.g. GitHub token" / «مثلاً توکن GitHub» — the group/quick-add placeholders kept per the spec, their fa mirrors walked clean), every failure row lacking recovery reworded to the one-sentence recovery-first shape, the search-empty/tree-empty lines say what's next (lockstep sentences with the mobile), the star concept speaks Favorites everywhere (§122's rule — the last "Pinned" survivors reworded; the sidebar's folder pinning keeps its own word), and the fa WALK's four finds (رقم→نویسه in the last-4 trio, «در فضای باز»→«همان‌گونه که هست», the ".md/.txt" extension dots, copy.failed parked for the cross-repo vendor round — both ledgers record it). 24 rows in the glossary. Gates all green at the flying tree (gofmt, GOOS=windows vet, internal tests, the cross-build, govulncheck, tsc+vite, 291/291 vitest, token lint, string lint, AA 30/30); version 1.25.0 in all five places (scripts/w1_version_stamp.py).
+**Status: DONE and RELEASED — v1.27.0 is live.** The code half landed in two commits — 4c13709 (the rework: autoscroll + the 10px band + the 150ms settle + the 1.27.0 stamp, `scripts/w3_version_stamp.py`) and 71285cc (the token-lint fix: CI run 49058931081 caught three stray literals — the GapStrip's hot thickness, the hover beat, the settle shadow fallback — and the fix moved them into tokens `--drop-line-hot`/`--drop-settle-ms`/`--overlay-shadow`; the gate honest at work) — with **CI green on main at 71285cc (run 49059511391)**. The ledgers grafted this session (DECISIONS §71 W3 execution entry, BUILD_LOG's session entry, CHANGELOG's entry — the four W3 files in one docs commit). The annotated tag v1.27.0 at the code tree 71285cc (drafted letter by letter, the doubled-word check clean — the v1.25.0 «توکن توکن» lesson held) → the tag push triggered the Release workflow, GREEN (run 49059809189) → **Release 480045555 live** (https://github.com/assadigit/Clavis/releases/tag/v1.27.0) with both artifacts in the self-updater's exact names, byte-verified against GitHub's own asset digests: `Clavis-Portable-1.27.0.exe` 14,387,200 bytes (sha256 72bb8929faab5a5c6eb07922c49818af6c72a355f92848fb29eb278521ed505f) and `Clavis-Setup-1.27.0.exe` 7,978,744 bytes (sha256 7802095efced1ff9fa278f407b7b57ce1077c15a71b1fcf0bea99ce3acd3b405) — `releases/latest` → v1.27.0; the descriptive title + the full notes body (the W3 what's-new + the device checklist + the no-new-strings note) patched via the API. The W3 change set: the tree container AUTOSCROLLS during drags (the rAF proximity loop on the scroller's own ref — 12px per frame inside the 80px edge band, canceling on drag end/leave; dnd-kit's measured droppables never scroll ancestors, the root of the "dead-end" feel), the GapStrip hit band grows to a fixed 10px with the line thickening to 4px + the brand color on a 120ms hover transition, and the drop SETTLES over 150ms (the DragOverlay name chip fades+scales into the landing slot, the snap killed). The 4px activation distance + 600ms hover-expand kept; every gap/position/member-position rule and every refusal toast verbatim. Frontend 308 → 309 (source-pinned tests). Gates all green at both trees (gofmt, GOOS=windows vet, internal tests, the PE32+ cross-build, govulncheck clean, tsc+vite, 309/309, token lint, string lint 90/0, AA 30/30).
 
-## Session 2026-12-13 — §71 W2 the full-content search round's desktop half: v1.26.0 RELEASED (the code aa1ab89 + the ledgers a7a8c75 + the release this entry) — the lockstep pair with the mobile's v0.26.0/vc28 CLOSED
+**The lockstep pair is NOT yet closed: the mobile's v0.27.0/vc29 — its code is pushed (a6ad2cf: the five-point engine rework — content-relative hit-testing, the drag preview, memoized rows, the 250ms arm, smooth autoscroll; 483/483 gates; D52 stamped 0.27.0/29; release-v0.27.0.yml armed; notes drafted) but its APK never built: the runner's billing wall stood an eighth time (run 49058937568, zero steps). The mobile half flies in its own repo (the Run button if the owner clears the billing block, or its box-local fallback per its handoff). W3 closes only when that twin flies.**
 
-**Goal:** the owner's search report ("an item whose content contains a word is never found") executed as W2 — the §59 amendment SEARCH-ONLY + the scope setting, lockstep with the mobile's v0.26.0/vc28.
+## The owner's device checklist (rides the v1.27.0 Release notes)
 
-**Status: DONE and RELEASED — v1.26.0 is live.** The code half (aa1ab89, CI green run 49007495855 — both jobs on windows-latest), the ledger graft (a7a8c75, CI green run 49008525961), the annotated tag v1.26.0 on the ledger tree (drafted letter by letter — the doubled-word check clean, the v1.25.0 «توکن توکن» lesson made mechanical), the Release workflow GREEN (run 49009405423), **Release 479719735 live** with both artifacts in the self-updater's exact names and byte-verified by re-download against GitHub's own asset digests (`Clavis-Portable-1.26.0.exe` 14,381,056 bytes, sha256 72ea2e88…18f58; `Clavis-Setup-1.26.0.exe` 7,977,005 bytes, sha256 588f2ab6…86a8d1), `releases/latest` → v1.26.0, the descriptive title + the full notes body (the W2 what's-new + the device checklist + the four-row strings table) patched via the API. The W2 change set: the Go `ContentMatches(query) []id` binding (the store's decrypted vault matched in Go — item values + custom-field values + document-group text; the tier-1 rule; all plain words AND; #tag/@folder frontend-side; visibility never gating) returning MATCH IDS ONLY — the ids-only payload pinned by the dispatch test; the frontend merge per keystroke (useContentIds — stale answers discarded) at the note tier (names keep 3/2 — the never-demote dedupe) across the popup palette, its drill-downs and the Manager list, with the live scope hint under both boxes; the setting **"Redact content from search" — default OFF** (omitempty keeps OFF vaults byte-identical — the store test proves it; ON = the metadata-only index with the binding NEVER called — the popup test pins the gate) in the showLast4 shape exactly, en+fa with the fa mirrors byte-identical to the mobile's §126 W2 strings; the dev harness fakes both verbs. Tests: Go +15, frontend 291 → 308; the §59 envelope suites untouched and green. Gates all green at the flying tree (gofmt, GOOS=windows vet, internal tests, the PE32+ cross-build, govulncheck clean in the GOOS=windows mode, tsc+vite, 308/308 vitest, token lint, string lint, AA 30/30); version 1.26.0 in all five places (scripts/w2_version_stamp.py). **The lockstep pair CLOSED: the mobile's v0.26.0/vc28 (Release 479694764, its box-local flight in its repo) + the desktop's v1.26.0.**
+Install v1.27.0 over v1.26.0 (the self-updater finds it — Help → Check for
+updates — or run Clavis-Setup-1.27.0.exe; the portable edition swaps
+Clavis-Portable-1.27.0.exe); open the Manager and **drag an entry by its grip
+toward the bottom of a long tree** — the list scrolls smoothly under the
+pointer, and dropping mid-scroll lands exactly where the highlight says;
+**drag between two rows** — the gap band is a fixed 10px and turns
+brand-colored under the pointer before release; **release a drop** — the row
+settles over ~150ms instead of snapping. Rest a drag on a closed folder for
+about half a second — it still expands (unchanged), and the keyboard sensor
+(Tab to the grip, arrows, space) works exactly as before. Nothing about the
+data changes — no migration, no format change, no new strings in either
+language.
 
-## The owner's device checklist (rides the v1.26.0 Release notes)
+## The next round: W4 — the backups round (v1.28.0 + the mobile's v0.28.0/vc30)
 
-Install v1.26.0 over v1.25.0 (the self-updater finds it — Help → Check for
-updates — or run Clavis-Setup-1.26.0.exe; the portable edition swaps
-Clavis-Portable-1.26.0.exe); press the Clavis shortcut and **search a
-word that lives ONLY inside an item's value or a group's document** —
-it is FOUND with the default (OFF), in the popup AND the Manager's
-search box; **flip Settings → "Redact content from search" ON** → the
-same word is not found, the hint under both boxes changes, live, no
-restart; flip it back — found again; toggle زبان to فارسی and check
-«پاک‌کردن محتوا از جستجو» + the fa hint + a fa word inside a value.
-Nothing about the data changes — no migration, no format change.
-
-## The next round: W3 — the drag/drop rework (v1.27.0 + the mobile's v0.27.0/vc29)
-
-The desktop half per the spec's W3 section: the dnd-kit polish — the
-container autoscroll, the GapStrip ≥ 8px band, the 150 ms drop settle.
-The mobile half gets the full engine rework in its repo (its spec
-carries it: content-relative hit tests, drag previews, memoized rows,
-the 250 ms settle, smooth autoscroll — the §122 three-zone semantics
-preserved). W4 backups v1.28.0 + v0.28.0/vc30 follows. Read
-docs/specs/ux-reliability-round.md + DECISIONS §71 + this file before
-the next round's code.
+Per both specs: the `BackupNow` manual verb writing a `manual` kind, retention
+10 dailies + 20 manual = cap 30, the 3-recent + Show-all + Back-up-now UI,
+both languages. Read docs/specs/ux-reliability-round.md + DECISIONS §71 +
+this file before the next round's code. **W4 does NOT start until the W3 pair
+is closed (the mobile's v0.27.0/vc29 flight) and the ledgers say so (§13).**
 
 ---
 
