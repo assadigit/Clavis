@@ -680,6 +680,12 @@ export const fa: Strings = {
     noBackups: "هنوز پشتیبانی نیست — هر روزی چیزی را تغییر دهید یکی خودکار ساخته می‌شود.",
     restoreTitle: (name) => `بازگردانی پشتیبان از ${name}`,
     restoreName: (name) => `بازگردانی ${name}`,
+    /* §71 W4 (v1.28.0 — دور پشتیبان‌ها؛ سه جملهٔ جدید، آینهٔ انگلیسی). */
+    backupNow: "همین حالا پشتیبان بگیر",
+    backupNowTitle: "همین حالا یک پشتیبان تازه از خزانه بگیر",
+    backupNowToast: "پشتیبان ساخته شد.",
+    showAllBackups: (n) => `نمایش همهٔ پشتیبان‌ها (${n.toLocaleString("fa-IR")})`,
+    hideAllBackups: "فقط نمایش تازه‌ها",
     about: "درباره",
     aboutLine: "Clavis — اعتبارنامه‌ها، دستورها و یادداشت‌های شما، یک میان‌بر فاصله دارند.",
     versionLine: (version, dataDir) => `نسخهٔ ${version} · پوشهٔ داده ${dataDir}`,

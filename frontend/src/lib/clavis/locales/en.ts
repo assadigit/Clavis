@@ -720,6 +720,14 @@ export const en = {
     noBackups: "No backups yet — one is made automatically each day you change something.",
     restoreTitle: (name: string) => `Restore backup from ${name}`,
     restoreName: (name: string) => `Restore ${name}`,
+    /* §71 W4 (v1.28.0 — the backups round, the owner's "3 recent ones
+     * + show all + manual backup" ask): the three new sentences. The fa
+     * mirrors ride the same keys. */
+    backupNow: "Back up now",
+    backupNowTitle: "Save a fresh backup of your vault right now",
+    backupNowToast: "Backup made.",
+    showAllBackups: (n: number) => `Show all backups (${n})`,
+    hideAllBackups: "Show recent only",
     about: "About",
     aboutLine: "Clavis — your credentials, prompts and notes, one shortcut away.",
     versionLine: (version: string, dataDir: string) => `Version ${version} · data folder ${dataDir}`,

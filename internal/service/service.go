@@ -835,6 +835,20 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			}
 			return s.done(map[string]any{"summary": summaryMap(summary)})
 		}
+	case "backupNow":
+		{
+			/* §71 W4 (v1.28.0, the owner's "manual backup option"): the
+			   explicit verb — the store writes a `manual` kind backup of
+			   the current data file (its own retention slice, newest 20)
+			   and returns the FRESH list; the response embeds the new
+			   state through done() so the UI re-renders immediately. The
+			   payload is empty — there is nothing to parameterize. */
+			backups, err := s.Store.BackupNow()
+			if err != nil {
+				return FailErr(err)
+			}
+			return s.done(map[string]any{"backups": backups})
+		}
 	case "restoreBackup":
 		{
 			if err := s.Store.RestoreBackup(getStr(p, "name")); err != nil {

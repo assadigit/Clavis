@@ -130,6 +130,84 @@ describe("SettingsView smoke", () => {
     });
   });
 
+  /* ── §71 W4 (v1.28.0) — the backups round: 3-recent + Show-all +
+         Back-up-now ───────────────────────────────────────────────── */
+
+  it("the Back up now row sits above the list and dispatches backupNow", async () => {
+    const { call } = setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const btn = screen.getByRole("button", { name: "Back up now" });
+    expect(btn).toBeTruthy();
+    await user.click(btn);
+    expect(call).toHaveBeenCalledWith("backupNow");
+  });
+
+  it("Back up now is disabled in read-only mode", () => {
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(<SettingsView state={state()} call={call} readOnly={true} />);
+    const btn = screen.getByRole("button", { name: "Back up now" }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+  });
+
+  it("exactly 3 backups: all are shown, no Show-all disclosure", () => {
+    setup();
+    /* The default fixture carries exactly 3 backups — the owner's
+       "3 most recent" IS the whole list, so the disclosure never
+       appears and every Restore button stays visible. */
+    expect(screen.getAllByRole("button", { name: /^Restore backup from clavis-backup-/ }).length).toBe(3);
+    expect(screen.queryByRole("button", { name: /^Show all backups/ })).toBeNull();
+  });
+
+  it("more than 3 backups: only the 3 MOST RECENT render, Show-all carries the count", () => {
+    const manyBackups = state();
+    manyBackups.backups = [
+      { name: "clavis-backup-20241231-0900.json", takenAt: "2024-12-31T09:00:00.000Z", sizeBytes: 1111 },
+      { name: "clavis-backup-20250101-0900.json", takenAt: "2025-01-01T09:00:00.000Z", sizeBytes: 1234 },
+      { name: "clavis-backup-20250102-0900.json", takenAt: "2025-01-02T09:00:00.000Z", sizeBytes: 2345 },
+      { name: "clavis-backup-20250103-0900.json", takenAt: "2025-01-03T09:00:00.000Z", sizeBytes: 3456 },
+      { name: "clavis-data-20250104-100000-manual.json", takenAt: "2025-01-04T10:00:00.000Z", sizeBytes: 4567 },
+    ];
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(<SettingsView state={manyBackups} call={call} readOnly={false} />);
+    /* The oldest (20241231) is hidden; the 3 most recent render — the
+       manual-suffixed name lists exactly like the rest. */
+    expect(screen.queryByRole("button", { name: "Restore backup from clavis-backup-20241231-0900.json" })).toBeNull();
+    for (const name of [
+      "clavis-backup-20250102-0900.json",
+      "clavis-backup-20250103-0900.json",
+      "clavis-data-20250104-100000-manual.json",
+    ]) {
+      expect(screen.getByRole("button", { name: `Restore backup from ${name}` })).toBeTruthy();
+    }
+    /* The disclosure says the full count (5) and is aria-collapsed. */
+    const disclosure = screen.getByRole("button", { name: "Show all backups (5)" }) as HTMLButtonElement;
+    expect(disclosure.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("Show-all expands the full list inline; Show recent only collapses it", async () => {
+    const manyBackups = state();
+    manyBackups.backups = [
+      { name: "clavis-backup-20241231-0900.json", takenAt: "2024-12-31T09:00:00.000Z", sizeBytes: 1111 },
+      { name: "clavis-backup-20250101-0900.json", takenAt: "2025-01-01T09:00:00.000Z", sizeBytes: 1234 },
+      { name: "clavis-backup-20250102-0900.json", takenAt: "2025-01-02T09:00:00.000Z", sizeBytes: 2345 },
+      { name: "clavis-backup-20250103-0900.json", takenAt: "2025-01-03T09:00:00.000Z", sizeBytes: 3456 },
+      { name: "clavis-data-20250104-100000-manual.json", takenAt: "2025-01-04T10:00:00.000Z", sizeBytes: 4567 },
+    ];
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(<SettingsView state={manyBackups} call={call} readOnly={false} />);
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole("button", { name: "Show all backups (5)" }));
+    /* All 5 rows render inline, including the oldest. */
+    expect(screen.getByRole("button", { name: "Restore backup from clavis-backup-20241231-0900.json" })).toBeTruthy();
+    const collapse = screen.getByRole("button", { name: "Show recent only" }) as HTMLButtonElement;
+    expect(collapse.getAttribute("aria-expanded")).toBe("true");
+    await user.click(collapse);
+    expect(screen.queryByRole("button", { name: "Restore backup from clavis-backup-20241231-0900.json" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show all backups (5)" })).toBeTruthy();
+  });
+
   it("the update status line is an announced live region (F-002)", () => {
     setup();
     const status = screen.getByRole("status");

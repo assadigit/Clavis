@@ -730,6 +730,26 @@ function HarnessRoot() {
         publish();
         return { ok: true, status: 200 };
       }
+      /* §71 W4 (v1.28.0): the manual verb, faked faithfully — a fresh
+         "-manual" backup lands at the END of the harness's backup list
+         (newest-last, like the real folder scan), the same-second rule
+         bumps the name by one second, and publish carries the fresh list
+         so the Settings section re-renders (the 3-recent window and the
+         Show-all count move live). */
+      case "backupNow": {
+        const now = new Date();
+        let name = `clavis-data-${stamp(now)}-manual.json`;
+        while (vault.state.backups.some((b) => b.name === name)) {
+          now.setSeconds(now.getSeconds() + 1);
+          name = `clavis-data-${stamp(now)}-manual.json`;
+        }
+        vault.state.backups = [
+          ...vault.state.backups,
+          { name, takenAt: now.toISOString(), sizeBytes: 4096 },
+        ];
+        publish();
+        return { ok: true, status: 200, backups: vault.state.backups };
+      }
       case "contentMatches": {
         const words = String(p.query ?? "")
           .trim()
@@ -764,6 +784,12 @@ function HarnessRoot() {
         return { ok: true, status: 200 };
     }
   }, []);
+
+  /* §71 W4: the manual backup's filename stamp (YYYYMMDD-HHMMSS). */
+  const stamp = (d: Date): string => {
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  };
 
   const deleteEntry = useCallback(
     (kind: "item" | "group", id: string) => {

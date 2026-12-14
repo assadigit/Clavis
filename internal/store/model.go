@@ -16,6 +16,9 @@ const (
 	DailyKeep = 10
 	// PreKeepDays is how long pre-migration/pre-import backups are kept.
 	PreKeepDays = 30
+	// ManualKeep is the number of newest manual backups kept (§71 W4,
+	// v1.28.0 — the owner's "up to 30" ask): DailyKeep + ManualKeep = 30.
+	ManualKeep = 20
 	// MaxCategoryDepth caps how deep categories may nest (v1.4.0,
 	// DECISIONS.md §41). 8 is far beyond any sane sidebar tree while
 	// still bounding the ancestor walks that guard against cycles.

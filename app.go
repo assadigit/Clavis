@@ -35,7 +35,7 @@ import (
 )
 
 // AppVersion is embedded in the exe and written into the data file.
-const AppVersion = "1.27.0"
+const AppVersion = "1.28.0"
 
 // shortcutTakenMessage is the §3.3 conflict message.
 const shortcutTakenMessage = "This shortcut is used by another app. Choose a different one."
@@ -102,6 +102,18 @@ func (c *Clavis) GetState() service.StateEnvelope {
 // call() seam the dev harness and the tests speak).
 func (c *Clavis) ContentMatches(query string) []string {
 	return c.core.ContentMatches(query)
+}
+
+// BackupNow — §71 W4 (v1.28.0, the owner's "manual backup option"): the
+// manual verb's Wails binding. The store writes a `manual` kind backup
+// through the same backupLocked path (the same index, the same
+// retention) and returns the fresh backups list. The frontend speaks the
+// "backupNow" dispatch action (the call() seam the dev harness and the
+// tests share) — this binding exists for the same one-line-over-the-core
+// shape as ContentMatches.
+func (c *Clavis) BackupNow() []store.BackupInfo {
+	backups, _ := c.core.Store.BackupNow()
+	return backups
 }
 
 // Dispatch is the single frontend entry point: action + JSON payload.

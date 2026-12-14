@@ -21,6 +21,7 @@ import {
   MoonStar,
   Palette,
   RotateCcw,
+  Save,
   SearchX,
 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
@@ -61,6 +62,11 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
   const [draftShortcut, setDraftShortcut] = useState<string | null>(null);
   const [shortcutError, setShortcutError] = useState<string | null>(null);
   const [savingShortcut, setSavingShortcut] = useState(false);
+
+  /* §71 W4 (v1.28.0): the backups disclosure — the list starts at the 3
+     most recent; Show-all expands the full set inline. Session-only
+     state, exactly like the shortcut capture fields above it. */
+  const [showAllBackups, setShowAllBackups] = useState(false);
 
   function onCaptureKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (!capturing) {
@@ -115,6 +121,13 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
   async function restoreBackup(name: string) {
     const res = await call("restoreBackup", { name });
     if (res.ok) toast.success(t.dataTools.restored(name));
+  }
+
+  /* §71 W4 (v1.28.0): the manual verb — the "Backup made." toast rides
+     the call() seam exactly like the restore toast above it. */
+  async function backupNow() {
+    const res = await call("backupNow");
+    if (res.ok) toast.success(t.settings.backupNowToast);
   }
 
   return (
@@ -284,34 +297,67 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
 
         <div className="flex flex-col" style={{ gap: "var(--space-1)", marginTop: "var(--space-2)" }}>
           <FieldLabel>{t.settings.backupsCount(state.backups.length)}</FieldLabel>
+          {/* §71 W4 (v1.28.0 — the owner's "manual backup option"): the
+              Back-up-now row sits ABOVE the list; a manual backup is
+              written through the same store path (its own retention
+              slice, newest 20 beside the 10 dailies — the 30 cap). */}
+          <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
+            <Btn
+              variant="primary"
+              icon={Save}
+              label={t.settings.backupNow}
+              onClick={() => void backupNow()}
+              disabled={readOnly}
+              title={t.settings.backupNowTitle}
+            />
+          </div>
           {state.backups.length === 0 ? (
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
               {t.settings.noBackups}
             </span>
           ) : (
-            <div className="clavis-scroll flex flex-col" style={{ gap: "var(--space-1)", maxHeight: "calc(var(--space-6) * 9)", overflowY: "auto", paddingInlineEnd: "var(--space-1)"   /* logical (§120): scrollbar gutter */ }}>
-              {state.backups.map((b) => (
-                <div key={b.name} className="glass-row flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
-                  <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
-                    <span className="t-mono truncate" style={{ fontSize: "var(--text-xs)" }}>
-                      {b.name}
+            <>
+              {/* §71 W4 (v1.28.0 — the owner's "3 recent ones, but a button
+                  that shows all backups"): the list shows the 3 most
+                  recent; the Show-all disclosure expands the full set
+                  (≤ 30) inline; restore per-row unchanged. */}
+              <div className="clavis-scroll flex flex-col" style={{ gap: "var(--space-1)", maxHeight: "calc(var(--space-6) * 9)", overflowY: "auto", paddingInlineEnd: "var(--space-1)"   /* logical (§120): scrollbar gutter */ }}>
+                {(showAllBackups ? state.backups : state.backups.slice(-3)).map((b) => (
+                  <div key={b.name} className="glass-row flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
+                    <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
+                      <span className="t-mono truncate" style={{ fontSize: "var(--text-xs)" }}>
+                        {b.name}
+                      </span>
+                      <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+                        {formatDateTime(b.takenAt)} · {t.settings.bytes(b.sizeBytes)}
+                      </span>
                     </span>
-                    <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                      {formatDateTime(b.takenAt)} · {t.settings.bytes(b.sizeBytes)}
-                    </span>
-                  </span>
-                  <Btn
-                    variant="glass"
-                    icon={RotateCcw}
-                    label={t.common.restore}
-                    onClick={() => void restoreBackup(b.name)}
-                    disabled={readOnly}
-                    ariaLabel={t.settings.restoreTitle(b.name)}
-                    title={t.settings.restoreName(b.name)}
-                  />
-                </div>
-              ))}
-            </div>
+                    <Btn
+                      variant="glass"
+                      icon={RotateCcw}
+                      label={t.common.restore}
+                      onClick={() => void restoreBackup(b.name)}
+                      disabled={readOnly}
+                      ariaLabel={t.settings.restoreTitle(b.name)}
+                      title={t.settings.restoreName(b.name)}
+                    />
+                  </div>
+                ))}
+              </div>
+              {state.backups.length > 3 ? (
+                <button
+                  type="button"
+                  className="clavis-btn clavis-btn-ghost clavis-focusable"
+                  aria-expanded={showAllBackups}
+                  onClick={() => setShowAllBackups((v) => !v)}
+                  style={{ alignSelf: "flex-start", cursor: "pointer" }}
+                >
+                  {showAllBackups
+                    ? t.settings.hideAllBackups
+                    : t.settings.showAllBackups(state.backups.length)}
+                </button>
+              ) : null}
+            </>
           )}
         </div>
       </div>

@@ -213,6 +213,11 @@ const (
 	kindPreMigration backupKind = "pre-migration"
 	kindPreImport    backupKind = "pre-import"
 	kindPreRestore   backupKind = "pre-restore"
+	/* §71 W4 (v1.28.0): the manual kind — the owner's "manual backup
+	   option". Written ONLY by BackupNow (the user's explicit verb);
+	   retention keeps the newest ManualKeep of these beside the newest
+	   DailyKeep of dailies (DailyKeep + ManualKeep = the 30 cap). */
+	kindManual backupKind = "manual"
 )
 
 // maxUndoRecords caps the undo ring: every soft delete keeps a full item
@@ -263,7 +268,19 @@ type Store struct {
 	vaults []VaultMeta
 }
 
-var backupNameRe = regexp.MustCompile(`^clavis-data-(\d{8})-(\d{6})\.json$`)
+/*
+§71 W4 (v1.28.0): the manual backup's name — the existing tsName shape
+  - "-manual" (the spec's wording, mirrored by the mobile twin's spec).
+    manualNameRe matches BOTH shapes (plain + the "-manual" suffix): the
+    dailies and pre-* kinds keep today's exact name bytes, the manual kind
+    carries the suffix, and every parser (collision bump, retention, list,
+    restore) speaks the one regex.
+*/
+var manualNameRe = regexp.MustCompile(`^clavis-data-(\d{8})-(\d{6})(?:-manual)?\.json$`)
+
+func tsNameManual(t time.Time) string {
+	return t.Format("clavis-data-20060102-150405") + "-manual.json"
+}
 
 // Paths.
 func (s *Store) dataFile() string    { return filepath.Join(s.dir, "clavis-data.json") }
@@ -529,9 +546,16 @@ func (s *Store) writeBackupIndexLocked(index map[string]string) error {
 // collisions bump the timestamp by 1s.
 func (s *Store) backupLocked(kind backupKind) error {
 	index := s.readBackupIndexLocked()
+	/* §71 W4 (v1.28.0): the manual kind writes the suffixed name
+	   (tsNameManual); every other kind keeps today's exact shape. The
+	   collision bump parses with manualNameRe so the "-manual" suffix
+	   survives the bump. */
 	name := tsName(s.now())
+	if kind == kindManual {
+		name = tsNameManual(s.now())
+	}
 	for index[name] != "" {
-		m := backupNameRe.FindStringSubmatch(name)
+		m := manualNameRe.FindStringSubmatch(name)
 		if m == nil {
 			break
 		}
@@ -539,7 +563,11 @@ func (s *Store) backupLocked(kind backupKind) error {
 		if err != nil {
 			break
 		}
-		name = tsName(t.Add(1 * time.Second))
+		if kind == kindManual {
+			name = tsNameManual(t.Add(1 * time.Second))
+		} else {
+			name = tsName(t.Add(1 * time.Second))
+		}
 	}
 	text, err := os.ReadFile(s.dataFile())
 	if err != nil {
@@ -561,20 +589,30 @@ func (s *Store) applyRetentionLocked(index map[string]string) error {
 
 	keep := map[string]bool{}
 	daily := []string{}
+	manual := []string{}
 	pre := []string{}
 	for _, n := range names {
-		if index[n] == string(kindDaily) {
+		switch index[n] {
+		case string(kindDaily):
 			daily = append(daily, n)
-		} else {
+		case string(kindManual):
+			manual = append(manual, n)
+		default:
 			pre = append(pre, n)
 		}
 	}
 	for _, n := range daily[max(0, len(daily)-DailyKeep):] {
 		keep[n] = true
 	}
+	/* §71 W4 (v1.28.0): the manual slice keeps its own newest ManualKeep
+	   (the owner's "up to 30 backups" = 10 daily + 20 manual); the pre-*
+	   kinds keep their PreKeepDays rule untouched. */
+	for _, n := range manual[max(0, len(manual)-ManualKeep):] {
+		keep[n] = true
+	}
 	cutoff := s.now().AddDate(0, 0, -PreKeepDays)
 	for _, n := range pre {
-		m := backupNameRe.FindStringSubmatch(n)
+		m := manualNameRe.FindStringSubmatch(n)
 		if m == nil {
 			keep[n] = true // unknown name → never delete
 			continue
@@ -615,6 +653,35 @@ func (s *Store) ListBackups() []BackupInfo {
 	return s.listBackups()
 }
 
+/*
+BackupNow — §71 W4 (v1.28.0, the owner's "manual backup option"):
+
+	the explicit, user-triggered verb. Writes a `manual` kind backup of
+	the CURRENT on-disk data file through the same backupLocked path
+	(the same-second collision bump, the same index, the same retention),
+	WITHOUT touching s.data — the vault itself does not change, so no
+	writeAtomic and no version bump are needed; the backups listing is
+	derived from the folder, and the response carries the fresh list so
+	the UI re-renders. Read-only refuses (the store's blanket rule).
+*/
+func (s *Store) BackupNow() ([]BackupInfo, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if err := s.backupLocked(kindManual); err != nil {
+		return nil, err
+	}
+	/* The backups listing rides State(); the memoized state must not
+	   serve a stale list after the new file lands, so the generation
+	   counter bumps exactly like every other State()-visible change (the
+	   ClearRecoveredNotice precedent: an in-memory-visible change without
+	   a vault write). */
+	s.version++
+	return s.listBackups(), nil
+}
+
 func (s *Store) listBackups() []BackupInfo {
 	entries, err := os.ReadDir(s.backupsDir())
 	if err != nil {
@@ -631,7 +698,10 @@ func (s *Store) listBackups() []BackupInfo {
 	out := make([]BackupInfo, 0, len(names))
 	for _, name := range names {
 		takenAt := ""
-		if m := backupNameRe.FindStringSubmatch(name); m != nil {
+		/* §71 W4 (v1.28.0): manualNameRe parses BOTH shapes (plain +
+		   "-manual") so the suffixed backups list with their real
+		   timestamps. */
+		if m := manualNameRe.FindStringSubmatch(name); m != nil {
 			if t, err := time.Parse("20060102-150405", m[1]+"-"+m[2]); err == nil {
 				takenAt = NowISO(t)
 			}
@@ -2147,7 +2217,9 @@ func (s *Store) RestoreBackup(name string) error {
 		return err
 	}
 	safe := filepath.Base(name)
-	if !backupNameRe.MatchString(safe) {
+	/* §71 W4 (v1.28.0): manualNameRe accepts both the plain and the
+	   "-manual" shapes — a manual backup restores exactly like the rest. */
+	if !manualNameRe.MatchString(safe) {
 		return errors.New("Invalid backup name")
 	}
 	text, err := os.ReadFile(filepath.Join(s.backupsDir(), safe))
