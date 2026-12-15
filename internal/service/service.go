@@ -375,6 +375,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			input := subMap(p, "input")
 			item, err := s.Store.CreateItem(store.NewItem{
 				Name:       getStr(input, "name"),
+				Icon:       getStr(input, "icon"), // §88 verbatim, never trimmed
 				Value:      getStr(input, "value"),
 				Key:        getStr(input, "key"),
 				Note:       getStr(input, "note"),
@@ -396,6 +397,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			patch := subMap(p, "patch")
 			err := s.Store.UpdateItem(getStr(p, "id"), store.ItemPatch{
 				Name:       strPtrOf(getStr(patch, "name"), patch["name"] != nil),
+				Icon:       strPtrOf(getStr(patch, "icon"), patch["icon"] != nil), // §88 — "" clears
 				Key:        strPtrOf(getStr(patch, "key"), patch["key"] != nil),
 				Value:      strPtrOf(getStr(patch, "value"), patch["value"] != nil),
 				Note:       strPtrOf(getStr(patch, "note"), patch["note"] != nil),
@@ -417,6 +419,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			patch := subMap(p, "patch")
 			copyItem, err := s.Store.SplitItemForGroup(getStr(p, "id"), getStr(p, "groupId"), store.ItemPatch{
 				Name:       strPtrOf(getStr(patch, "name"), patch["name"] != nil),
+				Icon:       strPtrOf(getStr(patch, "icon"), patch["icon"] != nil), // §88 — "" clears
 				Key:        strPtrOf(getStr(patch, "key"), patch["key"] != nil),
 				Value:      strPtrOf(getStr(patch, "value"), patch["value"] != nil),
 				Note:       strPtrOf(getStr(patch, "note"), patch["note"] != nil),
@@ -446,6 +449,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			input := subMap(p, "input")
 			group, err := s.Store.CreateGroup(store.NewGroup{
 				Name:       getStr(input, "name"),
+				Icon:       getStr(input, "icon"), // §88 verbatim, never trimmed
 				CategoryID: getStrPtr(input, "categoryId"),
 				Tags:       getStrArr(input, "tags"),
 				Pinned:     deref(getBool(input, "pinned")),
@@ -461,6 +465,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			input := subMap(p, "input")
 			group, err := s.Store.CreateGroupFromEnv(store.NewGroup{
 				Name:       getStr(input, "name"),
+				Icon:       getStr(input, "icon"), // §88 verbatim, never trimmed
 				CategoryID: getStrPtr(input, "categoryId"),
 				Tags:       getStrArr(input, "tags"),
 				Pinned:     deref(getBool(input, "pinned")),
@@ -477,6 +482,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			input := subMap(p, "input")
 			group, err := s.Store.CreateGroupFromDoc(store.NewGroup{
 				Name:       getStr(input, "name"),
+				Icon:       getStr(input, "icon"), // §88 verbatim, never trimmed
 				CategoryID: getStrPtr(input, "categoryId"),
 				Tags:       getStrArr(input, "tags"),
 				Pinned:     deref(getBool(input, "pinned")),
@@ -513,6 +519,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			input := subMap(p, "input")
 			item, err := s.Store.CreateItemInGroup(getStr(p, "groupId"), store.NewItem{
 				Name:       getStr(input, "name"),
+				Icon:       getStr(input, "icon"), // §88 verbatim, never trimmed
 				Value:      getStr(input, "value"),
 				Key:        getStr(input, "key"),
 				Note:       getStr(input, "note"),
@@ -533,6 +540,7 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			patch := subMap(p, "patch")
 			err := s.Store.UpdateGroup(getStr(p, "id"), store.GroupPatch{
 				Name:       strPtrOf(getStr(patch, "name"), patch["name"] != nil),
+				Icon:       strPtrOf(getStr(patch, "icon"), patch["icon"] != nil), // §88 — "" clears
 				CategoryID: catPtrOf(patch),
 				Tags:       tagsPtrOf(patch),
 				Pinned:     getBool(patch, "pinned"),

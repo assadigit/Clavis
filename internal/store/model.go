@@ -122,8 +122,12 @@ type Item struct {
 	// it is preserved verbatim, carried in the state envelope, and
 	// round-trips byte-exact. The declaration position (after name)
 	// mirrors the mobile's shipped model — phone-written vaults re-saved
-	// here stay byte-identical. The desktop renders nothing from it in
-	// v1.17.0; picking and showing icons stays the mobile's surface.
+	// here stay byte-identical. v1.29.0 (§128 W5) RESCINDS the v1.17.0
+	// "renders nothing from it" line: the desktop now threads the icon
+	// through its rows and editors — the list/tree/popup/member/trash
+	// rows render it in the lead tile, both editors pick it (the §88
+	// field rides every write verb). The byte-compat contract is
+	// untouched: still omitempty, still verbatim, still never trimmed.
 	Icon string `json:"icon,omitempty"`
 	Key  string `json:"key"`
 	// Value is the item's payload. Never in the state snapshot except

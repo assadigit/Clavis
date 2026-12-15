@@ -266,6 +266,7 @@ export function buildTreeRows(
     meta: metaLine(categoryName(data, it.categoryId), it.tags),
     isSecret: it.isSecret,
     pinned: it.pinned,
+    icon: it.icon,
     shared: shared.get(it.id) ?? 0,
     isShared: it.shared === true,
     rowKind: "item",
@@ -285,6 +286,7 @@ export function buildTreeRows(
     meta: metaLine(categoryName(data, g.categoryId), g.tags),
     isSecret: g.isSecret ?? false,
     pinned: g.pinned,
+    icon: g.icon,
     shared: 0,
     /* Document groups carry a whole file, not members (§40). */
     memberCount: isDocumentGroup(g)

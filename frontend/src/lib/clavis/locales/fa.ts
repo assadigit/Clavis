@@ -137,6 +137,10 @@ export const fa: Strings = {
     name: "نام",
     /* §126 W1: شکلِ مثال — مقدارِ جانگهدار مثال است، نه پیشنهادِ نام. */
     namePlaceholder: "مثلاً توکن GitHub",
+    /* §128 W5 (§88): جملات موبایل، verbatim (strings-fa.ts 182-184). */
+    icon: "آیکون",
+    iconNone: "بدون آیکون",
+    iconChangeHint: "برای انتخاب ایموجی بزنید",
     key: "کلید — هنگام کپی گروه به‌صورت NAME=value به‌کار می‌رود",
     value: "مقدار",
     category: "پوشه",

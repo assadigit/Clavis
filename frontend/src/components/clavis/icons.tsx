@@ -54,21 +54,33 @@ export function EntryTypeIcon({
   return <Ix icon={AlignLeft} size={size} style={style} />;
 }
 
-/** Bitwarden-style icon tile: the entry type icon inside a bordered square. */
+/** Bitwarden-style icon tile: the entry type icon inside a bordered square.
+ * §128 W5: a picked icon (the mobile's §88, one emoji per entry) renders
+ * INSTEAD of the type glyph — the tile keeps its border square, only the
+ * glyph swaps. Absent/empty → today's EntryTypeIcon, byte-for-byte. */
 export function EntryTile({
   kind,
   isSecret,
+  icon,
   lg,
   style,
 }: {
   kind: "item" | "group";
   isSecret: boolean;
+  /** One emoji the owner picked (the §88 field); "" = no icon picked. */
+  icon?: string;
   lg?: boolean;
   style?: CSSProperties;
 }) {
   return (
     <span className="clavis-icon-tile" data-lg={lg ? "true" : undefined} style={style}>
-      <EntryTypeIcon kind={kind} isSecret={isSecret} size={lg ? "md" : "sm"} />
+      {icon ? (
+        <span className="clavis-icon-emoji" data-lg={lg ? "true" : undefined}>
+          {icon}
+        </span>
+      ) : (
+        <EntryTypeIcon kind={kind} isSecret={isSecret} size={lg ? "md" : "sm"} />
+      )}
     </span>
   );
 }

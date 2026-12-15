@@ -22,6 +22,7 @@ import {
   Maximize2,
   MoreHorizontal,
   Plus,
+  Smile,
   Trash2,
   X,
 } from "lucide-react";
@@ -35,6 +36,7 @@ import { allTags, formatDateTime, groupsContaining } from "./derive";
 import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
+import { EmojiPanel } from "./editors/emoji-picker";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextArea, TextInput, Toggle } from "./ui-bits";
 
 /** The three-way per-item visibility control's levels (v1.17.0 §59):
@@ -58,6 +60,8 @@ interface ItemDraft {
   fields: CustomField[];
   /** v1.17.0 (§59): the per-item visibility level ("masked" = absent). */
   visibility: VisibilityLevel;
+  /** §128 W5: the picked emoji (the mobile's §88) — "" = none picked. */
+  icon: string;
 }
 
 export interface ItemEditorProps {
@@ -97,6 +101,7 @@ function draftFromItem(item: Item, value: string, fields: CustomField[]): ItemDr
     pinned: item.pinned,
     fields,
     visibility: item.visibility === "partial" || item.visibility === "full" ? item.visibility : "masked",
+    icon: item.icon ?? "",
   };
 }
 
@@ -115,7 +120,7 @@ export function ItemEditor(props: ItemEditorProps) {
   const [draft, setDraft] = useState<ItemDraft>(() =>
     item
       ? draftFromItem(item, "", [])
-      : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: undefined, shared: false, pinned: false, fields: [], visibility: "masked" }
+      : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: undefined, shared: false, pinned: false, fields: [], visibility: "masked", icon: "" }
   );
 
   useEffect(() => {
@@ -144,6 +149,9 @@ export function ItemEditor(props: ItemEditorProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   /* v1.12.0 (DECISIONS §53): the full editor's dirty-close guard. */
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  /* §128 W5: the header tile's emoji picker (the rich-text editor's panel,
+     reused at the entry level — pick sets the draft, None clears it). */
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   /* The manager remounts this editor with a fresh key whenever the item or
      its updatedAt changes, so the draft/reveal state resets by remounting
@@ -174,7 +182,8 @@ export function ItemEditor(props: ItemEditorProps) {
       /* v1.17.0 §59: fields compare by sequence equality (order matters);
          visibility by level. */
       JSON.stringify(o.fields) !== JSON.stringify(draft.fields) ||
-      o.visibility !== draft.visibility
+      o.visibility !== draft.visibility ||
+      o.icon !== draft.icon
     );
   }, [item, draft, loadedValue, loadedFields]);
 
@@ -239,6 +248,9 @@ export function ItemEditor(props: ItemEditorProps) {
         .map((f) => ({ name: f.name.trim(), value: f.value }))
         .filter((f) => f.name !== "" || f.value !== ""),
       visibility: draft.visibility === "masked" ? "" : draft.visibility,
+      /* §128 W5: the picked emoji rides the create input / update patch
+         (the backend keeps "" = clear, absent = keep, §88 verbatim). */
+      icon: draft.icon,
     };
 
     if (mode === "create") {
@@ -744,7 +756,7 @@ export function ItemEditor(props: ItemEditorProps) {
           ariaLabel={t.editorFields.editItem(draft.name)}
           title={
             <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
-              <EntryTile kind="item" isSecret={effectiveSecret} />
+              <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} />
               <span className="truncate" dir="auto">
                 {draft.name}
               </span>
@@ -753,6 +765,39 @@ export function ItemEditor(props: ItemEditorProps) {
           footer={footerActions}
         >
           <div className="flex flex-col" style={{ gap: "var(--space-4)" }} onKeyDown={handleKeyDown}>
+            <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
+              <button
+                type="button"
+                className="clavis-btn clavis-btn-ghost clavis-focusable"
+                onClick={() => setIconPickerOpen((v) => !v)}
+                aria-label={t.editorFields.icon}
+                title={t.editorFields.iconChangeHint}
+                disabled={readOnly}
+                style={{ padding: "var(--space-1)" }}
+              >
+                <Ix icon={Smile} size="sm" />
+              </button>
+              {iconPickerOpen ? (
+                <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
+                  <EmojiPanel
+                    onInsert={(emoji) => setDraft((d) => ({ ...d, icon: emoji }))}
+                    onClose={() => setIconPickerOpen(false)}
+                  />
+                  <button
+                    type="button"
+                    className="clavis-btn clavis-btn-ghost clavis-focusable"
+                    onClick={() => {
+                      setDraft((d) => ({ ...d, icon: "" }));
+                      setIconPickerOpen(false);
+                    }}
+                    style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
+                  >
+                    <span aria-hidden>✕</span>
+                    {t.editorFields.iconNone}
+                  </button>
+                </div>
+              ) : null}
+            </div>
             {contextChips}
             {fields}
           </div>
@@ -792,7 +837,18 @@ export function ItemEditor(props: ItemEditorProps) {
     >
       <header className="flex flex-col" style={{ gap: "var(--space-2)" }}>
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
-          <EntryTile kind="item" isSecret={effectiveSecret} lg />
+          <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} lg />
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            onClick={() => setIconPickerOpen((v) => !v)}
+            aria-label={t.editorFields.icon}
+            title={draft.icon === "" ? t.editorFields.iconChangeHint : `${t.editorFields.iconChangeHint} — ${t.editorFields.icon}: ${draft.icon}`}
+            disabled={readOnly}
+            style={{ padding: "var(--space-1)", flexShrink: 0 }}
+          >
+            <Ix icon={Smile} size="sm" />
+          </button>
           <h2 className="flex-1 truncate" style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }} dir="auto">
             {mode === "create" ? t.editorFields.newItem : draft.name}
           </h2>
@@ -815,6 +871,26 @@ export function ItemEditor(props: ItemEditorProps) {
         </div>
         {contextChips}
       </header>
+      {iconPickerOpen ? (
+        <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+          <EmojiPanel
+            onInsert={(emoji) => setDraft((d) => ({ ...d, icon: emoji }))}
+            onClose={() => setIconPickerOpen(false)}
+          />
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            onClick={() => {
+              setDraft((d) => ({ ...d, icon: "" }));
+              setIconPickerOpen(false);
+            }}
+            style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
+          >
+            <span aria-hidden>✕</span>
+            {t.editorFields.iconNone}
+          </button>
+        </div>
+      ) : null}
       {fields}
       <footer
         className="flex flex-wrap items-center"

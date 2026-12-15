@@ -55,7 +55,10 @@ func badRequest(msg string) error { return errors.New(msg) }
 
 // NewItem is the create-item input (§5.3 one short form).
 type NewItem struct {
-	Name       string
+	Name string
+	// Icon is the §88 emoji: stored VERBATIM, never trimmed — "" stays
+	// absent (omitempty), the mobile's `icon: input.icon || undefined`.
+	Icon       string
 	Value      string
 	Key        string
 	Note       string
@@ -75,7 +78,10 @@ type NewItem struct {
 
 // ItemPatch is a partial item update; nil fields keep the current value.
 type ItemPatch struct {
-	Name       *string
+	Name *string
+	// Icon (§88): nil = keep; non-nil = set VERBATIM — "" clears (the
+	// mobile store.ts applyItemPatch "undefined keeps; '' clears" rule).
+	Icon       *string
 	Key        *string
 	Value      *string
 	Note       *string
@@ -94,7 +100,9 @@ type ItemPatch struct {
 
 // NewGroup is the create-group input.
 type NewGroup struct {
-	Name       string
+	Name string
+	// Icon (§88): the NewItem.Icon rule — verbatim, never trimmed.
+	Icon       string
 	CategoryID *string
 	Tags       []string
 	Pinned     bool
@@ -107,7 +115,10 @@ type NewGroup struct {
 
 // GroupPatch is a partial group update.
 type GroupPatch struct {
-	Name       *string
+	Name *string
+	// Icon (§88): nil = keep; non-nil = set VERBATIM — "" clears (the
+	// mobile store.ts UpdateGroup "undefined keeps; '' clears" rule).
+	Icon       *string
 	CategoryID *string
 	Tags       *[]string
 	Pinned     *bool
@@ -935,6 +946,7 @@ func (s *Store) CreateItem(input NewItem) (Item, error) {
 	item := Item{
 		ID:         s.newID(),
 		Name:       strings.TrimSpace(input.Name),
+		Icon:       input.Icon, // §88 verbatim, never trimmed
 		Key:        strings.TrimSpace(input.Key),
 		Value:      input.Value,
 		Note:       input.Note,
@@ -1002,6 +1014,7 @@ func (s *Store) CreateItemInGroup(groupID string, input NewItem) (Item, error) {
 	item := Item{
 		ID:         s.newID(),
 		Name:       name,
+		Icon:       input.Icon, // §88 verbatim, never trimmed
 		Key:        strings.TrimSpace(input.Key),
 		Value:      input.Value,
 		Note:       input.Note,
@@ -1074,6 +1087,11 @@ func (s *Store) findGroup(id string) *Group {
 func applyItemPatch(item *Item, patch ItemPatch) {
 	if patch.Name != nil {
 		item.Name = strings.TrimSpace(*patch.Name)
+	}
+	// Icon (§88): nil keeps; non-nil sets VERBATIM — "" clears (omitempty
+	// keeps the key absent in the file, the mobile's rule).
+	if patch.Icon != nil {
+		item.Icon = *patch.Icon
 	}
 	if patch.Key != nil {
 		item.Key = strings.TrimSpace(*patch.Key)
@@ -1245,6 +1263,7 @@ func (s *Store) CreateGroupFromEnv(input NewGroup, text string) (Group, error) {
 	group := Group{
 		ID:         s.newID(),
 		Name:       name,
+		Icon:       input.Icon, // §88 verbatim, never trimmed
 		CategoryID: categoryID,
 		Tags:       cleanTags(input.Tags),
 		ItemIDs:    itemIDs,
@@ -1286,6 +1305,7 @@ func (s *Store) CreateGroupFromDoc(input NewGroup, document string) (Group, erro
 	group := Group{
 		ID:         s.newID(),
 		Name:       name,
+		Icon:       input.Icon, // §88 verbatim, never trimmed
 		CategoryID: categoryID,
 		Tags:       cleanTags(input.Tags),
 		ItemIDs:    []string{},
@@ -1345,6 +1365,7 @@ func (s *Store) CreateGroup(input NewGroup) (Group, error) {
 	group := Group{
 		ID:         s.newID(),
 		Name:       strings.TrimSpace(input.Name),
+		Icon:       input.Icon, // §88 verbatim, never trimmed
 		CategoryID: categoryID,
 		Tags:       cleanTags(input.Tags),
 		ItemIDs:    itemIDs,
@@ -1372,6 +1393,11 @@ func (s *Store) UpdateGroup(id string, patch GroupPatch) error {
 	}
 	if patch.Name != nil {
 		group.Name = strings.TrimSpace(*patch.Name)
+	}
+	// Icon (§88): nil keeps; non-nil sets VERBATIM — "" clears (the
+	// mobile store.ts UpdateGroup rule).
+	if patch.Icon != nil {
+		group.Icon = *patch.Icon
 	}
 	if patch.CategoryID != nil {
 		if *patch.CategoryID == "" {

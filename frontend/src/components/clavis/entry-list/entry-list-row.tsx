@@ -48,6 +48,9 @@ export interface EntryRowData {
   /** Document groups (§40) show their size instead of a member count. */
   isDocument?: boolean;
   docChars?: number;
+  /** §128 W5: the picked emoji (§88) — rendered in the row's lead tile
+   *  instead of the type glyph when present. */
+  icon?: string;
 }
 
 export function EntryListRow({
@@ -120,7 +123,7 @@ export function EntryListRow({
       onClick={() => onSelect({ kind: row.kind, id: row.id })}
     >
       {tree?.leading}
-      <EntryTile kind={row.kind} isSecret={row.isSecret} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} />
       <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
         <span className="flex items-center" style={{ gap: "var(--space-1)", minWidth: 0 }}>
           <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>

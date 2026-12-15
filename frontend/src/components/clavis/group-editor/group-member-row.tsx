@@ -131,7 +131,13 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         aria-label={rowLabel}
         style={{ gap: "var(--space-2)", cursor: "pointer", textAlign: "start", background: "none", border: "none", padding: 0 }}
       >
-        <EntryTypeIcon kind="item" isSecret={item.isSecret} size="md" />
+        {item.icon ? (
+          <span className="clavis-icon-tile">
+            <span className="clavis-icon-emoji">{item.icon}</span>
+          </span>
+        ) : (
+          <EntryTypeIcon kind="item" isSecret={item.isSecret} size="md" />
+        )}
         <span className="flex min-w-0 flex-1 flex-col items-start" style={{ gap: "calc(var(--space-1) / 2)" }}>
           <MemberRowBody
             name={item.name}

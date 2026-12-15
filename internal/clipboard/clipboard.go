@@ -12,7 +12,13 @@
 package clipboard
 
 // WriteText puts text on the clipboard. excludeFromHistory marks the
-// content so Windows does not retain or sync it.
+// content so Windows does not retain or sync it. A successful write ALSO
+// arms the 60 s auto-clear (autoclear.go — the mobile D19 rule); a failed
+// write never arms (the clipboard was never ours).
 func WriteText(text string, excludeFromHistory bool) bool {
-	return writeText(text, excludeFromHistory)
+	ok := writeText(text, excludeFromHistory)
+	if ok {
+		defaultAutoClear.Arm(text)
+	}
+	return ok
 }

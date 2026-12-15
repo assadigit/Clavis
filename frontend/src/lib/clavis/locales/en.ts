@@ -165,6 +165,11 @@ export const en = {
     /* §126 W1 (the owner's placeholder report): the example shape — the
      * value is an example, never a suggestion for the name. */
     namePlaceholder: "e.g. GitHub token",
+    /* §128 W5 (the §88 field): the icon picker in the editors' headers —
+     * the mobile's landed sentences, verbatim (strings.ts 205-207). */
+    icon: "Icon",
+    iconNone: "None",
+    iconChangeHint: "Tap to pick an emoji",
     key: "Key — used as NAME=value when the group is copied",
     value: "Value",
     category: "Folder",

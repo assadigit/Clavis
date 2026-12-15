@@ -111,10 +111,10 @@ function entryToRow(
     if (g && g.mode === "document") {
       /* Whole-document groups carry a file, not members (§40). */
       const stats = `document · ${(g.docChars ?? 0).toLocaleString()} chars`;
-      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, preview: stats };
+      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, icon: g.icon, preview: stats };
     }
     const count = g ? g.itemIds.filter((id) => itemMap.has(id)).length : 0;
-    return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: false, preview: `${count} items` };
+    return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: false, icon: g?.icon, preview: `${count} items` };
   }
   const it = itemMap.get(e.id);
   return {
@@ -123,6 +123,7 @@ function entryToRow(
     name: e.name,
     meta: metaLine(e.categoryName, e.tags),
     isSecret: it?.isSecret ?? false,
+    icon: it?.icon,
     // v1.17.0 §59: full items preview their value (the envelope exception);
     // partial items show dots + the gated hint.
     preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
@@ -166,6 +167,7 @@ export function buildLocationRows(
         name: e.name,
         meta: keyById.get(e.id) ?? it?.key ?? "",
         isSecret: it?.isSecret ?? false,
+        icon: it?.icon,
         preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
       };
     });
@@ -220,6 +222,8 @@ export interface PopupRow {
   meta: string;
   isSecret: boolean;
   preview: string;
+  /* §128 W5: the picked emoji (§88), rendered at the row's lead. */
+  icon?: string;
 }
 
 /** The copy-feedback state shown in place of the copied row. */
@@ -285,7 +289,13 @@ export function PopupRows({
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onActivate(i)}
       >
-        <EntryTypeIcon kind={row.kind} isSecret={row.isSecret} size="sm" />
+        {row.icon ? (
+          <span className="clavis-icon-tile">
+            <span className="clavis-icon-emoji">{row.icon}</span>
+          </span>
+        ) : (
+          <EntryTypeIcon kind={row.kind} isSecret={row.isSecret} size="sm" />
+        )}
         {/* v1.9.0: name + meta on ONE baseline (was a two-line stack) — the
             meta shrinks after the name, the preview stays right-aligned. */}
         <span className="flex min-w-0 flex-1 items-baseline" style={{ gap: "var(--space-2)" }}>

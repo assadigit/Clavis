@@ -168,6 +168,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                     itemId={m.item.id}
                     name={m.item.name}
                     isSecret={m.item.isSecret}
+                    icon={m.item.icon}
                     valueKey={m.key}
                     preview={rowPreview(m.item)}
                     shared={shared.get(m.item.id) ?? 0}
@@ -271,7 +272,13 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                         <Ix icon={Check} size="sm" style={{ color: "var(--text-on-primary)", width: "var(--text-sm)", height: "var(--text-sm)" }} />
                       ) : null}
                     </span>
-                    <EntryTypeIcon kind="item" isSecret={it?.isSecret ?? false} size="md" />
+                    {it?.icon ? (
+                      <span className="clavis-icon-tile">
+                        <span className="clavis-icon-emoji">{it.icon}</span>
+                      </span>
+                    ) : (
+                      <EntryTypeIcon kind="item" isSecret={it?.isSecret ?? false} size="md" />
+                    )}
                     <span className="flex min-w-0 flex-1 flex-col items-start" style={{ gap: "calc(var(--space-1) / 2)" }}>
                       <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)", maxWidth: "100%" }}>
                         {c.name}

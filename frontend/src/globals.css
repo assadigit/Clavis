@@ -289,6 +289,15 @@ html.clavis-root body {
   width: calc(var(--space-4) + var(--space-4) + var(--space-4));
   height: calc(var(--space-4) + var(--space-4) + var(--space-4));
 }
+/* §128 W5: the picked emoji (§88) inside the tile — sized to the tile's
+   square, the header's lg tile a notch bigger. */
+.clavis-icon-emoji {
+  font-size: var(--text-md);
+  line-height: 1;
+}
+.clavis-icon-emoji[data-lg="true"] {
+  font-size: var(--text-xl);
+}
 
 /* ---- Buttons ---- */
 .clavis-btn {

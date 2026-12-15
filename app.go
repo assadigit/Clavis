@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"clavis/internal/clipboard"
 	"clavis/internal/popupmath"
 	"clavis/internal/service"
 	"clavis/internal/store"
@@ -35,7 +36,7 @@ import (
 )
 
 // AppVersion is embedded in the exe and written into the data file.
-const AppVersion = "1.28.0"
+const AppVersion = "1.29.0"
 
 // shortcutTakenMessage is the §3.3 conflict message.
 const shortcutTakenMessage = "This shortcut is used by another app. Choose a different one."
@@ -426,6 +427,10 @@ func (c *Clavis) syncAutostart(enabled bool) error {
 
 // QuitApp exits Clavis (tray Quit, §3.2).
 func (c *Clavis) QuitApp() {
+	// The 60 s clipboard auto-clear must never fire after the app is gone
+	// (internal/clipboard/autoclear.go — the mobile D19 clear dies with its
+	// process; here the window is cancelled at the quit seam instead).
+	clipboard.DisarmAutoClear()
 	c.saveManagerBounds()
 	if c.app != nil {
 		c.app.Quit()

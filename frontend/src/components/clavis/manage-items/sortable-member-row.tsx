@@ -18,6 +18,7 @@ export function SortableMemberRow({
   itemId,
   name,
   isSecret,
+  icon,
   valueKey,
   preview,
   shared,
@@ -32,6 +33,8 @@ export function SortableMemberRow({
   itemId: string;
   name: string;
   isSecret: boolean;
+  /* §128 W5: the picked emoji (§88) shown at the row's lead. */
+  icon?: string;
   valueKey: string;
   preview: string;
   shared: number;
@@ -88,7 +91,13 @@ export function SortableMemberRow({
           <Ix icon={GripVertical} size="md" style={{ color: "var(--color-neutral)" }} />
         </span>
       )}
-      <EntryTypeIcon kind="item" isSecret={isSecret} size="md" />
+      {icon ? (
+        <span className="clavis-icon-tile">
+          <span className="clavis-icon-emoji">{icon}</span>
+        </span>
+      ) : (
+        <EntryTypeIcon kind="item" isSecret={isSecret} size="md" />
+      )}
       {/* F-027: the shared two-line member body. */}
       <MemberRowBody name={name} shared={shared} valueKey={valueKey} preview={preview} />
       <span

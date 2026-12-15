@@ -6,7 +6,7 @@
 
 export const CURRENT_SCHEMA_VERSION = 1;
 // Bumped by the release workflow (release.yml compares the tag with this).
-export const APP_VERSION = "1.28.0";
+export const APP_VERSION = "1.29.0";
 
 export type EntryKind = "item" | "group";
 
@@ -43,7 +43,8 @@ export interface Item {
   name: string;
   /** One emoji picked on the phone (the mobile's §88; learned v1.17.0 §59
    *  so this repo stops stripping the phone's icons on re-save). The
-   *  desktop preserves and carries it; it renders nothing from it yet. */
+   *  desktop preserves and carries it; §128 W5 (v1.29.0) threads it
+   *  through the rows and both editors' pickers. */
   icon?: string;
   /** Variable name used when a group is copied as NAME=value. May be "". */
   key: string;

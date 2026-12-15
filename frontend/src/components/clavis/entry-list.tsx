@@ -175,6 +175,7 @@ export function EntryList({
           name: e.name,
           meta: metaLine(categoryName(data, g?.categoryId ?? null), e.tags),
           isSecret: g?.isSecret ?? false,
+          icon: g?.icon,
           pinned: e.pinned,
           shared: 0,
           /* Document groups carry a whole file, not members (§40). */
@@ -194,6 +195,7 @@ export function EntryList({
         name: e.name,
         meta: metaLine(categoryName(data, it?.categoryId ?? null), e.tags),
         isSecret: it?.isSecret ?? false,
+        icon: it?.icon,
         pinned: e.pinned,
         shared: shared.get(e.id) ?? 0,
         isShared: it?.shared === true,
@@ -337,7 +339,7 @@ export function EntryList({
               className="glass-row flex items-center"
               style={{ gap: "var(--space-3)", padding: "var(--space-2) var(--space-3)", borderRadius: 0 }}
             >
-              <EntryTile kind={e.kind} isSecret={e.isSecret} />
+              <EntryTile kind={e.kind} isSecret={e.isSecret} icon={e.icon} />
               <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
                 <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
                   {e.name}
