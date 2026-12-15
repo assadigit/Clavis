@@ -7,6 +7,10 @@
  * read-back/clear verdicts, and the scheduler is captured callbacks the
  * test fires by hand. The only-matching-bytes fail-safe, the re-arm
  * restart, the disarm cancel and the QuitApp seam are all pinned.
+ *
+ * Platform-neutral by design: only the stub pair's own file
+ * (autoclear_stub_test.go, !windows) touches realAccess — here every
+ * Access is the fake, so the file runs on the Windows CI runner too.
  */
 package clipboard
 
@@ -229,18 +233,6 @@ func TestAutoClearSuccessiveWritesKeepLatest(t *testing.T) {
 	}
 	if acc.reads != 1 {
 		t.Fatalf("only the live window may read the clipboard: reads=%d", acc.reads)
-	}
-}
-
-// TestAutoClearOtherStubBuildsOnLinux: the non-Windows access pair is a
-// safe no-op (read fails → the fail-safe holds; clear reports false).
-func TestAutoClearOtherStubBuildsOnLinux(t *testing.T) {
-	var a realAccess
-	if s, ok := a.ReadText(); ok || s != "" {
-		t.Fatalf("the non-Windows read-back must report unreadable: %q %v", s, ok)
-	}
-	if a.Clear() {
-		t.Fatalf("the non-Windows clear must be a no-op")
 	}
 }
 
