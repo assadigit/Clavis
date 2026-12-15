@@ -443,4 +443,4 @@ You must run these yourself and fix failures. The owner will not.
 
 ## 11. Out of scope for v1 (do not build, but do not block)
 
-Master password and encryption (hook: `encryption` block), auto-paste into the active window, clipboard auto-clear, any sync or cloud, browser extension, light theme, alternate (khaki) theme (hook: all colors are variables), macOS/Linux, sharing between users.
+Master password and encryption (hook: `encryption` block), auto-paste into the active window, any sync or cloud, browser extension, light theme, alternate (khaki) theme (hook: all colors are variables), macOS/Linux, sharing between users. ~~Clipboard auto-clear~~ — RESCINDED by v1.29.0 (§72 W5): the 60 s auto-clear now ships (internal/clipboard/autoclear.go), the mobile D19 rule on the desktop too.
