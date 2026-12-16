@@ -180,8 +180,15 @@ func TestFieldNamesMatchNeverValues(t *testing.T) {
 	if got := Search("expiry", entries); len(got) != 1 {
 		t.Fatalf("field-name prefix must match, got %d", len(got))
 	}
-	if got := Search("ec", entries); len(got) != 1 {
-		t.Fatalf("field-name fuzzy subsequence must match, got %d", len(got))
+	/* S2 (2026-12-17): "ec" is a 2-rune word — the short-word guard
+	   closes the subsequence tier to it; it matches only as a name
+	   prefix/exact. A 3+ rune word still fuzzies when it clears the
+	   coverage floor ("eiy" is a subsequence of "expiry city" and 11
+	   ≤ 3×4, so it matches; the floor is what a 4-rune scatter inside
+	   a 400-rune document fails). The pin: short words filter, fuzzy
+	   needs coverage. */
+	if got := Search("ec", entries); len(got) != 0 {
+		t.Fatalf("2-rune word must not fuzzy-match, got %d", len(got))
 	}
 	if got := Search("xyzzy", entries); len(got) != 0 {
 		t.Fatalf("field VALUES must never match, got %d", len(got))

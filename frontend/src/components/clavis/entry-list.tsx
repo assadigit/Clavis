@@ -31,7 +31,7 @@ import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
 import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
 import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
-import { buildSearchEntries, searchEntries } from "@/lib/clavis/search";
+import { buildSearchEntries, searchEntries, type SearchEntry } from "@/lib/clavis/search";
 import { useContentIds } from "@/lib/clavis/content-search";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
@@ -118,6 +118,10 @@ export function EntryList({
 
   const entries = useMemo(() => buildSearchEntries(data), [data]);
 
+  /* S2 (2026-12-17): the previous render's ranked list (query + rows), for
+   * the flat list's late-merge stability rule below. */
+  const lastRankedRef = useRef<{ query: string; ids: SearchEntry[] } | null>(null);
+
   /* §71 W2: the live content scope over the Manager's list — same gate as
    * the popup's. OFF (the default) = Go's content ids merge at the note
    * tier, one call per keystroke (the instant engine stays primary —
@@ -152,6 +156,23 @@ export function EntryList({
     const ids = new Set<string>([...items.map((i) => i.id), ...groups.map((g) => g.id)]);
     const filtered = entries.filter((e) => ids.has(e.id));
     let ranked = searchEntries(query, filtered, contentIds);
+    /* S2 (2026-12-17): the LATE-MERGE STABILITY RULE — a content-id set
+     * arriving after the first paint (the async useContentIds pass) must
+     * not reorder rows the user is already looking at. Within one query:
+     * the metadata-ranked order stays as first rendered; rows that ONLY
+     * the late merge added are APPENDED after it, in the merge's own
+     * order. A fresh query (or a data change) starts a new stable block.
+     * (The first paint's contentIds are null — the metadata order alone
+     * — so the rule triggers only for the second pass onward.) */
+    const prevRef = lastRankedRef.current;
+    if (prevRef && prevRef.query === query && prevRef.ids.length > 0) {
+      const seen = new Set(prevRef.ids.map((e) => `${e.kind}:${e.id}`));
+      const kept = ranked.filter((e) => seen.has(`${e.kind}:${e.id}`));
+      const keptSet = new Set(kept.map((e) => `${e.kind}:${e.id}`));
+      const appended = ranked.filter((e) => !keptSet.has(`${e.kind}:${e.id}`));
+      ranked = [...kept, ...appended];
+    }
+    lastRankedRef.current = { query, ids: ranked.map((e) => e) };
     if (filter.view === "recent") {
       /* §5.1: the 10 most recently used/copied — items AND groups. */
       const lastUsed = new Map<string, number>();

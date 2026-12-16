@@ -103,7 +103,9 @@ describe("searchEntries", () => {
   });
 
   it("matches name, key, note, category and tags (AND across words)", () => {
-    expect(searchEntries("github ci", entries())[0]?.id).toBe("i1"); // name + tag
+    /* S2 (2026-12-17): 1–2 rune words match only as name prefixes — "ci"
+       no longer matches the tag (a 2-rune word); a 3-rune tag word does. */
+    expect(searchEntries("github ci", entries())).toHaveLength(0);
     expect(searchEntries("GITHUB_TOKEN", entries())[0]?.id).toBe("i1"); // key
     expect(searchEntries("graf", entries()).map((e) => e.id)).toContain("i2"); // note (its PLAIN text — §130)
     expect(searchEntries("@prompts", entries()).map((e) => e.id)).toEqual(["i3"]);
@@ -226,10 +228,12 @@ describe("custom field names in the search index (v1.17.0 §59)", () => {
     }],
     groups: [],
   };
-  it("matches a field name by prefix and fuzzy subsequence", () => {
+  it("matches a field name by prefix; short words stay prefix-tier only (S2)", () => {
     const entries = buildSearchEntries(data);
     expect(searchEntries("expiry", entries)).toHaveLength(1);
-    expect(searchEntries("ec", entries)).toHaveLength(1);
+    /* S2 (2026-12-17): "ec" is a 2-rune word — the short-word guard
+       closes the subsequence tier to it. */
+    expect(searchEntries("ec", entries)).toHaveLength(0);
   });
   it("never matches field values (they are not in the index)", () => {
     const entries = buildSearchEntries(data);

@@ -8,11 +8,21 @@
  *    plain word. ALL tokens must match (AND).
  * 2. A plain word matches when it is a case-insensitive PREFIX of, or a
  *    fuzzy SUBSEQUENCE of, any of: name, key, note, category name, tag.
- *    ("ghtk" finds "GitHub token".)
+ *    ("ghtk" finds "GitHub token.") S2 (2026-12-17, the semantics
+ *    repair) adds two guards to that rule, identically to the TS mirror:
+ *      a. SHORT-WORD GUARD — a word of 1–2 runes matches only as a name
+ *         PREFIX (or an exact name); the subsequence tier stays open to
+ *         words of 3+ runes (a single letter used to match everything).
+ *      b. COVERAGE FLOOR — a subsequence match must cover at least a
+ *         quarter of the field's runes (runes(field) ≤ 4 × runes(word)).
  * 3. Secret values are NEVER matched — they are not part of the index.
  * 4. Ranking: exact name match first, then name prefix, then anything
  *    else; within the same tier: pinned, then useCount, then lastUsedAt.
  * 5. Empty query: pinned first, then most-used. The popup shows 8 rows.
+ *
+ * The CONTENT scope's own guards (ContentMatches below) carry the same
+ * S2 repair: a content word matches only as a TOKEN PREFIX inside the
+ * content — never an unbounded cross-token subsequence.
  */
 package search
 
@@ -133,6 +143,25 @@ func IsSubsequence(word, field string) bool {
 	return i == len(wr)
 }
 
+// The S2 (2026-12-17) subsequence guards — the constants the TS mirror
+// (lib/clavis/search.ts) shares by documentation. Both are rune-based.
+const (
+	shortWordMax   = 2 // words of 1–2 runes: name prefix/exact only, no subsequence
+	subseqCoverDiv = 4 // a subsequence must cover ≥ 1/4 of the field's runes
+)
+
+// subsequenceAllowed is S2's gate on the fuzzy tier: a subsequence must
+// cover at least a quarter of the field (field ≤ 4 × word), so a 4-rune
+// subsequence of a 400-rune document is not a match anyone asked for while
+// "ghtk" still covers a third of "GitHub token". The 1–2 rune guard lives
+// in wordTier (a short word matches only as a name prefix/exact).
+func subsequenceAllowed(word, field string) bool {
+	if len([]rune(word)) <= shortWordMax {
+		return false
+	}
+	return len([]rune(field)) <= len([]rune(word))*subseqCoverDiv
+}
+
 /*
 ContentMatches — v1.26.0 (§71 W2, the §59 amendment, SEARCH-ONLY): the
 full-content scope's Go half. The values live in the store's decrypted
@@ -142,12 +171,21 @@ never the matched text, never the content itself. The frontend's rows
 reveal names from the redacted snapshot; the ids only say WHICH entries
 matched.
 
+S2 (2026-12-17, the semantics repair) TIGHTENS the content rule: a word
+matches the content only as a TOKEN MATCH — a case-insensitive prefix of
+a whole token, or the word itself appearing as a whole token inside a
+larger token (e.g. "graf" inside "FAKE-grafana-token"). The unbounded
+cross-token subsequence ("g"…"r"…"a"…"f" scattered across a 400-char
+document) is CLOSED: four scattered letters used to surface unrelated
+documents as tier-1 hits. AND semantics, the #tag/@category frontend-side
+filters, the ids-only envelope and the visibility rule are unchanged.
+
 The rules mirror the mobile's §126 W2 engine:
   - one item's content = its value + its custom-field VALUES, joined by
     newlines (itemContent below — the mobile's itemContent shape);
   - one group's content = its document text (document mode only);
-  - a word matches the content under the TIER-1 rule: a case-insensitive
-    prefix of, or a rune-wise fuzzy subsequence of, the lowercased content;
+  - a word matches the content as a token prefix/whole-token-includes
+    (the S2 rule above);
   - ALL plain words of the query must match the content (AND);
   - #tag / @category tokens are frontend-side filters (metadata) and are
     ignored here — the caller applies them to the pool the ids merge into;
@@ -206,15 +244,75 @@ func itemContent(it store.Item) string {
 	return strings.Join(parts, "\n")
 }
 
-// wordsMatchContent: every word must match the lowercased content (the
-// tier-1 rule: prefix or fuzzy subsequence).
+// wordsMatchContent (S2): every word must match the lowercased content as
+// a TOKEN match — a token prefix, or a whole word inside a larger token.
+// The separators are the boundaries content actually carries: whitespace
+// and the common field punctuation (dot/slash/dash/colon/underscore in
+// URLs and KEY=value lines). A 1–2 rune word matches content the same
+// way — as a token prefix — which is the deliberate asymmetry vs the
+// metadata tier: content tokens are long ("FAKE-ghp-…"), so a 2-rune
+// prefix is still a meaningful filter there.
 func wordsMatchContent(lowerContent string, words []string) bool {
 	for _, w := range words {
-		if !strings.HasPrefix(lowerContent, w) && !IsSubsequence(w, lowerContent) {
+		if !tokenMatch(w, lowerContent) {
 			return false
 		}
 	}
 	return true
+}
+
+// tokenMatch reports whether word matches content under the S2 rule: the
+// content is split on separators; the word is a PREFIX of some token, the
+// word EQUALS some token, the word appears as a whole run inside a larger
+// token ("graf" inside "fake-grafana-token"), or — a word carrying its
+// own separators ("prod-db-7") — its segments appear in order over the
+// token list (each segment a token prefix/equal/inner-run). What never
+// matches: a cross-token scatter ("proddb" over [prod db …], "g"…"r"…"a"…
+// "f" across a 400-char document) — the old unbounded subsequence rule.
+func tokenMatch(word, lowerContent string) bool {
+	toks := strings.FieldsFunc(lowerContent, isContentSep)
+	if len(toks) == 0 {
+		return false
+	}
+	for _, tok := range toks {
+		if strings.HasPrefix(tok, word) { // prefix (covers equal)
+			return true
+		}
+		if idx := strings.Index(tok, word); idx > 0 && idx+len(word) < len(tok) {
+			return true // whole word inside a larger token
+		}
+	}
+	// A word with separators: its segments must appear, in order, across
+	// the token list (each segment a token prefix/equal/inner-run).
+	segs := strings.FieldsFunc(word, isContentSep)
+	if len(segs) > 1 {
+		segIdx := 0
+		for _, tok := range toks {
+			seg := segs[segIdx]
+			if strings.HasPrefix(tok, seg) || strings.Contains(tok, seg) {
+				segIdx++
+				if segIdx == len(segs) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	// Single-segment word: NO further fallback. The token rule is
+	// deliberately strict (the S2 mandate): a token prefix, a whole run
+	// inside a larger token, or nothing. The old cross-token scatter
+	// ("g"…"r"…"a"…"f" across a 400-rune document) matched unrelated
+	// documents as tier-1 hits and is closed.
+	return false
+}
+
+// isContentSep: the characters that open a new token inside content.
+func isContentSep(r rune) bool {
+	switch r {
+	case ' ', '\t', '\n', '\r', ',', ';', '=', '.', '/', '-', '_', ':', '@', '#', '(', ')', '[', ']', '{', '}', '"', '\'', '!', '?', '&', '+', '~', '|', '<', '>', '*', '%':
+		return true
+	}
+	return false
 }
 
 // wordTier: 0 = no match, 1 = fuzzy/other field, 2 = name prefix, 3 = exact.
@@ -225,6 +323,12 @@ func wordTier(word string, e Entry) int {
 	}
 	if strings.HasPrefix(name, word) {
 		return 2
+	}
+	// S2 (2026-12-17) short-word guard: a 1–2 rune word matches ONLY as a
+	// name prefix or exact name — every other field is closed to it (a
+	// single letter used to subsequence-match nearly every row).
+	if len([]rune(word)) <= shortWordMax {
+		return 0
 	}
 	fields := []string{
 		name,
@@ -240,7 +344,11 @@ func wordTier(word string, e Entry) int {
 		fields = append(fields, strings.ToLower(fn))
 	}
 	for _, f := range fields {
-		if strings.HasPrefix(f, word) || IsSubsequence(word, f) {
+		if strings.HasPrefix(f, word) {
+			return 1
+		}
+		// S2: the fuzzy tier runs only through the coverage guard.
+		if subsequenceAllowed(word, f) && IsSubsequence(word, f) {
 			return 1
 		}
 	}

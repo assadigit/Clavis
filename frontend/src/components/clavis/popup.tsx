@@ -75,7 +75,12 @@ export interface PopupProps {
 export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenManager, onReportSelection, fill }: PopupProps) {
   const t = useStrings();
   const [query, setQuery] = useState("");
-  const [sel, setSel] = useState(0);
+  /* S2 (2026-12-17): the selection is ROW-KEYED, not index-based — `sel`
+   * holds the selected row's key (`kind:id`). Async content-id merges and
+   * row insertions then cannot move the highlight to a different row: the
+   * index is DERIVED from the key on every render. null = no selection
+   * (the empty list). */
+  const [selKey, setSelKey] = useState<string | null>(null);
   /* v1.11.0 §51: the drill-down path as a stack — [Prompts, Image
    * generation, Artistic Picture Prompt] renders three levels deep with
    * one level of state per step. [] = the home list. */
@@ -167,9 +172,22 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     });
   }, [state.data]);
 
-  /* Selection is kept inside the list by deriving a clamped index (no
-     setState-in-effect): rows shrink → the index rides along. */
-  const selIdx = rows.length === 0 ? 0 : Math.min(sel, rows.length - 1);
+  /* Selection is derived from the row KEY (S2): the index rides the key —
+   * rows shrink/grow/reorder under async merges and the highlight stays on
+   * the same row; a missing key falls back to the nearest surviving row
+   * (the old clamped-index behavior) so the palette always has one. */
+  const lastSelIdxRef = useRef(0);
+  const selIdx = useMemo(() => {
+    if (rows.length === 0) return 0;
+    const idx = selKey === null ? -1 : rows.findIndex((r) => rowKeyOf(r) === selKey);
+    if (idx >= 0) return idx;
+    /* The keyed row vanished (query changed it away, or the entry was
+     * deleted): land on the nearest surviving row — the old index if it
+     * still exists, else the top. */
+    const fallback = Math.min(lastSelIdxRef.current, rows.length - 1);
+    return Math.max(0, fallback);
+  }, [rows, selKey]);
+  lastSelIdxRef.current = selIdx;
 
   /* Report the selected row to the app (global Ctrl+E). Folders have no
      editor — a category selection reports null so Ctrl+E stays an entry
@@ -209,7 +227,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     /* SPEC §3.3b: the query that found the container must not filter (and
        empty) the inside list; it is cleared, typing then searches within. */
     setQuery("");
-    setSel(0);
+    setSelKey(null);
   }
 
   function activate(index: number) {
@@ -224,9 +242,18 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     doCopy(row.kind, row.id, rowKeyOf(row));
   }
 
+  /* Hover/click/key movement all land on a row key — never a bare index
+   * (S2): the stored key survives later reorders. */
+  function selectRow(index: number) {
+    const row = rows[index];
+    if (row) setSelKey(rowKeyOf(row));
+  }
+
   function move(dir: 1 | -1) {
     if (rows.length === 0) return;
-    setSel((s) => (s + dir + rows.length) % rows.length);
+    const cur = selIdx;
+    const next = (cur + dir + rows.length) % rows.length;
+    selectRow(next);
   }
 
   function back() {
@@ -236,13 +263,14 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     setNav(rest);
     setQuery("");
     /* Land the selection back on the row you left — computed from the same
-       pure builders the view uses, at the post-back query (""). */
+     * pure builders the view uses, at the post-back query (""). The S2
+     * keying lands the KEY, so the highlight tracks the row itself. */
     const parent = rest.length > 0 ? rest[rest.length - 1] : null;
     const parentRows = parent
       ? buildLocationRows(parent, "", entries, itemMap, groupMap, state.data)
       : buildTopRows("", entries, itemMap, groupMap, catCounts);
-    const idx = parentRows.findIndex((r) => r.kind === popped.kind && r.id === popped.id);
-    setSel(idx >= 0 ? idx : 0);
+    const row = parentRows.find((r) => r.kind === popped.kind && r.id === popped.id);
+    setSelKey(row ? rowKeyOf(row) : null);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -446,7 +474,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
               noData={noData}
               drilling={drilling}
               query={query}
-              onHover={setSel}
+              onHover={selectRow}
               onActivate={activate}
               onCreateItem={onOpenManagerNewItem}
             />

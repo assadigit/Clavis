@@ -5,14 +5,23 @@
  * minus the Wails wiring. Built only through vite.harness.config.ts; the
  * production build never references this file. Fake data only — the
  * FAKE-* convention from the test suites.
+ *
+ * S2 (2026-12-17): the harness gains the Mini-mode mount — the real Popup
+ * (the popup.tsx / popup-root.tsx flow's palette, mounted here directly
+ * against the same fake vault) with a "Redact content from search" toggle
+ * and a simulated contentMatches DELAY control, so every later session's
+ * VLM gate can capture the popup in Light/Dark, Recent/query/no-results
+ * states without Windows. Fake data only — no real secrets, ever.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Toaster, toast } from "sonner";
 import { Manager } from "@/components/clavis/manager";
+import { Popup } from "@/components/clavis/popup";
 import { applyTheme } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
+import { tokenMatch as harnessTokenMatch } from "@/lib/clavis/content-token";
 import { LocaleProvider, currentStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
@@ -352,15 +361,7 @@ function fakeGroup(id: string, name: string, itemIds: string[], categoryId: stri
   };
 }
 
-/** §71 W2 (v1.26.0): the Go ContentMatches rune-wise subsequence, mirrored
- * for the harness's fake content pass (search.go's IsSubsequence). */
-function isHarnessSubsequence(word: string, field: string): boolean {
-  let i = 0;
-  for (const ch of field) {
-    if (i < word.length && ch === word[i]) i++;
-  }
-  return i === word.length;
-}
+
 
 function HarnessRoot() {
   const vaultRef = useRef<HarnessVault>(makeVault());
@@ -369,11 +370,47 @@ function HarnessRoot() {
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState<Selection | null>(null);
   const [creating, setCreating] = useState<Creating | null>(null);
+  /* S2: the Mini-mode mount's controls — the content-scope toggle (the
+     real "Redact content from search" setting) and the simulated
+     contentMatches delay (the race the row-keyed selection guards). */
+  const [popupOpen, setPopupOpen] = useState(true);
+  const [redactContent, setRedactContent] = useState(false);
+  const [contentDelay, setContentDelay] = useState(0);
+  /* S2: the clean-capture mode — ?mode=popup hides the Manager so the
+     popup mount stands alone for the VLM gates (the comment that promised
+     it now tells the truth). The dark checkbox rides the controls bar in
+     both modes (the Manager's own Appearance setting stays the app path). */
+  const [popupOnly] = useState(
+    () => new URLSearchParams(window.location.search).get("mode") === "popup",
+  );
   const maximized = useMaximized();
 
   useEffect(() => {
     applyTheme(state.data.settings.solidMode);
   }, [state.data.settings.solidMode]);
+
+  /* The toggle flips the harness state's own setting (searchRedact) — the
+     same field the real updateSettings verb writes — so the popup's scope
+     hint and the content-ids gate move exactly as in the app. */
+  const flipRedact = useCallback(() => {
+    setRedactContent((on) => {
+      const next = !on;
+      vaultRef.current.state.data.settings.searchRedact = next;
+      setState({ ...vaultRef.current.state, data: { ...vaultRef.current.state.data } });
+      return next;
+    });
+  }, []);
+
+  /* S2: the harness-only dark flip — same publish loop as flipRedact; the
+     applyTheme effect below rides the fresh state's solidMode. */
+  const flipDark = useCallback(() => {
+    setState((prev) => {
+      const next = !prev.data.settings.solidMode;
+      vaultRef.current.state.data.settings.solidMode = next;
+      const fresh = { ...vaultRef.current.state, data: { ...vaultRef.current.state.data } };
+      return fresh;
+    });
+  }, []);
 
   /* v1.23.0 (the vault round): the one-time migration notice, surfacing
      in the harness only on `?migrated=1` — the same once-toast the real
@@ -387,7 +424,9 @@ function HarnessRoot() {
   }, []);
 
   /* The fake backend: mutates the in-memory vault, then publishes a fresh
-     state object — the same data-changed loop the real app runs. */
+     state object — the same data-changed loop the real app runs. The S2
+     delay control sleeps the contentMatches answer, simulating the async
+     Go round-trip (the race the row-keyed selection + the seq guard ride). */
   const call = useCallback<CallFn>(async (action: string, payload?: Record<string, unknown>) => {
     const vault = vaultRef.current;
     const p = payload ?? {};
@@ -395,6 +434,9 @@ function HarnessRoot() {
     const publish = () => {
       setState({ ...vault.state, data: { ...vault.state.data } });
     };
+    if (action === "contentMatches" && contentDelay > 0) {
+      await new Promise((r) => setTimeout(r, contentDelay));
+    }
     switch (action) {
       case "getValue": {
         const value = vault.values.get(String(p.id)) ?? "";
@@ -757,11 +799,14 @@ function HarnessRoot() {
           .filter((tok) => tok !== "" && !tok.startsWith("#") && !tok.startsWith("@"))
           .map((tok) => tok.toLowerCase());
         if (words.length === 0) return { ok: true, status: 200, ids: [] };
+        /* S2 (2026-12-17): the token rule mirrors Go's ContentMatches —
+           a word matches content as a token prefix, a whole run inside a
+           larger token, or a segment walk for separator-bearing words;
+           never the old unbounded cross-token scatter. Keep this mirror
+           byte-equivalent with search.go. */
         const matches = (content: string): boolean => {
           const lower = content.toLowerCase();
-          return words.every(
-            (w) => lower.startsWith(w) || isHarnessSubsequence(w, lower),
-          );
+          return words.every((w) => harnessTokenMatch(w, lower));
         };
         const ids: string[] = [];
         for (const it of vault.state.data.items) {
@@ -783,7 +828,7 @@ function HarnessRoot() {
       default:
         return { ok: true, status: 200 };
     }
-  }, []);
+  }, [contentDelay]);
 
   /* §71 W4: the manual backup's filename stamp (YYYYMMDD-HHMMSS). */
   const stamp = (d: Date): string => {
@@ -800,6 +845,7 @@ function HarnessRoot() {
 
   return (
     <>
+      {!popupOnly && (
       <div className={maximized ? "clavis-desk-manager is-max" : "clavis-desk-manager"}>
         <div className="clavis-window-frame clavis-desk-frame">
           <Manager
@@ -819,8 +865,146 @@ function HarnessRoot() {
           />
         </div>
       </div>
+      )}
+      {/* S2: the Mini-mode mount — the real Popup palette against the same
+          fake vault (the popup-root.tsx flow's fill-mode panel), with the
+          harness's own controls bar. Rendered below the Manager in the
+          same page so one screenshot can frame both, or alone at
+          ?mode=popup for clean captures (S2, now true: the mode hides
+          the Manager — the vault/call machinery stays shared). */}
+      <HarnessPopupMount
+        state={state}
+        call={call}
+        open={popupOpen}
+        redactContent={redactContent}
+        onToggleRedact={flipRedact}
+        contentDelay={contentDelay}
+        onContentDelay={setContentDelay}
+        dark={state.data.settings.solidMode}
+        onToggleDark={flipDark}
+        onOpenManager={() => setPopupOpen(false)}
+        onReopen={() => setPopupOpen(true)}
+      />
       <Toaster position="bottom-center" duration={4000} />
     </>
+  );
+}
+
+/** The Mini-mode mount's chrome (dev-only): the popup panel plus the
+ *  harness controls — the scope toggle (the real setting) and the
+ *  contentMatches delay slider (the race simulator). FAKE data only. */
+function HarnessPopupMount({
+  state,
+  call,
+  open,
+  redactContent,
+  onToggleRedact,
+  contentDelay,
+  onContentDelay,
+  dark,
+  onToggleDark,
+  onOpenManager,
+  onReopen,
+}: {
+  state: ClavisState;
+  call: CallFn;
+  open: boolean;
+  redactContent: boolean;
+  onToggleRedact: () => void;
+  contentDelay: number;
+  onContentDelay: (ms: number) => void;
+  dark: boolean;
+  onToggleDark: () => void;
+  onOpenManager: () => void;
+  onReopen: () => void;
+}) {
+  const panel = (
+    <Popup
+      open={open}
+      onHide={onOpenManager}
+      state={state}
+      call={call}
+      fill
+      onOpenManagerNewItem={() => onOpenManager()}
+      onOpenManager={onOpenManager}
+      onReportSelection={() => undefined}
+    />
+  );
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 80, pointerEvents: "none" }}>
+      <div
+        style={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          pointerEvents: "auto",
+        }}
+      >
+        {/* The desktop popup window is the panel itself (fill mode) — the
+            desk recipe's square edges inside a fixed 440px-wide frame, with
+            the panel owning its height (the real window auto-sizes to the
+            rows; the harness frame just wraps whatever height it renders). */}
+        <div
+          data-clavis-harness-popup
+          style={{ width: 440, borderRadius: "var(--radius-panel)", overflow: "hidden", position: "relative" }}
+        >
+          <div className="clavis-desk-popup" style={{ position: "relative", width: 440 }}>
+            {panel}
+          </div>
+        </div>
+      </div>
+      {/* The controls bar (harness chrome, never shipped): toggle + delay,
+          anchored to the viewport BOTTOM, outside the centered stage — the
+          popup's fixed panel owns the stage and the controls must never
+          sit under it (the S2 re-shoot lesson: inside the holder they
+          landed under the search field and were unclickable). */}
+      <div
+        className="clavis-window-frame"
+        data-clavis-harness-controls
+        style={{
+          position: "absolute",
+          bottom: "var(--space-4)",
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: 440,
+          boxSizing: "border-box",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "var(--space-3)",
+          padding: "var(--space-2) var(--space-3)",
+          fontSize: "var(--text-xs)",
+          borderRadius: "var(--radius-panel)",
+          pointerEvents: "auto",
+        }}
+      >
+          <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input type="checkbox" checked={redactContent} onChange={onToggleRedact} />
+            Redact content from search
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input type="checkbox" checked={dark} onChange={onToggleDark} />
+            Dark
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            contentMatches delay
+            <input
+              type="range"
+              min={0}
+              max={2000}
+              step={100}
+              value={contentDelay}
+              onChange={(e) => onContentDelay(Number(e.target.value))}
+              style={{ width: 120 }}
+            />
+            <span style={{ width: 52 }}>{contentDelay} ms</span>
+          </label>
+          <button type="button" onClick={onReopen} style={{ marginLeft: "auto" }}>
+            Reopen popup
+          </button>
+      </div>
+    </div>
   );
 }
 

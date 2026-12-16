@@ -81,9 +81,14 @@ func TestContentMatchesValue(t *testing.T) {
 	})
 	// A word that lives ONLY inside the value.
 	assertIds(t, ContentMatches(v, "prod-db-7"), []string{"a"})
-	// Prefix and fuzzy subsequence of the value both work (the tier-1 rule).
+	// Prefix of a content token still works (the S2 token rule).
 	assertIds(t, ContentMatches(v, "postgres"), []string{"a"})
-	assertIds(t, ContentMatches(v, "proddb"), []string{"a"})
+	// S2 (2026-12-17): a cross-token scatter no longer content-matches —
+	// "proddb" is not a token prefix, not a whole run inside one, not a
+	// segment walk; the unbounded subsequence is CLOSED.
+	if got := ContentMatches(v, "proddb"); len(got) != 0 {
+		t.Errorf("cross-token scatter must not content-match: %v", got)
+	}
 	// No subsequence, no hit.
 	if got := ContentMatches(v, "zzz"); len(got) != 0 {
 		t.Errorf("no-subsequence word must not match: %v", got)
@@ -129,9 +134,11 @@ func TestContentMatchesFarsiContent(t *testing.T) {
 	})
 	// An exact fa word inside the value.
 	assertIds(t, ContentMatches(v, "۶۰۳۷"), []string{"fa"})
-	// A rune-wise subsequence of the fa value ("۹۹۱۲" is there; "شرت" is a
-	// subsequence of "شمارهٔ کارت").
-	assertIds(t, ContentMatches(v, "شرت"), []string{"fa"})
+	// S2: the fa SUBSEQUENCE scatter ("شرت" over "شمارهٔ کارت") is closed;
+	// the whole fa token still matches.
+	if got := ContentMatches(v, "شرت"); len(got) != 0 {
+		t.Errorf("cross-token scatter must not content-match: %v", got)
+	}
 	// The document's fa text.
 	assertIds(t, ContentMatches(v, "توکن"), []string{"fadoc"})
 }

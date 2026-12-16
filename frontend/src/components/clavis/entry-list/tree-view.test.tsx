@@ -208,10 +208,15 @@ describe("the tree gives way to the flat list", () => {
   afterEach(() => cleanup());
 
   it("any query flattens to today's ranked list (role list, not tree)", () => {
-    setup({ query: "gh" });
+    /* S2 (2026-12-17): the old query "gh" no longer fuzzy-matches — a
+       2-rune word matches only as a NAME prefix, and "fake github token"
+       does not start with "gh". "github" (6 runes) passes the coverage
+       floor over the 17-rune FAKE name (17 ≤ 6×4) as a genuine
+       subsequence and still matches exactly this one row. */
+    setup({ query: "github" });
     expect(screen.queryByRole("tree")).toBeNull();
     const list = screen.getByRole("list", { name: "Entries" });
-    expect(within(list).getAllByRole("listitem").length).toBe(1); // "gh" matches GitHub token
+    expect(within(list).getAllByRole("listitem").length).toBe(1); // "github" matches GitHub token
   });
 
   it("non-tree views keep the flat list even with an empty query", () => {

@@ -9,7 +9,17 @@
  *    plain word. ALL tokens must match (AND).
  * 2. A plain word matches when it is a case-insensitive PREFIX of, or a
  *    fuzzy SUBSEQUENCE of, any of: name, key, note, category name, tag.
- *    ("ghtk" finds "GitHub token".)
+ *    ("ghtk" finds "GitHub token.") S2 (2026-12-17, the semantics repair)
+ *    adds two guards to that rule, identically in the Go mirror:
+ *      a. SHORT-WORD GUARD — a word of 1–2 runes matches only as a name
+ *         PREFIX (or an exact name); the subsequence tier stays open to
+ *         words of 3+ runes. A single letter was a subsequence of nearly
+ *         every row, so "f" matched everything and the palette stopped
+ *         being a filter.
+ *      b. COVERAGE FLOOR — a subsequence match must cover at least a
+ *         quarter of the field's runes (runes(field) ≤ 4 × runes(word));
+ *         "gh" inside "GitHub token" covers 2 of 12 runes and stops
+ *         matching, while "ghtk" covers 4 of 12 and still finds it.
  * 3. Secret values are NEVER matched — they are not part of the index.
  * 4. Ranking: exact name match first, then name prefix, then anything
  *    else; within the same tier: pinned, then useCount, then lastUsedAt.
@@ -143,6 +153,13 @@ export function parseQuery(query: string): ParsedQuery {
   return { words, tags, cats };
 }
 
+/**
+ * S2 (2026-12-17): the two subsequence guards, shared by the Go mirror.
+ * Both are computed on runes, not bytes.
+ */
+export const SHORT_WORD_MAX = 2; // words of 1–2 runes: name prefix/exact only
+export const SUBSEQ_COVER_DIVISOR = 4; // subsequence must cover ≥ 1/4 of field runes
+
 function isSubsequence(word: string, field: string): boolean {
   let i = 0;
   for (const ch of field) {
@@ -151,11 +168,26 @@ function isSubsequence(word: string, field: string): boolean {
   return i === word.length;
 }
 
+/** S2: may `word` subsequence-match `field`? The short-word guard closes
+ * the fuzzy tier to 1–2 rune words entirely (they match only as a name
+ * prefix/exact — see wordTier), and the coverage floor demands the word
+ * cover at least a quarter of the field's runes (field ≤ 4 × word), so a
+ * 4-rune subsequence of a 400-rune document is not a match anyone asked
+ * for while "ghtk" still covers a third of "GitHub token". */
+function subsequenceAllowed(word: string, field: string): boolean {
+  if ([...word].length <= SHORT_WORD_MAX) return false;
+  return [...field].length <= [...word].length * SUBSEQ_COVER_DIVISOR;
+}
+
 /** 0 = no match, 1 = fuzzy/other field, 2 = name prefix, 3 = exact name */
 function wordTier(word: string, entry: SearchEntry): number {
   const name = entry.name.toLowerCase();
   if (name === word) return 3;
   if (name.startsWith(word)) return 2;
+  /* S2 (2026-12-17) short-word guard: a 1–2 rune word matches ONLY as a
+   * name prefix or exact name — every other field is closed to it (a
+   * single letter used to subsequence-match nearly every row). */
+  if ([...word].length <= SHORT_WORD_MAX) return 0;
   const fields = [
     name,
     entry.key.toLowerCase(),
@@ -166,7 +198,8 @@ function wordTier(word: string, entry: SearchEntry): number {
     ...entry.fieldNames.map((f) => f.toLowerCase()),
   ];
   for (const f of fields) {
-    if (f.startsWith(word) || isSubsequence(word, f)) return 1;
+    if (f.startsWith(word)) return 1;
+    if (subsequenceAllowed(word, f) && isSubsequence(word, f)) return 1;
   }
   return 0;
 }
@@ -203,6 +236,9 @@ interface Tiered {
  * searchEntries — the instant engine (SPEC §5.1: no debounce). Metadata
  * matching and ranking are UNCHANGED (name/key/note/category/tag/
  * fieldNames, tiers 3/2/1).
+ *
+ * S2 (2026-12-17): the content merge (§71 W2) also gates on the query
+ * BEFORE it can add anything — see the comment below.
  *
  * §71 W2 (v1.26.0 — the §59 amendment, search-only): `contentIds` — the
  * Go ContentMatches result (ids only, never snippets) — merges into the
