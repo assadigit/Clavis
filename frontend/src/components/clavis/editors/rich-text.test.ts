@@ -11,6 +11,8 @@ import {
   escapeHtml,
   htmlFromRichDoc,
   isRichDoc,
+  noteFromEditorHtml,
+  noteToEditorHtml,
   plainToRich,
   richDocFromHtml,
   richHasFormatting,
@@ -171,5 +173,49 @@ describe("richStats", () => {
 describe("escapeHtml", () => {
   it("escapes the five significant characters", () => {
     expect(escapeHtml(`<a href="x">&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
+  });
+});
+
+describe("item notes (§130)", () => {
+  it("noteToEditorHtml: plain loads one div per line, rich loads its HTML", () => {
+    expect(noteToEditorHtml("")).toBe("");
+    expect(noteToEditorHtml("one\ntwo")).toBe("<div>one</div><div>two</div>");
+    const rich = RICH_SENTINEL + "<div><b>rotate</b> quarterly</div>";
+    expect(noteToEditorHtml(rich)).toBe("<div><b>rotate</b> quarterly</div>");
+    /* The editor never sees the sentinel. */
+    expect(noteToEditorHtml(rich)).not.toContain("clavis-rich");
+  });
+
+  it("noteFromEditorHtml: unformatted HTML stores back byte-exact plain", () => {
+    expect(noteFromEditorHtml("")).toBe("");
+    expect(noteFromEditorHtml("<div>plain line one</div><div>plain line two</div>")).toBe(
+      "plain line one\nplain line two",
+    );
+    /* Alignment-only divs are formatting — they opt into the sentinel. */
+    expect(noteFromEditorHtml('<div style="text-align: center">centered</div>')).toBe(
+      RICH_SENTINEL + '<div style="text-align: center">centered</div>',
+    );
+  });
+
+  it("noteFromEditorHtml: formatting opts into the sentinel + a sanitized body", () => {
+    const stored = noteFromEditorHtml(
+      '<div><b>bold</b> <span style="font-weight: 700">styled</span><script>evil()</script><h1>big</h1></div>',
+    );
+    expect(stored.startsWith(RICH_SENTINEL)).toBe(true);
+    expect(stored).toContain("<b>bold</b>");
+    expect(stored).toContain("font-weight: 700");
+    expect(stored).not.toContain("script");
+    /* h1 is not in the editor's vocabulary — unwrapped to its text. */
+    expect(stored).toContain("big");
+    expect(stored).not.toContain("<h1>");
+  });
+
+  it("the whole boundary round-trips: stored → editor → stored is the identity", () => {
+    const plain = "rotate every 90 days\nnever paste into chat";
+    expect(noteFromEditorHtml(noteToEditorHtml(plain))).toBe(plain);
+    const rich = RICH_SENTINEL + "<div><i>rotate</i> every 90 days</div>";
+    /* The editor emits the same HTML it was given; the stored form is
+       unchanged (sanitizeRich is the identity on already-clean input). */
+    expect(noteFromEditorHtml(noteToEditorHtml(rich))).toBe(rich);
   });
 });

@@ -25,4 +25,9 @@ export interface Creating {
   prefillName?: string;
   /** Item create form opened from a group editor: add to this group on save. */
   forGroupId?: string;
+  /** v1.30.1 (§130): the item create form flipped to its full-screen
+   *  presentation. The SAME ItemEditor instance swaps variant (the key is
+   *  unchanged), so the draft survives the flip — the full editor is a
+   *  zoom of the form the owner is already typing, not a second form. */
+  fullscreen?: boolean;
 }

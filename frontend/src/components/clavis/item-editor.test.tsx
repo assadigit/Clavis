@@ -474,13 +474,19 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
     expect(toast.success).not.toHaveBeenCalledWith(currentStrings().copy.copied);
   });
 
-  it("the NOTE field speaks the prose font — values, keys and fields keep the security mono (R3)", async () => {
+  it("the NOTE field rides the rich editor's prose surface — values, keys and fields keep the security mono (R3 + §130)", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { currentStrings } = await import("@/lib/clavis/i18n");
     setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    const note = screen.getByLabelText(currentStrings().editorFields.note) as HTMLTextAreaElement;
-    expect(note.style.fontFamily).toBe("var(--font-ui)");
+    /* §130: the note is the rich editor's contentEditable — the
+       .clavis-rich-area surface, whose stylesheet speaks the prose font
+       (--font-ui, globals.css). The value stays masked in this state
+       (a secret with no reveal); keys and fields keep mono inline. */
+    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note });
+    expect(note.className).toContain("clavis-rich-area");
+    expect(note.getAttribute("contenteditable")).toBe("true");
+    expect(note.className).not.toContain("t-mono");
   });
 
   it("the footer rides ONE non-wrapping row — the right actions are icon-only, \"Full editor\" keeps its label (R2)", async () => {
@@ -516,5 +522,137 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
     expect(
       screen.getByRole("button", { name: currentStrings().editorFields.fullEditor }),
     ).toBeTruthy();
+  });
+});
+
+describe("Item editor — §130 (the owner's two-bug round)", () => {
+  it("the NOTE field round-trips: plain notes stay byte-exact plain, formatting opts into the sentinel", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const calls: Array<{ action: string; payload: Record<string, unknown> }> = [];
+    const call = vi.fn(async (action: string, payload: Record<string, unknown> = {}) => {
+      calls.push({ action, payload });
+      if (action === "getValue") {
+        return { ok: true, status: 200, value: "FAKE-VALUE-1234567890", fields: [] };
+      }
+      return { ok: true, status: 200 };
+    }) as unknown as CallFn;
+    render(
+      <ItemEditor
+        mode="edit"
+        state={state()}
+        call={call}
+        readOnly={false}
+        item={item()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const { noteToEditorHtml } = await import("./editors/rich-text");
+
+    /* A plain stored note loads as its editor HTML (one div per line). */
+    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLDivElement;
+    expect(note.innerHTML).toBe(noteToEditorHtml("fake note"));
+    expect(note.innerHTML).toBe("<div>fake note</div>");
+
+    /* Typing unformatted lines keeps the stored form byte-exact plain — no
+       sentinel. The editor's input event is the onChange seam. */
+    note.innerHTML = "<div>plain line one</div><div>plain line two</div>";
+    note.dispatchEvent(new Event("input", { bubbles: true }));
+    const save1 = await screen.findByRole("button", { name: currentStrings().common.save });
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(save1);
+    const update = calls.find((c) => c.action === "updateItem");
+    expect(update).toBeTruthy();
+    expect((update!.payload as { patch: { note: string } }).patch.note).toBe("plain line one\nplain line two");
+
+    /* Formatting opts into the sentinel + sanitized HTML. */
+    cleanup();
+    calls.length = 0;
+    render(
+      <ItemEditor
+        mode="edit"
+        state={state()}
+        call={call}
+        readOnly={false}
+        item={item()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const note2 = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLDivElement;
+    note2.innerHTML = "<div><b>bold</b> and a <span style=\"font-weight: 700\">styled</span> line<script>evil()</script></div>";
+    note2.dispatchEvent(new Event("input", { bubbles: true }));
+    const save2 = await screen.findByRole("button", { name: currentStrings().common.save });
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(save2);
+    const update2 = calls.filter((c) => c.action === "updateItem").at(-1);
+    expect(update2).toBeTruthy();
+    const stored = (update2!.payload as { patch: { note: string } }).patch.note;
+    /* The sentinel, the bold, the allowed style — and no script. */
+    expect(stored.startsWith("<!--clavis-rich-->")).toBe(true);
+    expect(stored).toContain("<b>bold</b>");
+    expect(stored).toContain("font-weight: 700");
+    expect(stored).not.toContain("script");
+    /* The round-trip: the stored form loads back as its HTML. */
+    expect(noteToEditorHtml(stored)).toContain("<b>bold</b>");
+  });
+
+  it("a stored RICH note (the sentinel) loads into the editor as its HTML — and the toolbar renders", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const richItem = { ...item(), note: "<!--clavis-rich--><div><i>rotate</i> every 90 days</div>" };
+    const call = vi.fn(async (action: string) => {
+      if (action === "getValue") {
+        return { ok: true, status: 200, value: "FAKE-VALUE-1234567890", fields: [] };
+      }
+      return { ok: true, status: 200 };
+    }) as unknown as CallFn;
+    render(
+      <ItemEditor mode="edit" state={state()} call={call} readOnly={false} item={richItem} onDone={vi.fn()} onSelectEntry={vi.fn()} deleteEntry={vi.fn()} onCancelCreate={vi.fn()} />,
+    );
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLDivElement;
+    expect(note.innerHTML).toBe("<div><i>rotate</i> every 90 days</div>");
+    expect(note.innerHTML).not.toContain("clavis-rich");
+    /* The toolbar (the buttons and features half of the owner's ask). */
+    expect(screen.getByRole("toolbar", { name: currentStrings().richText.toolbarAria })).toBeTruthy();
+    expect(screen.getByRole("button", { name: currentStrings().richText.bold })).toBeTruthy();
+    expect(screen.getByRole("button", { name: currentStrings().richText.bulletedList })).toBeTruthy();
+  });
+
+  it("CREATE mode carries the full-screen option: the launch fires, and ×/Esc exits without the discard guard", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const onOpenFullEditor = vi.fn();
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    const { rerender } = render(
+      <ItemEditor mode="create" state={state()} call={call} readOnly={false} onDone={vi.fn()} onSelectEntry={vi.fn()} deleteEntry={vi.fn()} onCancelCreate={vi.fn()} onOpenFullEditor={onOpenFullEditor} />,
+    );
+    /* Inline create: the header expand + the footer's labeled launch. */
+    const expand = screen.getByRole("button", { name: currentStrings().editorFields.openFullEditorAria });
+    expect(expand).toBeTruthy();
+    expect(screen.getByRole("button", { name: currentStrings().editorFields.fullEditor })).toBeTruthy();
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(expand);
+    expect(onOpenFullEditor).toHaveBeenCalledTimes(1);
+
+    /* The manager flips the variant on the same instance — mounted as the
+       create modal, × exits the presentation with no discard dialog. */
+    const onClose = vi.fn();
+    rerender(
+      <ItemEditor mode="create" variant="modal" state={state()} call={call} readOnly={false} onDone={vi.fn()} onSelectEntry={vi.fn()} deleteEntry={vi.fn()} onCancelCreate={vi.fn()} onClose={onClose} />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeTruthy();
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(
+      screen.getByRole("button", { name: currentStrings().ui.closeDialog }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    /* No dirty-discard dialog stacked above (the create exit never asks). */
+    expect(screen.queryByText(currentStrings().editorDirty.title)).toBeNull();
   });
 });

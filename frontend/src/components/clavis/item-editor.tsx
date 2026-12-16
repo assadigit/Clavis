@@ -37,7 +37,9 @@ import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
 import { EmojiPanel } from "./editors/emoji-picker";
-import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextArea, TextInput, Toggle } from "./ui-bits";
+import { RichTextEditor } from "./editors/rich-text-editor";
+import { noteFromEditorHtml, noteToEditorHtml } from "./editors/rich-text";
+import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextInput, Toggle } from "./ui-bits";
 
 /** The three-way per-item visibility control's levels (v1.17.0 §59):
  *  "masked" is this form's name for the vault's absent/default level. */
@@ -193,9 +195,18 @@ export function ItemEditor(props: ItemEditorProps) {
    *  the shared-item modals stack above this editor. */
   const requestClose = useCallback(() => {
     if (variant !== "modal") return;
+    /* v1.30.1 (§130): the CREATE modal's ×/Esc/scrim EXITS the full-screen
+     *  presentation back to the inline form — the draft rides the same
+     *  instance (the variant flip keeps every hook's state), so nothing
+     *  is discarded and no confirm is needed. Only the EDIT modal's close
+     *  can discard a dirty draft. */
+    if (mode === "create") {
+      onClose?.();
+      return;
+    }
     if (dirty) setConfirmDiscard(true);
     else onClose?.();
-  }, [variant, dirty, onClose]);
+  }, [variant, mode, dirty, onClose]);
   const cancelDiscard = useCallback(() => setConfirmDiscard(false), []);
 
   const showKeyField = (mode === "edit" && usedIn.length >= 1) || advanced;
@@ -462,17 +473,24 @@ export function ItemEditor(props: ItemEditorProps) {
         />
       </div>
 
+      {/* v1.30.1 (§130): the NOTE rides the rich-text editor (the document
+          editor's WYSIWYG — bold/italic/underline/strike, alignment, lists,
+          emoji, undo/redo/clear) instead of a bare 3-row textarea. The
+          stored form keeps the vault's convention: an unformatted note is
+          byte-exact plain text; formatting opts into the
+          <!--clavis-rich--> sentinel + sanitized HTML (editors/rich-text.ts,
+          the noteToEditorHtml / noteFromEditorHtml boundary). Rows stay
+          compact inline; the modal's are taller, like the value field's. */}
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel htmlFor={`clavis-item-note${idSuffix}`}>{t.editorFields.note}</FieldLabel>
-        <TextArea
+        <FieldLabel>{t.editorFields.note}</FieldLabel>
+        <RichTextEditor
           id={`clavis-item-note${idSuffix}`}
-          dir="auto"
-          value={draft.note}
+          value={noteToEditorHtml(draft.note)}
+          onChange={(html) => setDraft((d) => ({ ...d, note: noteFromEditorHtml(html) }))}
           disabled={readOnly}
-          rows={3}
-          aria-label={t.editorFields.note}
+          ariaLabel={t.editorFields.note}
           placeholder={t.editorFields.notePlaceholder}
-          onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))}
+          rows={variant === "modal" ? 10 : 4}
         />
       </div>
 
@@ -655,12 +673,35 @@ export function ItemEditor(props: ItemEditorProps) {
     </>
   );
 
-  /* The action bar (SPEC §5.4): Save/Saved left, Copy/Duplicate/⋯ right —
-   *  and, inline in edit mode, the "Full editor" launch button (v1.12.0
-   *  §53). In the modal the bar rides in the Modal shell's pinned footer.
+  /* The action bar (SPEC §5.4): Save/Saved left, Copy/Duplicate/⋯ right.
+   *  v1.12.0 §53: the "Full editor" launch inline in edit mode; v1.30.1
+   *  (§130): the launch rides the CREATE form too — single new items get
+   *  the same full-screen option existing items have (the owner's ask).
+   *  In the modal the bar rides in the Modal shell's pinned footer.
    *  §129 R2: one non-wrapping row — the right clusters ride icon-only
    *  buttons (titles/aria carry the words); "Full editor" keeps its one
    *  label; `.clavis-btn`'s --btn-min-h keeps every button on one line. */
+  const editItemActions = mode === "edit" && item ? (
+    <>
+      <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
+      <Btn variant="glass" icon={Copy} onClick={() => void duplicate()} title={t.editorFields.duplicateTitle} disabled={readOnly} />
+      <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
+        {/* UI-audit round 1 Phase 4 (F-017/F-003): the lossless JSON
+            export sits above the lossy Markdown/TXT, with the plaintext
+            warning Settings already shows. */}
+        <MenuItem
+          icon={FileJson}
+          label={t.editorFields.exportJson}
+          hint={t.export.containsValue}
+          onClick={() => downloadExport("item-json", item.id)}
+        />
+        <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("item-md", item.id)} />
+        <MenuItem icon={FileText} label={t.editorFields.exportText} onClick={() => downloadExport("item-txt", item.id)} />
+        <div aria-hidden style={{ borderTop: "1px solid var(--glass-border)", margin: "var(--space-1) 0" }} />
+        <MenuItem icon={Trash2} label={t.editorFields.deleteItem} danger onClick={onDeleteClick} disabled={readOnly} />
+      </Menu>
+    </>
+  ) : null;
   const footerActions = (
     <>
       <div className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)" }}>
@@ -683,34 +724,20 @@ export function ItemEditor(props: ItemEditorProps) {
         ) : null}
         {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
       </div>
-      {mode === "edit" && item ? (
+      {variant === "inline" && onOpenFullEditor ? (
         <div className="flex flex-1 flex-nowrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
-          {variant === "inline" && onOpenFullEditor ? (
-            <Btn
-              variant="glass"
-              icon={Maximize2}
-              label={t.editorFields.fullEditor}
-              title={t.editorFields.fullEditorTitle}
-              onClick={onOpenFullEditor}
-            />
-          ) : null}
-          <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
-          <Btn variant="glass" icon={Copy} onClick={() => void duplicate()} title={t.editorFields.duplicateTitle} disabled={readOnly} />
-          <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
-            {/* UI-audit round 1 Phase 4 (F-017/F-003): the lossless JSON
-                export sits above the lossy Markdown/TXT, with the plaintext
-                warning Settings already shows. */}
-            <MenuItem
-              icon={FileJson}
-              label={t.editorFields.exportJson}
-              hint={t.export.containsValue}
-              onClick={() => downloadExport("item-json", item.id)}
-            />
-            <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("item-md", item.id)} />
-            <MenuItem icon={FileText} label={t.editorFields.exportText} onClick={() => downloadExport("item-txt", item.id)} />
-            <div aria-hidden style={{ borderTop: "1px solid var(--glass-border)", margin: "var(--space-1) 0" }} />
-            <MenuItem icon={Trash2} label={t.editorFields.deleteItem} danger onClick={onDeleteClick} disabled={readOnly} />
-          </Menu>
+          <Btn
+            variant="glass"
+            icon={Maximize2}
+            label={t.editorFields.fullEditor}
+            title={t.editorFields.fullEditorTitle}
+            onClick={onOpenFullEditor}
+          />
+          {editItemActions}
+        </div>
+      ) : editItemActions ? (
+        <div className="flex flex-1 flex-nowrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
+          {editItemActions}
         </div>
       ) : null}
     </>
@@ -754,12 +781,15 @@ export function ItemEditor(props: ItemEditorProps) {
           open
           onClose={requestClose}
           width="min(900px, calc(100vw - var(--space-6)))"
-          ariaLabel={t.editorFields.editItem(draft.name)}
+          /* v1.30.1 (§130): the create modal speaks the create labels — the
+             typed name once there is one, the "New item" heading until
+             then (the inline form's h2 does the same). */
+          ariaLabel={mode === "create" ? t.editorFields.newItem : t.editorFields.editItem(draft.name)}
           title={
             <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
               <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} />
               <span className="truncate" dir="auto">
-                {draft.name}
+                {mode === "create" ? (draft.name.trim() === "" ? t.editorFields.newItem : draft.name) : draft.name}
               </span>
             </span>
           }
@@ -856,8 +886,10 @@ export function ItemEditor(props: ItemEditorProps) {
           {/* v1.12.0 (§53): the always-visible launch affordance — long
               values push the footer's "Full editor" button below the fold,
               so the header carries a quiet expand button too (same pattern
-              as the member-row actions). */}
-          {variant === "inline" && onOpenFullEditor && mode === "edit" ? (
+              as the member-row actions). v1.30.1 (§130): the create form
+              carries it as well — single new items get the full-screen
+              option from the first keystroke. */}
+          {variant === "inline" && onOpenFullEditor ? (
             <button
               type="button"
               className="clavis-btn clavis-btn-ghost clavis-focusable"

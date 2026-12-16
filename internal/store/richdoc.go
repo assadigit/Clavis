@@ -46,7 +46,9 @@ func IsRichDocument(doc string) bool {
 
 // DocumentPlainText returns the text copies and stats should carry: the
 // stored document verbatim when it is plain, and the words-without-markup
-// conversion when it is rich. Never called for item values.
+// conversion when it is rich. Never called for item values; v1.30.1 (§130)
+// also routes ITEM NOTES through it (the search index), so a formatted
+// note's markup can never match as words.
 func DocumentPlainText(doc string) string {
 	if !IsRichDocument(doc) {
 		return doc

@@ -37,7 +37,10 @@ function vault(): VaultData {
         createdAt: "2025-01-01T00:00:00.000Z", updatedAt: "2025-01-01T00:00:00.000Z", deletedAt: null,
       },
       {
-        id: "i2", name: "Grafana token", key: "", value: "", note: "graf",
+        id: "i2", name: "Grafana token", key: "", value: "",
+        /* §130: a FORMATTED note — the rich-doc sentinel + HTML. Matching
+           must run on its plain text ("graf panel link"), never the markup. */
+        note: "<!--clavis-rich--><div><b>graf</b> panel link</div>",
         categoryId: "c1", tags: [], isSecret: true, pinned: true,
         useCount: 1, lastUsedAt: null,
         createdAt: "2025-01-01T00:00:00.000Z", updatedAt: "2025-01-01T00:00:00.000Z", deletedAt: null,
@@ -102,9 +105,21 @@ describe("searchEntries", () => {
   it("matches name, key, note, category and tags (AND across words)", () => {
     expect(searchEntries("github ci", entries())[0]?.id).toBe("i1"); // name + tag
     expect(searchEntries("GITHUB_TOKEN", entries())[0]?.id).toBe("i1"); // key
-    expect(searchEntries("graf", entries()).map((e) => e.id)).toContain("i2"); // note
+    expect(searchEntries("graf", entries()).map((e) => e.id)).toContain("i2"); // note (its PLAIN text — §130)
     expect(searchEntries("@prompts", entries()).map((e) => e.id)).toEqual(["i3"]);
     expect(searchEntries("#acme", entries()).map((e) => e.id)).toEqual(["g1"]);
+  });
+
+  it("§130: a formatted note matches on its words — never on its markup", () => {
+    /* The plain words of i2's rich note: "graf panel link". */
+    expect(searchEntries("panel", entries()).map((e) => e.id)).toContain("i2");
+    expect(searchEntries("graf panel", entries()).map((e) => e.id)).toContain("i2");
+    /* The markup is not words: "div" and "b" find nothing. */
+    expect(searchEntries("div", entries())).toHaveLength(0);
+    expect(searchEntries("clavis-rich", entries())).toHaveLength(0);
+    /* And the index entry carries the PLAIN text, not the stored form. */
+    const i2 = entries().find((e) => e.id === "i2");
+    expect(i2?.note).toBe("graf panel link");
   });
 
   it("never returns soft-deleted entries", () => {

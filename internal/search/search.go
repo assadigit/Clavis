@@ -63,7 +63,10 @@ func BuildEntries(data store.VaultData) []Entry {
 		}
 		entries = append(entries, Entry{
 			Kind: store.KindItem, ID: it.ID, Name: it.Name, Key: it.Key,
-			Note: it.Note, CategoryName: categoryName, Tags: it.Tags,
+			// v1.30.1 (§130): a formatted note stores the rich-doc
+			// sentinel + HTML; the index matches its PLAIN text — the
+			// same rule the frontend's buildSearchEntries applies.
+			Note: store.DocumentPlainText(it.Note), CategoryName: categoryName, Tags: it.Tags,
 			FieldNames: fieldNames, Pinned: it.Pinned, UseCount: it.UseCount, LastUsedAt: epochMillis(it.LastUsedAt),
 		})
 	}

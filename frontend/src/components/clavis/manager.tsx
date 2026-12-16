@@ -232,6 +232,11 @@ export function Manager(props: ManagerProps) {
           <ItemEditor
             key={`create-item-${creating.forGroupId ?? "root"}-${creating.prefillName ?? ""}`}
             mode="create"
+            /* v1.30.1 (§130): the create form's full-screen presentation.
+               Flipping the variant on the SAME instance (the key is
+               unchanged) keeps the draft — what the owner typed inline is
+               what the full editor opens with. */
+            variant={creating.fullscreen ? "modal" : "inline"}
             state={state}
             call={call}
             readOnly={readOnly}
@@ -244,6 +249,14 @@ export function Manager(props: ManagerProps) {
             onSelectEntry={(sel) => setSelection(sel)}
             deleteEntry={deleteEntry}
             onCancelCreate={() => setCreating(null)}
+            onOpenFullEditor={() =>
+              setCreating((c) => (c && c.kind === "item" ? { ...c, fullscreen: true } : c))
+            }
+            onClose={
+              creating.fullscreen
+                ? () => setCreating((c) => (c && c.kind === "item" ? { ...c, fullscreen: false } : c))
+                : undefined
+            }
           />
         );
       }

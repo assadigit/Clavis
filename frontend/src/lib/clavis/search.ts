@@ -19,6 +19,9 @@
  */
 
 import type { VaultData } from "./types";
+/* v1.30.1 (§130): rich note matching — the pure converter from the shared
+ *  rich-text module (no React, no DOM events on these paths). */
+import { richPlainText } from "@/components/clavis/editors/rich-text";
 
 export interface SearchEntry {
   kind: "item" | "group" | "category";
@@ -50,7 +53,12 @@ export function buildSearchEntries(data: VaultData): SearchEntry[] {
       id: it.id,
       name: it.name,
       key: it.key,
-      note: it.note,
+      /* v1.30.1 (§130): a note that used formatting stores the rich-doc
+         sentinel + HTML; matching runs on its PLAIN text (the words, never
+         the markup) — the same rule the Go index applies. The module is
+         the shared pure converter (no React, no DOM events in these
+         paths), imported here for the one seam that needs it. */
+      note: richPlainText(it.note),
       categoryName: it.categoryId ? catNames.get(it.categoryId) ?? "" : "",
       parentId: "",
       tags: it.tags,

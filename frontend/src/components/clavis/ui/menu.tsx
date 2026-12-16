@@ -165,13 +165,25 @@ export function Menu({
               ref={menuRef}
               role="menu"
               className="clavis-menu clavis-pop-in"
-              onClickCapture={(e) => {
+              onClick={(e) => {
                 /* Choosing an item closes the menu — standard dropdown
-                   behavior (the old in-flow panel kept it open after
-                   exports). Capture phase: the item's own onClick still
-                   runs in the same dispatch; the unmount commits after
-                   the event completes. Disabled items swallow clicks
-                   before this fires. */
+                   behavior. BUBBLE phase, deliberately: the item's own
+                   onClick (deeper in the tree) runs first in the same
+                   dispatch, and the one setOpen(false) state update is
+                   batched with it — the unmount commits after the event
+                   completes. The old capture-phase close (v1.16.0) set
+                   open=false from the panel's onClickCapture; under React
+                   19 in a real webview that update flushed after the
+                   container's capture listener returned — BEFORE the
+                   bubble listener ran — so the panel (and every menuitem
+                   with it) unmounted before the item's onClick was
+                   dispatched: the action never fired, the menu just
+                   closed. jsdom's dispatch never reproduced the flush, so
+                   the shipped test stayed green while the real app's menu
+                   items (the New menu above all — the owner's report:
+                   click New item / New group after a create and nothing
+                   happens) went dead in the browser. Disabled items never
+                   dispatch a click, so they can't close the menu either. */
                 if ((e.target as HTMLElement).closest('[role="menuitem"]') !== null) setOpen(false);
               }}
               style={{

@@ -191,3 +191,25 @@ export function richStats(html: string): DocStats {
     lines: plain === "" ? 0 : plain.split("\n").length,
   };
 }
+
+/* ---- Item notes (v1.30.1, §130) ---- */
+/* The note field of a single item gets the document editor's WYSIWYG
+ *  surface. Storage follows the SAME convention the vault already carries
+ *  for documents: an unformatted note stays a byte-exact PLAIN string
+ *  (every existing vault, and the mobile twin's prose note, read exactly
+ *  as before); only a note that actually USES formatting opts into the
+ *  sentinel + sanitized HTML. These two helpers are the whole boundary —
+ *  the stored form never contains editor HTML without the sentinel, and
+ *  the editor never sees the sentinel. */
+
+/** The editor-facing HTML of a stored note, whatever its mode. */
+export function noteToEditorHtml(note: string): string {
+  return isRichDoc(note) ? htmlFromRichDoc(note) : plainToRich(note);
+}
+
+/** The stored form of the editor's HTML for a note: plain stays plain
+ *  (round-trip exact — richToPlain(plainToRich(x)) === x for clean
+ *  input), formatting opts into the sentinel + a sanitized body. */
+export function noteFromEditorHtml(html: string): string {
+  return richHasFormatting(html) ? richDocFromHtml(sanitizeRich(html)) : richToPlain(html);
+}
