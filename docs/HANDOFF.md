@@ -1,3 +1,15 @@
+## Session 2026-12-17 — S1 the UI/UX refinement kickoff: repository audit, search defect root-caused, Android located, baseline captured, the 10-session roadmap (audit only — zero code changes)
+
+**Goal:** the owner's uploaded `Clavis-UIUX-Refinement` package (MASTER-SPEC: Refined Bitwarden direction, search repair + UX redesign, Manager hierarchy/sidebar, Mini-mode preserved, Android conservative) — Session 1: audit and plan, do not implement.
+
+**Status: DONE (audit artifacts committed and pushed; no product code touched).** The audit's full record: `docs/audits/2026-12-17-uiux-refinement-s1-audit.md`; the package's progress tracker: `Clavis-UIUX-Refinement/templates/PROJECT-PROGRESS.md`.
+
+**The findings in one breath:** the repo was NOT carrying the extracted package (only the zip) — now extracted at `Clavis-UIUX-Refinement/` root (DECISIONS §133); the desktop stands at v1.30.3 with CI green and vitest 340/340 re-verified fresh (the one content-search.test.ts teardown error is §132's documented pre-existing flake); the **search defect is real and root-caused** — the engine is sound but tier-1 subsequence matching is over-permissive (a single letter matches everything; `graf` surfaced three unrelated entries through unbounded content subsequence), the popup's selection is index-based while `contentMatches` ids merge in a second async pass (rows reorder under the user — the "random selection"), and no search affordances exist (no highlighting/snippets/count/query state — the "no trustworthy context"); the Android app is the separate public repo **assadigit/Clavis-mobile** (Expo SDK 58, bun workspaces, v0.30.3 live, its own ledgers and release rituals) — conservative polish only, its own baseline; four safe baseline screenshots VLM-reviewed in `docs/assets/2026-12-17-s1-*.png` (Manager Light/Dark, sidebar item, search state); the popup has NO harness mount yet (S2's first task). **The plan: 10 sessions** — S2 engine+harness, S3 Manager search UI, S4 Mini-mode, S5 hierarchy/rows, S6 sidebar quick-edit, S7 editors/custom fields, S8 visual pass Light+Dark, S9 Android, S10 acceptance+lockstep release — each with tests + VLM gates, ledgered per AGENTS.md.
+
+**Next session:** S2 — harness popup mount + symmetric engine repair + selection stability (the copy-ready prompt lives at the end of the audit doc and in the session report).
+
+---
+
 ## Session 2026-12-16 — §132 the persistence round: the ghost that survived §131 + the upgrade trap — v1.30.3 (the flight is this round's window)
 
 **Goal:** the owner's follow-up — "problem persists… previous versions worked 100% uptime on taskbar, also startups; now the icon fades when the mouse is near it and the .exe has to be run again, repeatedly" — re-audit, fix, fly v1.30.3.
