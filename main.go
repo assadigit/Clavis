@@ -219,13 +219,18 @@ func main() {
 	manager.RegisterHook(events.Common.WindowShow, roundCornersOnFirstShow(manager))
 
 	// Tray (§3.2): left click → Popup; right click → the menu.
-	tray := app.SystemTray.New()
-	tray.SetIcon(trayIcon)
-	tray.SetTooltip("Clavis — press " + settings.Shortcut + " for quick search")
-	tray.OnClick(func() { svc.togglePopup() })
-	tray.SetMenu(buildTrayMenu(app, svc))
+	tray := wireTray(app, svc)
 
 	svc.SetRuntime(app, popup, manager, tray)
+
+	/* v1.30.2 (§131, the boot round): the tray health watch — every
+	   TaskbarCreated broadcast rebuilds the icon (the framework's own
+	   handler debounces and can orphan it as the fading ghost the
+	   owner saw after a reboot), and a --hidden boot adds one blind
+	   heal 30 s in as the backstop. */
+	svc.WatchTrayHealth(hidden, func() *application.SystemTray {
+		return wireTray(app, svc)
+	})
 
 	// Shortcut changes re-register the hotkey through the core hook; on
 	// success the tray tooltip must follow the new combo (§3.2).
@@ -262,6 +267,21 @@ func main() {
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// wireTray builds the app's tray icon end to end (§3.2): icon, tooltip,
+// click handler, menu. Called once at boot and again by every tray-health
+// rebuild (§131) — a rebuild re-runs this exact wiring, so the heal can
+// never leave a half-configured icon behind. The tooltip reads the store
+// live (not the boot-time snapshot) so a rebuilt tray always advertises
+// the current shortcut.
+func wireTray(app *application.App, svc *Clavis) *application.SystemTray {
+	tray := app.SystemTray.New()
+	tray.SetIcon(trayIcon)
+	tray.SetTooltip("Clavis — press " + svc.core.Store.State().Data.Settings.Shortcut + " for quick search")
+	tray.OnClick(func() { svc.togglePopup() })
+	tray.SetMenu(buildTrayMenu(app, svc))
+	return tray
 }
 
 // roundCornersOnFirstShow applies the Windows 11 rounded corners (DECISIONS

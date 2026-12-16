@@ -20,6 +20,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"strings"
 	"sync"
 	"time"
@@ -33,10 +34,11 @@ import (
 	"clavis/internal/vaults"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // AppVersion is embedded in the exe and written into the data file.
-const AppVersion = "1.30.1"
+const AppVersion = "1.30.2"
 
 // shortcutTakenMessage is the §3.3 conflict message.
 const shortcutTakenMessage = "This shortcut is used by another app. Choose a different one."
@@ -74,6 +76,11 @@ type Clavis struct {
 	upLastAt   time.Time
 	upLastOK   bool
 	upNextAuto time.Time
+
+	/* v1.30.2 (§131, the boot round): the tray health seam — rebuilds
+	   are serialized here, and the shell's tray reference is swapped
+	   (never touched unlocked beyond the pre-existing read paths). */
+	trayMu sync.Mutex
 }
 
 // SetRuntime wires the Wails objects (called from main before Run).
@@ -406,6 +413,77 @@ func (c *Clavis) refreshTrayTooltip() {
 	}
 	shortcut := c.core.Store.State().Data.Settings.Shortcut
 	c.tray.SetTooltip("Clavis — press " + shortcut + " for quick search")
+}
+
+/* ------------------- tray health (v1.30.2, §131, the boot round) ------------------- */
+
+// setTray swaps the shell's tray reference (the health rebuild). The
+// pre-existing read paths (refreshTrayTooltip, the pause/resume menu
+// closures) read the field lazily, so a swap is visible to them by
+// construction.
+func (c *Clavis) setTray(t *application.SystemTray) {
+	c.tray = t
+}
+
+// RebuildTray replaces the tray icon end to end: the old registration is
+// torn down first (its NIM_DELETE also clears whatever Explorer is still
+// drawing of it — including a ghost), then newTray — main.go's wiring
+// factory, the exact same code path that built the boot tray — builds the
+// replacement. Rebuilds are serialized (trayMu): a TaskbarCreated burst
+// must never interleave Destroy/New pairs.
+func (c *Clavis) RebuildTray(newTray func() *application.SystemTray) {
+	c.trayMu.Lock()
+	defer c.trayMu.Unlock()
+	if c.app == nil || newTray == nil {
+		return
+	}
+	old := c.tray
+	c.tray = nil // tray-addressing paths pause for the swap
+	if old != nil {
+		old.Destroy()
+	}
+	if t := newTray(); t != nil {
+		c.tray = t
+	}
+}
+
+/* WatchTrayHealth arms the §131 boot heal, the answer to the owner's
+ * report ("after every Windows restart Clavis goes out of the taskbar, a
+ * faded ghost remains, the exe has to be run again — autostart on, previous
+ * versions fine"): the logon race between an app's Shell_NotifyIcon add and
+ * Explorer's taskbar creation can orphan the icon — the process lives, the
+ * icon is a fading ghost, and with a --hidden boot there is nothing else to
+ * see or click. Two layers, both cheap:
+ *
+ *   1. every TaskbarCreated broadcast rebuilds the tray. The framework's
+ *      own handler debounces (one re-add per second), so the second
+ *      broadcast of a logon burst — the one that matters when the desktop
+ *      settles through a rebuild — is dropped; our watch
+ *      (internal/system/traywatch_windows.go) has no debounce.
+ *   2. an autostart boot (--hidden) adds one blind rebuild 30 s in: if the
+ *      icon is healthy this is an invisible refresh; if any broadcast
+ *      slipped past every layer, this is the icon coming back.
+ *
+ * The watch is installed 15 s after ApplicationStarted — never before the
+ * app loop has pumped the boot tray's deferred creation, so a
+ * broadcast-triggered rebuild can never race a second tray into existence
+ * (two icons). Broadcasts from those first seconds are not lost in
+ * practice: the boot tray's own framework handler answers the first of
+ * them, and layer 2 backstops the rest. */
+func (c *Clavis) WatchTrayHealth(bootHidden bool, newTray func() *application.SystemTray) {
+	if c.app == nil {
+		return
+	}
+	c.app.Event.OnApplicationEvent(events.Windows.ApplicationStarted, func(*application.ApplicationEvent) {
+		time.AfterFunc(15*time.Second, func() {
+			if err := system.WatchTaskbarCreated(func() { c.RebuildTray(newTray) }); err != nil {
+				log.Printf("taskbar watch: %v", err)
+			}
+		})
+		if bootHidden {
+			time.AfterFunc(30*time.Second, func() { c.RebuildTray(newTray) })
+		}
+	})
 }
 
 /* ------------------------- autostart ------------------------- */
