@@ -38,6 +38,12 @@ const (
 	   number, and app.go's positionPopup fallback uses the constant. */
 	popupWidthDefault  = 440 // the window IS the panel (solid window, no pad)
 	popupHeightDefault = 148 // compact chrome (search + footer + ~2 rows); the webview re-measures on show
+
+	/* singleInstanceID (§132): the Wails single-instance UniqueID, named
+	   here so the §132 hand-over relay (internal/system's mutex probe)
+	   derives the same mutex name the framework's own acquire uses —
+	   "wails-app-" + UniqueID + "-sim" (single_instance_windows.go). */
+	singleInstanceID = "f7d3a9c2-Clavis-4e1b-9a7c-6b8e2f0d5a31"
 )
 
 /* v1.23.0 (the vault round): the boot-time vault state lives on the
@@ -89,6 +95,21 @@ func hasHiddenFlag() bool {
 }
 
 func main() {
+	/* v1.30.3 (§132): the build hand-over's relay leg. A takeover spawn
+	   (a running instance that met a newer/different build and quit in its
+	   favor) arrives here carrying the takeover flag; it waits out the
+	   predecessor's exit on the single-instance mutex BEFORE application.New
+	   would classify this copy as a duplicate and exit it — without the
+	   wait, the hand-over would race the dying instance's teardown and the
+	   relay would die as a second copy, resurrecting the persistence loop.
+	   A timeout degrades to today's behavior (the plain second-instance
+	   path); a flagless launch never waits at all. */
+	if system.HasTakeoverFlag(os.Args[1:]) {
+		if err := system.WaitForInstanceExit(singleInstanceID, 20*time.Second); err != nil {
+			log.Printf("takeover wait: %v", err)
+		}
+	}
+
 	hidden := hasHiddenFlag()
 
 	/* v1.4.1 (DECISIONS.md §42): the single-instance check runs BEFORE
@@ -110,10 +131,16 @@ func main() {
 			application.NewService(svc),
 		},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "f7d3a9c2-Clavis-4e1b-9a7c-6b8e2f0d5a31",
-			OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
+			UniqueID: singleInstanceID,
+			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 				// A second copy must not run: signal the first, open the
-				// Manager (§3.1).
+				// Manager (§3.1). One exception (§132): a launch from a
+				// DIFFERENT build is a hand-over — the incoming exe takes
+				// this instance's place, and the autostart entry finally
+				// follows the build the owner runs.
+				if svc.takeoverLaunch(data) {
+					return
+				}
 				svc.ShowManager()
 			},
 		},

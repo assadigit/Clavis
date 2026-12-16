@@ -21,6 +21,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -38,7 +40,7 @@ import (
 )
 
 // AppVersion is embedded in the exe and written into the data file.
-const AppVersion = "1.30.2"
+const AppVersion = "1.30.3"
 
 // shortcutTakenMessage is the §3.3 conflict message.
 const shortcutTakenMessage = "This shortcut is used by another app. Choose a different one."
@@ -431,6 +433,15 @@ func (c *Clavis) setTray(t *application.SystemTray) {
 // factory, the exact same code path that built the boot tray — builds the
 // replacement. Rebuilds are serialized (trayMu): a TaskbarCreated burst
 // must never interleave Destroy/New pairs.
+//
+// §132: the destroy is dispatched to the MAIN thread (InvokeSync). The
+// §131 shape called old.Destroy() on the timer goroutine — its
+// DestroyWindow targeted a window the main thread had created, and
+// DestroyWindow fails (silently, ERROR_ACCESS_DENIED) from any thread but
+// the creating one, so every rebuild leaked the old tray's message
+// window. On the main thread the window is properly destroyed; the
+// newTray construction was already main-thread (its own InvokeSync), so
+// the whole rebuild now lives on one thread.
 func (c *Clavis) RebuildTray(newTray func() *application.SystemTray) {
 	c.trayMu.Lock()
 	defer c.trayMu.Unlock()
@@ -440,7 +451,7 @@ func (c *Clavis) RebuildTray(newTray func() *application.SystemTray) {
 	old := c.tray
 	c.tray = nil // tray-addressing paths pause for the swap
 	if old != nil {
-		old.Destroy()
+		application.InvokeSync(old.Destroy)
 	}
 	if t := newTray(); t != nil {
 		c.tray = t
@@ -484,6 +495,65 @@ func (c *Clavis) WatchTrayHealth(bootHidden bool, newTray func() *application.Sy
 			time.AfterFunc(30*time.Second, func() { c.RebuildTray(newTray) })
 		}
 	})
+}
+
+/* ------------------- build hand-over (v1.30.3, §132) ------------------- */
+
+/* The §132 persistence loop, and its break. A second launch while an old
+ * instance runs exits inside application.New — BEFORE main() ever reaches
+ * syncAutostart — so the Run key keeps pointing at whichever exe booted
+ * first, forever. The owner's report was exactly this loop: a new portable
+ * download run beside the hidden autostarted copy summoned the OLD app
+ * (the new process exited as a duplicate), the autostart entry never
+ * followed the new build, and every reboot booted the old one — tray ghost
+ * and all — while the owner believed they had upgraded. takeoverLaunch
+ * breaks the loop: when the incoming launch is a DIFFERENT build (a real
+ * executable file at another path), the running instance spawns it with
+ * the takeover flag (the relay leg waits out this process's exit on the
+ * single-instance mutex) and quits. The survivor boots first in line, its
+ * main() syncs the autostart entry to its own path, and the next reboot
+ * finally follows the build the owner actually runs. A same-path launch
+ * (the everyday summon: a desktop shortcut, a second double-click) keeps
+ * today's behavior exactly — the Manager appears. */
+
+// takeoverLaunch reports whether a second-instance launch came from a
+// different executable and was handed over to (this instance quits; the
+// incoming build takes its place). false means "not a hand-over" — the
+// caller falls back to the summon path.
+func (c *Clavis) takeoverLaunch(data application.SecondInstanceData) bool {
+	if c.app == nil || len(data.Args) == 0 {
+		return false
+	}
+	mine, err := os.Executable()
+	if err != nil || mine == "" {
+		return false
+	}
+	incoming := data.Args[0]
+	// The protocol carries the second process's argv and working directory;
+	// argv[0] is the full module path on Windows, but a relative form is
+	// resolved against the launcher's working directory before comparing.
+	if !filepath.IsAbs(incoming) && data.WorkingDir != "" {
+		if abs, err := filepath.Abs(filepath.Join(data.WorkingDir, incoming)); err == nil {
+			incoming = abs
+		}
+	}
+	if system.SameExecutablePath(mine, incoming) {
+		return false // the same build — the summon path stands
+	}
+	if fi, err := os.Stat(incoming); err != nil || fi.IsDir() || fi.Size() == 0 {
+		return false // not a real executable — never hand over to it
+	}
+	// The hand-over: the incoming build is spawned with the takeover flag
+	// (it waits out this process's exit), and this instance quits. The
+	// spawned copy runs without --hidden, so the new build's Manager shows
+	// — the owner sees the build they launched, not a zombie summons.
+	if err := updater.SpawnDetached(incoming, system.TakeoverFlag); err != nil {
+		log.Printf("hand-over spawn failed (%v) — falling back to the summon path", err)
+		return false
+	}
+	log.Printf("hand-over: %s takes over; this instance quits", incoming)
+	c.QuitApp()
+	return true
 }
 
 /* ------------------------- autostart ------------------------- */

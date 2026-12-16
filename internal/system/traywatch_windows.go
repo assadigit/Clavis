@@ -1,7 +1,8 @@
 //go:build windows
 
 /**
- * CLAVIS — the TaskbarCreated watch (§131, the boot round).
+ * CLAVIS — the TaskbarCreated watch (§131, the boot round; §132, the
+ * correction).
  *
  * The shell broadcasts TaskbarCreated every time the taskbar is (re)created:
  * once while the desktop comes up at logon, and again on every Explorer
@@ -18,8 +19,22 @@
  * taskbar is left orphaned. This watch delivers EVERY broadcast, with no
  * debounce, to a callback of the app's choosing.
  *
+ * §132 correction — the window must be TOP-LEVEL, not message-only. Explorer
+ * delivers TaskbarCreated through HWND_BROADCAST, and a message-only window
+ * (HWND_MESSAGE parent, the §131 shape) NEVER receives broadcast messages —
+ * Microsoft documents this in "About Messages and Message Queues": a
+ * message-only window "is not visible, has no z order, cannot be enumerated,
+ * and does not receive broadcast messages". The §131 watch installed and
+ * pumped fine, but Explorer's broadcast never reached it — the watch was dead
+ * code in production (the §131 test sent the message directly to the window,
+ * which exercised the pump while bypassing the delivery path). A hidden
+ * top-level window (WS_OVERLAPPED, no WS_VISIBLE, zero parent) receives the
+ * broadcast exactly like the framework's own main-thread window does; the
+ * WS_EX_TOOLWINDOW ex-style keeps the never-shown window out of Alt-Tab. The
+ * §132 test sends real HWND_BROADCAST broadcasts.
+ *
  * The watch owns its thread: a dedicated goroutine locks the OS thread,
- * creates a hidden message-only window and pumps its messages until process
+ * creates the watch window and pumps its messages until process
  * exit. Being independent of the app's own loop, it can be installed at any
  * time and can never race the app's startup — the app installs it only once
  * its ApplicationStarted has fired (and delayed, see WatchTrayHealth), so a
@@ -111,12 +126,16 @@ func WatchTaskbarCreated(onCreated func()) error {
 		w32.RegisterClassEx(&class)
 
 		hwnd := w32.CreateWindowEx(
-			0,
+			// §132: a hidden TOP-LEVEL window (parent 0), never a message-only
+			// one — HWND_BROADCAST (how Explorer delivers TaskbarCreated)
+			// reaches top-level windows only. WS_EX_TOOLWINDOW keeps the
+			// never-shown window out of Alt-Tab.
+			w32.WS_EX_TOOLWINDOW,
 			w32.MustStringToUTF16Ptr(trayWatchClassName),
 			w32.MustStringToUTF16Ptr(trayWatchWindowName),
-			0,
+			w32.WS_OVERLAPPED, // no WS_VISIBLE: created hidden, never shown
 			0, 0, 0, 0,
-			w32.HWND_MESSAGE,
+			0, // parent 0 — top-level, the only kind broadcasts reach
 			0,
 			w32.GetModuleHandle(""),
 			nil,
