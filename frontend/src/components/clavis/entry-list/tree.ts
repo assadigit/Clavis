@@ -259,11 +259,15 @@ export function buildTreeRows(
   const groupsOf = (folderId: string | null) => groups.filter((g) => g.categoryId === folderId);
   const itemsOf = (folderId: string | null) => items.filter((i) => i.categoryId === folderId);
 
-  const itemRow = (it: Item, depth: number, ctx: string, parentId: string | null, memberOf: string | null): TreeEntryRow => ({
+  /* §129 R5 (the PC polish round): under-folder rows stop repeating their
+     parent folder's name in meta — the tree itself shows the parent (the
+     flat list keeps the folder, and a member row of a root-level group
+     still names its own folder, which is information, not repetition). */
+  const itemRow = (it: Item, depth: number, ctx: string, parentId: string | null, memberOf: string | null, suppressFolder: boolean): TreeEntryRow => ({
     kind: "item",
     id: it.id,
     name: it.name,
-    meta: metaLine(categoryName(data, it.categoryId), it.tags),
+    meta: metaLine(suppressFolder ? "" : categoryName(data, it.categoryId), it.tags),
     isSecret: it.isSecret,
     pinned: it.pinned,
     icon: it.icon,
@@ -279,11 +283,11 @@ export function buildTreeRows(
     expanded: false,
   });
 
-  const groupRow = (g: Group, depth: number, ctx: string, parentId: string | null): TreeEntryRow => ({
+  const groupRow = (g: Group, depth: number, ctx: string, parentId: string | null, suppressFolder: boolean): TreeEntryRow => ({
     kind: "group",
     id: g.id,
     name: g.name,
-    meta: metaLine(categoryName(data, g.categoryId), g.tags),
+    meta: metaLine(suppressFolder ? "" : categoryName(data, g.categoryId), g.tags),
     isSecret: g.isSecret ?? false,
     pinned: g.pinned,
     icon: g.icon,
@@ -307,20 +311,26 @@ export function buildTreeRows(
     for (const id of g.itemIds) {
       const it = items.find((i) => i.id === id);
       if (!it) continue; // tombstoned member ids are skipped, not shown
-      out.push(itemRow(it, depth, `g:${g.id}`, parentId, g.id));
+      /* A member's own folder is only suppressed when the GROUP's folder —
+         the one the tree walks it under — is that same folder (it is an
+         ancestor above the row). A member of a root-level group keeps its
+         own folder's name: the tree never shows it otherwise. */
+      out.push(itemRow(it, depth, `g:${g.id}`, parentId, g.id, it.categoryId === g.categoryId));
     }
   };
 
   const emitEntries = (folderId: string | null, depth: number, ctx: string) => {
-    /* Each kind orders inside its own segment (MoveEntry's tracks). */
+    /* Each kind orders inside its own segment (MoveEntry's tracks). Every
+       direct child's categoryId IS the walked folder (the filters below),
+       so the folder's name is always suppressed here. */
     const gCmp = entryComparator(sortMode);
     const iCmp = entryComparator(sortMode);
     for (const g of [...groupsOf(folderId)].sort(gCmp)) {
-      out.push(groupRow(g, depth, ctx, folderId));
+      out.push(groupRow(g, depth, ctx, folderId, true));
       if (!collapsed.has(g.id) && !isDocumentGroup(g)) emitGroupMembers(g, depth + 1, folderId);
     }
     for (const it of [...itemsOf(folderId)].sort(iCmp)) {
-      out.push(itemRow(it, depth, ctx, folderId, null));
+      out.push(itemRow(it, depth, ctx, folderId, null, true));
     }
   };
 

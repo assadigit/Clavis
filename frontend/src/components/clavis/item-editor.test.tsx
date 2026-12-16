@@ -17,6 +17,11 @@ vi.mock("@wailsio/runtime", () => ({
   Events: { On: vi.fn(() => () => {}) },
 }));
 
+vi.mock("sonner", () => ({
+  Toaster: () => null,
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
+}));
+
 function item(): Item {
   return {
     id: "fake-item-1",
@@ -417,5 +422,99 @@ describe("ItemEditor visibility control (v1.17.0 §59)", () => {
     setupWithFields([]);
     expect(await screen.findByText("••••••••7890")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reveal value" })).toBeTruthy();
+  });
+});
+
+
+/* ────────────────────────────────────────────────────────────────
+   §129 (the PC polish round) — grafted from the rebuild's saved
+   pins (the round's eight new tests, one fact per test).
+   ──────────────────────────────────────────────────────────────── */
+
+/* ── §129 (the PC polish round) — the editor's copy voice + prose fonts ── */
+
+describe("Item editor — §129 polish (R1b/R2/R3)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a secret copy speaks ONE voice — the privacy note, never a stacked second strip (R1b)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { toast } = await import("sonner");
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const call = vi.fn(async (action: string) => {
+      if (action === "getValue") {
+        return { ok: true, status: 200, value: "FAKE-VALUE-1234567890", fields: [] };
+      }
+      if (action === "copy") {
+        return { ok: true, status: 200, copied: true, containsSecret: true };
+      }
+      return { ok: true, status: 200 };
+    }) as unknown as CallFn;
+    render(
+      <ItemEditor
+        mode="edit"
+        state={state()}
+        call={call}
+        readOnly={false}
+        item={item()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    await user.click(screen.getByTitle(currentStrings().editorFields.copyTitle));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
+    expect(toast.success).not.toHaveBeenCalledWith(currentStrings().copy.copied);
+  });
+
+  it("the NOTE field speaks the prose font — values, keys and fields keep the security mono (R3)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    setup();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const note = screen.getByLabelText(currentStrings().editorFields.note) as HTMLTextAreaElement;
+    expect(note.style.fontFamily).toBe("var(--font-ui)");
+  });
+
+  it("the footer rides ONE non-wrapping row — the right actions are icon-only, \"Full editor\" keeps its label (R2)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const call = vi.fn(async (action: string) => {
+      if (action === "getValue") {
+        return { ok: true, status: 200, value: "FAKE-VALUE-1234567890", fields: [] };
+      }
+      return { ok: true, status: 200 };
+    }) as unknown as CallFn;
+    render(
+      <ItemEditor
+        mode="edit"
+        state={state()}
+        call={call}
+        readOnly={false}
+        item={item()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+        onOpenFullEditor={vi.fn()}
+      />,
+    );
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const dup = screen.getByTitle(currentStrings().editorFields.duplicateTitle);
+    // Icon-only: the words live in the title/aria, the button carries no label text.
+    expect(dup.textContent).toBe("");
+    const footer = dup.closest("footer");
+    expect(footer).not.toBeNull();
+    expect(footer!.className).not.toContain("flex-wrap");
+    expect(
+      screen.getByRole("button", { name: currentStrings().editorFields.fullEditor }),
+    ).toBeTruthy();
   });
 });

@@ -66,17 +66,18 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
   async function copyDocument() {
     /* Backend-side copy: the document's bytes never enter the webview on
        the success path; the §5.2 privacy formats apply when Secret is on.
-       Rich documents are stripped to plain text by the backend (§57). */
+       Rich documents are stripped to plain text by the backend (§57).
+       §129 R1b: one voice — the note replaces the label on a secret
+       copy; a plain copy keeps its entry label. */
     const res = await call("copy", { kind: "group", id: group.id });
     if (res.ok && res.copied) {
       toast.success(
-        res.lineCount != null
-          ? t.copy.copiedEntryLines(group.name, res.lineCount)
-          : t.copy.copiedEntry(group.name)
+        res.containsSecret
+          ? t.copy.copiedSecretNote
+          : res.lineCount != null
+            ? t.copy.copiedEntryLines(group.name, res.lineCount)
+            : t.copy.copiedEntry(group.name)
       );
-      if (res.containsSecret) {
-        toast(t.copy.copiedSecretNote);
-      }
       return;
     }
     /* Fallback: fetch the exact payload and hand it over pre-selected. */

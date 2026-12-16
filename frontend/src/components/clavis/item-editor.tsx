@@ -318,14 +318,13 @@ export function ItemEditor(props: ItemEditorProps) {
   async function copyItem() {
     if (!item) return;
     /* Backend-side copy: the value never enters the webview, and the §5.2
-       privacy formats are applied when the item is a secret. */
+       privacy formats are applied when the item is a secret. §129 R1b: the
+       one-voice rule — a secret copy speaks the privacy note alone (the
+       mobile QuickSheet's pattern), never a "Copied" + note stack. */
     const res = await call("copy", { kind: "item", id: item.id });
     if (res.ok) {
       if (res.copied) {
-        toast.success(t.copy.copied);
-        if (res.containsSecret) {
-          toast(t.copy.copiedSecretNote);
-        }
+        toast.success(res.containsSecret ? t.copy.copiedSecretNote : t.copy.copied);
       } else {
         toast.error(t.copy.failed);
       }
@@ -467,7 +466,6 @@ export function ItemEditor(props: ItemEditorProps) {
         <FieldLabel htmlFor={`clavis-item-note${idSuffix}`}>{t.editorFields.note}</FieldLabel>
         <TextArea
           id={`clavis-item-note${idSuffix}`}
-          mono
           dir="auto"
           value={draft.note}
           disabled={readOnly}
@@ -659,10 +657,13 @@ export function ItemEditor(props: ItemEditorProps) {
 
   /* The action bar (SPEC §5.4): Save/Saved left, Copy/Duplicate/⋯ right —
    *  and, inline in edit mode, the "Full editor" launch button (v1.12.0
-   *  §53). In the modal the bar rides in the Modal shell's pinned footer. */
+   *  §53). In the modal the bar rides in the Modal shell's pinned footer.
+   *  §129 R2: one non-wrapping row — the right clusters ride icon-only
+   *  buttons (titles/aria carry the words); "Full editor" keeps its one
+   *  label; `.clavis-btn`'s --btn-min-h keeps every button on one line. */
   const footerActions = (
     <>
-      <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
+      <div className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)" }}>
         {!readOnly ? (
           dirty ? (
             <Btn variant="primary" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} />
@@ -683,7 +684,7 @@ export function ItemEditor(props: ItemEditorProps) {
         {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
       </div>
       {mode === "edit" && item ? (
-        <div className="flex flex-1 flex-wrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
+        <div className="flex flex-1 flex-nowrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
           {variant === "inline" && onOpenFullEditor ? (
             <Btn
               variant="glass"
@@ -693,8 +694,8 @@ export function ItemEditor(props: ItemEditorProps) {
               onClick={onOpenFullEditor}
             />
           ) : null}
-          <Btn variant="glass" icon={Copy} label={t.common.copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
-          <Btn variant="glass" icon={Copy} label={t.editorFields.duplicate} onClick={() => void duplicate()} title={t.editorFields.duplicateTitle} disabled={readOnly} />
+          <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
+          <Btn variant="glass" icon={Copy} onClick={() => void duplicate()} title={t.editorFields.duplicateTitle} disabled={readOnly} />
           <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
             {/* UI-audit round 1 Phase 4 (F-017/F-003): the lossless JSON
                 export sits above the lossy Markdown/TXT, with the plaintext
@@ -892,8 +893,10 @@ export function ItemEditor(props: ItemEditorProps) {
         </div>
       ) : null}
       {fields}
+      {/* §129 R2: the footer rides ONE non-wrapping row — a wrapped second
+          baseline in the narrow detail column is what this round removes. */}
       <footer
-        className="flex flex-wrap items-center"
+        className="flex flex-nowrap items-center"
         style={{
           gap: "var(--space-2)",
           marginTop: "var(--space-1)",

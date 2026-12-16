@@ -24,7 +24,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import { apiCall, fetchState } from "@/lib/clavis/client";
 import type { ApiResult } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
@@ -109,6 +109,16 @@ export function PopupRoot() {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
+
+  /* §129 R1a (the PC polish round): the popup webview stays live-but-hidden
+     between presses — a toast left on it reappeared, stale, on the next
+     show. The moment the window hides, every toast still on the Toaster is
+     dismissed (the secret-note toast rides the 500 ms the palette stays
+     up — the mobile QuickSheet's in-sheet note, mirrored; the failure
+     toast is swept by the same beat). */
+  useEffect(() => {
+    if (!open) toast.dismiss();
+  }, [open]);
 
   /* The window can be shown without OS focus in edge cases (Go forces the
      foreground, but be defensive): whenever the window gains focus, put it

@@ -143,7 +143,9 @@ export function TreeRowView(props: TreeRowViewProps) {
       gap: "var(--space-3)",
       padding: "var(--space-2) var(--space-3)",
       paddingInlineStart: `calc(var(--space-3) + ${row.depth} * var(--space-2))`,   /* logical (§120) */
-      minHeight: "calc(var(--space-4) + var(--space-4))",
+      /* §129 R5: folder rows ride the tree's taller --tree-row-min-h with
+         the 4px inner gap, matching the entry rows beside them. */
+      minHeight: "var(--tree-row-min-h)",
       borderRadius: 0,
       transform: CSS.Transform.toString(drag.transform),
       opacity: drag.isDragging ? 0.85 : undefined,
@@ -166,7 +168,7 @@ export function TreeRowView(props: TreeRowViewProps) {
       >
         {chevron}
         <EntryTypeIcon kind="category" isSecret={false} size="sm" style={{ color: "var(--text-muted)" }} />
-        <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
+        <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "var(--space-1)", minWidth: 0 }}>
           <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
             {row.name}
           </span>

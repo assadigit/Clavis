@@ -18,6 +18,11 @@ vi.mock("@wailsio/runtime", () => ({
   Events: { On: vi.fn(() => () => {}) },
 }));
 
+vi.mock("sonner", () => ({
+  Toaster: () => null,
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
+}));
+
 vi.mock("@/lib/clavis/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/clavis/client")>();
   return { ...actual, downloadExport: vi.fn(async () => {}) };
@@ -493,5 +498,81 @@ describe("GroupEditor document panel — dual mode", () => {
         document: "<!--clavis-rich--><div><b>FAKE</b> edited inline ✅</div>",
       }),
     );
+  });
+});
+
+
+/* ────────────────────────────────────────────────────────────────
+   §129 (the PC polish round) — grafted from the rebuild's saved
+   pins (the round's eight new tests, one fact per test).
+   ──────────────────────────────────────────────────────────────── */
+
+/* ── §129 R1b (the PC polish round) — the group editor's copy voice ── */
+
+describe("Group editor — §129 R1b copy voice", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a secret group copy toasts ONE voice — the privacy note replaces the label", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { toast } = await import("sonner");
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const call = vi.fn(async (action: string) => {
+      if (action === "copy") {
+        return { ok: true, status: 200, copied: true, containsSecret: true, lineCount: 2 };
+      }
+      return { ok: true, status: 200 };
+    }) as unknown as CallFn;
+    render(
+      <GroupEditor
+        mode="edit"
+        state={state()}
+        call={call}
+        readOnly={false}
+        group={group()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const copyBtn = await screen.findByTitle(currentStrings().groupEditor.copyGroupTitle);
+    await user.click(copyBtn);
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
+  });
+
+  it("\"Copy all as markdown\" toasts the note alone — markdown exports always carry real values", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { toast } = await import("sonner");
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const call = vi.fn(async () => ({ ok: true, status: 200, copied: true })) as unknown as CallFn;
+    render(
+      <GroupEditor
+        mode="edit"
+        state={state()}
+        call={call}
+        readOnly={false}
+        group={group()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByTitle(currentStrings().editorFields.moreActions));
+    const item = await screen.findByRole("menuitem", {
+      name: currentStrings().group.copyAllMarkdown,
+    });
+    await user.click(item);
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
   });
 });

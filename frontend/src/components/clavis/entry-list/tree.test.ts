@@ -344,3 +344,33 @@ describe("resolveDrop — folder drags", () => {
     expect(resolveDrop(d, { kind: "folder", id: "tall" }, { kind: "folder", id: "f6" }).op).toBe("move");
   });
 });
+
+
+/* ────────────────────────────────────────────────────────────────
+   §129 (the PC polish round) — grafted from the rebuild's saved
+   pins (the round's eight new tests, one fact per test).
+   ──────────────────────────────────────────────────────────────── */
+
+/* ── §129 R5 (the PC polish round) — the under-folder meta suppression ── */
+
+describe("buildTreeRows — §129 R5 under-folder meta suppression", () => {
+  it("rows under a folder never repeat its name in meta; cross-folder members keep their own", () => {
+    const rows = buildTreeRows(vault(), { view: "all" }, new Set());
+    const metaOf = (key: string): string => {
+      const r = rows.find((x) => x.key === key);
+      if (!r || r.rowKind === "folder") throw new Error(`missing entry row ${key}`);
+      return r.meta;
+    };
+    /* Direct children of Credentials: the folder name is suppressed — the
+       tree itself shows the parent. */
+    expect(metaOf("group:g1@f:c1")).not.toContain("Credentials");
+    expect(metaOf("item:i1@f:c1")).not.toContain("Credentials");
+    /* A member row of a group INSIDE the same folder: suppressed too. */
+    expect(metaOf("item:i1@g:g1")).not.toContain("Credentials");
+    /* A member row of a ROOT group keeps its own folder's name — it is
+       not a repeat of the parent the row sits under. */
+    expect(metaOf("item:i1@g:g2")).toContain("Credentials");
+    /* The Servers subtree: the same rule. */
+    expect(metaOf("item:i3@f:srv")).not.toContain("Servers");
+  });
+});

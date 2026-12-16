@@ -98,7 +98,10 @@ export function EntryListRow({
       tree && tree.indent > 0
         ? `calc(var(--space-3) + ${tree.indent} * var(--space-2))`
         : undefined,
-    minHeight: "calc(var(--space-4) + var(--space-4))",
+    /* §129 R5: tree rows ride the taller --tree-row-min-h; the flat list's
+       rows stay exactly as they were (the tree-only hooks carry the
+       change). */
+    minHeight: tree ? "var(--tree-row-min-h)" : "calc(var(--space-4) + var(--space-4))",
     borderRadius: 0,
     transform: tree?.transform,
     transition: tree?.transition,
@@ -124,7 +127,15 @@ export function EntryListRow({
     >
       {tree?.leading}
       <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} />
-      <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
+      <span
+        className="flex min-w-0 flex-1 flex-col"
+        style={{
+          /* §129 R5: the tree's taller rows carry a 4px inner gap (the
+             flat row keeps its tighter 2px rhythm — the tree hooks again). */
+          gap: tree ? "var(--space-1)" : "calc(var(--space-1) / 2)",
+          minWidth: 0,
+        }}
+      >
         <span className="flex items-center" style={{ gap: "var(--space-1)", minWidth: 0 }}>
           <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
             {row.name}
@@ -157,7 +168,16 @@ export function EntryListRow({
         </span>
       ) : null}
       {row.kind === "group" ? (
-        <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
+        <span
+          className="t-muted"
+          style={{
+            fontSize: "var(--text-xs)",
+            flexShrink: 0,
+            /* §129 R5: the trailing gap — meta/counts never touch the
+               row-action icons (logical, so it trails in RTL too). */
+            marginInlineEnd: "var(--space-2)",
+          }}
+        >
           {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
         </span>
       ) : null}

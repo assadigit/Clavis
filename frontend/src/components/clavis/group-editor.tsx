@@ -208,10 +208,16 @@ export function GroupEditor(props: GroupEditorProps) {
     const res = await call("copy", { kind: "group", id: group.id });
     if (res.ok) {
       if (res.copied) {
-        toast.success(res.lineCount != null ? t.copy.copiedLines(res.lineCount) : t.copy.copied);
-        if (res.containsSecret) {
-          toast(t.copy.copiedSecretNote);
-        }
+        /* §129 R1b: one voice — the note replaces the label on a secret
+           copy (the mobile QuickSheet's pattern); a plain copy keeps its
+           line-counted label. */
+        toast.success(
+          res.containsSecret
+            ? t.copy.copiedSecretNote
+            : res.lineCount != null
+              ? t.copy.copiedLines(res.lineCount)
+              : t.copy.copied
+        );
       } else {
         /* Fallback: the platform blocked the copy — fetch the exact payload
            (getGroupCopyText) and show it pre-selected for a manual Ctrl+C. */
@@ -230,8 +236,9 @@ export function GroupEditor(props: GroupEditorProps) {
     const res = await call("copyGroupMarkdown", { id: group.id });
     if (res.ok) {
       if (res.copied) {
-        toast.success(t.copy.copied);
-        toast(t.copy.copiedSecretNote);
+        /* §129 R1b: markdown exports always carry real values (the
+           backend's own verdict), so the voice is always the note. */
+        toast.success(t.copy.copiedSecretNote);
       } else {
         const fb = await call("getGroupCopyText", { id: group.id });
         if (fb.ok && typeof fb.text === "string") setManualText(fb.text);
@@ -519,8 +526,11 @@ export function GroupEditor(props: GroupEditorProps) {
         </section>
       )}
 
+      {/* §129 R2: one non-wrapping row — the copy trigger goes icon-only
+          (its title carries the words); `.clavis-btn`'s --btn-min-h keeps
+          every button on one line. */}
       <footer
-        className="flex flex-wrap items-center"
+        className="flex flex-nowrap items-center"
         style={{
           gap: "var(--space-2)",
           marginTop: "var(--space-1)",
@@ -528,7 +538,7 @@ export function GroupEditor(props: GroupEditorProps) {
           borderTop: "1px solid var(--glass-border)",
         }}
       >
-        <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
+        <div className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)" }}>
           {!readOnly ? (
             dirty ? (
               <Btn
@@ -564,11 +574,10 @@ export function GroupEditor(props: GroupEditorProps) {
           {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
         </div>
         {mode === "edit" && group ? (
-          <div className="flex flex-1 flex-wrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
+          <div className="flex flex-1 flex-nowrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
             <Btn
               variant="glass"
               icon={Copy}
-              label={isDocumentGroup(group) ? t.groupEditor.copyDocument : t.groupEditor.copyGroup}
               onClick={() => void copyGroup()}
               title={isDocumentGroup(group) ? t.groupEditor.copyDocumentTitle : t.groupEditor.copyGroupTitle}
               disabled={readOnly}

@@ -305,6 +305,10 @@ html.clavis-root body {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
+  /* §129 R2: the shared min-height keeps every button's glyph and label
+     centered on one line — the editors' non-wrapping footer rows depend
+     on it (small ghost icon buttons grow to the rhythm, not past it). */
+  min-height: var(--btn-min-h);
   border-radius: var(--radius-row);
   padding: var(--space-2) var(--space-4);
   font-family: var(--font-ui);

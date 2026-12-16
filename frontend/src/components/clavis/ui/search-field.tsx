@@ -2,10 +2,14 @@
  * CLAVIS — the list-column search box: icon + token-styled input. Extracted
  * in UI-audit round 1 Phase 10 (F-027): the entry list and the manage-items
  * modal each carried a copy of the icon positioning + input styling.
+ * §129 R4 (v1.30.0): optional children render INSIDE the field's row — the
+ * entry list's New/sort triggers share the input's centerline on one flex
+ * row instead of sitting beside a two-line stack (the manage-items modal
+ * passes none and renders exactly as before).
  */
 "use client";
 
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Ix } from "../icons";
 
@@ -17,6 +21,7 @@ export function SearchField({
   autoFocus,
   onKeyDown,
   id,
+  children,
 }: {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -25,9 +30,10 @@ export function SearchField({
   autoFocus?: boolean;
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
   id?: string;
+  children?: ReactNode;
 }) {
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="relative flex min-w-0 flex-1 items-center" style={{ gap: "var(--space-2)" }}>
       <Ix
         icon={Search}
         size="sm"
@@ -53,6 +59,7 @@ export function SearchField({
         autoFocus={autoFocus}
         style={{
           width: "100%",
+          minWidth: 0,
           padding: "var(--space-2) var(--space-3)",
           paddingInlineStart: "calc(var(--space-3) + var(--text-lg) + var(--space-1))",   /* logical (§120) */
           fontSize: "var(--text-sm)",
@@ -60,6 +67,7 @@ export function SearchField({
           color: "var(--text)",
         }}
       />
+      {children}
     </div>
   );
 }

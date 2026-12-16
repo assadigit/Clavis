@@ -342,3 +342,32 @@ describe("Manager smoke", () => {
   });
 });
 
+
+/* ────────────────────────────────────────────────────────────────
+   §129 (the PC polish round) — grafted from the rebuild's saved
+   pins (the round's eight new tests, one fact per test).
+   ──────────────────────────────────────────────────────────────── */
+
+/* ── §129 R4 (the PC polish round) — the list header's one-row alignment ── */
+
+describe("Manager list header — §129 R4", () => {
+  it("the search input and the New/sort triggers share ONE row; the scope hint is its own line under it", () => {
+    setup(null);
+    const input = screen.getByLabelText("Search entries");
+    const newBtn = screen.getByTitle("New item or group");
+    /* ONE row: the input's direct parent is the flex row that carries the
+       buttons — they sit on the input's centerline, not below it. */
+    const row = input.parentElement;
+    expect(row).not.toBeNull();
+    expect(row!.contains(newBtn)).toBe(true);
+    /* The sort trigger rides the same row (the All view with an empty
+       query renders the tree, so the picker is present). */
+    const sortBtn = screen.getByTitle("Sort — Manual");
+    expect(row!.contains(sortBtn)).toBe(true);
+    /* The scope hint moved UNDER the row — its own line, left edge
+       unchanged (the same header, the hint a sibling of the row). */
+    const hint = screen.getByText("Searches names, notes and content");
+    expect(row!.contains(hint)).toBe(false);
+    expect(hint.parentElement).toBe(row!.parentElement);
+  });
+});

@@ -28,6 +28,11 @@ vi.mock("@wailsio/runtime", () => ({
   Events: { On: vi.fn(() => () => {}) },
 }));
 
+vi.mock("sonner", () => ({
+  Toaster: () => null,
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
+}));
+
 function state(): ClavisState {
   return {
     data: {
@@ -264,5 +269,49 @@ describe("Manager load-failure variant (F-001, Phase 2)", () => {
     await user.keyboard("{Escape}");
     /* No window-level Esc handler inside LoadErrorPanel: nothing hides. */
     expect(onHide).not.toHaveBeenCalled();
+  });
+});
+
+
+/* ────────────────────────────────────────────────────────────────
+   §129 (the PC polish round) — grafted from the rebuild's saved
+   pins (the round's eight new tests, one fact per test).
+   ──────────────────────────────────────────────────────────────── */
+
+/* ── §129 R1a (the PC polish round) — the hidden-webview toast residue ──
+   The popup window stays a live (hidden) webview between hotkey presses;
+   a toast left on it reappeared, stale, on the next show. The fix rides
+   popup-root: the moment the window hides, every toast is dismissed. */
+
+describe("Popup toast residue (§129 R1a)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("the copy note fires, then every toast is dismissed when the window hides", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { toast } = await import("sonner");
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const live = state();
+    vi.mocked(Call.ByName)
+      .mockResolvedValueOnce(live as never) // the mount load
+      // the copy dispatch: a secret item, so the §5.2 note toast fires
+      .mockResolvedValueOnce({ ok: true, status: 200, copied: true, lineCount: 1, containsSecret: true })
+      .mockResolvedValue(live as never);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<PopupRoot />);
+    expect(await screen.findByText("GitHub token")).toBeTruthy();
+    // Enter on the selected row copies it — the note rides the 500 ms the
+    // palette stays up (the mobile's in-sheet note, mirrored).
+    await user.type(screen.getByLabelText("Search Clavis"), "{Enter}");
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
+    });
+    // The 500 ms hide beat lands → the window closes → the residue fix:
+    // everything still on the Toaster is dismissed.
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(toast.dismiss).toHaveBeenCalled();
   });
 });

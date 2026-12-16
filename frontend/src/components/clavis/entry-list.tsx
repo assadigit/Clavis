@@ -244,84 +244,84 @@ export function EntryList({
         borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120): trailing side in RTL */,
       }}
     >
-      <header className="flex items-center" style={{ gap: "var(--space-2)" }}>
-        {/* F-027 (UI-audit round 1 Phase 10): the shared SearchField
-            replaces this file's copy of the icon-positioning + input styles.
-            §71 W2: the column wraps the field + the live scope hint — the
-            words under the box say which world the current search covers
-            (they move when the Settings toggle flips; the trash view is
-            metadata-only by construction, so it carries no hint). */}
-        <div className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
-          <SearchField
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={isTrash ? t.search.trash : t.search.placeholderTags}
-            ariaLabel={t.entryList.searchAria}
-          />
+      {/* §129 R4 (the PC polish round): ONE flex row — the search input and
+          the New/sort triggers share the input's centerline (the triggers
+          ride inside the SearchField's row); the live scope hint moved
+          under the row as its own line, its left edge unchanged. The hint
+          still says which world the current search covers (§71 W2; it
+          moves when the Settings toggle flips; the trash view is
+          metadata-only by construction, so it carries no hint). */}
+      <header className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
+        <SearchField
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={isTrash ? t.search.trash : t.search.placeholderTags}
+          ariaLabel={t.entryList.searchAria}
+        >
           {!isTrash ? (
-            <p
-              className="t-muted"
-              style={{ margin: 0, paddingLeft: "var(--space-3)", fontSize: "var(--text-xs)" }}
+            <Menu
+              triggerIcon={Plus}
+              triggerLabel={t.entryList.new}
+              triggerVariant="primary"
+              triggerTitle={t.entryList.newTitle}
+              align="end"
+              disabled={readOnly}
+              triggerStyle={{ flexShrink: 0 }}
             >
-              {(data.settings.searchRedact ?? false) ? t.search.scopeMetadata : t.search.scopeFull}
-            </p>
-          ) : null}
-        </div>
-        {!isTrash ? (
-          <Menu
-            triggerIcon={Plus}
-            triggerLabel={t.entryList.new}
-            triggerVariant="primary"
-            triggerTitle={t.entryList.newTitle}
-            align="end"
-            disabled={readOnly}
-            triggerStyle={{ flexShrink: 0 }}
-          >
-            <MenuItem
-              icon={Key}
-              label={
-                <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
-                  <span>{t.entryList.newItem}</span>
-                  <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                    {t.entryList.newItemNote}
-                  </span>
-                </span>
-              }
-              onClick={() => onCreate("item")}
-            />
-            <MenuItem
-              icon={Layers}
-              label={
-                <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
-                  <span>{t.entryList.newGroup}</span>
-                  <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-                    {t.entryList.newGroupNote}
-                  </span>
-                </span>
-              }
-              onClick={() => onCreate("group")}
-            />
-          </Menu>
-        ) : null}
-        {/* The tree's sort picker (tree views only — the queried flat list
-            stays search-ranked). Per device, never in the vault. */}
-        {treeMode ? (
-          <Menu
-            triggerIcon={ArrowDownUp}
-            triggerTitle={t.sortMenu.trigger(SORT_LABELS[sortMode](t))}
-            triggerVariant="glass"
-            align="end"
-            triggerStyle={{ flexShrink: 0 }}
-          >
-            {SORT_ORDER.map((mode) => (
               <MenuItem
-                key={mode}
-                icon={mode === sortMode ? Check : undefined}
-                label={SORT_LABELS[mode](t)}
-                onClick={() => pickSort(mode)}
+                icon={Key}
+                label={
+                  <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
+                    <span>{t.entryList.newItem}</span>
+                    <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+                      {t.entryList.newItemNote}
+                    </span>
+                  </span>
+                }
+                onClick={() => onCreate("item")}
               />
-            ))}
-          </Menu>
+              <MenuItem
+                icon={Layers}
+                label={
+                  <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
+                    <span>{t.entryList.newGroup}</span>
+                    <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+                      {t.entryList.newGroupNote}
+                    </span>
+                  </span>
+                }
+                onClick={() => onCreate("group")}
+              />
+            </Menu>
+          ) : null}
+          {/* The tree's sort picker (tree views only — the queried flat list
+              stays search-ranked). Per device, never in the vault. */}
+          {treeMode ? (
+            <Menu
+              triggerIcon={ArrowDownUp}
+              triggerTitle={t.sortMenu.trigger(SORT_LABELS[sortMode](t))}
+              triggerVariant="glass"
+              align="end"
+              triggerStyle={{ flexShrink: 0 }}
+            >
+              {SORT_ORDER.map((mode) => (
+                <MenuItem
+                  key={mode}
+                  icon={mode === sortMode ? Check : undefined}
+                  label={SORT_LABELS[mode](t)}
+                  onClick={() => pickSort(mode)}
+                />
+              ))}
+            </Menu>
+          ) : null}
+        </SearchField>
+        {!isTrash ? (
+          <p
+            className="t-muted"
+            style={{ margin: 0, paddingLeft: "var(--space-3)", fontSize: "var(--text-xs)" }}
+          >
+            {(data.settings.searchRedact ?? false) ? t.search.scopeMetadata : t.search.scopeFull}
+          </p>
         ) : null}
       </header>
 
