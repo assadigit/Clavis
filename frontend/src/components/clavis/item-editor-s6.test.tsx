@@ -224,18 +224,24 @@ describe("S6 — the inline title edit (click-to-edit, never a permanent input)"
     /* §71 W3 / S5 precedent — the CSS is the proof: the display button and
        the edit input share ONE rule block (font, line-height, and an
        ALWAYS-1px border-bottom, transparent at idle), so display↔edit
-       cannot reflow. */
-    const shared = globalsCss.match(/\.clavis-title-display,\n\.clavis-title-input \{[^}]*\}/);
+       cannot reflow. \s* separators keep the pin CRLF-proof (the Windows
+       CI runner checks out with \r\n — the S5 pins' own convention). */
+    const shared = globalsCss.match(/\.clavis-title-display,\s*\.clavis-title-input \{[^}]*\}/);
     expect(shared).not.toBeNull();
     expect(shared![0]).toContain("font: inherit");
     expect(shared![0]).toContain("line-height: var(--leading-tight)");
     expect(shared![0]).toContain("border-bottom: 1px solid transparent");
     /* The idle affordance is the SAME 1px border, recolored — never a
        size change (the S5 reserved-space lesson, applied to a text box). */
-    const affordance = globalsCss.match(/\.clavis-title-display:hover,\n\.clavis-title-display:focus-visible \{[^}]*\}/);
+    const affordance = globalsCss.match(/\.clavis-title-display:hover,\s*\.clavis-title-display:focus-visible \{[^}]*\}/);
     expect(affordance).not.toBeNull();
     expect(affordance![0]).toContain("border-bottom-color: var(--glass-border)");
     expect(affordance![0]).not.toContain("border-bottom:");
+    /* The CRLF proof itself: the same regexes must match a Windows-shaped
+       copy of the file (\r\n line endings), or the pin lies on CI. */
+    const crlf = globalsCss.replace(/\n/g, "\r\n");
+    expect(crlf.match(/\.clavis-title-display,\s*\.clavis-title-input \{[^}]*\}/)).not.toBeNull();
+    expect(crlf.match(/\.clavis-title-display:hover,\s*\.clavis-title-display:focus-visible \{[^}]*\}/)).not.toBeNull();
   });
 
   it("read-only renders today's static heading — no click-to-edit affordance", async () => {
