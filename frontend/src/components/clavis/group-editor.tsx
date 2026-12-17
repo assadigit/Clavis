@@ -4,6 +4,15 @@
  * reorder, add, remove — happens in the dedicated Manage items modal.
  * v1.13.0 (DECISIONS §55): member rows can pop an item straight into the
  * full-modal editor (onOpenFullEditor, carrying this group's context).
+ *
+ * S7 (2026-12-17, MASTER-SPEC "Document" + the sidebar quick-edit
+ * direction): the sidebar title adopts editors/inline-title.tsx (the
+ * item sidebar's own click-to-edit — one model across the detail column;
+ * the visible Name input stays: there is no group full editor), the
+ * document group's footer Copy is retired (genuinely identical to the
+ * panel's prominent "Copy document" — both the backend "copy" verb with
+ * kind:group), and the export menu's orange plaintext hint is removed
+ * (text-only). DECISIONS §139.
  */
 "use client";
 
@@ -20,6 +29,7 @@ import type { Selection } from "./app-types";
 import { allTags, formatDateTime, groupMemberKeys, sharedCountMap } from "./derive";
 import { DocumentPanel } from "./group-editor/document-panel";
 import { EmojiPanel } from "./editors/emoji-picker";
+import { InlineTitle } from "./editors/inline-title";
 import { GroupMemberRow } from "./group-editor/group-member-row";
 import { QuickAddForm } from "./group-editor/quick-add-form";
 import { ManualCopyModal } from "./manual-copy-modal";
@@ -266,9 +276,26 @@ export function GroupEditor(props: GroupEditorProps) {
         >
           <Ix icon={Smile} size="sm" />
         </button>
-        <h2 className="flex-1 truncate" style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }} dir="auto">
-          {mode === "create" ? t.groupEditor.newGroup : draft.name}
-        </h2>
+        {/* S7 (the S6-scoped decision the last session left here): the
+            group/document sidebar title adopts editors/inline-title.tsx —
+            the SAME click-to-edit affordance the item sidebar has (one
+            interaction model across the whole detail column). Enter and an
+            outside click commit into this form's ONE draft (draft.name —
+            the same field the Name input below writes; the form's own Save
+            owns persistence, nothing auto-saves); Escape is the only
+            revert; an empty name is refused with the group editor's own
+            nameRequired toast. The visible Name input STAYS — unlike the
+            item editor there is no group full editor, so this input is the
+            discoverable, keyboard-first name path; the title supplements
+            it. Create mode renders today's static "New group" heading
+            (byte-identical markup). DECISIONS §139. */}
+        <InlineTitle
+          value={mode === "create" ? t.groupEditor.newGroup : draft.name}
+          editable={mode === "edit" && !readOnly}
+          onCommit={(next) => setDraft((d) => ({ ...d, name: next }))}
+          renameHint={t.common.rename}
+          requiredError={t.groupEditor.nameRequired}
+        />
       </header>
       {iconPickerOpen ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
@@ -575,24 +602,37 @@ export function GroupEditor(props: GroupEditorProps) {
         </div>
         {mode === "edit" && group ? (
           <div className="flex flex-1 flex-nowrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
-            <Btn
-              variant="glass"
-              icon={Copy}
-              onClick={() => void copyGroup()}
-              title={isDocumentGroup(group) ? t.groupEditor.copyDocumentTitle : t.groupEditor.copyGroupTitle}
-              disabled={readOnly}
-            />
+            {/* S7 (MASTER-SPEC "Document": remove redundant copy controls
+                only where genuinely identical): for a DOCUMENT group the
+                footer's glass Copy and the document panel's prominent
+                "Copy document" are the SAME action — both call the backend
+                "copy" verb with {kind:"group", id} (the §5.2 privacy
+                formats, the same payload). The panel's labeled primary
+                button is the one prominent copy; the footer's icon-only
+                duplicate is retired for document groups. Regular groups
+                keep their footer Copy — it is their only copy. */}
+            {!isDocumentGroup(group) ? (
+              <Btn
+                variant="glass"
+                icon={Copy}
+                onClick={() => void copyGroup()}
+                title={t.groupEditor.copyGroupTitle}
+                disabled={readOnly}
+              />
+            ) : null}
             <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
               {/* "Copy all as markdown" (§40): the whole group as one markdown
                   document on the clipboard. */}
               <MenuItem icon={Copy} label={t.group.copyAllMarkdown} onClick={() => void copyGroupMarkdown()} />
               {/* UI-audit round 1 Phase 4 (F-017/F-003): lossless JSON export
-                  first, plaintext warning included (same sentence as
-                  Settings, singular — the menu is for this one entry). */}
+                  first. S7 (MASTER-SPEC "Overflow menu and custom fields"):
+                  the orange "Contains your real value in plain text." hint
+                  is REMOVED — text-only cleanup, no replacement warning
+                  (Settings keeps its own export warning); the export verbs
+                  themselves are untouched. */}
               <MenuItem
                 icon={FileJson}
                 label={t.editorFields.exportJson}
-                hint={t.export.containsValue}
                 onClick={() => downloadExport("group-json", group.id)}
               />
               <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("group-md", group.id)} />

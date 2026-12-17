@@ -109,8 +109,11 @@ describe("ItemEditor smoke", () => {
     const { call } = setup();
     /* Edit mode fetches the value on mount — wait for the form. */
     expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
-    const name = screen.getByLabelText("Name") as HTMLInputElement;
-    expect(name.value).toBe("FAKE GitHub token");
+    /* S7: the inline EDIT form has NO separate Name input — the title
+       button owns the name (the click-to-edit title, S6). The value
+       still displays through the masked preview. */
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.getByRole("button", { name: "FAKE GitHub token" })).toBeTruthy();
     expect(screen.getByText(/Secret · used 3×/)).toBeTruthy();
     expect(call).toHaveBeenCalledWith("getValue", { id: "fake-item-1" });
   });
@@ -118,14 +121,19 @@ describe("ItemEditor smoke", () => {
   it("the save affordance exists from the start — a QUIET Saved status when clean (F-020, re-shaped by S6)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup();
-    const name = await screen.findByLabelText("Name");
+    expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
     /* Clean form: the quiet feedback — a muted status line, NOT a button
        (S6 per MASTER-SPEC "Detail sidebar": unobtrusive save feedback;
        the large permanent disabled Saved button is gone). */
     const saved = screen.getByRole("status");
     expect(saved.textContent).toBe("Saved");
     expect(screen.queryByRole("button", { name: "Saved — no changes yet" })).toBeNull();
-    await user.type(name, "X");
+    /* S7: the form dirties through the title edit (the name's one
+        affordance in the inline form now) — the Save button appears. */
+    await user.click(screen.getByRole("button", { name: "FAKE GitHub token" }));
+    const titleInput = screen.getByLabelText("Rename");
+    await user.type(titleInput, "X");
+    await user.keyboard("{Enter}");
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   });
 

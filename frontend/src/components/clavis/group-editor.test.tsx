@@ -184,8 +184,9 @@ describe("GroupEditor smoke", () => {
        JSON export follows it. */
     expect(items[0].textContent).toContain("Copy all as markdown");
     expect(items[1].textContent).toContain("Export JSON (backup-safe)");
-    /* F-003: the plaintext warning is visible inside the menu. */
-    expect(items[1].textContent).toContain("Contains your real value in plain text.");
+    /* S7 (MASTER-SPEC "Overflow menu and custom fields"): the orange
+       plaintext hint is GONE — text-only cleanup, the verb untouched. */
+    expect(items[1].textContent).not.toContain("Contains your real value in plain text.");
     await user.click(items[1]);
     expect(downloadExport).toHaveBeenCalledWith("group-json", "fake-group-1");
   });
@@ -246,28 +247,29 @@ describe("GroupEditor tolerant paste (v1.6.0)", () => {
 
 /* ---- v1.14.0 (DECISIONS §56): the document panel's Full editor button ---- */
 
-describe("GroupEditor document panel — Full editor hand-off", () => {
-  function docGroup(): Group {
-    return {
-      id: "fake-doc-group-1",
-      name: "FAKE Credentials file",
-      categoryId: null,
-      tags: [],
-      itemIds: [],
-      mode: "document",
-      isSecret: true,
-      docChars: 57,
-      docLines: 3,
-      pinned: false,
-      useCount: 5,
-      lastUsedAt: null,
-      createdAt: "2025-01-01T00:00:00.000Z",
-      updatedAt: "2025-01-01T00:00:00.000Z",
-      deletedAt: null,
-    };
-  }
+/* The plain document-group fixture + setup — module scope since S7 (the
+   S7 describes at the bottom reuse the same shape). */
+function docGroup(): Group {
+  return {
+    id: "fake-doc-group-1",
+    name: "FAKE Credentials file",
+    categoryId: null,
+    tags: [],
+    itemIds: [],
+    mode: "document",
+    isSecret: true,
+    docChars: 57,
+    docLines: 3,
+    pinned: false,
+    useCount: 5,
+    lastUsedAt: null,
+    createdAt: "2025-01-01T00:00:00.000Z",
+    updatedAt: "2025-01-01T00:00:00.000Z",
+    deletedAt: null,
+  };
+}
 
-  function setupDoc() {
+function setupDoc() {
     const call = vi.fn(async (action: string) => {
       if (action === "getGroupDocument") {
         return { ok: true, status: 200, document: "FAKE doc line 1\nFAKE doc line 2" };
@@ -292,9 +294,10 @@ describe("GroupEditor document panel — Full editor hand-off", () => {
         onCancelCreate={vi.fn()}
       />,
     );
-    return { call, onOpenDocumentEditor };
-  }
+  return { call, onOpenDocumentEditor };
+}
 
+describe("GroupEditor document panel — Full editor hand-off", () => {
   it("carries the inline draft (unsaved edits included) up with the group id and closes the inline session", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { onOpenDocumentEditor } = setupDoc();
@@ -574,5 +577,212 @@ describe("Group editor — §129 R1b copy voice", () => {
       expect(toast.success).toHaveBeenCalledTimes(1);
     });
     expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────
+   S7 (2026-12-17) — the editors + overflow/custom-fields round: the
+   document sidebar's one-copy rule, the sidebar title's click-to-edit,
+   the panel hint's edit-time dedupe, and the byte-exact inline
+   round-trip with tricky bytes.
+   ──────────────────────────────────────────────────────────────── */
+
+describe("GroupEditor — S7 the document sidebar's one-copy rule", () => {
+  it("a DOCUMENT group shows exactly ONE copy control — the panel's prominent 'Copy document'; the footer's identical glass Copy is retired", async () => {
+    setupDoc();
+    await screen.findByRole("heading", { name: "FAKE Credentials file" });
+    /* The panel's labeled primary copy IS present (aria from docPanel.copyEntire). */
+    expect(screen.getByRole("button", { name: "Copy the entire document" })).toBeTruthy();
+    /* The retired footer duplicate (same backend verb, same payload —
+       copyGroup vs copyDocument both call "copy" with kind:group). */
+    expect(screen.queryByTitle("Copy the entire document, byte-identical")).toBeNull();
+    expect(screen.queryByTitle("Copy the NAME=value block")).toBeNull();
+    /* Exactly one Copy-labeled control in the whole editor. */
+    expect(screen.getAllByRole("button", { name: /copy/i })).toHaveLength(1);
+  });
+
+  it("a REGULAR group keeps its footer Copy — it is that editor's only copy", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "FAKE Deploy set" });
+    expect(screen.getByTitle("Copy the NAME=value block")).toBeTruthy();
+  });
+
+  it("the document group's ⋯ menu keeps every verb: markdown copy, JSON/MD/TXT exports, Delete group", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupDoc();
+    await screen.findByRole("heading", { name: "FAKE Credentials file" });
+    await user.click(screen.getByTitle("More actions"));
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((mi) => mi.textContent)).toEqual([
+      "Copy all as markdown",
+      "Export JSON (backup-safe)",
+      "Export Markdown",
+      "Export Text",
+      "Delete group",
+    ]);
+    /* S7: no orange plaintext hint anywhere in the menu. */
+    for (const mi of items) {
+      expect(mi.textContent).not.toContain("Contains your real value in plain text.");
+    }
+  });
+});
+
+describe("GroupEditor — S7 the sidebar title's click-to-edit (editors/inline-title.tsx adopted)", () => {
+  it("idle renders the group's name as a quiet button in the heading — clicking it opens the rename input", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setup();
+    await screen.findByRole("heading", { name: "FAKE Deploy set" });
+    await user.click(screen.getByRole("button", { name: "FAKE Deploy set" }));
+    const input = screen.getByLabelText("Rename") as HTMLInputElement;
+    expect(input.value).toBe("FAKE Deploy set");
+  });
+
+  it("Enter COMMITS into the group's ONE draft — header speaks the new name, Save appears, no auto-save", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    const base = state();
+    render(
+      <GroupEditor
+        mode="edit"
+        state={base}
+        call={call}
+        readOnly={false}
+        group={group()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onManageItems={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    await screen.findByRole("heading", { name: "FAKE Deploy set" });
+    await user.click(screen.getByRole("button", { name: "FAKE Deploy set" }));
+    await user.clear(screen.getByLabelText("Rename"));
+    await user.type(screen.getByLabelText("Rename"), "FAKE Renamed set");
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "FAKE Renamed set" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    /* The commit is NOT a save: updateGroup never fires from the title. */
+    expect(call).not.toHaveBeenCalledWith("updateGroup", expect.anything());
+  });
+
+  it("Escape CANCELS — the pre-edit name stays and the form is not dirty", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setup();
+    await screen.findByRole("heading", { name: "FAKE Deploy set" });
+    await user.click(screen.getByRole("button", { name: "FAKE Deploy set" }));
+    await user.clear(screen.getByLabelText("Rename"));
+    await user.type(screen.getByLabelText("Rename"), "FAKE Gone away");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "FAKE Deploy set" })).toBeTruthy();
+    /* Not dirty: the §58-era disabled Saved button still speaks (this
+       editor kept F-020's shape — only the ITEM editor got S6's quiet
+       line; the group editor's save slot is out of S7's scope). */
+    expect(screen.getByRole("button", { name: "Saved — no changes yet" })).toBeTruthy();
+  });
+
+  it("a DOCUMENT group's title carries the same affordance (one model across the detail column)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupDoc();
+    await screen.findByRole("heading", { name: "FAKE Credentials file" });
+    await user.click(screen.getByRole("button", { name: "FAKE Credentials file" }));
+    const input = screen.getByLabelText("Rename") as HTMLInputElement;
+    expect(input.value).toBe("FAKE Credentials file");
+    await user.type(input, " X");
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "FAKE Credentials file X" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("CREATE renders today's static 'New group' heading — no click-to-edit affordance", async () => {
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(
+      <GroupEditor
+        mode="create"
+        state={state()}
+        call={call}
+        readOnly={false}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "New group" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "New group" })).toBeNull();
+    /* The create form's Name input owns the name. */
+    expect(screen.getByLabelText("Name")).toBeTruthy();
+  });
+});
+
+describe("GroupEditor document panel — S7 the edit-time hint dedupe", () => {
+  it("while editing, the panel-level hint row is hidden — the editor's own hint is the one visible", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupDoc();
+    await screen.findByRole("heading", { name: "FAKE Credentials file" });
+    /* Closed state: the stored-verbatim hint speaks once. */
+    expect(screen.getByText(/stored verbatim/i)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
+    await screen.findByLabelText("Document content — paste the whole file here");
+    /* Editing: the panel-level row is gone; the editor's own hint
+       (the overwrite note, plain mode) is the single hint. */
+    expect(screen.queryByText(/stored verbatim/i)).toBeNull();
+    expect(screen.getByText(/Save overwrites the stored document/i)).toBeTruthy();
+  });
+});
+
+describe("GroupEditor document panel — S7 the byte-exact inline round-trip (tricky bytes)", () => {
+  it("tabs, trailing spaces and unicode survive the inline editor UNCHANGED (plain mode never re-formats)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    /* A document whose bytes would betray any trim/normalize: a tab
+       indent, trailing spaces, and non-ASCII runes. (Line endings: the
+       HTML textarea's API value normalizes CR/CRLF to LF by the platform
+       spec itself — jsdom AND real browsers hand Clavis LF — so the app's
+       byte-exact contract is over the API value; this pin proves Clavis
+       adds NO normalization of its own on top. CRLF documents therefore
+       save back as LF through ANY plain-textarea edit — pre-existing
+       platform behavior, unchanged by S7.) */
+    const tricky = "FAKE line one\n\tFAKE indented tab\nFAKE trailing spaces   \nFAKE unicode 🚀 تهران";
+    const call = vi.fn(async (action: string) => {
+      if (action === "getGroupDocument") {
+        return { ok: true, status: 200, document: tricky };
+      }
+      return { ok: true, status: 200 };
+    }) as unknown as CallFn;
+    const base = state();
+    base.data.groups = [
+      { ...group(), id: "fake-doc-group-9", name: "FAKE Tricky doc", itemIds: [], mode: "document" as const },
+    ];
+    render(
+      <GroupEditor
+        mode="edit"
+        state={base}
+        call={call}
+        readOnly={false}
+        group={base.data.groups[0]}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onManageItems={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    await screen.findByRole("heading", { name: "FAKE Tricky doc" });
+    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
+    const editor = await screen.findByLabelText("Document content — paste the whole file here");
+    expect((editor as HTMLTextAreaElement).value).toBe(tricky);
+    /* A real tail edit (the honest dirty path — a round-trip that lands
+       clean would disable Save). The assertion proves the INTERIOR bytes
+       ride to setGroupDocument untouched: any trim/normalize of the \r\n,
+       the tab indent, the trailing spaces or the unicode runes would make
+       the payload differ from tricky + the typed tail. */
+    await user.type(editor, " + s7");
+    await user.click(screen.getByRole("button", { name: "Save document" }));
+    await waitFor(() => {
+      expect(call).toHaveBeenCalledWith("setGroupDocument", {
+        id: "fake-doc-group-9",
+        document: tricky + " + s7",
+      });
+    });
   });
 });

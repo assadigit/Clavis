@@ -159,17 +159,19 @@ describe("S6 — the inline title edit (click-to-edit, never a permanent input)"
     expect(input.selectionEnd).toBe("FAKE GitHub token".length);
   });
 
-  it("Enter COMMITS into the draft — the header + the Name field + dirty — but never auto-saves", async () => {
+  it("Enter COMMITS into the draft — the header speaks the new name + dirty — but never auto-saves", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
     const input = await openTitleEdit(user);
     await user.clear(input);
     await user.type(input, "FAKE Production token");
     await user.keyboard("{Enter}");
-    /* Committed into the ONE draft: the header button and the form's Name
-       input both speak the new name, and the form is dirty (Save appears). */
+    /* Committed into the ONE draft: the header button speaks the new name
+       and the form is dirty (Save appears). S7 retired the inline form's
+       separate Name input — the title IS the name's readout now (the
+       modal's separate input keeps its own pin below). */
     expect(screen.getByRole("button", { name: "FAKE Production token" })).toBeTruthy();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("FAKE Production token");
+    expect(screen.queryByLabelText("Name")).toBeNull();
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     /* The commit is NOT a save: the form's own Enter-saves flow must not
        fire from the title input (updateItem never called). */
@@ -198,7 +200,8 @@ describe("S6 — the inline title edit (click-to-edit, never a permanent input)"
     /* Click anywhere else (the Advanced disclosure) — blur must COMMIT. */
     await user.click(screen.getByRole("button", { name: "Advanced" }));
     expect(screen.getByRole("button", { name: "FAKE Outside-clicked name" })).toBeTruthy();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("FAKE Outside-clicked name");
+    /* S7: the title is the name's one readout in the inline form. */
+    expect(screen.queryByLabelText("Name")).toBeNull();
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   });
 
@@ -394,8 +397,12 @@ describe("S6 — one prominent Copy (the audit: no identical pair, nothing remov
     expect(status.textContent).toBe(currentStrings().common.saved);
     expect(status.tagName).toBe("SPAN");
     expect(status.className).toContain("t-muted");
-    /* Dirty: the Save button takes the slot back. */
-    await user.type(screen.getByLabelText("Name"), "X");
+    /* Dirty: the Save button takes the slot back. S7: the form dirties
+        through the title edit — the name's one affordance in the inline
+        form (the separate Name input is retired; see item-editor-s7). */
+    await user.click(screen.getByRole("button", { name: "FAKE GitHub token" }));
+    await user.type(screen.getByLabelText("Rename"), "X");
+    await user.keyboard("{Enter}");
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
   });

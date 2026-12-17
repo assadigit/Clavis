@@ -14,6 +14,12 @@
  * stored string (the rich sentinel), so the "Full editor" carry needs no
  * extra plumbing and a plain document never changes form until the owner
  * flips the switch. Rich → plain with formatting present asks first.
+ *
+ * S7 (2026-12-17, MASTER-SPEC "Document"): targeted polish only — the
+ * panel-level hint row hides while the editor is open (the editor carries
+ * its own mode hint; a rich document showed the same sentence twice). The
+ * copy button, stats, save/cancel semantics and the byte-exact contract
+ * are untouched.
  */
 "use client";
 
@@ -176,11 +182,19 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         ariaLabel={t.docPanel.copyEntire}
         style={{ alignSelf: "flex-start", minWidth: "calc(var(--space-6) * 8)" }}
       />
-      <FieldHint>
-        {group.docRich
-          ? t.doc.richHint
-          : t.docPanel.storedVerbatim}
-      </FieldHint>
+      {/* S7 (MASTER-SPEC "Document": targeted polish only): this panel-level
+          hint row hides while the editor is open — the editor carries its
+          own mode hint directly under the text area, and for a rich
+          document the SAME sentence rendered twice (panel row + editor
+          row). One hint stays visible at all times; the words are
+          untouched. */}
+      {!editing ? (
+        <FieldHint>
+          {group.docRich
+            ? t.doc.richHint
+            : t.docPanel.storedVerbatim}
+        </FieldHint>
+      ) : null}
 
       <div className="glass-row flex flex-wrap items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
         <Ix icon={FileText} size="sm" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />

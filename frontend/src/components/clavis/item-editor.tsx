@@ -6,6 +6,14 @@
  * v1.12.0 (DECISIONS §53): two presentations of the one editor — the
  * inline detail-column form (default) and the full-modal editor opened by
  * its "Full editor" button. Same component, same logic, same fields.
+ *
+ * S7 (2026-12-17, MASTER-SPEC "Overflow menu and custom fields" + the
+ * Credential subsection): the inline EDIT form's separate Name row is
+ * retired (the S6 click-to-edit title owns the name — one affordance, one
+ * draft field; create + modal keep the input), the export menu's orange
+ * "Contains your real value in plain text." hint is removed (text-only),
+ * and the custom-fields section compacts (header-row Add field, "No
+ * custom fields" one-liner, verbose hint lines gone). DECISIONS §139.
  */
 "use client";
 
@@ -401,21 +409,32 @@ export function ItemEditor(props: ItemEditorProps) {
     </div>
   );
 
-  /* v1.12.0: the form fields — one tree, two presentations. */
+  /* S7 (MASTER-SPEC "Credential": reduce vertical overhead; the S6
+          VLM's heading + Name-input duplication note): the INLINE EDIT form
+          drops its separate Name row — the click-to-edit title owns the
+          name there (same draft field, same Save path). The CREATE form
+          keeps the input (its title is the static "New item" heading) and
+          the MODAL keeps it byte-identical (the spec's "Keep separate Name
+          input in full editor"). DECISIONS §139. */
+  const showNameField = mode === "create" || variant === "modal";
   const fields = (
     <>
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel htmlFor={`clavis-item-name${idSuffix}`}>{t.editorFields.name}</FieldLabel>
-        <TextInput
-          id={`clavis-item-name${idSuffix}`}
-          value={draft.name}
-          disabled={readOnly}
-          dir="auto"
-          autoFocus={mode === "create" || variant === "modal"}
-          placeholder={t.editorFields.namePlaceholder}
-          onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-        />
-      </div>
+      {/* S7: the Name input rides only the create form and the full-modal
+          editor — see showNameField above. */}
+      {showNameField ? (
+        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+          <FieldLabel htmlFor={`clavis-item-name${idSuffix}`}>{t.editorFields.name}</FieldLabel>
+          <TextInput
+            id={`clavis-item-name${idSuffix}`}
+            value={draft.name}
+            disabled={readOnly}
+            dir="auto"
+            autoFocus={mode === "create" || variant === "modal"}
+            placeholder={t.editorFields.namePlaceholder}
+            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+          />
+        </div>
+      ) : null}
 
       <button
         type="button"
@@ -423,7 +442,10 @@ export function ItemEditor(props: ItemEditorProps) {
         onClick={() => setAdvanced((a) => !a)}
         aria-expanded={advanced}
         disabled={readOnly}
-        style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", marginTop: "calc(var(--space-1) * -1)" }}
+        /* S7: the −space-1 pull-up only existed to tighten the gap UNDER
+           the Name row; where that row is gone (inline edit) the button is
+           the first field and must not overlap the section above. */
+        style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", marginTop: showNameField ? "calc(var(--space-1) * -1)" : undefined }}
       >
         <Ix icon={advanced ? ChevronDown : ChevronRight} size="sm" />
         {t.editorFields.advanced}
@@ -501,19 +523,30 @@ export function ItemEditor(props: ItemEditorProps) {
       </div>
 
       {/* v1.17.0 (§59): the Custom fields section — name/value/remove rows
-          plus "+ Add field" (order = array order; drag-to-reorder later).
-          The VALUES arrive through the once-per-mount getValue read, never
-          the state snapshot. */}
+          (order = array order; drag-to-reorder later). The VALUES arrive
+          through the once-per-mount getValue read, never the state
+          snapshot. S7 (MASTER-SPEC "Overflow menu and custom fields"): the
+          section compacts — the header row carries the Add field action
+          (the Members header's own pattern, always reachable), the verbose
+          FIELDNAME=value hint line and the "add pairs like…" empty
+          paragraph are retired, and the empty state is ONE muted
+          "No custom fields" line. Add/edit/remove and the group-copy/
+          export behavior (fields ride as FIELDNAME=value lines) are
+          untouched — only the default view's text changed. */}
       <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-        <div className="flex items-baseline justify-between" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
+        <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", minHeight: "var(--text-xl)" }}>
           <FieldLabel>{t.editorFields.customFields}</FieldLabel>
-          <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-            {t.editorFields.customFieldsHint}
-          </span>
+          <Btn
+            variant="glass"
+            icon={Plus}
+            label={t.editorFields.addField}
+            disabled={readOnly}
+            onClick={() => setDraft((d) => ({ ...d, fields: [...d.fields, { name: "", value: "" }] }))}
+          />
         </div>
         {draft.fields.length === 0 ? (
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-            {t.editorFields.customFieldsEmpty}
+            {t.editorFields.customFieldsNone}
           </p>
         ) : (
           draft.fields.map((f, i) => (
@@ -566,15 +599,6 @@ export function ItemEditor(props: ItemEditorProps) {
             </div>
           ))
         )}
-        <div>
-          <Btn
-            variant="glass"
-            icon={Plus}
-            label={t.editorFields.addField}
-            disabled={readOnly}
-            onClick={() => setDraft((d) => ({ ...d, fields: [...d.fields, { name: "", value: "" }] }))}
-          />
-        </div>
       </div>
 
       <div
@@ -735,12 +759,14 @@ export function ItemEditor(props: ItemEditorProps) {
           onClick={() => void duplicate()}
         />
         {/* UI-audit round 1 Phase 4 (F-017/F-003): the lossless JSON
-            export sits above the lossy Markdown/TXT, with the plaintext
-            warning Settings already shows. */}
+            export sits above the lossy Markdown/TXT. S7 (MASTER-SPEC
+            "Overflow menu and custom fields"): the orange "Contains your
+            real value in plain text." hint is REMOVED — text-only cleanup,
+            no replacement warning (Settings keeps its own export warning);
+            the export verbs themselves are untouched. */}
         <MenuItem
           icon={FileJson}
           label={t.editorFields.exportJson}
-          hint={t.export.containsValue}
           onClick={() => downloadExport("item-json", item.id)}
         />
         <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("item-md", item.id)} />

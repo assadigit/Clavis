@@ -174,6 +174,8 @@ export const fa: Strings = {
     /* §126 W1: مفهوم ستاره همه‌جا «علاقه‌مندی» می‌گوید — §122. */
     pinnedNote: "در فهرست‌ها اول دیده می‌شود",
     customFields: "فیلدهای سفارشی",
+    /* S7: خط فشردهٔ حالت خالی — راهنمای بلند و بند «جفت‌هایی مانند…» بازنشسته شده‌اند. */
+    customFieldsNone: "بدون فیلد سفارشی",
     customFieldsHint: "در کپی گروه به‌صورت خط‌های FIELDNAME=value می‌نشینند",
     customFieldsEmpty: "هنوز فیلد سفارشی نیست — جفت‌هایی مانند City، PIN یا Expiry بیفزایید.",
     fieldNamePlaceholder: "نام — مثلاً City",

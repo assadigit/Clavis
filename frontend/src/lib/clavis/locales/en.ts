@@ -206,6 +206,10 @@ export const en = {
      * survivor beside rows that already said Favorite). */
     pinnedNote: "Shows first in lists",
     customFields: "Custom fields",
+    /* S7 (MASTER-SPEC "Overflow menu and custom fields"): the compact empty
+       line — the verbose hint + "add pairs like…" paragraph are retired
+       (their keys stay in the dictionary for S10's sweep). */
+    customFieldsNone: "No custom fields",
     customFieldsHint: "Ride the group copy as FIELDNAME=value lines",
     customFieldsEmpty: "No custom fields yet — add pairs like City, PIN or Expiry.",
     fieldNamePlaceholder: "Name — e.g. City",

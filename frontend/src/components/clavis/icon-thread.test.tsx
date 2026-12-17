@@ -221,8 +221,10 @@ describe("§128 W5 editors' icon pickers", () => {
         onCancelCreate={vi.fn()}
       />,
     );
+    /* S7: the inline EDIT form has no Name textbox any more — the loaded
+       form speaks through its heading (the click-to-edit title). */
     await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
     });
 
     await user.click(screen.getByRole("button", { name: "Icon" }));
@@ -322,8 +324,10 @@ describe("§128 W5 save payloads carry the icon", () => {
         onCancelCreate={vi.fn()}
       />,
     );
+    /* S7: the inline EDIT form has no Name textbox any more — the loaded
+       form speaks through its heading (the click-to-edit title). */
     await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
     });
 
     await user.click(screen.getByRole("button", { name: "Icon" }));
