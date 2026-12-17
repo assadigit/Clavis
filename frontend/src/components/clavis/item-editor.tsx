@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  CopyPlus,
   FileJson,
   FileText,
   Link2,
@@ -37,6 +38,7 @@ import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
 import { EmojiPanel } from "./editors/emoji-picker";
+import { InlineTitle } from "./editors/inline-title";
 import { RichTextEditor } from "./editors/rich-text-editor";
 import { noteFromEditorHtml, noteToEditorHtml } from "./editors/rich-text";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextInput, Toggle } from "./ui-bits";
@@ -154,6 +156,10 @@ export function ItemEditor(props: ItemEditorProps) {
   /* §128 W5: the header tile's emoji picker (the rich-text editor's panel,
      reused at the entry level — pick sets the draft, None clears it). */
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  /* S6 (MASTER-SPEC "Credential"): the three-way visibility control is
+     rarely used — it rides behind a compact disclosure whose collapsed
+     row names the current mode. Collapsed by default on every mount. */
+  const [visOpen, setVisOpen] = useState(false);
 
   /* The manager remounts this editor with a fresh key whenever the item or
      its updatedAt changes, so the draft/reveal state resets by remounting
@@ -599,52 +605,81 @@ export function ItemEditor(props: ItemEditorProps) {
       </div>
 
       {/* v1.17.0 (§59): the three-way visibility control — masked keeps
-          today's rules, partial shows the gated last-4 hint, full shows the
-          value in the open (the one envelope exception). showLast4 stays the
-          master gate for hints; this never changes what is copied. */}
+          today's rules, partial shows the gated last-4 hint, full shows
+          the value in the open (the one envelope exception). showLast4
+          stays the master gate for hints; this never changes what is
+          copied. S6 (MASTER-SPEC "Credential"): the control is rarely
+          used, so it rides behind a compact disclosure — the collapsed
+          row names the current mode; expanding shows the full three-state
+          segmented control. It is a three-state setting, never a binary
+          toggle, and selecting a mode updates the same draft setting —
+          never Secret, never the clipboard; the persistence path (the
+          save patch's visibility) is untouched. */}
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>{t.editorFields.visibility}</FieldLabel>
-        <div
-          role="radiogroup"
-          aria-label={t.editorFields.visibility}
-          className="flex flex-wrap"
-          style={{ gap: "var(--space-2)" }}
+        <button
+          type="button"
+          className="clavis-btn clavis-btn-ghost clavis-focusable self-start"
+          onClick={() => setVisOpen((v) => !v)}
+          aria-expanded={visOpen}
+          disabled={readOnly}
+          style={{ padding: "calc(var(--space-1) / 2) var(--space-2)" }}
         >
-          {([
-            { level: "masked", label: t.editorFields.visibilityMasked, note: t.editorFields.visibilityMaskedNote },
-            { level: "partial", label: t.editorFields.visibilityPartial, note: t.editorFields.visibilityPartialNote },
-            { level: "full", label: t.editorFields.visibilityFull, note: t.editorFields.visibilityFullNote },
-          ] as const).map((opt) => (
-            <button
-              key={opt.level}
-              type="button"
-              role="radio"
-              aria-checked={draft.visibility === opt.level}
-              className={`clavis-btn clavis-focusable ${draft.visibility === opt.level ? "clavis-btn-primary" : "clavis-btn-glass"}`}
-              disabled={readOnly}
-              title={opt.note}
-              style={{
-                padding: "var(--space-1) var(--space-3)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "var(--space-1)",
-                cursor: "pointer",
-                flex: "1 1 auto",
-                justifyContent: "center",
-                minWidth: "calc(var(--space-6) * 4)",
-              }}
-              onClick={() => setDraft((d) => ({ ...d, visibility: opt.level }))}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        {draft.visibility !== "masked" ? (
-          <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+          <Ix icon={visOpen ? ChevronDown : ChevronRight} size="sm" />
+          {t.editorFields.visibility}
+          <span aria-hidden>·</span>
+          <span className="t-text" style={{ fontWeight: "var(--weight-medium)" }}>
             {draft.visibility === "partial"
-              ? t.editorFields.visibilityHintPartial
-              : t.editorFields.visibilityHintFull}
+              ? t.editorFields.visibilityPartial
+              : draft.visibility === "full"
+                ? t.editorFields.visibilityFull
+                : t.editorFields.visibilityMasked}
           </span>
+        </button>
+        {visOpen ? (
+          <>
+            <div
+              role="radiogroup"
+              aria-label={t.editorFields.visibility}
+              className="flex flex-wrap"
+              style={{ gap: "var(--space-2)" }}
+            >
+              {([
+                { level: "masked", label: t.editorFields.visibilityMasked, note: t.editorFields.visibilityMaskedNote },
+                { level: "partial", label: t.editorFields.visibilityPartial, note: t.editorFields.visibilityPartialNote },
+                { level: "full", label: t.editorFields.visibilityFull, note: t.editorFields.visibilityFullNote },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.level}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.visibility === opt.level}
+                  className={`clavis-btn clavis-focusable ${draft.visibility === opt.level ? "clavis-btn-primary" : "clavis-btn-glass"}`}
+                  disabled={readOnly}
+                  title={opt.note}
+                  style={{
+                    padding: "var(--space-1) var(--space-3)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "var(--space-1)",
+                    cursor: "pointer",
+                    flex: "1 1 auto",
+                    justifyContent: "center",
+                    minWidth: "calc(var(--space-6) * 4)",
+                  }}
+                  onClick={() => setDraft((d) => ({ ...d, visibility: opt.level }))}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {draft.visibility !== "masked" ? (
+              <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+                {draft.visibility === "partial"
+                  ? t.editorFields.visibilityHintPartial
+                  : t.editorFields.visibilityHintFull}
+              </span>
+            ) : null}
+          </>
         ) : null}
       </div>
 
@@ -680,12 +715,25 @@ export function ItemEditor(props: ItemEditorProps) {
    *  In the modal the bar rides in the Modal shell's pinned footer.
    *  §129 R2: one non-wrapping row — the right clusters ride icon-only
    *  buttons (titles/aria carry the words); "Full editor" keeps its one
-   *  label; `.clavis-btn`'s --btn-min-h keeps every button on one line. */
+   *  label; `.clavis-btn`'s --btn-min-h keeps every button on one line.
+   *  S6 (MASTER-SPEC "Credential"): ONE prominent Copy — the clipboard
+   *  copy is the only button carrying the Copy glyph (primary, the row
+   *  treatment's prominence). The audit found NO identical pair — the
+   *  duplicate-item action is a vault copy, not a clipboard copy, so it
+   *  is NOT removed; the first VLM pass still read the side-by-side
+   *  copy-family glyphs as "two copy buttons", so the duplicate moved
+   *  behind the ⋯ overflow (a rare action among rare actions — the S5
+   *  philosophy), keeping its behavior and its tooltip words
+   *  (DECISIONS §138). */
   const editItemActions = mode === "edit" && item ? (
     <>
-      <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
-      <Btn variant="glass" icon={Copy} onClick={() => void duplicate()} title={t.editorFields.duplicateTitle} disabled={readOnly} />
+      <Btn variant="primary" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
       <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
+        <MenuItem
+          icon={CopyPlus}
+          label={t.editorFields.duplicateTitle}
+          onClick={() => void duplicate()}
+        />
         {/* UI-audit round 1 Phase 4 (F-017/F-003): the lossless JSON
             export sits above the lossy Markdown/TXT, with the plaintext
             warning Settings already shows. */}
@@ -709,17 +757,20 @@ export function ItemEditor(props: ItemEditorProps) {
           dirty ? (
             <Btn variant="primary" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} />
           ) : (
-            /* F-020 (UI-audit round 1 Phase 7): the save affordance exists
-               from the start — a disabled "Saved" state when the form is
-               clean, instead of empty space. Create mode is always dirty. */
-            <Btn
-              variant="primary"
-              icon={Check}
-              label={t.common.saved}
-              disabled
-              ariaLabel={t.editorFields.savedNoChanges}
-              title={t.editorFields.noChangesYet}
-            />
+            /* S6 (MASTER-SPEC "Detail sidebar"): quiet, unobtrusive save
+               feedback — the clean form speaks a small muted line instead
+               of a large permanent disabled "Saved" button (F-020's slot
+               is kept, its volume turned down; the save toast still fires
+               on every successful save, and the Save button takes over
+               the moment the draft is dirty). */
+            <span
+              className="t-muted flex items-center"
+              role="status"
+              style={{ gap: "var(--space-1)", fontSize: "var(--text-sm)" }}
+            >
+              <Ix icon={Check} size="sm" style={{ width: "var(--text-sm)", height: "var(--text-sm)" }} />
+              {t.common.saved}
+            </span>
           )
         ) : null}
         {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
@@ -880,9 +931,22 @@ export function ItemEditor(props: ItemEditorProps) {
           >
             <Ix icon={Smile} size="sm" />
           </button>
-          <h2 className="flex-1 truncate" style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }} dir="auto">
-            {mode === "create" ? t.editorFields.newItem : draft.name}
-          </h2>
+          {/* S6 (MASTER-SPEC "Detail sidebar: quick-view/quick-edit"): the
+              displayed title is click-to-edit — a quiet button in the same
+              box (Enter commits into the draft, Escape cancels, an outside
+              click commits — an edit is never silently lost; see
+              editors/inline-title.tsx). Edit mode + read-write only: the
+              create form keeps its static "New item" heading (the Name
+              input owns creation), and the modal presentation keeps its
+              own shell title + the separate Name input below (byte-preserved
+              — the inline edit supplements it, never replaces it). */}
+          <InlineTitle
+            value={mode === "create" ? t.editorFields.newItem : draft.name}
+            editable={mode === "edit" && !readOnly}
+            onCommit={(next) => setDraft((d) => ({ ...d, name: next }))}
+            renameHint={t.common.rename}
+            requiredError={t.editorFields.nameRequired}
+          />
           {/* v1.12.0 (§53): the always-visible launch affordance — long
               values push the footer's "Full editor" button below the fold,
               so the header carries a quiet expand button too (same pattern

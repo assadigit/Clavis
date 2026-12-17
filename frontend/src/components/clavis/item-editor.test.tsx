@@ -115,13 +115,16 @@ describe("ItemEditor smoke", () => {
     expect(call).toHaveBeenCalledWith("getValue", { id: "fake-item-1" });
   });
 
-  it("the save affordance exists from the start — disabled Saved when clean (F-020)", async () => {
+  it("the save affordance exists from the start — a QUIET Saved status when clean (F-020, re-shaped by S6)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup();
     const name = await screen.findByLabelText("Name");
-    /* Clean form: a disabled "Saved" occupies the slot (Phase 7, F-020). */
-    const saved = screen.getByRole("button", { name: "Saved — no changes yet" }) as HTMLButtonElement;
-    expect(saved.disabled).toBe(true);
+    /* Clean form: the quiet feedback — a muted status line, NOT a button
+       (S6 per MASTER-SPEC "Detail sidebar": unobtrusive save feedback;
+       the large permanent disabled Saved button is gone). */
+    const saved = screen.getByRole("status");
+    expect(saved.textContent).toBe("Saved");
+    expect(screen.queryByRole("button", { name: "Saved — no changes yet" })).toBeNull();
     await user.type(name, "X");
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   });
@@ -388,17 +391,23 @@ describe("ItemEditor custom fields (v1.17.0 §59)", () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setupWithFields([{ name: "City", value: "FAKE-Tehran" }]);
     await screen.findByLabelText("Custom field 1 name");
-    expect(screen.getByRole("button", { name: "Saved — no changes yet" })).toBeTruthy();
+    /* S6: the clean form's quiet Saved status (the re-shaped F-020 slot). */
+    expect(screen.getByRole("status").textContent).toBe("Saved");
     await user.type(screen.getByLabelText("Custom field City value"), "X");
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   });
 });
 
-describe("ItemEditor visibility control (v1.17.0 §59)", () => {
+describe("ItemEditor visibility control (v1.17.0 §59; behind the S6 disclosure)", () => {
   it("switches the level and carries it in the save patch", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setupWithFields([]);
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    /* S6: the control rides behind a compact disclosure — open it first
+        (the collapsed row already names the current mode). */
+    const disclosure = screen.getByRole("button", { name: /Value visibility in the app/ });
+    expect(disclosure.getAttribute("aria-expanded")).toBe("false");
+    await user.click(disclosure);
     const group = screen.getByRole("radiogroup", { name: "Value visibility in the app" });
     expect(within(group).getByRole("radio", { name: "Masked" }).getAttribute("aria-checked")).toBe("true");
     await user.click(within(group).getByRole("radio", { name: "Partial" }));
@@ -489,7 +498,7 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
     expect(note.className).not.toContain("t-mono");
   });
 
-  it("the footer rides ONE non-wrapping row — the right actions are icon-only, \"Full editor\" keeps its label (R2)", async () => {
+  it("the footer rides ONE non-wrapping row — the right actions are icon-only, \"Full editor\" keeps its label (R2; S6 moved Duplicate into ⋯)", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { currentStrings } = await import("@/lib/clavis/i18n");
     const call = vi.fn(async (action: string) => {
@@ -513,10 +522,14 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
       />,
     );
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    const dup = screen.getByTitle(currentStrings().editorFields.duplicateTitle);
-    // Icon-only: the words live in the title/aria, the button carries no label text.
-    expect(dup.textContent).toBe("");
-    const footer = dup.closest("footer");
+    /* S6: the duplicate-item action moved behind the ⋯ overflow (the VLM
+       read the side-by-side copy glyphs as two Copy controls) — the footer
+       no longer carries it; the Copy button is the icon-only right-cluster
+       shape the R2 pin guards. */
+    const copy = screen.getByTitle(currentStrings().editorFields.copyTitle);
+    expect(copy.textContent).toBe("");
+    expect(screen.queryByTitle(currentStrings().editorFields.duplicateTitle)).toBeNull();
+    const footer = copy.closest("footer");
     expect(footer).not.toBeNull();
     expect(footer!.className).not.toContain("flex-wrap");
     expect(

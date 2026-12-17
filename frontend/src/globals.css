@@ -717,5 +717,56 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
   box-shadow: none;
 }
 
+/* ---- S6 (2026-12-17): the detail sidebar's inline title edit ----
+   (MASTER-SPEC "Detail sidebar: quick-view/quick-edit"). The title is
+   NOT a permanent input: idle renders the heading text inside a quiet
+   button whose only affordance is a subtle underline that fades in on
+   hover/focus — border-bottom is ALWAYS 1px (transparent at idle), so
+   the affordance can never shift the layout (the S5 reserved-space
+   lesson applied to a text box). The edit input renders in the SAME
+   BOX: ONE shared metrics rule gives both states identical font,
+   line-height and the always-1px border, so display→edit causes zero reflow
+   (source-pinned in item-editor-s6.test.tsx the §71 W3 way). */
+.clavis-title-display,
+.clavis-title-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;    /* the h2's own size + weight ride down */
+  line-height: var(--leading-tight);
+  color: var(--text);
+  text-align: start;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent; /* the "1px solid" hairline — the
+    one allowlisted constant width; ALWAYS present so the affordance can
+    never shift the layout, transparent at idle */
+  border-radius: 0;
+}
+.clavis-title-display {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text; /* the quiet "this text is editable" hint */
+}
+.clavis-title-display:hover,
+.clavis-title-display:focus-visible {
+  border-bottom-color: var(--glass-border);
+}
+.clavis-title-display:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.clavis-title-input {
+  border-bottom-color: var(--color-primary);
+}
+.clavis-title-input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 
 } /* end @layer components */
