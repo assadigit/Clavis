@@ -15,6 +15,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, ClipboardCopy, Link2, Maximize2, Star } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
+import { HighlightText, MatchChip } from "./search-row-bits";
 import { useLocale, useStrings } from "@/lib/clavis/i18n";
 
 /** The v1.18.0 tree hooks (§61): when present, the row renders as a flat-
@@ -51,6 +52,17 @@ export interface EntryRowData {
   /** §128 W5: the picked emoji (§88) — rendered in the row's lead tile
    *  instead of the type glyph when present. */
   icon?: string;
+  /** S3 (2026-12-17): the search-match context — present ONLY in the
+   *  Manager's search-results state (the tree and the plain flat rows
+   *  pass nothing and render byte-for-byte as before). Derived by
+   *  lib/clavis/search-match.ts from the snapshot's own public fields;
+   *  a content-only hit carries the neutral label, never matched text. */
+  match?: {
+    nameRanges: { start: number; end: number }[];
+    snippet: string | null;
+    snippetRanges: { start: number; end: number }[];
+    fieldKind: "name" | "key" | "note" | "category" | "tag" | "fieldName" | "content" | null;
+  };
 }
 
 export function EntryListRow({
@@ -138,7 +150,14 @@ export function EntryListRow({
       >
         <span className="flex items-center" style={{ gap: "var(--space-1)", minWidth: 0 }}>
           <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
-            {row.name}
+            {/* S3: in the search-results state the name's matched runes
+                carry the amber wash (HighlightText); otherwise the plain
+                name, byte-for-byte today's rendering. */}
+            {row.match ? (
+              <HighlightText text={row.name} ranges={row.match.nameRanges} />
+            ) : (
+              row.name
+            )}
           </span>
           {row.isShared ? (
             <span
@@ -150,8 +169,19 @@ export function EntryListRow({
               {t.listRow.shared}
             </span>
           ) : null}
+          {/* S3: the match-type chip (Name / Key / Note / Folder / Tag /
+              Custom field — or the NEUTRAL "Matched in secret value" for
+              content-only hits). Absent in browse mode. */}
+          {row.match && row.match.fieldKind ? <MatchChip kind={row.match.fieldKind} /> : null}
         </span>
-        {row.meta !== "" ? (
+        {row.match && row.match.snippet !== null ? (
+          /* S3: the safe note snippet (search-match.ts draws it from the
+             snapshot's own note plain text — never a value, never a doc
+             body; the content-only rows carry no snippet at all). */
+          <span className="truncate t-muted" dir="auto" style={{ fontSize: "var(--text-xs)" }}>
+            <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
+          </span>
+        ) : row.meta !== "" ? (
           <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>
             {row.meta}
           </span>

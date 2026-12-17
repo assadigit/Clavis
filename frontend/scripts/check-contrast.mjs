@@ -150,6 +150,10 @@ const PAIRS = [
   { theme: "root",  fg: "--text-muted",            bg: "--backdrop-base",     label: "muted text on canvas (light)" },
   { theme: "root",  fg: "--color-accent-text",     bg: "--backdrop-base",     label: "accent text on canvas (light)" },
   { theme: "root",  fg: "--color-danger-text",     bg: "--danger-soft-bg",     label: "danger button text (light)" },
+  // S3 (2026-12-17): the search-match highlight fill — text AND muted
+  // text (note snippets render muted) must both hold AA on it.
+  { theme: "root",  fg: "--text",                  bg: "--match-hl-bg",        label: "highlighted match text (light)" },
+  { theme: "root",  fg: "--text-muted",            bg: "--match-hl-bg",        label: "muted snippet text on highlight (light)" },
   { theme: "root",  fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text, hover (light)" },
   { theme: "root",  fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (light)" },
   // Dark theme
@@ -166,6 +170,9 @@ const PAIRS = [
   { theme: "solid", fg: "--text-muted",            bg: "--backdrop-base",     label: "muted text on canvas (dark)" },
   { theme: "solid", fg: "--color-accent-text",     bg: "--backdrop-base",     label: "accent text on canvas (dark)" },
   { theme: "solid", fg: "--color-danger-text",     bg: "--danger-soft-bg",     label: "danger button text (dark)" },
+  // S3: the highlight fill, dark theme — same two pairs as light.
+  { theme: "solid", fg: "--text",                  bg: "--match-hl-bg",        label: "highlighted match text (dark)" },
+  { theme: "solid", fg: "--text-muted",            bg: "--match-hl-bg",        label: "muted snippet text on highlight (dark)" },
   { theme: "solid", fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text, hover (dark)" },
   { theme: "solid", fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (dark)" },
 ];

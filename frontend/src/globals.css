@@ -386,6 +386,35 @@ html.solid .clavis-btn-glass:hover {
 .t-warning { color: var(--color-warning-text); }
 .t-mono { font-family: var(--font-mono); }
 
+/* ---- S3 (2026-12-17): the search-match highlight (Obsidian-style) ----
+   The matched runes of a name or note snippet get the amber wash; the
+   token owns the fill in both themes (AA pairs in check-contrast.mjs). */
+.clavis-hl {
+  background: var(--match-hl-bg);
+  border-radius: calc(var(--space-1) / 2);
+  /* keep the row's own font metrics — the wash must not reflow the text */
+  padding: 0;
+  box-decoration-break: clone;
+}
+/* A selected row already paints --glass-bg-selected; the highlight still
+   reads on top of it (the wash is opaque and keeps its own AA pair). */
+
+/* The match-type label chip in search rows (S3): a quiet pill beside the
+   name — same shape vocabulary as glass-chip, deliberately muted. */
+.clavis-match-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) / 2);
+  padding: calc(var(--space-1) / 2) var(--space-2);
+  border-radius: var(--radius-chip);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
 /* ---- Keycaps (popup footer hints) — v1.9.0 compact: 18px tall ---- */
 .clavis-keycap {
   display: inline-flex;

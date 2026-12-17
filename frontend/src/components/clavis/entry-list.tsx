@@ -33,6 +33,7 @@ import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
 import { buildSearchEntries, searchEntries, type SearchEntry } from "@/lib/clavis/search";
 import { useContentIds } from "@/lib/clavis/content-search";
+import { matchInfo } from "@/lib/clavis/search-match";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
@@ -186,7 +187,16 @@ export function EntryList({
     const shared = sharedCountMap(data);
     const itemMap = new Map(items.map((i) => [i.id, i]));
     const groupMap = new Map(groups.map((g) => [g.id, g]));
+    /* S3 (2026-12-17): the search-results state — every row carries its
+     * SAFE match context (matchInfo over the snapshot's own public
+     * fields + the ids-only content set). The tree and the empty-query
+     * views never reach this code (treeMode guards render); the plain
+     * non-query flat views (pinned/shared/tag/recent with empty query)
+     * pass match: undefined through `searching === false` below and
+     * render byte-for-byte as before. */
+    const searching = query.trim() !== "";
     return ranked.map((e) => {
+      const mi = searching ? matchInfo(query, e, contentIds) : null;
       if (e.kind === "group") {
         const g = groupMap.get(e.id);
         const isDoc = isDocumentGroup(g);
@@ -207,6 +217,14 @@ export function EntryList({
               : 0,
           isDocument: isDoc,
           docChars: g?.docChars,
+          match: mi
+            ? {
+                nameRanges: mi.nameRanges,
+                snippet: mi.snippet,
+                snippetRanges: mi.snippetRanges,
+                fieldKind: mi.fieldKind,
+              }
+            : undefined,
         };
       }
       const it = itemMap.get(e.id);
@@ -220,6 +238,14 @@ export function EntryList({
         pinned: e.pinned,
         shared: shared.get(e.id) ?? 0,
         isShared: it?.shared === true,
+        match: mi
+          ? {
+              nameRanges: mi.nameRanges,
+              snippet: mi.snippet,
+              snippetRanges: mi.snippetRanges,
+              fieldKind: mi.fieldKind,
+            }
+          : undefined,
       };
     });
   }, [data, entries, filter, query, contentIds]);
@@ -344,6 +370,38 @@ export function EntryList({
             {(data.settings.searchRedact ?? false) ? t.search.scopeMetadata : t.search.scopeFull}
           </p>
         ) : null}
+        {/* S3 (2026-12-17): the dedicated search-results state's header —
+            a clearly identifiable results presentation (MASTER-SPEC
+            "Manager search UI"): the query stays visible in the box above,
+            and this line names the query and carries the LIVE count
+            (words-only and filter-only queries both count; the count moves
+            the moment results do — including the async content merge).
+            Empty query = no header at all: today's browse/tree chrome,
+            byte-for-byte. */}
+        {!isTrash && query.trim() !== "" ? (
+          <div
+            className="flex items-center justify-between"
+            data-clavis-search-state="results"
+            style={{ padding: "0 var(--space-3)", minHeight: "var(--text-xl)" }}
+          >
+            <span
+              className="t-muted"
+              style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", letterSpacing: "var(--tracking-label)", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            >
+              {t.search.resultsFor(query.trim())}
+            </span>
+            <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
+              {/* The LIVE count of rendered rows. `contentIds` non-null
+                  means ids for THIS query landed (stale answers are
+                  seq-discarded — never shown); null means the content pass
+                  is still pending, where the metadata count is still the
+                  truth (the late merge APPENDS, so the count only grows).
+                  The count is therefore always honest: no "Searching…" —
+                  the instant engine renders rows immediately. */}
+              {t.search.resultCount(results.length)}
+            </span>
+          </div>
+        ) : null}
       </header>
 
       {isTrash ? (
@@ -412,6 +470,7 @@ export function EntryList({
           role="list"
           aria-label={t.entryList.flatListAria}
           tabIndex={0}
+          data-clavis-search-state={query.trim() !== "" ? "results" : undefined}
           className="clavis-scroll clavis-focusable clavis-divided flex flex-col"
           style={{ overflowY: "auto", flex: 1, minHeight: 0, paddingBottom: "var(--space-1)" }}
           onKeyDown={(e) => {
@@ -445,14 +504,24 @@ export function EntryList({
             />
           ))}
           {results.length === 0 ? (
-            <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}>
+            <div
+              className="flex items-center"
+              style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
+              data-clavis-search-state={query.trim() !== "" ? "no-results" : undefined}
+            >
               <Ix icon={Search} size="sm" />
               <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-                {filter.view === "recent" && query.trim() === ""
-                  ? t.entryList.nothingUsed
-                  : filter.view === "shared" && query.trim() === ""
-                    ? t.entryList.noShared
-                    : t.nothing.found}
+                {/* S3: a queried list with zero rows is the EXPLICIT
+                    no-results state (the query, quoted, plus what to do
+                    next) — not the old bare "Nothing found" line. The
+                    non-query empties keep their own words. */}
+                {query.trim() !== ""
+                  ? t.search.noResultsFor(query.trim())
+                  : filter.view === "recent" && query.trim() === ""
+                    ? t.entryList.nothingUsed
+                    : filter.view === "shared" && query.trim() === ""
+                      ? t.entryList.noShared
+                      : t.nothing.found}
               </span>
             </div>
           ) : null}

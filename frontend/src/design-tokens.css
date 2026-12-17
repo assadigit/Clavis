@@ -61,6 +61,10 @@
   /* Decorative glyph ink (drag grips): deliberately fainter than
      --text-muted — an affordance, never text. */
   --text-faint: #8D9AAF;
+  /* S3 (2026-12-17): the search-match highlight fill (Obsidian-style,
+     on the matched runes of names and note snippets). Light: a soft
+     amber wash — --text 13.9:1, --text-muted 5.05:1 on it (AA both). */
+  --match-hl-bg: #F5EFAE;
   /* The drag-and-drop insertion line's thickness (gap drops). §71 W3:
      --drop-line-hot is the thickness the hovered strip thickens to (the
      hover affordance); --drop-settle-ms is the drop-settle beat. */
@@ -164,6 +168,10 @@ html.solid {
   --color-warning-text: #FFBF00;
   --danger-soft-bg: #382129;                      /* pastel danger resting fill, dark */
   --text-faint: #6E7F9B;                          /* fainter than dark --text-muted */
+  /* S3: the search-match highlight, dark theme — a deep amber ink:
+     --text 11.5:1, --text-muted 5.2:1 on it (AA both; light rides
+     :root's #F5EFAE). */
+  --match-hl-bg: #3A3410;
 
   --backdrop-base: #121A27;
   --backdrop-image: none;

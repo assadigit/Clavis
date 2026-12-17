@@ -102,6 +102,25 @@ export const en = {
      * today's metadata-only index). */
     scopeFull: "Searches names, notes and content",
     scopeMetadata: "Names, notes and tags only",
+    /* S3 (2026-12-17): the Manager's dedicated search-results state — the
+     * results header (label + live count), the explicit no-results line,
+     * and the per-row match-type labels. matchedIn.content is the
+     * spec-mandated NEUTRAL label: never the matched text, never a
+     * snippet, in any UI, tooltip or aria label. */
+    resultsFor: (query: string) => `Results for “${query}”`,
+    resultCount: (n: number) => `${n.toLocaleString()} ${n === 1 ? "result" : "results"}`,
+    noResultsFor: (query: string) => `No results for “${query}” — try another word.`,
+    matchedIn: {
+      name: "Name match",
+      key: "Key match",
+      note: "Note match",
+      category: "Folder match",
+      tag: "Tag match",
+      fieldName: "Custom field match",
+      /* The red line: a content-only hit carries this neutral label —
+       * never the matched text (MASTER-SPEC "Secret handling"). */
+      content: "Matched in secret value",
+    },
   },
 
   /* ---- the copy voice (the retired messages.ts, 1:1 onto @clavis/strings' copy.*) ---- */
