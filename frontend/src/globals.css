@@ -377,6 +377,43 @@ html.solid .clavis-btn-glass:hover {
   opacity: 1; /* a pinned row keeps its accent pin at full strength */
 }
 
+/* ---- S5 (2026-12-17): the RARE actions (the drag grip "Move" + the ----
+   ---- Favorite star) — MASTER-SPEC "Manager hierarchy and item rows". ---
+   Copy and Expand stay always-visible (the plain clavis-row-action rules
+   above); the rare two go fully transparent at idle so the tree stops
+   carrying a permanent action cluster on every row. The mechanics:
+
+   - SPACE RESERVED: opacity, never display/visibility — the hidden
+     controls keep their layout box, so the reveal causes NO layout
+     shift (the hover mandate), and the row's alignment rhythm holds.
+   - KEYBOARD-REACHABLE: pointer-events stays OFF only while hidden so
+     an invisible control never swallows a row click; keyboard focus
+     needs no pointer-events, and every reveal selector below turns the
+     control back on the moment it engages. The tree's arrow-key nav
+     focuses the row div itself — :focus-within matches the row, so a
+     sighted keyboard user sees the rare actions appear on the walked
+     row before Tab reaches them; dnd-kit's KeyboardSensor drag (Enter
+     on the focused grip) is untouched.
+   - THE PINNED STAR STAYS VISIBLE: an active state is information, not
+     noise — a favorited row keeps its accent star at full strength
+     (the selected-row accent-pin precedent directly above); only the
+     idle, un-pinned star hides. */
+.clavis-row-rare {
+  opacity: 0;
+  pointer-events: none;
+}
+.glass-row:hover .clavis-row-rare,
+.glass-row:focus-within .clavis-row-rare,
+.glass-row[data-selected="true"] .clavis-row-rare,
+.clavis-row-rare:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.clavis-row-rare[aria-checked="true"] {
+  opacity: 1; /* the favorited state — visible always */
+  pointer-events: auto;
+}
+
 /* ---- Text helpers (tokens only) ---- */
 .t-text { color: var(--text); }
 .t-muted { color: var(--text-muted); }

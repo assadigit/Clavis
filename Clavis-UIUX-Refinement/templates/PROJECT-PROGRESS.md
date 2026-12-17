@@ -1,14 +1,19 @@
 # Project Progress
-- Current session: 4 complete (S1 audit + roadmap; S2 engine + harness; S3 Manager search UI; S4 Mini-mode search UI); next: S5
-- Overall completion: ~40% (engine + harness + both search UIs done — Manager S3 + Mini-mode S4; the presentation/polish sessions remain)
-- Planned sessions: 10 total (S1–S4 done; S5–S10 remaining; within the 5–15 target)
+- Current session: 5 complete (S1 audit + roadmap; S2 engine + harness; S3 Manager search UI; S4 Mini-mode search UI; S5 Manager hierarchy + item rows); next: S6
+- Overall completion: ~50% (engine + harness + both search UIs + the tree/rows presentation round done; the sidebar/editors/visual/Android sessions remain)
+- Planned sessions: 10 total (S1–S5 done; S6–S10 remaining; within the 5–15 target)
 - Current branch: main
-- Last commit: S4 the Mini-mode search UI round (the compact match context in the popup + the Recent-first byte-for-byte proof + the neutral label pinned + 9 pins + 8 VLM captures — see CHANGELOG / HANDOFF for the hashes)
-- Last push: 2026-12-17 (S4 code + tests + eight popup VLM assets + the four ledger docs)
-- Current phase: Mini-mode search UI — COMPLETE; entering S5 (Manager hierarchy + item rows)
+- Last commit: S5 the Manager hierarchy + item rows round (the inline folder counts + the rare-action reveal + 10 pins + 8 VLM captures — see CHANGELOG / HANDOFF for the hashes)
+- Last push: 2026-12-17 (S5 code + tests + eight Manager VLM assets + the four ledger docs)
+- Current phase: Manager hierarchy + item rows — COMPLETE; entering S6 (Detail sidebar quick-view/quick-edit)
 
 ## Completed
 - Scope and decisions captured (MASTER-SPEC, AGENT-RULES, VLM-VERIFICATION read in full).
+- S5 (M1): the folder rows' counts ride INLINE beside the heading ("Credentials · 5 entries" — the MASTER-SPEC's own example shape; the dictionary's tree.folderCount reused byte-identical, the popup's own use untouched; the middot is punctuation-only + aria-hidden). The single-line folder row fixes the inverted hierarchy (§129 R5 suppresses the folder name in under-folder meta, so the OLD two-line folder rows were TALLER than their name-only entries — folders now read as the compact group headers entries hang under). Tree ARIA, expand/collapse, ordering, drag/drop semantics byte-equivalent.
+- S5 (M2): the ACTION hierarchy — Copy and Expand stay always-visible (§129 R5's quiet-at-idle 0.6 kept, a pinned decision); Move (the drag grip, "Drag to move") and Favorite are RARE: `.clavis-row-rare` = opacity 0 + pointer-events:none at idle with the space RESERVED (no layout shift — the VLM verified "reserved slots without pushing content"), revealed on row hover / focus-within (arrow-key row focus) / the selected row / the control's own :focus-visible; keyboard-reachable by construction (focus needs no pointer-events; dnd-kit's tabIndex-0 activator untouched — the keyboard drag lifted a row in the harness). The PINNED star stays visible (an active state is information, not noise). The S3 match chrome untouched (chip + highlight re-pinned under the new treatment).
+- S5 (M3): 10 new pins (manager-s5.test.tsx — inline counts + singular, two-line entry meta, the class hierarchy, keyboard focus landing on grip+star, DOM presence at idle, the pinned state, the source-pinned reveal CSS, the S3 chrome co-existing, read-only) — suite 379/379 (was 369); gates green (tsc+vite, token lint, string lint 92/0 — zero new strings, contrast 34/34 — no new tokens).
+- S5 (M4): 8 VLM captures (Light/Dark × browse/hover/focus/drag; FAKE data via the harness ?mode=manager) all verified with every difference reported: the pinned fixture star correctly visible; the selected item's TWO tree contexts both reveal (the pre-existing §61 selection semantics — selection matches the id, both rows carry data-selected); a dark-theme contrast nit on the revealed icons over the selection tint (the muted pair is AA 4.68:1; the faint grip is a non-text affordance — S8's tuning); the drag chip's glass translucency (pre-existing §71 overlay — S8); the capture-vehicle lessons (pointer-parking contaminates focus captures — re-shot parked; the harness controls bar overlaps the tree bottom — hidden via eval for the drag captures only).
+- S5 (harness): `?mode=manager` — the S3-wished inverse of ?mode=popup: the Manager stands alone for tree captures (the popup stage never mounts; the controls bar keeps only the Dark toggle).
 - S4 (M1): the popup's Recent-first empty state preserved byte-for-byte — mechanically proven (the same fixture rendered by the pre-S4 and post-S4 rows.tsx, HTML diffed character-identical, 8104 bytes) + the structural pin (headers/order/Open Clavis/zero match chrome) + the 11 pre-existing popup suites green.
 - S4 (M2): the queried palette renders the COMPACT match context reusing the S3 pieces (matchInfo, HighlightText/MatchChip, matchedIn en+fa) under the COMPACT SLOT RULE (DECISIONS §136): the chip beside the name, the note snippet after it, the folder meta yields in query mode, the masked preview's cap tightens ×5→×3 with a chip — single-line rows on the 28px rhythm; data-clavis-search-state markers; the S2 row-keyed selection + late-merge tier order re-pinned under the new presentation; Open Clavis visible in results + no-results states (pinned).
 - S4 (M3): secret handling in the popup — the neutral "Matched in secret value" chip on content-only rows (never matched text, never a snippet, no tooltip — the red line pinned: the row's text never contains the query word); one-click copy + Enter-copy untouched (pinned); Ctrl+Shift+Space untouched (no code path near it).
@@ -31,19 +36,20 @@
 - S1: 10-session roadmap with checkpoints/tests/VLM gates defined.
 
 ## Remaining
-- S5: Manager hierarchy + item rows (density, inline counts, hover-only rare actions, drag affordances).
 - S6: sidebar quick-view/quick-edit (inline title edit, one Copy, visibility disclosure).
 - S7: editors + overflow/custom-fields polish (orange subtitle removal, compact empty state).
-- S8: visual system pass Light + Dark (tokens, states, AA, no layout shift).
+- S8: visual system pass Light + Dark (tokens, states, AA, no layout shift) — owns the S5 VLM cosmetic notes: the dark revealed-icon contrast over the selection tint, the drag chip's glass translucency in light.
 - S9: Android conservative polish in `assadigit/Clavis-mobile` (own baseline; mirrored search fix).
 - S10: final acceptance + lockstep release + known-issues report.
 
 ## Risks
-- Go toolchain still not present in the sandbox — S4 is frontend-only (no Go change), so no Go gate was needed this round; every later Go-touching session does the CI-verified push (or installs a local toolchain).
-- The popup's note-snippet state has no harness fixture (the FAKE vault carries no notes) — the snippet case is pinned by the S4 jsdom tests but never captured visually; a later session may add a note to a FAKE item if a VLM pass over the snippet state is wanted.
-- Long names truncate in queried popup rows (the 154px neutral chip + the ×3 preview cap: "FAKE Credentials f…") at roughly the same level they already truncate in browse mode — the S5 density round owns the deeper row-composition work.
-- The VLM's dark-theme cosmetic notes (dim muted preview, subtle chip borders, amber wash reading soft) — all pairs are AA-gated (34/34); S8's visual pass owns any tuning.
-- S2+ sessions must prefer guard-clearing words when pinning popup/search behavior against FAKE fixtures ("FAKE"-prefixed names push real words off position 0) — the arithmetic is documented in each pin (the "git" lesson, DECISIONS §134).
+- Long names still truncate in the tree rows at roughly the pre-S5 level ("FA…", "FAKE Grafana …") — the RESERVED-SPACE decision (opacity, not overlay) keeps the hidden controls' layout boxes, so the name budget is unchanged; the overlay alternative would reclaim ~2 icon slots but risks the hover shift the mandate forbids. The left sidebar's "Crede…" truncation is the same pre-existing family (S8 owns row-composition tuning; a bigger column needs the owner's call).
+- Go toolchain still not present in the sandbox — S5 is frontend-only (no Go change), so no Go gate was needed this round; every later Go-touching session does the CI-verified push (or installs a local toolchain).
+- The selected item's TWO tree contexts (member row + loose row) both reveal the rare actions and both carry the selection tint — pre-existing §61 selection semantics (selection matches kind+id, both rows render data-selected), now more visible with the reveal; if the owner wants member rows to not mirror the selection, that is a separate semantics change to decide in a later session.
+- The capture-vehicle lessons (DECISIONS §137): agent-browser's pointer parks where its last action left it — focus captures must park the pointer outside the tree first; the harness controls bar (viewport-bottom) overlaps the tree's bottom rows — the drag captures hid it via eval (harness chrome only), and a later session may move it into a corner.
+- The popup's note-snippet state has no harness fixture (the FAKE vault carries no notes) — carried over from S4; a later session may add a note to a FAKE item.
+- The VLM's dark-theme cosmetic notes (dim muted preview, subtle chip borders, amber wash reading soft — S4; the revealed icons over the selection tint, the light drag chip's glass translucency — S5) — all pairs are AA-gated (34/34); S8's visual pass owns any tuning.
+- S2+ sessions must prefer guard-clearing words when pinning popup/search behavior against FAKE fixtures ("FAKE"-prefixed names push real words off position 0) — the arithmetic is documented in each pin (the "git" lesson, DECISIONS §134); S5's pins inherit the rule (the "graf" fixture deliberately drops the FAKE prefix, mirroring S3).
 - Android baseline pending (S9).
 - AGENTS.md "single agent-rules file" vs the package's `agent-rules/AGENT-RULES.md` — coexisting by owner instruction this round; merge/retire decision at project end (DECISIONS §133).
 - Version naming for the release pair is the owner's call (§127); recommended default: stair-step v1.31.0/v0.31.0.

@@ -379,9 +379,17 @@ function HarnessRoot() {
   /* S2: the clean-capture mode — ?mode=popup hides the Manager so the
      popup mount stands alone for the VLM gates (the comment that promised
      it now tells the truth). The dark checkbox rides the controls bar in
-     both modes (the Manager's own Appearance setting stays the app path). */
+     both modes (the Manager's own Appearance setting stays the app path).
+     S5: the INVERSE — ?mode=manager hides the popup stage so the Manager
+     stands alone for the tree VLM gates (S3's recorded wish: "clean
+     captures of the Manager alone would need a hide-toggle"); the
+     controls bar keeps the Dark toggle, drops the popup-only controls
+     (redact/delay/reopen), and the popup element never mounts. */
   const [popupOnly] = useState(
     () => new URLSearchParams(window.location.search).get("mode") === "popup",
+  );
+  const [managerOnly] = useState(
+    () => new URLSearchParams(window.location.search).get("mode") === "manager",
   );
   const maximized = useMaximized();
 
@@ -884,6 +892,7 @@ function HarnessRoot() {
         onToggleDark={flipDark}
         onOpenManager={() => setPopupOpen(false)}
         onReopen={() => setPopupOpen(true)}
+        managerOnly={managerOnly}
       />
       <Toaster position="bottom-center" duration={4000} />
     </>
@@ -892,7 +901,10 @@ function HarnessRoot() {
 
 /** The Mini-mode mount's chrome (dev-only): the popup panel plus the
  *  harness controls — the scope toggle (the real setting) and the
- *  contentMatches delay slider (the race simulator). FAKE data only. */
+ *  contentMatches delay slider (the race simulator). FAKE data only.
+ *  S5: managerOnly (?mode=manager) skips the popup stage AND the
+ *  popup-only controls — only the Dark toggle stays, so Manager tree
+ *  captures are clean while the theme flip remains clickable. */
 function HarnessPopupMount({
   state,
   call,
@@ -905,6 +917,7 @@ function HarnessPopupMount({
   onToggleDark,
   onOpenManager,
   onReopen,
+  managerOnly,
 }: {
   state: ClavisState;
   call: CallFn;
@@ -917,8 +930,9 @@ function HarnessPopupMount({
   onToggleDark: () => void;
   onOpenManager: () => void;
   onReopen: () => void;
+  managerOnly: boolean;
 }) {
-  const panel = (
+  const panel = managerOnly ? null : (
     <Popup
       open={open}
       onHide={onOpenManager}
@@ -932,6 +946,7 @@ function HarnessPopupMount({
   );
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 80, pointerEvents: "none" }}>
+      {!managerOnly ? (
       <div
         style={{
           position: "absolute",
@@ -954,6 +969,7 @@ function HarnessPopupMount({
           </div>
         </div>
       </div>
+      ) : null}
       {/* The controls bar (harness chrome, never shipped): toggle + delay,
           anchored to the viewport BOTTOM, outside the centered stage — the
           popup's fixed panel owns the stage and the controls must never
@@ -979,30 +995,39 @@ function HarnessPopupMount({
           pointerEvents: "auto",
         }}
       >
-          <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-            <input type="checkbox" checked={redactContent} onChange={onToggleRedact} />
-            Redact content from search
-          </label>
+          {/* S5: the popup-only controls hide in ?mode=manager — the
+              Manager capture needs only the theme flip (the popup's own
+              scope/delay controls belong to its stage, which is skipped). */}
+          {!managerOnly ? (
+            <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+              <input type="checkbox" checked={redactContent} onChange={onToggleRedact} />
+              Redact content from search
+            </label>
+          ) : null}
           <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
             <input type="checkbox" checked={dark} onChange={onToggleDark} />
             Dark
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            contentMatches delay
-            <input
-              type="range"
-              min={0}
-              max={2000}
-              step={100}
-              value={contentDelay}
-              onChange={(e) => onContentDelay(Number(e.target.value))}
-              style={{ width: 120 }}
-            />
-            <span style={{ width: 52 }}>{contentDelay} ms</span>
-          </label>
-          <button type="button" onClick={onReopen} style={{ marginLeft: "auto" }}>
-            Reopen popup
-          </button>
+          {!managerOnly ? (
+            <>
+              <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                contentMatches delay
+                <input
+                  type="range"
+                  min={0}
+                  max={2000}
+                  step={100}
+                  value={contentDelay}
+                  onChange={(e) => onContentDelay(Number(e.target.value))}
+                  style={{ width: 120 }}
+                />
+                <span style={{ width: 52 }}>{contentDelay} ms</span>
+              </label>
+              <button type="button" onClick={onReopen} style={{ marginLeft: "auto" }}>
+                Reopen popup
+              </button>
+            </>
+          ) : null}
       </div>
     </div>
   );

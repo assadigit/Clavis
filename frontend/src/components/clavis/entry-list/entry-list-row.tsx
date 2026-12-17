@@ -9,6 +9,17 @@
  * (the Maximize2 glyph, like the inline editor's affordances) — one click
  * from the list opens the item in the big modal editor, no detour through
  * the tight inline editor first.
+ *
+ * S5 (2026-12-17, MASTER-SPEC "Manager hierarchy and item rows"): the
+ * ACTION hierarchy lands here — Copy and Expand stay always-visible
+ * (the plain clavis-row-action quiet-at-idle treatment, §129 R5, kept);
+ * the Favorite joins the drag grip as a RARE action (clavis-row-rare):
+ * transparent at idle with its space reserved (no layout shift), revealed
+ * by globals.css on row hover, row focus-within (arrow-key focus lands
+ * on the row div), row selection and the button's own keyboard focus —
+ * keyboard-reachable by construction (pointer-events never gate focus).
+ * The flat/search rows share this component; the S3 match-context
+ * rendering (chips, highlighting, snippets) is untouched.
  */
 "use client";
 
@@ -254,10 +265,15 @@ export function EntryListRow({
         <Ix icon={copied ? Check : ClipboardCopy} size="sm" />
       </button>
       {/* Favorite toggle (the pinned flag — SPEC §5.1 ranking + the
-          Favorites view): always visible, accent when favorited. */}
+          Favorites view). S5: a RARE action — clavis-row-rare reveals on
+          hover/focus/selection (globals.css); the PINNED state stays
+          visible always (an active state is information, not noise — the
+          accent star reads at full strength, the selected-row precedent).
+          Still role=switch + aria-checked, still keyboard-focusable when
+          transparent (focus needs no pointer-events). */}
       <button
         type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
+        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-row-rare"
         role="switch"
         aria-checked={row.pinned}
         aria-label={row.pinned ? t.listRow.favoriteOff(row.name) : t.listRow.favoriteOn(row.name)}

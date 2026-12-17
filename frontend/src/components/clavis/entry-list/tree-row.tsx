@@ -7,6 +7,15 @@
  * group rows are droppables — the Manage-items modal's dnd-kit pattern
  * (PointerSensor + KeyboardSensor on a grip, never on the whole row, so
  * drag never fights click-to-select).
+ *
+ * S5 (2026-12-17, MASTER-SPEC "Manager hierarchy and item rows"): the
+ * folder row's count moved INLINE beside the heading ("Prompts · 2
+ * entries" — one line, the heading-to-count gap closed; the row drops its
+ * second subtext line so folders read as the group headers entries hang
+ * under), and the grip joins the hover/focus-only RARE actions
+ * (clavis-row-rare, entry-list-row.tsx's Favorite the other): hidden at
+ * idle with its space reserved, revealed on row hover/focus/selection —
+ * listeners, droppables and ARIA byte-equivalent (drag/drop untouched).
  */
 "use client";
 
@@ -73,7 +82,12 @@ function Grip({
       {...handle.listeners}
       aria-label={t.tree.dragGrip(name)}
       title={t.tree.dragToMove}
-      className="clavis-focusable"
+      /* S5: clavis-row-rare — the grip is the row's Move affordance, a
+         rare action: transparent (space reserved) until the row engages,
+         revealed by globals.css on hover/focus-within/selection and by
+         the grip's own keyboard focus. The dnd-kit listeners ride the
+         button exactly as before (drag/drop untouched). */
+      className="clavis-focusable clavis-row-rare"
       style={{
         display: "inline-flex",
         /* Faint on purpose: the grip is an affordance, not content — it
@@ -168,12 +182,24 @@ export function TreeRowView(props: TreeRowViewProps) {
       >
         {chevron}
         <EntryTypeIcon kind="category" isSecret={false} size="sm" style={{ color: "var(--text-muted)" }} />
-        <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "var(--space-1)", minWidth: 0 }}>
-          <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
+        {/* S5: the count rides INLINE beside the heading ("Prompts · 2
+            entries" — MASTER-SPEC "close to folder heading, reduce the
+            gap"), one line: the folder reads as the group header its
+            entries hang under, distinct from the two-line entry rows.
+            The middot is punctuation only (the string lint's symbol
+            exemption — the count words themselves stay the dictionary's
+            tree.folderCount, byte-identical for the popup's reuse) and
+            aria-hidden so screen readers read name then count. */}
+        <span className="flex min-w-0 flex-1 items-baseline" style={{ gap: "var(--space-2)", minWidth: 0 }}>
+          <span className="min-w-0 truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
             {row.name}
           </span>
-          <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>
-            {t.tree.folderCount(row.count)}
+          <span
+            className="t-muted"
+            dir="auto"
+            style={{ fontSize: "var(--text-xs)", flexShrink: 0, whiteSpace: "nowrap" }}
+          >
+            <span aria-hidden>·</span> {t.tree.folderCount(row.count)}
           </span>
         </span>
         {grip}
