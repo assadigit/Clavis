@@ -19,6 +19,24 @@
  * member list (§3.3b) is unchanged. The row builders are pure functions
  * (buildTopRows / buildLocationRows) so back() can compute the parent
  * view's exact rows and restore the selection onto the row you left.
+ *
+ * S4 (2026-12-17): the COMPACT match context — a worded query renders
+ * each row's S3 safe context in compact form (MASTER-SPEC "Mini-mode
+ * search UI"): the name's matched runes carry the amber wash, the
+ * match-type chip sits beside the name, and a NOTE snippet rides the
+ * row's ONE context slot after the chip — while the folder/tags meta
+ * yields in query mode (the Manager's S3 row likewise swaps its meta
+ * line for the snippet) and the masked preview's cap tightens (×5 → ×3
+ * of --space-6) so the NAME keeps its room. Rows stay SINGLE-LINE on
+ * the 28px rhythm — the compact difference from the Manager's two-line
+ * row. Every piece is reused from S3: matchInfo
+ * (lib/clavis/search-match.ts, the pure derivation), HighlightText/
+ * MatchChip (entry-list/search-row-bits.tsx), the search.matchedIn
+ * strings. The EMPTY query renders byte-for-byte as before: `match` is
+ * computed ONLY when the query carries a word, so the Recent/Favorites
+ * rows paint exactly today's DOM (M1's red line). The content-only row
+ * carries the NEUTRAL "Matched in secret value" chip — never matched
+ * text, never a snippet (the envelope's red line).
  */
 "use client";
 
@@ -26,13 +44,37 @@ import { Fragment, useMemo } from "react";
 import { Check, ChevronRight, ClipboardCopy, Search } from "lucide-react";
 import { compareEntries, compareRecent, homeEntries, searchEntries } from "@/lib/clavis/search";
 import { useStrings } from "@/lib/clavis/i18n";
+import { matchInfo, type MatchInfo } from "@/lib/clavis/search-match";
 import type { SearchEntry } from "@/lib/clavis/search";
 import type { Group, Item, VaultData } from "@/lib/clavis/types";
 import { groupById, groupMemberKeys, metaLine, rowPreview, subtreeCounts } from "../derive";
 import { EntryTypeIcon, Ix } from "../icons";
+import { HighlightText, MatchChip } from "../entry-list/search-row-bits";
 
 /** How many rows the default (empty-query) list shows. */
 export const RECENT_LIMIT = 10;
+
+/**
+ * S4: the compact match context for one entry under one query — computed
+ * ONLY when the query carries a word (an empty query answers undefined, so
+ * the default list's rows render byte-for-byte as before, and a
+ * filter-only query (#tag/@folder) has no words to match either).
+ * `contentIds` is the ids-only content set; the envelope's red line rides
+ * inside matchInfo: a content-only row gets the neutral kind, never text.
+ * A worded query whose match carries NOTHING (no ranges, no snippet, no
+ * field kind — the filter-only shape) also answers undefined, so those
+ * rows keep today's name+meta+preview rendering exactly.
+ */
+function compactMatch(
+  query: string,
+  e: SearchEntry,
+  contentIds: ReadonlySet<string> | null | undefined
+): MatchInfo | undefined {
+  if (query.trim() === "") return undefined;
+  const mi = matchInfo(query, e, contentIds ?? null);
+  if (mi.nameRanges.length === 0 && mi.snippet === null && mi.fieldKind === null) return undefined;
+  return mi;
+}
 
 /**
  * One step of the drill-down path (v1.11.0, DECISIONS.md §51): a folder
@@ -83,7 +125,7 @@ export function buildTopRows(
   } else {
     list = results;
   }
-  return list.map((e) => entryToRow(e, itemMap, groupMap, catCounts));
+  return list.map((e) => entryToRow(e, itemMap, groupMap, catCounts, compactMatch(query, e, contentIds)));
 }
 
 /** Map one search entry to its palette row (shared by the home list and the
@@ -92,7 +134,8 @@ function entryToRow(
   e: SearchEntry,
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
-  catCounts: Map<string, number>
+  catCounts: Map<string, number>,
+  match?: MatchInfo
 ): PopupRow {
   if (e.kind === "category") {
     /* A folder row: there is nothing to copy — Enter/→ drills into it.
@@ -104,6 +147,7 @@ function entryToRow(
       meta: "folder",
       isSecret: false,
       preview: `${catCounts.get(e.id) ?? 0} entries`,
+      match,
     };
   }
   if (e.kind === "group") {
@@ -111,10 +155,10 @@ function entryToRow(
     if (g && g.mode === "document") {
       /* Whole-document groups carry a file, not members (§40). */
       const stats = `document · ${(g.docChars ?? 0).toLocaleString()} chars`;
-      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, icon: g.icon, preview: stats };
+      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, icon: g.icon, preview: stats, match };
     }
     const count = g ? g.itemIds.filter((id) => itemMap.has(id)).length : 0;
-    return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: false, icon: g?.icon, preview: `${count} items` };
+    return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: false, icon: g?.icon, preview: `${count} items`, match };
   }
   const it = itemMap.get(e.id);
   return {
@@ -127,6 +171,7 @@ function entryToRow(
     // v1.17.0 §59: full items preview their value (the envelope exception);
     // partial items show dots + the gated hint.
     preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
+    match,
   };
 }
 
@@ -169,6 +214,7 @@ export function buildLocationRows(
         isSecret: it?.isSecret ?? false,
         icon: it?.icon,
         preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
+        match: compactMatch(query, e, contentIds),
       };
     });
   }
@@ -183,7 +229,8 @@ export function buildLocationRows(
   /* Subfolders always first, search order preserved within each class. */
   const folders = results.filter((e) => e.kind === "category");
   const rest = results.filter((e) => e.kind !== "category");
-  return [...folders, ...rest].map((e) => entryToRow(e, itemMap, groupMap, subtreeCounts(data)));
+  const counts = subtreeCounts(data);
+  return [...folders, ...rest].map((e) => entryToRow(e, itemMap, groupMap, counts, compactMatch(query, e, contentIds)));
 }
 
 export function useTopRows(
@@ -224,6 +271,12 @@ export interface PopupRow {
   preview: string;
   /* §128 W5: the picked emoji (§88), rendered at the row's lead. */
   icon?: string;
+  /* S4 (2026-12-17): the COMPACT match context — present ONLY under a
+   * worded query (compactMatch guards it), so the empty-query rows
+   * render byte-for-byte as before. Derived by lib/clavis/search-match
+   * from the snapshot's own public fields + the ids-only content set;
+   * a content-only hit carries the neutral label, never matched text. */
+  match?: MatchInfo;
 }
 
 /** The copy-feedback state shown in place of the copied row. */
@@ -297,15 +350,37 @@ export function PopupRows({
           <EntryTypeIcon kind={row.kind} isSecret={row.isSecret} size="sm" />
         )}
         {/* v1.9.0: name + meta on ONE baseline (was a two-line stack) — the
-            meta shrinks after the name, the preview stays right-aligned. */}
+            meta shrinks after the name, the preview stays right-aligned.
+            S4 COMPACT SLOT RULE: under a worded query the row's ONE context
+            slot carries the match context — the chip beside the name and,
+            for a note match, the snippet after it — while the folder/tags
+            meta yields (browse-mode context; the Manager's S3 row likewise
+            swaps its meta line for the snippet) and the masked preview's
+            cap tightens (×5 → ×3) so the NAME keeps its room. No `match`
+            (the empty query, a filter-only query) → exactly today's spans,
+            byte-for-byte. The row stays SINGLE-LINE on the 28px rhythm —
+            the compact difference from the Manager's two-line row. */}
         <span className="flex min-w-0 flex-1 items-baseline" style={{ gap: "var(--space-2)" }}>
           <span
             className="truncate"
             style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", flex: "0 1 auto", minWidth: 0 }}
           >
-            {row.name}
+            {row.match ? (
+              <HighlightText text={row.name} ranges={row.match.nameRanges} />
+            ) : (
+              row.name
+            )}
           </span>
-          {row.meta !== "" ? (
+          {row.match && row.match.fieldKind ? <MatchChip kind={row.match.fieldKind} /> : null}
+          {row.match && row.match.snippet !== null ? (
+            <span
+              className="truncate t-muted"
+              dir="auto"
+              style={{ fontSize: "var(--text-xs)", flex: "0 1 auto", minWidth: 0 }}
+            >
+              <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
+            </span>
+          ) : !row.match && row.meta !== "" ? (
             <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)", flex: "0 1 auto", minWidth: 0 }}>
               {row.meta}
             </span>
@@ -314,7 +389,7 @@ export function PopupRows({
         <span
           className="t-mono t-muted truncate"
           dir="auto"
-          style={{ fontSize: "var(--text-xs)", maxWidth: "calc(var(--space-6) * 5)" }}
+          style={{ fontSize: "var(--text-xs)", maxWidth: row.match ? "calc(var(--space-6) * 3)" : "calc(var(--space-6) * 5)" }}
         >
           {row.preview}
         </span>
@@ -338,6 +413,11 @@ export function PopupRows({
       id="clavis-popup-list"
       role="listbox"
       aria-label={t.quick.resultsAria}
+      /* S4: the state marker (invisible, no chrome): "results" only while
+         the query carries a word — the empty query renders the attribute
+         away entirely, so the Recent/Favorites list keeps today's DOM
+         byte-for-byte (M1). The pins and the VLM gates anchor on it. */
+      data-clavis-search-state={query.trim() !== "" ? "results" : undefined}
       className="clavis-popup-rows clavis-scroll flex flex-col"
       style={{ gap: 0, padding: "0 var(--space-2) calc(var(--space-1) / 2)" }}
     >
@@ -375,6 +455,10 @@ export function PopupRows({
           <button
             type="button"
             className="glass-row flex items-center"
+            /* S4: the queried zero-rows state carries its own marker — the
+               pins and the VLM gates anchor on it (the create offer stays
+               the popup's no-results affordance, untouched). */
+            data-clavis-search-state={query.trim() !== "" ? "no-results" : undefined}
             style={{ gap: "var(--space-2)", padding: "var(--space-1) var(--space-2)", minHeight: "var(--clavis-row-h)", cursor: "pointer" }}
             onClick={() => onCreateItem(query.trim())}
           >
