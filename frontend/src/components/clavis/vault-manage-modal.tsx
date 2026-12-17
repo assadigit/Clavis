@@ -86,7 +86,12 @@ export function VaultManageModal(props: VaultManageModalProps) {
         <div className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }} data-testid="vault-manage-count">
           {t.vault.count(vaults.length)}
         </div>
-        <div className="clavis-scroll" style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", maxHeight: "calc(var(--clavis-modal-vh, 100dvh) - var(--space-12))", overflowY: "auto" }} data-testid="vault-manage-list">
+        {/* S8 (the visual pass): the list's maxHeight rode a --space-12
+            token that does not exist (the dangling-var sweep's find), so
+            the whole calc was invalid and the cap never applied — the
+            modal's own body scroll silently took over. The intended 48px
+            reserve is expressed with real tokens: space-6 + space-4. */}
+        <div className="clavis-scroll" style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", maxHeight: "calc(var(--clavis-modal-vh, 100dvh) - var(--space-6) - var(--space-4))", overflowY: "auto" }} data-testid="vault-manage-list">
           {vaults.map((v) => {
             const isActive = v.id === active.id;
             const folder = `${dataDir}\\vaults\\${v.id}`;

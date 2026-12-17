@@ -464,7 +464,14 @@ export function TreeView({
       {/* §71 W3 — the drop-settle: during the drag the overlay rides the
           pointer as the dragged row's name chip; on drop it fades + scales
           into the landing slot over 150 ms (the snap killed), then the
-          drag state tears down and the row re-renders in place. */}
+          drag state tears down and the row re-renders in place.
+          S8 (the visual pass): the chip's surface/text rode two tokens
+          that do not exist (--color-surface / --text-primary, the
+          pre-Bitwarden names the rename never reached), so its
+          background silently fell back to transparent and the rows
+          behind bled through the "chip" (the light-theme VLM find).
+          Both now ride the real flat tokens: an OPAQUE --glass-bg chip
+          like every menu/modal — same recipe in Light and Dark. */}
       <DragOverlay dropAnimation={null}>
         {activeDrag !== null && overlayName !== null ? (
           <div
@@ -475,18 +482,18 @@ export function TreeView({
               gap: "var(--space-2)",
               padding: "var(--space-2) var(--space-3)",
               borderRadius: "var(--radius-row)",
-              background: "var(--color-surface)",
+              background: "var(--glass-bg)",
               border: "1px solid var(--color-accent-text)",
               boxShadow: "var(--overlay-shadow)",
               fontSize: "var(--text-sm)",
               fontWeight: "var(--weight-medium)",
-              color: "var(--text-primary)",
+              color: "var(--text)",
               opacity: settling ? 0 : 1,
               transform: settling ? "scale(0.92)" : "scale(1)",
               transition: `opacity ${DROP_SETTLE_MS}ms ease, transform ${DROP_SETTLE_MS}ms ease`,
             }}
           >
-            <Ix icon={GripVertical} size="sm" style={{ color: "var(--text-faint)" }} />
+            <Ix icon={GripVertical} size="sm" style={{ color: "var(--text-muted)" }} />
             <span className="truncate" dir="auto">
               {overlayName}
             </span>

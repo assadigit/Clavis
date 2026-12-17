@@ -953,7 +953,12 @@ export function ItemEditor(props: ItemEditorProps) {
             aria-label={t.editorFields.icon}
             title={draft.icon === "" ? t.editorFields.iconChangeHint : `${t.editorFields.iconChangeHint} — ${t.editorFields.icon}: ${draft.icon}`}
             disabled={readOnly}
-            style={{ padding: "var(--space-1)", flexShrink: 0 }}
+            /* S8 (the visual pass): the flanking buttons give the S6
+               title's full-width focus ring 3px more clearance on each
+               side (the ring is a box-shadow, so this is breathing room,
+               never a shift — the margin is constant across the title's
+               display and edit states, both pinned same-box by S6). */
+            style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
           >
             <Ix icon={Smile} size="sm" />
           </button>
@@ -986,7 +991,10 @@ export function ItemEditor(props: ItemEditorProps) {
               onClick={onOpenFullEditor}
               aria-label={t.editorFields.openFullEditorAria}
               title={t.editorFields.fullEditorTitle}
-              style={{ padding: "var(--space-1)", flexShrink: 0 }}
+              /* S8: the ring-clearance margin — the title input's 3px focus
+                 halo was 9px from this button (the S6 VLM's "tight, not
+                 overlapping" note); +4px makes 13px. */
+              style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineStart: "var(--space-1)" }}
             >
               <Ix icon={Maximize2} size="sm" />
             </button>

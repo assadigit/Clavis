@@ -90,9 +90,16 @@ function Grip({
       className="clavis-focusable clavis-row-rare"
       style={{
         display: "inline-flex",
-        /* Faint on purpose: the grip is an affordance, not content — it
-           must whisper until the pointer finds it (the "too dark" ask). */
-        color: "var(--text-faint)",
+        /* S8 (the visual pass): the grip's glyph rides --text-muted, not
+           --text-faint — the S5 faint value measured 2.24:1 (light) /
+           2.83:1 (dark) over the selection tint, below WCAG 1.4.11's 3:1
+           for a visible component glyph, in BOTH themes. The grip is
+           invisible at idle (the rare-action opacity-0 rule carries the
+           "whisper"), so its revealed state is the ONLY state a user
+           sees — and revealed must read. Muted = 4.68:1 / 4.78:1 on a
+           selected row, the same treatment the Favorite star beside it
+           already had. */
+        color: "var(--text-muted)",
         background: "transparent",
         border: "none",
         cursor: "grab",

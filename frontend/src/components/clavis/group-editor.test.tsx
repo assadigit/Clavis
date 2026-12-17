@@ -675,10 +675,12 @@ describe("GroupEditor — S7 the sidebar title's click-to-edit (editors/inline-t
     await user.type(screen.getByLabelText("Rename"), "FAKE Gone away");
     await user.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "FAKE Deploy set" })).toBeTruthy();
-    /* Not dirty: the §58-era disabled Saved button still speaks (this
-       editor kept F-020's shape — only the ITEM editor got S6's quiet
-       line; the group editor's save slot is out of S7's scope). */
-    expect(screen.getByRole("button", { name: "Saved — no changes yet" })).toBeTruthy();
+    /* Not dirty: the quiet Saved status still speaks — S8's visual pass
+       mirrored S6's item-editor shape into this sibling editor (the
+       master-spec's "avoid a large permanent Saved button"; the S8 VLM
+       sweep's find — the old F-020 disabled button is gone, the Save
+       button takes the slot the moment the draft is dirty). */
+    expect(screen.getByRole("status").textContent).toBe("Saved");
   });
 
   it("a DOCUMENT group's title carries the same affordance (one model across the detail column)", async () => {

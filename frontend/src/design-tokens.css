@@ -158,7 +158,7 @@ html.solid {
   --color-neutral: #525B6A;
 
   --text: #F3F6F9;                               /* BW dark text-main */
-  --text-muted: #97A8C5;                         /* BW dark text-muted, lightened for AA — 6.2:1 on panels, 4.78:1 on selected rows (v1.3.1) */
+  --text-muted: #A0B2CF;                         /* BW dark text-muted, lifted a step for AA headroom (S8's visual pass, the "dim but legible" note) — 6.98:1 on panels, 5.35:1 on selected rows, 8.12:1 on canvas, 5.82:1 on the match highlight (v1.3.1 had lightened to #97A8C5 = 6.23/4.78; body text stays the ceiling at 13.84:1, muted reads clearly secondary) */
   --text-on-primary: #121A27;                    /* dark text on the light-blue button */
   --text-on-accent: #121A27;
 

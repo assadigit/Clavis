@@ -586,16 +586,24 @@ export function GroupEditor(props: GroupEditorProps) {
                 disabled={saving}
               />
             ) : (
-              /* F-020 (UI-audit round 1 Phase 7): a visible, disabled "Saved"
-                 state when the form is clean. */
-              <Btn
-                variant="primary"
-                icon={Check}
-                label={t.common.saved}
-                disabled
-                ariaLabel={t.editorFields.savedNoChanges}
-                title={t.editorFields.noChangesYet}
-              />
+              /* S8 (the visual pass): the quiet Saved, mirroring S6's
+                 item-editor shape — the clean form speaks a small muted
+                 status line instead of F-020's large permanently-disabled
+                 primary button (the master-spec's "avoid a large
+                 permanent Saved button if equivalent quiet feedback is
+                 possible"; the S6 round reshaped the item editor, this
+                 sibling editor kept the old shape — the S8 VLM sweep's
+                 find). F-020's slot is kept (visible from first paint),
+                 the Save button takes the slot the moment the draft is
+                 dirty, and the save toast still fires on every save. */
+              <span
+                className="t-muted flex items-center"
+                role="status"
+                style={{ gap: "var(--space-1)", fontSize: "var(--text-sm)" }}
+              >
+                <Ix icon={Check} size="sm" style={{ width: "var(--text-sm)", height: "var(--text-sm)" }} />
+                {t.common.saved}
+              </span>
             )
           ) : null}
           {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
