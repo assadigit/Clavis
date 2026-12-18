@@ -117,9 +117,13 @@ export function EntryListRow({
   const rowStyle: CSSProperties = {
     gap: "var(--space-3)",
     padding: "var(--space-2) var(--space-3)",
+    /* U7 (UX Round 2, S2): the indent step halves (space-2 → space-1 per
+       level) with a floor at depth 3 — a two-word name (~14 chars) at
+       depth 1 buys back the width it needs at the default 1000×680. The
+       flat rows (no tree hooks) keep their plain padding, byte-identical. */
     paddingInlineStart:   /* logical (§120): the tree indent mirrors in RTL */
       tree && tree.indent > 0
-        ? `calc(var(--space-3) + ${tree.indent} * var(--space-2))`
+        ? `calc(var(--space-3) + ${Math.min(tree.indent, 3)} * var(--space-1))`
         : undefined,
     /* §129 R5: tree rows ride the taller --tree-row-min-h; the flat list's
        rows stay exactly as they were (the tree-only hooks carry the
@@ -170,7 +174,10 @@ export function EntryListRow({
               row.name
             )}
           </span>
-          {row.isShared ? (
+          {/* U7 (UX Round 2, S2): the shared chip rides the NAME line only
+              in the flat rows (byte-identical today's shape); tree rows
+              demote it to the second line below — the name gets the line. */}
+          {row.isShared && !tree ? (
             <span
               className="glass-chip inline-flex items-center"
               title={t.listRow.sharedTitle}
@@ -192,6 +199,35 @@ export function EntryListRow({
           <span className="truncate t-muted" dir="auto" style={{ fontSize: "var(--text-xs)" }}>
             <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
           </span>
+        ) : tree && (row.kind === "group" || row.isShared) ? (
+          /* U7 (UX Round 2, S2): the tree row's demoted second line — the
+             group's count ("2 items" / "document · 120 chars") and the
+             shared item's chip move OFF the name's line so a two-word
+             name owns it at every depth. Flat rows keep today's shapes
+             byte-identical (the branches below). */
+          <span
+            className="flex min-w-0 items-center"
+            style={{ gap: "var(--space-2)", fontSize: "var(--text-xs)" }}
+          >
+            {row.meta !== "" ? (
+              <span className="truncate t-muted">{row.meta}</span>
+            ) : null}
+            {row.kind === "group" ? (
+              <span className="t-muted" style={{ flexShrink: 0 }}>
+                {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+              </span>
+            ) : null}
+            {row.isShared ? (
+              <span
+                className="glass-chip inline-flex items-center"
+                title={t.listRow.sharedTitle}
+                style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--color-accent-text)", flexShrink: 0, lineHeight: 1.2 }}
+              >
+                <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)" }} />
+                {t.listRow.shared}
+              </span>
+            ) : null}
+          </span>
         ) : row.meta !== "" ? (
           <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>
             {row.meta}
@@ -208,7 +244,11 @@ export function EntryListRow({
           {digits(row.shared)}
         </span>
       ) : null}
-      {row.kind === "group" ? (
+      {row.kind === "group" && !tree ? (
+        /* U7 (UX Round 2, S2): the group's trailing count keeps its spot
+            on the NAME's line only in the flat rows — tree rows demote it
+            to the second line (the branch above), where it no longer
+            eats the name's width. */
         <span
           className="t-muted"
           style={{

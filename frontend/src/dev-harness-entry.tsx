@@ -201,6 +201,20 @@ function makeVault(): HarnessVault {
           fieldsCount: 2,
           useCount: 0,
         }),
+        /* UX Round 2 S2 M3 harness data: the U7 done-criterion probe — a
+           two-word 14-character name ("FAKE Mainframe") at depth 1, so the
+           1000×680 capture can prove both words render with no ellipsis
+           (the audit's measurable acceptance shape). A plain leaf row: no
+           chips, no counts — the name owns the line. */
+        fakeItem({
+          id: "fake-item-6",
+          name: "FAKE Mainframe",
+          valueLast4: "mAFR",
+          categoryId: "c1",
+          tags: [],
+          isSecret: true,
+          useCount: 0,
+        }),
         /* v1.18.0 §61 harness data: an item inside the nested folder, so
            Work → Servers → item shows as a third tree level. */
         fakeItem({

@@ -6,7 +6,7 @@
  * runtime is mocked like every suite in this tree.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryList } from "./entry-list";
 import { Sidebar } from "./sidebar";
@@ -41,6 +41,10 @@ function state(): ClavisState {
         {
           id: "i1", name: "FAKE GitHub token", key: "", value: "", valueLast4: "tOKn", note: "",
           categoryId: "c1", tags: [], isSecret: true, pinned: false, useCount: 0,
+          /* UX Round 2 S2 M3 fixture data: a shared credential — the tree
+             row's U7 demotion pin needs a row that carries the shared
+             chip in BOTH tree contexts (the loose row and the member). */
+          shared: true,
           lastUsedAt: null,
           createdAt: "2025-01-01T00:00:00.000Z", updatedAt: "2025-01-01T00:00:00.000Z", deletedAt: null,
         },
@@ -260,5 +264,136 @@ describe("U4 — the sidebar's counts line retired", () => {
     /* The sidebar still counts its sections (each NavRow carries its own
        count chip — the redundancy the owner pointed at). */
     expect(screen.getByText("All")).toBeTruthy();
+  });
+});
+
+describe("U7 — the tree rows demote counts and chips off the name's line", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => cleanup());
+
+  it("a tree group row's member count leaves the name line: '2 items' rides the second line under the name", () => {
+    setupList();
+    /* The owner's U7 lever (c): the group's trailing count ("2 items")
+       leaves the NAME's line — the name line reads the name alone and
+       the count rides the demoted second line inside the row's column. */
+    const groupRow = screen.getByRole("treeitem", { name: /FAKE Sedanama credentials/ });
+    const nameLine = within(groupRow).getByText("FAKE Sedanama credentials").parentElement as HTMLElement;
+    expect(nameLine.textContent).toBe("FAKE Sedanama credentials");
+    expect(nameLine.textContent).not.toContain("2 items");
+    const secondLine = nameLine.nextElementSibling as HTMLElement;
+    expect(secondLine.textContent).toContain("2 items");
+    /* The count is inside the row (the treeitem owns both lines). */
+    expect(groupRow.contains(secondLine)).toBe(true);
+  });
+
+  it("a tree document group demotes its 'document · N chars' size the same way", () => {
+    setupList();
+    /* The audit's own example text — the doc size line leaves the name's
+       width budget at every depth. */
+    const docRow = screen.getByRole("treeitem", { name: /FAKE Doc group/ });
+    const nameLine = within(docRow).getByText("FAKE Doc group").parentElement as HTMLElement;
+    expect(nameLine.textContent).toBe("FAKE Doc group");
+    expect(nameLine.nextElementSibling?.textContent ?? "").toContain("document · 120 chars");
+  });
+
+  it("a tree shared item demotes its chip: the name line is the name alone in BOTH tree contexts", () => {
+    setupList();
+    /* The shared item renders twice in the tree (the loose row under its
+       folder + the member row under the group) — every context demotes
+       the chip to the second line, one rule for every tree row. */
+    const rows = screen.getAllByRole("treeitem", { name: /FAKE GitHub token/ });
+    expect(rows.length).toBe(2);
+    for (const row of rows) {
+      const nameLine = within(row).getByText("FAKE GitHub token").parentElement as HTMLElement;
+      expect(nameLine.textContent).toBe("FAKE GitHub token");
+      expect(nameLine.textContent).not.toContain("shared");
+      expect(nameLine.nextElementSibling?.textContent ?? "").toContain("shared");
+    }
+  });
+});
+
+describe("U7 — the flat rows keep today's shapes (the demotion is tree-only)", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => cleanup());
+
+  it("a flat search row keeps the shared chip ON the name line (byte-identical flat shape)", () => {
+    setupList({ query: "github" });
+    /* The flat/search rows render exactly as before the rebalance — the
+       demotion guards `tree` so the search-results shape never moves.
+       (listitem is name-from-author, so the row is found through the
+       chip itself — the chip's line IS the name's line.) */
+    const chip = screen.getByText("shared");
+    const nameLine = chip.parentElement as HTMLElement;
+    expect(nameLine.textContent).toContain("FAKE GitHub token");
+    expect(nameLine.textContent).toContain("shared");
+  });
+
+  it("a flat search group row keeps its count TRAILING on the row line (a direct child of the row)", () => {
+    setupList({ query: "sedanama" });
+    /* Today's flat shape: the group's count trails on the row's main
+       line — a DIRECT child of the row div, outside the name column. */
+    const count = screen.getByText("2 items");
+    const row = count.closest('[role="listitem"]');
+    expect(row).toBeTruthy();
+    expect(count.parentElement).toBe(row);
+  });
+});
+
+describe("U7 — the row-budget levers (source-pinned, jsdom-safe the §138 way)", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => cleanup());
+
+  /** Read a repo file from the vitest root (frontend/). */
+  async function read(rel: string): Promise<string> {
+    const fs = await vi.importActual<typeof import("fs")>("fs");
+    return fs.readFileSync(rel, "utf8");
+  }
+
+  /** §138's CRLF self-proof: the pin must match a Windows-shaped copy too. */
+  function crlfProof(source: string): string {
+    return source.replace(/\r?\n/g, "\r\n");
+  }
+
+  it("the indent step halves (space-1 per level) with a depth-3 floor, on entry rows AND folder rows", async () => {
+    const entrySrc = await read("src/components/clavis/entry-list/entry-list-row.tsx");
+    const treeSrc = await read("src/components/clavis/entry-list/tree-row.tsx");
+    /* The owner's U7 lever (a): `calc(var(--space-3) + min(depth, 3) *
+       var(--space-1))` — the halved step, the depth-3 floor, both row
+       kinds. jsdom cannot compute CSS, so the formula is pinned at the
+       source (the §71 W3 / S8 convention). */
+    const entryStep = /Math\.min\(tree\.indent, 3\)\}\s*\*\s*var\(--space-1\)/;
+    const folderStep = /Math\.min\(row\.depth, 3\)\}\s*\*\s*var\(--space-1\)/;
+    for (const src of [entrySrc, crlfProof(entrySrc)]) {
+      expect(src).toMatch(entryStep);
+      expect(src).not.toMatch(/tree\.indent\}\s*\*\s*var\(--space-2\)/);
+    }
+    for (const src of [treeSrc, crlfProof(treeSrc)]) {
+      expect(src).toMatch(folderStep);
+      expect(src).not.toMatch(/row\.depth\}\s*\*\s*var\(--space-2\)/);
+    }
+  });
+
+  it("the leaf rows' grip overlays the empty chevron slot (the leading cluster's cost halves)", async () => {
+    const treeSrc = await read("src/components/clavis/entry-list/tree-row.tsx");
+    /* The owner's U7 lever (b): leaves have no chevron, so the grip's
+       negative inline-start margin pulls it over the reserved-but-empty
+       slot — CHEVRON_SLOT wide, spelled flat, logical so RTL mirrors. */
+    const overlay = /marginInlineStart:\s*"calc\(\(var\(--text-md\)\s*\+\s*2\s*\*\s*var\(--space-1\)\)\s*\*\s*-1\)"/;
+    for (const src of [treeSrc, crlfProof(treeSrc)]) {
+      expect(src).toMatch(overlay);
+      expect(src).toMatch(/overlaySlot=\{!row\.expandable\}/);
+    }
+  });
+
+  it("the demotion branches guard `tree`: the flat rows' shapes stay byte-identical", async () => {
+    const entrySrc = await read("src/components/clavis/entry-list/entry-list-row.tsx");
+    /* The three guards: the shared chip rides the name line only in
+       flat rows; the demoted second line exists only for tree rows; the
+       group's trailing count stays on the flat row line only. */
+    for (const src of [entrySrc, crlfProof(entrySrc)]) {
+      expect(src).toMatch(/row\.isShared && !tree/);
+      expect(src).toMatch(/tree && \(row\.kind === "group" \|\| row\.isShared\)/);
+      expect(src).toMatch(/row\.kind === "group" && !tree/);
+    }
   });
 });

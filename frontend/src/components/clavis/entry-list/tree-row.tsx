@@ -68,10 +68,18 @@ function Grip({
   name,
   disabled,
   handle,
+  overlaySlot,
 }: {
   name: string;
   disabled: boolean;
   handle: Pick<ReturnType<typeof useDraggable>, "attributes" | "listeners">;
+  /** U7 (UX Round 2, S2): on leaf rows the grip slides LEFT over the
+   *  reserved-but-empty chevron slot (negative inline-start margin) —
+   *  the leading cluster's width cost halves while the reveal paints
+   *  exactly where it always did (the slot's whitespace is the canvas).
+   *  Expandable rows keep today's in-flow layout. The dnd-kit listeners
+   *  and attributes ride the button either way. */
+  overlaySlot?: boolean;
 }) {
   const t = useStrings();
   if (disabled) return null;
@@ -105,6 +113,11 @@ function Grip({
         cursor: "grab",
         padding: "var(--space-1)",
         flexShrink: 0,
+        /* U7: the leaf overlay — negative inline-start margin pulls the
+           grip over the empty chevron slot (logical, mirrors in RTL);
+           constant margin = zero layout shift by construction. The value
+           is -1 × CHEVRON_SLOT, spelled flat (no nested calc). */
+        ...(overlaySlot ? { marginInlineStart: "calc((var(--text-md) + 2 * var(--space-1)) * -1)" } : {}),
       }}
     >
       <Ix icon={GripVertical} size="sm" />
@@ -157,13 +170,25 @@ export function TreeRowView(props: TreeRowViewProps) {
     <span aria-hidden style={{ width: CHEVRON_SLOT, flexShrink: 0 }} />
   );
 
-  const grip = <Grip name={row.name} disabled={readOnly} handle={drag} />;
+  const grip = (
+    <Grip
+      name={row.name}
+      disabled={readOnly}
+      handle={drag}
+      /* U7: leaves (items + document groups) overlay the empty chevron
+         slot; folders and member-bearing groups keep the in-flow grip. */
+      overlaySlot={!row.expandable}
+    />
+  );
 
   if (row.rowKind === "folder") {
     const style: CSSProperties = {
       gap: "var(--space-3)",
       padding: "var(--space-2) var(--space-3)",
-      paddingInlineStart: `calc(var(--space-3) + ${row.depth} * var(--space-2))`,   /* logical (§120) */
+      /* U7 (UX Round 2, S2): the indent step halves (space-2 → space-1 per
+         level) with a floor at depth 3 — the name buys back width at every
+         depth without flattening the nesting cue. Logical (§120). */
+      paddingInlineStart: `calc(var(--space-3) + ${Math.min(row.depth, 3)} * var(--space-1))`,   /* logical (§120) */
       /* §129 R5: folder rows ride the tree's taller --tree-row-min-h with
          the 4px inner gap, matching the entry rows beside them. */
       minHeight: "var(--tree-row-min-h)",
