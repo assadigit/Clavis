@@ -207,10 +207,8 @@ export const en = {
     customFields: "Custom fields",
     /* S7 (MASTER-SPEC "Overflow menu and custom fields"): the compact empty
        line — the verbose hint + "add pairs like…" paragraph are retired
-       (their keys stay in the dictionary for S10's sweep). */
+       (their keys removed by S10's sweep). */
     customFieldsNone: "No custom fields",
-    customFieldsHint: "Ride the group copy as FIELDNAME=value lines",
-    customFieldsEmpty: "No custom fields yet — add pairs like City, PIN or Expiry.",
     fieldNamePlaceholder: "Name — e.g. City",
     fieldValuePlaceholder: "Value",
     addField: "Add field",
