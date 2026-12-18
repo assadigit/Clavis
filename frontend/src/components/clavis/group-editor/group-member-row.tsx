@@ -28,6 +28,7 @@ import type { CallFn } from "@/lib/clavis/client";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { Item } from "@/lib/clavis/types";
 import { isHttpUrl, maskFromLast4 } from "../derive";
+import { richPlainText } from "../editors/rich-text";
 import { EntryTypeIcon, Ix } from "../icons";
 import { ManualCopyModal } from "../manual-copy-modal";
 import { MemberRowBody } from "../ui-bits";
@@ -95,15 +96,17 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
     if (v !== null) setRevealed(true);
   }
 
-  const url = revealed && value !== null && isHttpUrl(value) ? value.trim() : null;
+  const url = revealed && value !== null && isHttpUrl(richPlainText(value)) ? richPlainText(value).trim() : null;
 
   /* v1.17.0 (§59): the member row honors the item's visibility level
      exactly like list rows — a FULL item shows its value line without a
      reveal fetch (the state carries it, the one envelope exception; the
      reveal button hides — there is nothing to reveal), a PARTIAL item
-     shows dots + the gated last-4 hint. */
+     shows dots + the gated last-4 hint. U1 (UX Round 2, S1): a rich value
+     displays its PLAIN text everywhere a row shows it (the raw stored
+     string is for the editor only). */
   const isFull = item.visibility === "full";
-  const shownValue = revealed && value !== null ? value : isFull ? item.value : null;
+  const shownValue = revealed && value !== null ? richPlainText(value) : isFull ? richPlainText(item.value) : null;
   const preview = isFull
     ? ""
     : item.visibility === "partial"

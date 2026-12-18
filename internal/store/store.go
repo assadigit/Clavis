@@ -2049,7 +2049,10 @@ func (s *Store) Copy(kind EntryKind, id string) (CopyResult, error) {
 		if item == nil || item.DeletedAt != nil {
 			return CopyResult{}, notFound("Item", id)
 		}
-		return CopyResult{Text: item.Value, LineCount: 1, ContainsSecret: item.IsSecret}, nil
+		/* U1 (UX Round 2, S1): a rich value copies its PLAIN text — the
+		   words without markup, the note/document precedent (§57/§130).
+		   The stored sentinel + HTML never reaches a clipboard. */
+		return CopyResult{Text: DocumentPlainText(item.Value), LineCount: 1, ContainsSecret: item.IsSecret}, nil
 	}
 	group := s.findGroup(id)
 	if group == nil || group.DeletedAt != nil {
@@ -2154,7 +2157,11 @@ func (s *Store) MarkUsed(kind EntryKind, id string) error {
 func membersToPairs(members []Member) []exchange.Member {
 	pairs := make([]exchange.Member, len(members))
 	for i, m := range members {
-		pairs[i] = exchange.Member{Key: m.Key, Value: m.Item.Value}
+		/* U1 (UX Round 2, S1): member values export their PLAIN text —
+		   the .txt/.md importers parse KEY=value lines, so markup must
+		   never ride a member line (the copy/export/import triple stays
+		   plain). */
+		pairs[i] = exchange.Member{Key: m.Key, Value: DocumentPlainText(m.Item.Value)}
 	}
 	return pairs
 }
@@ -2177,7 +2184,10 @@ func membersToCopyPairs(members []Member) []exchange.Member {
 			key = exchange.AutoKey(m.Item.Name)
 		}
 		rawKeys = append(rawKeys, key)
-		rows = append(rows, m.Item.Value)
+		/* U1: the interactive copy block rides plain member values too —
+		   the same derivation as the exports, one rule for every
+		   KEY=value rendering of a member. */
+		rows = append(rows, DocumentPlainText(m.Item.Value))
 		for _, f := range m.Item.Fields {
 			rawKeys = append(rawKeys, exchange.FieldKey(f.Name))
 			rows = append(rows, f.Value)

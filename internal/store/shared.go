@@ -69,8 +69,11 @@ type SharedDuplicateCluster struct {
 // buckets. Quotes and letter case stay strict — a quote can be part of a
 // password, tokens are case-sensitive. Scan AND merge share this one rule,
 // so a stale confirmation can never disagree with the scan that proposed it.
+// U1 (UX Round 2, S1): the key derives the PLAIN text — a rich value
+// clusters on its words, so the same credential saved plain and rich is
+// still one credential.
 func sharedValueKey(v string) string {
-	return strings.TrimSpace(v)
+	return strings.TrimSpace(DocumentPlainText(v))
 }
 
 // sharedRankLess reports whether item a beats item b as the canonical

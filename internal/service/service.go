@@ -125,6 +125,15 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 		fields := it.Fields
 		it.Value = ""
 		it.Fields = nil
+		/* U1 (UX Round 2, S1): a rich value's masked hint and its
+		   full-visibility crossing both derive the PLAIN text — the dots
+		   preview masks words, never markup; a FULL item's value renders
+		   as prose, not a sentinel. (The raw stored string still never
+		   crosses except through the on-demand getValue/ItemValueFields
+		   read, which keeps it verbatim for editing.) */
+		if store.IsRichDocument(v) {
+			v = store.DocumentPlainText(v)
+		}
 		ui := uiItem{Item: it, Value: "", ValueLast4: last4PerRule(v, st.Data.Settings.ShowLast4)}
 		/* v1.17.0 §59: field names cross (metadata), values never.
 		   And the one envelope exception: a visibility-FULL item
@@ -921,7 +930,10 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			for i := range clusters {
 				for _, it := range st.Data.Items {
 					if it.ID == clusters[i].ItemID {
-						clusters[i].ValueLast4 = last4PerRule(strings.TrimSpace(it.Value), st.Data.Settings.ShowLast4)
+						/* U1: the card's hint derives the value's PLAIN
+						   text (a rich value's last-4 is its words' tail,
+						   never the markup's). */
+						clusters[i].ValueLast4 = last4PerRule(strings.TrimSpace(store.DocumentPlainText(it.Value)), st.Data.Settings.ShowLast4)
 						break
 					}
 				}

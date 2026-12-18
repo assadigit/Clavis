@@ -229,6 +229,8 @@ export const en = {
     loadFailed: "Reopen the item — it could not be loaded.",
     fullEditor: "Full editor",
     fullEditorTitle: "Open the full editor — every field, more room",
+    /* U2 (UX Round 2 S1): the header's labeled launch — "Fullscreen edit". */
+    fullscreenEdit: "Fullscreen edit",
     copyTitle: "Copy value",
     duplicate: "Duplicate",
     duplicateTitle: "Duplicate item",
@@ -412,6 +414,15 @@ export const en = {
     ariaLabel: "Value",
     placeholder: "The token, prompt or note…",
     hint: "Enter saves · Ctrl+Enter adds a line",
+    /* U1 (UX Round 2 S1): the value's rich mode — the note/document
+       convention, one hint per mode (the strip-guard words are the
+       document editor's own, adapted to the value). */
+    richHint: "Rich text — formatting is kept in Clavis. Copy, search and export always use the plain text.",
+    stripTitle: "Remove formatting?",
+    stripBody: (name: string) =>
+      `Switching the value of “${name}” to plain text removes bold, italic, lists and alignment. The words stay.`,
+    stripKeep: "Keep rich text",
+    stripConfirm: "Remove formatting",
   },
 
   /* ---- the sidebar (§3.4; mobile: tabs.* where shared) ---- */
@@ -477,6 +488,7 @@ export const en = {
     usedInGroups: (n: number) => `Used in ${n} groups`,
     fullEditorTitle: "Open the full editor — every field, more room",
     openFullAria: (name: string) => `Open ${name} in the full editor`,
+    /* U2 (UX Round 2 S1): the header's labeled launch — "Fullscreen edit". */
     copyTitle: "Copy to clipboard instantly",
     copyBlockTitle: "Copy the whole KEY=value block",
     copiedAria: (name: string) => `Copied ${name}`,

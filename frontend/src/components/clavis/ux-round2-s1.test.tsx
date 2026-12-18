@@ -239,3 +239,73 @@ describe("S1 M3 (U14): the row copy buttons read ACCENT BLUE in both themes", ()
     expect(gate).toMatch(/label: "accent row-copy glyph on panel \(dark\)"/);
   });
 });
+
+describe("S1 M4 (U1): the Value field's Plain/Rich toggle", () => {
+  /* The full editor round-trip pins (mode derived from the stored string,
+     the strip guard, the masked-plain preview, the save patch) live in
+     item-editor.test.tsx's U1 block; these pins guard the VALUE FIELD's
+     own surface + the consumer derivations. */
+  it("the value field renders the DocModeToggle beside the label (both modes derive from the stored string)", async () => {
+    const vf = await read("src/components/clavis/editors/value-field.tsx");
+    /* The §57 sentinel convention — no second format flag. */
+    expect(vf).toMatch(/const mode: DocMode = isRichDoc\(value\) \? "rich" : "plain"/);
+    /* The toggle + both surfaces. */
+    expect(vf).toMatch(/<DocModeToggle mode=\{mode\} onChange=\{switchMode\} disabled=\{disabled\} \/>/);
+    expect(vf).toMatch(/<RichTextEditor/);
+    /* The masked preview masks the PLAIN text, never the markup. */
+    expect(vf).toMatch(/maskValue\(richPlainText\(value\), showLast4\)/);
+    expect(crlfProof(vf)).toMatch(/maskValue\(richPlainText\(value\), showLast4\)/);
+  });
+
+  it("the Go consumer derivations are pinned in tests (the audit §2 table)", async () => {
+    /* Copy derives plain text. */
+    const store = await read("../internal/store/store.go");
+    expect(store).toMatch(/CopyResult\{Text: DocumentPlainText\(item\.Value\)/);
+    expect(store).toMatch(/Value: DocumentPlainText\(m\.Item\.Value\)/);
+    /* The search content pass indexes plain text. */
+    const search = await read("../internal/search/search.go");
+    expect(search).toMatch(/store\.DocumentPlainText\(it\.Value\)/);
+    /* The envelope's hints + full-visibility crossing derive plain. */
+    const service = await read("../internal/service/service.go");
+    expect(service).toMatch(/if store\.IsRichDocument\(v\) \{\s*\n\s*v = store\.DocumentPlainText\(v\)/);
+    /* Exports. */
+    const imp = await read("../internal/store/import.go");
+    expect(imp).toMatch(/Value: DocumentPlainText\(item\.Value\)/);
+    expect(imp).toMatch(/exchange\.ExportItemText\(DocumentPlainText\(item\.Value\)\)/);
+  });
+
+  it("the strip guard words exist in BOTH dictionaries (en + fa parity)", async () => {
+    const en = await read("src/lib/clavis/locales/en.ts");
+    const fa = await read("src/lib/clavis/locales/fa.ts");
+    for (const key of ["richHint", "stripTitle", "stripKeep", "stripConfirm"]) {
+      expect(en).toMatch(new RegExp(`${key}:`));
+      expect(fa).toMatch(new RegExp(`${key}:`));
+    }
+    expect(en).toMatch(/stripBody: \(name: string\) =>/);
+    expect(fa).toMatch(/stripBody: \(name: string\) =>/);
+  });
+});
+
+describe("S1 M5 (U2): the labeled Fullscreen edit button", () => {
+  it("the header affordance renders the labeled glass button; the row hover stays icon-only", async () => {
+    const editor = await read("src/components/clavis/item-editor.tsx");
+    /* The labeled glass button with the dictionary key + Maximize2. */
+    expect(editor).toMatch(/variant="glass"\s*\n\s*icon=\{Maximize2\}\s*\n\s*label=\{t\.editorFields\.fullscreenEdit\}/);
+    /* The pre-U2 icon-only header shape is gone from the editor. */
+    expect(editor).not.toMatch(/aria-label=\{t\.editorFields\.openFullEditorAria\}/);
+    /* The ROW affordance keeps its icon-only shape (entry-list-row). */
+    const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
+    expect(row).toMatch(/aria-label=\{t\.listRow\.openFullAria\(row\.name\)\}/);
+    expect(row).toMatch(/<Ix icon=\{Maximize2\} size="sm" \/>/);
+    /* CRLF self-proofs. */
+    expect(crlfProof(editor)).toMatch(/label=\{t\.editorFields\.fullscreenEdit\}/);
+    expect(crlfProof(row)).toMatch(/<Ix icon=\{Maximize2\} size="sm" \/>/);
+  });
+
+  it("the key exists in BOTH dictionaries (en + fa)", async () => {
+    const en = await read("src/lib/clavis/locales/en.ts");
+    const fa = await read("src/lib/clavis/locales/fa.ts");
+    expect(en).toMatch(/fullscreenEdit: "Fullscreen edit",/);
+    expect(fa).toMatch(/fullscreenEdit: "ویرایش تمام‌صفحه",/);
+  });
+});

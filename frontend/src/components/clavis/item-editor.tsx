@@ -48,7 +48,7 @@ import { ValueField } from "./editors/value-field";
 import { EmojiPanel } from "./editors/emoji-picker";
 import { InlineTitle } from "./editors/inline-title";
 import { RichTextEditor } from "./editors/rich-text-editor";
-import { noteFromEditorHtml, noteToEditorHtml } from "./editors/rich-text";
+import { htmlFromRichDoc, noteFromEditorHtml, noteToEditorHtml, richToPlain } from "./editors/rich-text";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextInput, Toggle } from "./ui-bits";
 
 /** The three-way per-item visibility control's levels (v1.17.0 §59):
@@ -168,6 +168,9 @@ export function ItemEditor(props: ItemEditorProps) {
      rarely used — it rides behind a compact disclosure whose collapsed
      row names the current mode. Collapsed by default on every mount. */
   const [visOpen, setVisOpen] = useState(false);
+  /* U1 (UX Round 2, S1): the value field's rich→plain strip guard — the
+     document panel's own confirm shape (a lossy flip is never silent). */
+  const [valueStripConfirm, setValueStripConfirm] = useState(false);
 
   /* The manager remounts this editor with a fresh key whenever the item or
      its updatedAt changes, so the draft/reveal state resets by remounting
@@ -467,11 +470,16 @@ export function ItemEditor(props: ItemEditorProps) {
         </div>
       ) : null}
 
+      {/* U1 (UX Round 2, S1): the value rides the same Plain/Rich toggle the
+          note has (the §57 sentinel lives in the stored string); the strip
+          guard is this editor's own modal, below. */}
       <ValueField
         isEdit={mode === "edit"}
         secret={effectiveSecret}
         value={draft.value}
         onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))}
+        onValueChange={(next) => setDraft((d) => ({ ...d, value: next }))}
+        onStripRequest={() => setValueStripConfirm(true)}
         disabled={readOnly}
         showLast4={showLast4}
         rows={variant === "modal" ? 12 : undefined}
@@ -845,6 +853,31 @@ export function ItemEditor(props: ItemEditorProps) {
           if (item) deleteEntry("item", item.id);
         }}
       />
+      {/* U1 (UX Round 2, S1): the value's rich→plain strip guard — the
+          document editor's own confirm shape (§57): Remove formatting is
+          the only lossy path, so it is the only one that asks. */}
+      <Modal
+        open={valueStripConfirm}
+        onClose={() => setValueStripConfirm(false)}
+        title={t.valueField.stripTitle}
+        footer={
+          <>
+            <Btn variant="ghost" label={t.valueField.stripKeep} onClick={() => setValueStripConfirm(false)} />
+            <Btn
+              variant="danger"
+              label={t.valueField.stripConfirm}
+              onClick={() => {
+                setDraft((d) => ({ ...d, value: richToPlain(htmlFromRichDoc(d.value)) }));
+                setValueStripConfirm(false);
+              }}
+            />
+          </>
+        }
+      >
+        <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
+          {t.valueField.stripBody(draft.name)}
+        </p>
+      </Modal>
     </>
   );
 
@@ -980,24 +1013,23 @@ export function ItemEditor(props: ItemEditorProps) {
           />
           {/* v1.12.0 (§53): the always-visible launch affordance — long
               values push the footer's "Full editor" button below the fold,
-              so the header carries a quiet expand button too (same pattern
-              as the member-row actions). v1.30.1 (§130): the create form
-              carries it as well — single new items get the full-screen
-              option from the first keystroke. */}
+              so the header carries one too. v1.30.1 (§130): the create form
+              carries it as well. U2 (UX Round 2, S1): the header affordance
+              is now a LABELED glass button ("Fullscreen edit" + Maximize2)
+              — the owner found the bare double-arrow unclear; the row hover
+              affordance stays icon-only (rows are tight). */}
           {variant === "inline" && onOpenFullEditor ? (
-            <button
-              type="button"
-              className="clavis-btn clavis-btn-ghost clavis-focusable"
+            <Btn
+              variant="glass"
+              icon={Maximize2}
+              label={t.editorFields.fullscreenEdit}
               onClick={onOpenFullEditor}
-              aria-label={t.editorFields.openFullEditorAria}
               title={t.editorFields.fullEditorTitle}
               /* S8: the ring-clearance margin — the title input's 3px focus
                  halo was 9px from this button (the S6 VLM's "tight, not
                  overlapping" note); +4px makes 13px. */
-              style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineStart: "var(--space-1)" }}
-            >
-              <Ix icon={Maximize2} size="sm" />
-            </button>
+              style={{ flexShrink: 0, marginInlineStart: "var(--space-1)" }}
+            />
           ) : null}
         </div>
         {contextChips}

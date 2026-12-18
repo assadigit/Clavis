@@ -142,9 +142,12 @@ describe("S8 the title ring's clearance (the S6 'tight, not overlapping' note)",
     expect(src).toMatch(
       /style=\{\{ padding: "var\(--space-1\)", flexShrink: 0, marginInlineEnd: "var\(--space-1\)" \}\}/,
     );
-    /* The open-full-editor button (right flank, marginInlineStart). */
+    /* The open-full-editor button (right flank, marginInlineStart). U2
+       (UX Round 2 S1) reshaped the button into the labeled glass Btn —
+       the ring-clearance INTENT is what is pinned now (the constant
+       --space-1 margin survives the reshaping, still state-constant). */
     expect(src).toMatch(
-      /style=\{\{ padding: "var\(--space-1\)", flexShrink: 0, marginInlineStart: "var\(--space-1\)" \}\}/,
+      /style=\{\{ flexShrink: 0, marginInlineStart: "var\(--space-1\)" \}\}/,
     );
     /* CRLF self-proof. */
     const win = crlfProof(src);

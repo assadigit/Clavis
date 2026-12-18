@@ -227,7 +227,9 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     /* Two launch affordances: the header's always-visible expand button
        (long values push the footer below the fold) and the footer's
        labeled button. */
-    await user.click(screen.getByRole("button", { name: "Open the full editor" }));
+    /* U2 (UX Round 2 S1): the header affordance is now the LABELED glass
+   button ("Fullscreen edit"); the icon-only name is gone. */
+    await user.click(screen.getByRole("button", { name: "Fullscreen edit" }));
     expect(onOpenFullEditor).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole("button", { name: "Full editor" }));
     expect(onOpenFullEditor).toHaveBeenCalledTimes(2);
@@ -655,7 +657,8 @@ describe("Item editor — §130 (the owner's two-bug round)", () => {
       <ItemEditor mode="create" state={state()} call={call} readOnly={false} onDone={vi.fn()} onSelectEntry={vi.fn()} deleteEntry={vi.fn()} onCancelCreate={vi.fn()} onOpenFullEditor={onOpenFullEditor} />,
     );
     /* Inline create: the header expand + the footer's labeled launch. */
-    const expand = screen.getByRole("button", { name: currentStrings().editorFields.openFullEditorAria });
+    /* U2: the labeled header button now. */
+    const expand = screen.getByRole("button", { name: currentStrings().editorFields.fullscreenEdit });
     expect(expand).toBeTruthy();
     expect(screen.getByRole("button", { name: currentStrings().editorFields.fullEditor })).toBeTruthy();
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(expand);

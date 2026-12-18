@@ -74,7 +74,12 @@ func (s *Store) ExportEntryMarkdown(kind EntryKind, id string) (ExportTarget, er
 			return ExportTarget{}, notFound("Item", id)
 		}
 		return ExportTarget{
-			Body:     exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: item.Value, Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret, Fields: mdFields(item.Fields)}, catName(item.CategoryID)),
+			/* U1 (UX Round 2, S1): the .md body is the value's PLAIN text —
+			   the importer parses the body as a KEY=value-style value, so
+			   markup must never ride it (the sentinel is also not valid in
+			   this position: an old build re-importing would store it as
+			   literal value text). */
+			Body:     exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: DocumentPlainText(item.Value), Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret, Fields: mdFields(item.Fields)}, catName(item.CategoryID)),
 			Filename: exchange.SafeFilename(item.Name) + ".md",
 		}, nil
 	}
@@ -109,7 +114,7 @@ func (s *Store) ExportEntryText(kind EntryKind, id string) (ExportTarget, error)
 		if item == nil || item.DeletedAt != nil {
 			return ExportTarget{}, notFound("Item", id)
 		}
-		return ExportTarget{Body: exchange.ExportItemText(item.Value), Filename: exchange.SafeFilename(item.Name) + ".txt"}, nil
+		return ExportTarget{Body: exchange.ExportItemText(DocumentPlainText(item.Value)), Filename: exchange.SafeFilename(item.Name) + ".txt"}, nil
 	}
 	group := s.findGroup(id)
 	if group == nil || group.DeletedAt != nil {
@@ -163,7 +168,7 @@ func (s *Store) ExportAllMarkdown() ([]ExportAllFile, error) {
 		if item.DeletedAt != nil {
 			continue
 		}
-		body := exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: item.Value, Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret, Fields: mdFields(item.Fields)}, catName(item.CategoryID))
+		body := exchange.ExportItemMarkdown(exchange.MdItem{Name: item.Name, Key: item.Key, Value: DocumentPlainText(item.Value), Note: item.Note, CategoryID: item.CategoryID, Tags: item.Tags, IsSecret: item.IsSecret, Fields: mdFields(item.Fields)}, catName(item.CategoryID))
 		out = append(out, ExportAllFile{Body: body, Filename: uniqueName(item.Name, ".md")})
 	}
 	for gi := range s.data.Groups {

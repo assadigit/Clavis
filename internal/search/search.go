@@ -230,11 +230,13 @@ func ContentMatches(data store.VaultData, query string) []string {
 
 // itemContent joins the item's value + custom-field values with newlines
 // (the mobile's §126 W2 itemContent shape) so one query word can match
-// across either surface.
+// across either surface. U1 (UX Round 2, S1): a rich value indexes its
+// PLAIN text — the words, never the markup (the note's own §130 rule,
+// now the value's too).
 func itemContent(it store.Item) string {
 	parts := []string{}
 	if it.Value != "" {
-		parts = append(parts, it.Value)
+		parts = append(parts, store.DocumentPlainText(it.Value))
 	}
 	for _, f := range it.Fields {
 		if f.Value != "" {
