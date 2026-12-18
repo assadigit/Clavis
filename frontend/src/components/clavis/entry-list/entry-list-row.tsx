@@ -242,7 +242,11 @@ export function EntryListRow({
           <Ix icon={Maximize2} size="sm" />
         </button>
       ) : null}
-      {/* Instant copy — one click, no round-trip through the editor. */}
+      {/* Instant copy — one click, no round-trip through the editor.
+          U14 (UX Round 2): the glyph reads ACCENT BLUE in both themes (the
+          row's one colored action — grey read as disabled next to the
+          accent star); the copied ✓ keeps its success-green beat and the
+          S5 quiet-at-idle treatment is untouched (§129 R5). */}
       <button
         type="button"
         className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
@@ -250,7 +254,7 @@ export function EntryListRow({
         title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
           padding: "var(--space-1)",
-          color: copied ? "var(--color-success-text)" : undefined,
+          color: copied ? "var(--color-success-text)" : "var(--color-accent-text)",
           flexShrink: 0,
         }}
         onMouseDown={(e) => e.stopPropagation()}

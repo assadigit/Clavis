@@ -214,3 +214,28 @@ describe("S1 M1: the flat row still renders its whole action cluster", () => {
     expect(screen.getByRole("switch", { name: "Favorite FAKE GitHub token" })).toBeTruthy();
   });
 });
+
+describe("S1 M3 (U14): the row copy buttons read ACCENT BLUE in both themes", () => {
+  it("the copy button's resting color is the accent token; the copied ✓ keeps its success green", () => {
+    /* The color rides the button's inline style (jsdom-inspectable):
+       resting = --color-accent-text (the blue the owner asked for),
+       copied = --color-success-text (the ✓ beat — its own semantics,
+       unchanged). The S5 quiet-at-idle treatment (clavis-row-action)
+       is untouched. */
+    renderRow(false);
+    const copy = screen.getByTitle("Copy to clipboard instantly") as HTMLElement;
+    expect(copy.className).toContain("clavis-row-action");
+    expect(copy.style.color).toBe("var(--color-accent-text)");
+  });
+
+  it("the SOURCE + GATE pins (CRLF-proof): the accent pair is linted in check-contrast for BOTH themes", async () => {
+    const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
+    expect(row).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--color-accent-text\)"/);
+    expect(crlfProof(row)).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--color-accent-text\)"/);
+    /* The contrast gate owns the pair: accent on the panel surface,
+       both themes — a token change that breaks AA fails the gate. */
+    const gate = await read("scripts/check-contrast.mjs");
+    expect(gate).toMatch(/label: "accent row-copy glyph on panel \(light\)"/);
+    expect(gate).toMatch(/label: "accent row-copy glyph on panel \(dark\)"/);
+  });
+});

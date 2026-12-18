@@ -139,6 +139,9 @@ const PAIRS = [
   // Light theme
   { theme: "root",  fg: "--text",                  bg: "--glass-bg",          label: "text on panel (light)" },
   { theme: "root",  fg: "--text-muted",            bg: "--glass-bg",          label: "muted text on panel (light)" },
+  // U14 (UX Round 2 S1): the row copy glyph rides accent blue on the plain
+  // panel/row surface (the copied beat keeps success green — its own pair).
+  { theme: "root",  fg: "--color-accent-text",     bg: "--glass-bg",          label: "accent row-copy glyph on panel (light)" },
   { theme: "root",  fg: "--text-on-primary",       bg: "--color-primary",     label: "button text on primary (light)" },
   { theme: "root",  fg: "--color-danger-text",     bg: "--glass-bg",          label: "danger text on panel (light)" },
   { theme: "root",  fg: "--color-warning-text",    bg: "--glass-bg",          label: "warning text on panel (light)" },
@@ -159,6 +162,7 @@ const PAIRS = [
   // Dark theme
   { theme: "solid", fg: "--text",                  bg: "--glass-bg",          label: "text on panel (dark)" },
   { theme: "solid", fg: "--text-muted",            bg: "--glass-bg",          label: "muted text on panel (dark)" },
+  { theme: "solid", fg: "--color-accent-text",     bg: "--glass-bg",          label: "accent row-copy glyph on panel (dark)" },
   { theme: "solid", fg: "--text-on-primary",       bg: "--color-primary",     label: "button text on primary (dark)" },
   { theme: "solid", fg: "--color-danger-text",    bg: "--glass-bg",          label: "danger text on panel (dark)" },
   { theme: "solid", fg: "--color-warning-text",   bg: "--glass-bg",          label: "warning text on panel (dark)" },
