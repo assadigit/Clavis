@@ -36,7 +36,27 @@ const (
 	// rules. NormalizeVisibility coerces everything else to "".
 	VisibilityPartial = "partial"
 	VisibilityFull    = "full"
+	// ShortcutOpensPopup / ShortcutOpensManager are the two U20 (UX
+	// Round 2, S3) answers to "what does the global shortcut opens" — the
+	// API spelling the settings patch speaks. The STORED form follows the
+	// visibility pair's discipline: only the non-default choice
+	// ("manager") is ever written; ""/absent = the popup default, so
+	// vaults written by older versions stay byte-identical and older
+	// builds simply ignore the additive key.
+	ShortcutOpensPopup   = "popup"
+	ShortcutOpensManager = "manager"
 )
+
+// NormalizeShortcutOpens maps the stored form: "manager" stays; the
+// "popup" API spelling and everything else (missing, "", a hand-edited
+// value) normalize to "" — the popup default, the key that is never
+// written.
+func NormalizeShortcutOpens(v string) string {
+	if v == ShortcutOpensManager {
+		return v
+	}
+	return ""
+}
 
 // NormalizeVisibility keeps only the two spelled levels (v1.17.0 §59);
 // everything else — missing, "", a hand-edited value — is the default
@@ -91,6 +111,14 @@ type Settings struct {
 	SearchRedact  bool           `json:"searchRedact,omitempty"`
 	ShowLast4     bool           `json:"showLast4"`
 	ManagerBounds *ManagerBounds `json:"managerBounds"`
+	// ShortcutOpens is U20 (UX Round 2, S3): what the global shortcut
+	// opens. The STORED form is the visibility pair's discipline: ""
+	// (absent — the DEFAULT, today's mini popup) or "manager" (the full
+	// Manager window); the "popup" API spelling normalizes to "". omitempty
+	// therefore keeps vaults written by older versions byte-identical, and
+	// older Clavis builds simply ignore the additive key (§4.2 lenient
+	// loading).
+	ShortcutOpens string `json:"shortcutOpens,omitempty"`
 }
 
 // Category is a user-created category. ParentID nests it under another
@@ -282,6 +310,8 @@ func DefaultSettings() Settings {
 		// here so the default is documented at the struct's own birthplace).
 		SearchRedact:  false,
 		ManagerBounds: nil,
+		// UX Round 2 S3 (U20): the default is the ZERO VALUE — "" = the
+		// popup (today's behavior); only "manager" is ever stored.
 	}
 }
 

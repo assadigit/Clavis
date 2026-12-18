@@ -1103,6 +1103,9 @@ func (s *Service) updateSettings(patch map[string]any) map[string]any {
 			SearchRedact:     getBool(patch, "searchRedact"),
 			ManagerBounds:    mgrBounds,
 			ManagerBoundsSet: true,
+			// UX Round 2 S3 (U20): the shortcut-opens choice rides the
+			// same patch (present-only, the strPtrOf shape).
+			ShortcutOpens: strPtrOf(getStr(patch, "shortcutOpens"), patch["shortcutOpens"] != nil),
 		})
 	} else {
 		err = s.Store.UpdateSettings(store.SettingsPatch{
@@ -1112,6 +1115,9 @@ func (s *Service) updateSettings(patch map[string]any) map[string]any {
 			GlassIntensity:   glass,
 			ShowLast4:        getBool(patch, "showLast4"),
 			SearchRedact:     getBool(patch, "searchRedact"),
+			// UX Round 2 S3 (U20): the shortcut-opens choice rides the
+			// same patch (present-only, the strPtrOf shape).
+			ShortcutOpens: strPtrOf(getStr(patch, "shortcutOpens"), patch["shortcutOpens"] != nil),
 		})
 	}
 	if err != nil {

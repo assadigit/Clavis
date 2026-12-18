@@ -142,6 +142,11 @@ type SettingsPatch struct {
 	ManagerBounds    *ManagerBounds // non-nil replaces; nilWith set → clear
 	ManagerBoundsSet bool
 	ManagerBoundsNil bool
+	// ShortcutOpens is U20 (UX Round 2, S3): the API spelling ("popup" |
+	// "manager"); nil = leave unchanged, anything else is ignored. The
+	// STORED form maps through: "manager" persists, "popup" is the ""
+	// default (the key drops from the vault).
+	ShortcutOpens *string
 }
 
 // CopyResult is the payload of the copy action (§5.2).
@@ -1989,6 +1994,17 @@ func (s *Store) UpdateSettings(patch SettingsPatch) error {
 	// exactly like ShowLast4 (nil = untouched).
 	if patch.SearchRedact != nil {
 		st.SearchRedact = *patch.SearchRedact
+	}
+	// UX Round 2 S3 (U20): the shortcut-opens choice — the two API
+	// spellings land (manager persists; popup is the "" default, dropping
+	// the additive key); anything else leaves the setting untouched.
+	if patch.ShortcutOpens != nil {
+		switch *patch.ShortcutOpens {
+		case ShortcutOpensManager:
+			st.ShortcutOpens = ShortcutOpensManager
+		case ShortcutOpensPopup:
+			st.ShortcutOpens = ""
+		}
 	}
 	if patch.ManagerBoundsSet {
 		st.ManagerBounds = patch.ManagerBounds

@@ -323,7 +323,19 @@ func (c *Clavis) ShortcutPaused() bool {
 	return c.hkPaused
 }
 
+// onHotkey routes the global shortcut per U20 (UX Round 2, S3): the
+// shortcutOpens setting chooses WHICH window the combo summons — "popup"
+// (the default, today's toggle behavior: show/hide the mini palette) or
+// "manager" (show + focus the full Manager; an already-open Manager just
+// refocuses — a global combo Hiding the main window would feel like a
+// trap, unlike the popup's transient toggle). The Windows runtime rides
+// CI + the owner's machine (the standing §143 sandbox note); the routing
+// rule itself is the store's tested one-liner.
 func (c *Clavis) onHotkey() {
+	if c.core != nil && c.core.Store.State().Data.Settings.ShortcutOpens == store.ShortcutOpensManager {
+		c.ShowManager()
+		return
+	}
 	c.togglePopup()
 }
 

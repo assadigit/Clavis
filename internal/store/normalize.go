@@ -113,6 +113,13 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 		// full-content search (the default); true = today's §59
 		// metadata-only index. The showLast4 normBool shape exactly.
 		settings.SearchRedact = normBool(sm["searchRedact"], settings.SearchRedact)
+		// UX Round 2 S3 (U20): what the global shortcut opens — "manager"
+		// stays, everything else (absent, "", "popup", garbage) is the ""
+		// default = the popup (old vaults load clean; the key drops on the
+		// next save unless the choice is manager).
+		if sv, ok := sm["shortcutOpens"].(string); ok {
+			settings.ShortcutOpens = NormalizeShortcutOpens(sv)
+		}
 		if mb, ok := sm["managerBounds"].(map[string]any); ok {
 			x, _ := mb["x"].(float64)
 			y, _ := mb["y"].(float64)
