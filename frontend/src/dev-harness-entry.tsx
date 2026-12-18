@@ -821,6 +821,12 @@ function HarnessRoot() {
         if (typeof patch.solidMode === "boolean") settings.solidMode = patch.solidMode;
         if (typeof patch.showLast4 === "boolean") settings.showLast4 = patch.showLast4;
         if (typeof patch.searchRedact === "boolean") settings.searchRedact = patch.searchRedact;
+        /* UX Round 2 S3 (U20): the shortcut-opens choice — the API spelling
+           on the wire, the ""-default stored form in the fake state (the
+           real backend's shape: only "manager" persists). */
+        if (patch.shortcutOpens === "manager" || patch.shortcutOpens === "popup") {
+          settings.shortcutOpens = patch.shortcutOpens === "manager" ? "manager" : undefined;
+        }
         publish();
         return { ok: true, status: 200 };
       }

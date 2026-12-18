@@ -684,6 +684,17 @@ export const fa: Strings = {
     savedToast: (shortcut) => `میان‌بر ذخیره شد: ${shortcut}.`,
     save: "ذخیره میان‌بر",
     shortcutNote: "همه‌جا کار می‌کند — حتی وقتی Clavis برنامهٔ فعال نیست.",
+    /* UX Round 2 S3 (U9): میان‌برهای پیشنهادی — هر تراشه از همان مسیر
+     * اعتبارسنجیِ میان‌برِ دستی عبور می‌کند (ترکیبِ اشغال‌شده خطا می‌دهد،
+     * هرگز بی‌صدا رد نمی‌شود). */
+    shortcutPresets: "میان‌برهای پیشنهادی",
+    presetsAria: "میان‌برهای پیشنهادی",
+    presetApplyAria: (combo: string) => `تنظیم میان‌بر روی ${combo}`,
+    /* UX Round 2 S3 (U20): میان‌بر چه چیزی را باز کند — پنجرهٔ کوچک
+     * (پیش‌فرض) یا پنجرهٔ کاملِ Clavis. */
+    shortcutOpens: "میان‌بر چه چیزی را باز کند",
+    shortcutOpensPopup: "پنجرهٔ کوچک",
+    shortcutOpensManager: "پنجرهٔ کامل",
     appearance: "ظاهر",
     language: "زبان",
     darkMode: "حالت تاریک",

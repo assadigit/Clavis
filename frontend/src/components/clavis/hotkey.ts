@@ -13,6 +13,19 @@ export interface ClavisKeyboardEvent {
  * Web edition: the shortcut works while the Clavis tab is focused.
  */
 
+/* UX Round 2 S3 (U9): the one-click preset list — the spec's four
+ * Windows-valid, safe combos (Alt+Space is deliberately absent: it is the
+ * Windows system-menu combo). Each chip applies through the SAME
+ * RegisterShortcut error path as a captured combo (a busy combination
+ * surfaces shortcutError — no silent failures); custom capture stays
+ * available beside them. */
+export const SHORTCUT_PRESETS: readonly string[] = [
+  "Ctrl+Shift+Space",
+  "Ctrl+Alt+Space",
+  "Ctrl+Alt+V",
+  "Ctrl+Shift+K",
+];
+
 export interface ParsedShortcut {
   ctrl: boolean;
   alt: boolean;

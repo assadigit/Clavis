@@ -156,6 +156,12 @@ export interface Settings {
    *  `settings.searchRedact ?? false`. Device choice in the showLast4
    *  shape (internal/store/model.go — the Go struct documents the pair). */
   searchRedact?: boolean;
+  /** UX Round 2 S3 (U20): what the global shortcut opens — "popup" (the
+   *  DEFAULT, today's mini palette) or "manager" (the full Manager
+   *  window). The Go field is omitempty in the visibility pair's stored
+   *  form: the snapshot carries it only when the choice is "manager", so
+   *  always read as `settings.shortcutOpens ?? "popup"`. */
+  shortcutOpens?: "popup" | "manager";
   managerBounds: ManagerBounds | null;
 }
 

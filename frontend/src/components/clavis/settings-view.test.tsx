@@ -356,3 +356,76 @@ describe("SettingsView search-scope toggle (§71 W2)", () => {
     ).toBe("true");
   });
 });
+
+describe("SettingsView shortcut presets + shortcutOpens (UX Round 2 S3, U9/U20)", () => {
+  it("renders the four preset chips with the CURRENT combo marked active", () => {
+    setup();
+    /* The default combo is the active (primary) chip; the other three are
+       glass. Each chip's aria-label names its action. */
+    const group = screen.getByRole("group", { name: "Shortcut presets" });
+    const chips = [...group.querySelectorAll("button")];
+    expect(chips.map((c) => c.textContent)).toEqual([
+      "Ctrl+Shift+Space",
+      "Ctrl+Alt+Space",
+      "Ctrl+Alt+V",
+      "Ctrl+Shift+K",
+    ]);
+    const active = chips.find((c) => c.getAttribute("aria-pressed") === "true");
+    expect(active?.textContent).toBe("Ctrl+Shift+Space");
+    expect(chips.filter((c) => c.getAttribute("aria-pressed") === "true").length).toBe(1);
+  });
+
+  it("clicking a preset applies it IMMEDIATELY through updateSettings (no Save needed)", async () => {
+    const { userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call } = setup();
+    await user.click(screen.getByRole("button", { name: "Set the shortcut to Ctrl+Alt+V" }));
+    expect(call).toHaveBeenCalledWith("updateSettings", {
+      patch: { shortcut: "Ctrl+Alt+V" },
+    });
+  });
+
+  it("a busy combination surfaces shortcutError — no silent failures (the RegisterShortcut error path)", async () => {
+    const { userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    /* The backend's rollback answer: ok=false with the busy message — the
+       chip must NOT swallow it. */
+    setup(async () => ({ ok: false, status: 400, error: "This shortcut is used by another app. Choose a different one." }));
+    await user.click(screen.getByRole("button", { name: "Set the shortcut to Ctrl+Shift+K" }));
+    expect(
+      await screen.findByText("This shortcut is used by another app. Choose a different one.")
+    ).toBeTruthy();
+  });
+
+  it("the shortcutOpens radio pair: popup is the default; clicking manager patches the setting", async () => {
+    const { userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call } = setup();
+    const group = screen.getByRole("radiogroup", { name: "Shortcut opens" });
+    const popup = [...group.querySelectorAll("button")].find(
+      (b) => b.getAttribute("role") === "radio" && b.textContent === "Mini popup"
+    )!;
+    const manager = [...group.querySelectorAll("button")].find(
+      (b) => b.getAttribute("role") === "radio" && b.textContent === "Full window"
+    )!;
+    /* Absent setting = the popup default, checked. */
+    expect(popup.getAttribute("aria-checked")).toBe("true");
+    expect(manager.getAttribute("aria-checked")).toBe("false");
+    await user.click(manager);
+    expect(call).toHaveBeenCalledWith("updateSettings", {
+      patch: { shortcutOpens: "manager" },
+    });
+  });
+
+  it("a manager-choice vault renders the manager radio checked", () => {
+    const st = state();
+    st.data.settings.shortcutOpens = "manager";
+    const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(<SettingsView state={st} call={call} readOnly={false} />);
+    const group = screen.getByRole("radiogroup", { name: "Shortcut opens" });
+    const manager = [...group.querySelectorAll("button")].find(
+      (b) => b.getAttribute("role") === "radio" && b.textContent === "Full window"
+    )!;
+    expect(manager.getAttribute("aria-checked")).toBe("true");
+  });
+});

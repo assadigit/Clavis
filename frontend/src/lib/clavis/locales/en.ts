@@ -730,6 +730,17 @@ export const en = {
     savedToast: (shortcut: string) => `Shortcut saved: ${shortcut}.`,
     save: "Save shortcut",
     shortcutNote: "Works everywhere — even when Clavis is not the focused app.",
+    /* UX Round 2 S3 (U9): the one-click preset chips under the capture
+     * row — each applies through the same validation path as a captured
+     * combo (a busy combination shows the error, never a silent fail). */
+    shortcutPresets: "Presets",
+    presetsAria: "Shortcut presets",
+    presetApplyAria: (combo: string) => `Set the shortcut to ${combo}`,
+    /* UX Round 2 S3 (U20): what the global shortcut opens — the mini
+     * popup (the default) or the full Manager window. */
+    shortcutOpens: "Shortcut opens",
+    shortcutOpensPopup: "Mini popup",
+    shortcutOpensManager: "Full window",
     appearance: "Appearance",
     language: "Language",
     darkMode: "Dark mode",

@@ -34,6 +34,7 @@ import {
   displayKey,
   isBrowserReservedShortcut,
   isModifierKey,
+  SHORTCUT_PRESETS,
 } from "./hotkey";
 import { Ix } from "./icons";
 import { Btn, FieldLabel, SectionHeader, Toggle } from "./ui-bits";
@@ -109,6 +110,25 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
     setSavingShortcut(false);
   }
 
+  /* UX Round 2 S3 (U9): the preset chips apply IMMEDIATELY — one click,
+   * through the SAME updateSettings → RegisterShortcut path as a saved
+   * capture (the backend rolls the setting back and answers the busy
+   * message on a taken combination; that error lands in shortcutError —
+   * no silent failures, exactly the spec's rule). */
+  async function applyPreset(combo: string) {
+    if (readOnly || savingShortcut || combo === settings.shortcut) return;
+    setSavingShortcut(true);
+    setShortcutError(null);
+    const res = await call("updateSettings", { patch: { shortcut: combo } });
+    if (res.ok) {
+      toast.success(t.settings.savedToast(combo));
+      setDraftShortcut(null);
+    } else {
+      setShortcutError(res.error ?? t.settings.reservedError);
+    }
+    setSavingShortcut(false);
+  }
+
   async function onExportAllMarkdown() {
     const res = await platform.exportAllMarkdown();
     if (res.ok && res.count) {
@@ -179,6 +199,77 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
             onClick={() => void saveShortcut()}
             disabled={readOnly || !draftShortcut || draftShortcut === settings.shortcut || savingShortcut}
           />
+        </div>
+        {/* UX Round 2 S3 (U9): the one-click preset chips — the spec's four
+            Windows-valid combos (Alt+Space stays away: the Windows
+            system-menu combo). The ACTIVE combo (the current setting) reads
+            as the primary chip; every apply rides applyPreset's validation
+            path. The combo strings are key names (hardware, like an icon
+            glyph) carried by the SHORTCUT_PRESETS constant. */}
+        <div
+          role="group"
+          aria-label={t.settings.presetsAria}
+          className="flex flex-wrap items-center"
+          style={{ gap: "var(--space-2)" }}
+        >
+          {SHORTCUT_PRESETS.map((combo) => (
+            <button
+              key={combo}
+              type="button"
+              aria-pressed={settings.shortcut === combo}
+              aria-label={t.settings.presetApplyAria(combo)}
+              disabled={readOnly || savingShortcut}
+              className={`clavis-btn clavis-focusable ${settings.shortcut === combo ? "clavis-btn-primary" : "clavis-btn-glass"}`}
+              style={{ padding: "var(--space-1) var(--space-3)", fontSize: "var(--text-xs)", cursor: "pointer" }}
+              onClick={() => void applyPreset(combo)}
+            >
+              {combo}
+            </button>
+          ))}
+        </div>
+        {/* UX Round 2 S3 (U20): what the global shortcut opens — the mini
+            popup (the default) or the full Manager window. The radiogroup
+            is the editor's visibility pattern (§59); the patch rides the
+            same updateSettings verb, and the Go hotkey handler routes by
+            it (app.go onHotkey). S4's General tab will carry both controls
+            into the tabbed Settings. */}
+        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+          <FieldLabel>{t.settings.shortcutOpens}</FieldLabel>
+          <div
+            role="radiogroup"
+            aria-label={t.settings.shortcutOpens}
+            className="flex flex-wrap"
+            style={{ gap: "var(--space-2)" }}
+          >
+            {([
+              { level: "popup", label: t.settings.shortcutOpensPopup },
+              { level: "manager", label: t.settings.shortcutOpensManager },
+            ] as const).map((opt) => (
+              <button
+                key={opt.level}
+                type="button"
+                role="radio"
+                aria-checked={(settings.shortcutOpens ?? "popup") === opt.level}
+                className={`clavis-btn clavis-focusable ${(settings.shortcutOpens ?? "popup") === opt.level ? "clavis-btn-primary" : "clavis-btn-glass"}`}
+                disabled={readOnly}
+                style={{
+                  padding: "var(--space-1) var(--space-3)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "var(--space-1)",
+                  cursor: "pointer",
+                  flex: "1 1 auto",
+                  justifyContent: "center",
+                  minWidth: "calc(var(--space-6) * 4)",
+                }}
+                onClick={() => {
+                  if (!readOnly) void call("updateSettings", { patch: { shortcutOpens: opt.level } });
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
           {t.settings.shortcutNote}
