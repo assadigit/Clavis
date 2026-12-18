@@ -166,10 +166,18 @@ func subsequenceAllowed(word, field string) bool {
 ContentMatches — v1.26.0 (§71 W2, the §59 amendment, SEARCH-ONLY): the
 full-content scope's Go half. The values live in the store's decrypted
 vault IN GO and never cross to the webview (§5.2/§59) — this function
-reads the content in-process and returns MATCH IDS ONLY: never snippets,
-never the matched text, never the content itself. The frontend's rows
-reveal names from the redacted snapshot; the ids only say WHICH entries
+reads the content in-process and returns the match ids. The frontend's
+rows reveal names from the redacted snapshot; the ids say WHICH entries
 matched.
+
+UX Round 2 S3 (2026-12-19, U18/U19, spec §3.15) extends the answer for
+NON-SECRET, displayable items only: alongside the id, buildSnippet
+derives a BOUNDED, server-derived snippet (~64 runes of context around
+the first match, the match highlighted by rune ranges) from the same
+plain text the matcher scored. Secrets, masked items and groups keep the
+id with NO snippet (snippet.go documents the envelope; snippet_test.go
+pins it — the §134 envelope extends, never leaks). The ids themselves
+never change with snippet eligibility.
 
 S2 (2026-12-17, the semantics repair) TIGHTENS the content rule: a word
 matches the content only as a TOKEN MATCH — a case-insensitive prefix of
@@ -178,7 +186,7 @@ larger token (e.g. "graf" inside "FAKE-grafana-token"). The unbounded
 cross-token subsequence ("g"…"r"…"a"…"f" scattered across a 400-char
 document) is CLOSED: four scattered letters used to surface unrelated
 documents as tier-1 hits. AND semantics, the #tag/@category frontend-side
-filters, the ids-only envelope and the visibility rule are unchanged.
+filters, and the visibility rule are unchanged.
 
 The rules mirror the mobile's §126 W2 engine:
   - one item's content = its value + its custom-field VALUES, joined by
@@ -191,18 +199,18 @@ The rules mirror the mobile's §126 W2 engine:
     ignored here — the caller applies them to the pool the ids merge into;
   - an item's visibility NEVER gates this index (a masked item is still
     findable by its value while the scope allows content — the hit reveals
-    the row's name, nothing else).
+    the row's name; the snippet is the only thing visibility gates).
 
 Ranking stays the frontend's merge: a content hit ranks like a note hit
 (tier 1); names keep their tiers 3/2. Empty/absent content never matches;
 an empty (or filter-only) query returns no ids.
 */
-func ContentMatches(data store.VaultData, query string) []string {
+func ContentMatches(data store.VaultData, query string) []ContentMatch {
 	q := ParseQuery(query)
 	if len(q.Words) == 0 {
-		return []string{}
+		return []ContentMatch{}
 	}
-	ids := []string{}
+	matches := []ContentMatch{}
 	for _, it := range data.Items {
 		if it.DeletedAt != nil {
 			continue
@@ -213,7 +221,11 @@ func ContentMatches(data store.VaultData, query string) []string {
 		}
 		lower := strings.ToLower(content)
 		if wordsMatchContent(lower, q.Words) {
-			ids = append(ids, it.ID)
+			m := ContentMatch{ID: it.ID}
+			if itemSnippetEligible(it) {
+				m.Snippet = buildSnippet(content, q.Words)
+			}
+			matches = append(matches, m)
 		}
 	}
 	for _, g := range data.Groups {
@@ -222,10 +234,13 @@ func ContentMatches(data store.VaultData, query string) []string {
 		}
 		lower := strings.ToLower(g.Document)
 		if wordsMatchContent(lower, q.Words) {
-			ids = append(ids, g.ID)
+			/* Groups never carry a snippet (the spec's item-only
+			 * derivation — a group has no visibility control): the id,
+			 * today's neutral label. */
+			matches = append(matches, ContentMatch{ID: g.ID})
 		}
 	}
-	return ids
+	return matches
 }
 
 // itemContent joins the item's value + custom-field values with newlines

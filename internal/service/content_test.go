@@ -1,72 +1,190 @@
 /**
- * CLAVIS — the §71 W2 service-surface tests (v1.26.0): the
- * "contentMatches" dispatch action (the ids-only seam the frontend's
- * instant engine rides) and the "searchRedact" settings patch (the
- * showLast4 updateSettings shape).
+ * CLAVIS — the §71 W2 service-surface tests (v1.26.0), S3-extended
+ * (UX Round 2, U18/U19): the "contentMatches" dispatch action (the seam
+ * the frontend's instant engine rides) and the "searchRedact" settings
+ * patch (the showLast4 updateSettings shape).
  *
- * The ids-not-snippets proof lives here: the response map carries EXACTLY
- * {ok, ids} — never a value, never the matched text, never a state embed
- * (read-only actions emit nothing) — so nothing about the vault's content
- * can cross to the webview through this path (§59 search-only amendment).
+ * The envelope proof lives here, at the seam: the response map carries
+ * EXACTLY {ok, ids, snippets} — the ids stay a plain string list, and
+ * the snippets object holds an entry ONLY for a NON-SECRET, displayable
+ * (partial/full visibility) item, bounded to the snippet window. A
+ * secret item appears in ids and NEVER in snippets; the matched raw
+ * value never crosses for it (the neutral label keeps telling that
+ * truth). No state embed, no value bytes beyond the bounded window.
+ * With "Redact content from search" ON the service answers NOTHING on
+ * this seam (the S3 server-side gate — the frontend's never-calls rule
+ * was the W2 half; this is the belt to its braces).
+ *
+ * The snippet assertions ride a JSON round-trip of the response — the
+ * exact shape the webview receives (the tag names "text"/"ranges" are
+ * the frontend's contract, pinned here).
  */
 package service
 
 import (
+	"encoding/json"
 	"sort"
+	"strings"
 	"testing"
 )
 
-func TestContentMatchesDispatchIdsOnly(t *testing.T) {
-	s := newTestService(t)
-	// Two live items whose values carry words that appear NOWHERE else.
-	idA := mustCreateItem(t, s, "Unrelated name", "postgres://prod-db-7.example.internal", true)
-	idB := mustCreateItem(t, s, "Also unrelated", "rotate the staging tokens every ninety days", true)
+// wireShape marshals a dispatch response and reads it back as generic
+// JSON — the exact object the webview's call() seam receives.
+func wireShape(t *testing.T, res map[string]any) map[string]any {
+	t.Helper()
+	b, err := json.Marshal(res)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	return out
+}
 
-	res := dispatchJSON(t, s, "contentMatches", `{"query":"prod-db-7"}`)
+func TestContentMatchesDispatchEnvelope(t *testing.T) {
+	s := newTestService(t)
+	// Three live items whose values carry words that appear NOWHERE else:
+	// a secret one, a masked non-secret one, and a displayable non-secret
+	// one — the S3 split, all three content-matching the same word.
+	idSecret := mustCreateItem(t, s, "Secret hit", "rotate the staging tokens every ninety days", true)
+	idMasked := mustCreateItemWithFields(t, s, "Masked hit", "rotate the staging tokens every ninety days", false, `[]`, "")
+	idOpen := mustCreateItemWithFields(t, s, "Open hit", "rotate the staging tokens every ninety days", false, `[]`, "full")
+
+	res := wireShape(t, dispatchJSON(t, s, "contentMatches", `{"query":"ninety"}`))
 	if res["ok"] != true {
 		t.Fatalf("contentMatches failed: %v", res["error"])
 	}
-	rawIds, ok := res["ids"].([]string)
+	rawIds, ok := res["ids"].([]any)
 	if !ok {
-		t.Fatalf("ids must be a plain string list (ids only): %T", res["ids"])
+		t.Fatalf("ids must stay a plain string list: %T", res["ids"])
 	}
-	if len(rawIds) != 1 || rawIds[0] != idA {
-		t.Fatalf("ids = %v, want [%s]", rawIds, idA)
+	found := map[string]bool{}
+	for _, id := range rawIds {
+		if id, _ := id.(string); id != "" {
+			found[id] = true
+		}
+	}
+	if !found[idSecret] || !found[idMasked] || !found[idOpen] {
+		t.Fatalf("all three must content-match (ids never change with eligibility): %v", rawIds)
 	}
 
-	// The §59 envelope: the response carries EXACTLY {ok, ids} — no value,
-	// no matched text, no state. This is the payload-shape proof.
+	// The snippets object: ONLY the displayable non-secret item.
+	snips, ok := res["snippets"].(map[string]any)
+	if !ok {
+		t.Fatalf("snippets must be an object keyed by id: %T", res["snippets"])
+	}
+	if len(snips) != 1 {
+		t.Fatalf("exactly one snippet (the non-secret, displayable item), got %d: %v", len(snips), snips)
+	}
+	sn, ok := snips[idOpen].(map[string]any)
+	if !ok {
+		t.Fatalf("the snippet must be an object: %T", snips[idOpen])
+	}
+	text, _ := sn["text"].(string)
+	if !strings.Contains(text, "ninety") {
+		t.Fatalf("the snippet must carry the matched window: %q", text)
+	}
+	ranges, ok := sn["ranges"].([]any)
+	if !ok || len(ranges) == 0 {
+		t.Fatalf("the snippet must carry highlight ranges: %v", sn["ranges"])
+	}
+	first, _ := ranges[0].(map[string]any)
+	if first["start"] == nil || first["end"] == nil {
+		t.Fatalf("a range must carry rune start/end: %v", first)
+	}
+
+	// The §134/S3 envelope, pinned at the payload shape: EXACTLY
+	// {ok, ids, snippets} — no state, no value bytes for the secret and
+	// masked items (their ids carry no entry to leak through).
 	keys := make([]string, 0, len(res))
 	for k := range res {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	if len(keys) != 2 || keys[0] != "ids" || keys[1] != "ok" {
-		t.Fatalf("response keys = %v, want exactly [ids ok]", keys)
+	if len(keys) != 3 || keys[0] != "ids" || keys[1] != "ok" || keys[2] != "snippets" {
+		t.Fatalf("response keys = %v, want exactly [ids ok snippets]", keys)
+	}
+	if _, has := snips[idSecret]; has {
+		t.Fatalf("a SECRET item must never carry a snippet")
+	}
+	if _, has := snips[idMasked]; has {
+		t.Fatalf("a MASKED non-secret item must never carry a snippet")
 	}
 
-	// A group document matches too (a document group carries the text).
+	// A group document matches too (a document group carries the text) —
+	// the id only; groups never snippet (the spec's item-only derivation).
 	res = dispatchJSON(t, s, "createGroupFromDoc", `{"input":{"name":"Doc group","isSecret":true,"text":"rotate the staging tokens every ninety days"}}`)
 	docID, _ := res["id"].(string)
 	if res["ok"] != true || docID == "" {
 		t.Fatalf("createGroupFromDoc failed: %v", res["error"])
 	}
-	res = dispatchJSON(t, s, "contentMatches", `{"query":"ninety"}`)
-	rawIds, ok = res["ids"].([]string)
+	res = wireShape(t, dispatchJSON(t, s, "contentMatches", `{"query":"staging"}`))
+	rawIds, ok = res["ids"].([]any)
 	if !ok {
 		t.Fatalf("ids must be a plain string list: %T", res["ids"])
 	}
-	found := map[string]bool{}
+	found = map[string]bool{}
 	for _, id := range rawIds {
-		found[id] = true
+		if id, _ := id.(string); id != "" {
+			found[id] = true
+		}
 	}
-	if !found[idB] || !found[docID] {
-		t.Fatalf("ninety must content-match the item %s and the doc group %s, got %v", idB, docID, rawIds)
+	if !found[docID] {
+		t.Fatalf("the doc group must content-match: %v", rawIds)
+	}
+	snips, ok = res["snippets"].(map[string]any)
+	if !ok {
+		t.Fatalf("snippets must be an object: %T", res["snippets"])
+	}
+	if _, has := snips[docID]; has {
+		t.Fatalf("group documents never carry a snippet")
 	}
 
 	// An unknown word matches nothing.
-	if res := dispatchJSON(t, s, "contentMatches", `{"query":"zzz-no-such-word"}`); len(res["ids"].([]string)) != 0 {
+	res = wireShape(t, dispatchJSON(t, s, "contentMatches", `{"query":"zzz-no-such-word"}`))
+	if ids := res["ids"].([]any); len(ids) != 0 {
 		t.Fatalf("no-match query must return an empty id list")
+	}
+	if snips := res["snippets"].(map[string]any); len(snips) != 0 {
+		t.Fatalf("no-match query must return no snippets")
+	}
+}
+
+// TestContentMatchesRedactGate: with "Redact content from search" ON the
+// service itself answers NOTHING — the S3 server-side half of the toggle
+// (the frontend's never-calls rule is the W2 half). This is the "nothing
+// when searchRedact is ON" envelope pin.
+func TestContentMatchesRedactGate(t *testing.T) {
+	s := newTestService(t)
+	idOpen := mustCreateItemWithFields(t, s, "Open hit", "rotate the staging tokens every ninety days", false, `[]`, "full")
+
+	// OFF (the default): the full answer.
+	res := wireShape(t, dispatchJSON(t, s, "contentMatches", `{"query":"ninety"}`))
+	if ids := res["ids"].([]any); len(ids) != 1 || ids[0] != idOpen {
+		t.Fatalf("redact OFF must answer the ids: %v", ids)
+	}
+
+	// ON: NOTHING — no ids, no snippets.
+	if res := dispatchJSON(t, s, "updateSettings", `{"patch":{"searchRedact":true}}`); res["ok"] != true {
+		t.Fatalf("updateSettings(searchRedact on) failed: %v", res["error"])
+	}
+	res = wireShape(t, dispatchJSON(t, s, "contentMatches", `{"query":"ninety"}`))
+	if ids := res["ids"].([]any); len(ids) != 0 {
+		t.Fatalf("redact ON must answer no ids: %v", ids)
+	}
+	if snips, ok := res["snippets"].(map[string]any); !ok || len(snips) != 0 {
+		t.Fatalf("redact ON must answer no snippets: %v", res["snippets"])
+	}
+
+	// And back OFF: the answer returns (live gate, no restart).
+	if res := dispatchJSON(t, s, "updateSettings", `{"patch":{"searchRedact":false}}`); res["ok"] != true {
+		t.Fatalf("updateSettings(searchRedact off) failed: %v", res["error"])
+	}
+	res = wireShape(t, dispatchJSON(t, s, "contentMatches", `{"query":"ninety"}`))
+	if ids := res["ids"].([]any); len(ids) != 1 || ids[0] != idOpen {
+		t.Fatalf("redact OFF again must answer the ids: %v", ids)
 	}
 }
 

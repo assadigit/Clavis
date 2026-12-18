@@ -254,12 +254,25 @@ func (s *Service) GetState() StateEnvelope {
 	return redactState(s.Store.State(), osTransparency())
 }
 
-// ContentMatches — §71 W2 (v1.26.0, the §59 amendment): the full-content
-// scope over the store's DECRYPTED vault, read in-process; returns match
-// IDS ONLY (search.ContentMatches documents the rules). The exported
+// ContentMatches — §71 W2 (v1.26.0, the §59 amendment) + UX Round 2 S3
+// (U18/U19, spec §3.15): the full-content scope over the store's
+// DECRYPTED vault, read in-process. The answer is the id list (unchanged,
+// the search.ContentMatches rules) plus — for NON-SECRET, displayable
+// items only — the bounded, server-derived snippet (search/snippet.go
+// documents and snippet_test.go pins the envelope). The exported
 // Clavis.ContentMatches binding delegates here, and the "contentMatches"
-// dispatch action wraps the ids for the frontend's call() seam.
-func (s *Service) ContentMatches(query string) []string {
+// dispatch action wraps ids + snippets for the frontend's call() seam.
+//
+// S3's server-side redact gate: with "Redact content from search" ON the
+// service answers NOTHING — no ids, no snippets — the same metadata-only
+// by-construction guarantee the frontend's never-calls rule provides (the
+// policy layer is where the setting lives; the pure engine stays
+// settings-agnostic). A future caller cannot cross the envelope with the
+// toggle ON, on either seam.
+func (s *Service) ContentMatches(query string) []search.ContentMatch {
+	if s.Store.State().Data.Settings.SearchRedact {
+		return []search.ContentMatch{}
+	}
 	return search.ContentMatches(s.Store.State().Data, query)
 }
 
@@ -786,17 +799,31 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 		}
 	case "contentMatches":
 		{
-			/* §71 W2 (v1.26.0, the §59 amendment — SEARCH-ONLY): the
-			   full-content scope's read action. The Go side matches the
-			   query's words against the DECRYPTED vault's content
-			   (item values, custom-field values, group documents) in
-			   process and returns MATCH IDS ONLY — never a snippet, never
-			   the matched text; the webview never sees a value through
-			   this path (§59's envelope is not even crossed). The
-			   frontend's instant engine merges the ids into its candidate
-			   pool at the note tier; with the "Redact content from
-			   search" toggle ON the frontend NEVER calls this. */
-			return map[string]any{"ok": true, "ids": s.ContentMatches(getStr(p, "query"))}
+			/* §71 W2 (v1.26.0, the §59 amendment — SEARCH-ONLY) + UX
+			   Round 2 S3 (U18/U19): the full-content scope's read
+			   action. The Go side matches the query's words against
+			   the DECRYPTED vault's content (item values, custom-
+			   field values, group documents) in process and returns
+			   the MATCH IDS — plus, for NON-SECRET, displayable
+			   items only, the bounded, server-derived SNIPPET
+			   (search/snippet.go): never the raw value, never
+			   anything for secret/masked items or groups (the
+			   snippet_test.go envelope). With the "Redact content
+			   from search" toggle ON the frontend never calls this
+			   — and the service answers nothing anyway (the S3
+			   server-side gate). The frontend's instant engine
+			   merges the ids into its candidate pool at the note
+			   tier. */
+			matches := s.ContentMatches(getStr(p, "query"))
+			ids := make([]string, len(matches))
+			snippets := map[string]search.ContentSnippet{}
+			for i, m := range matches {
+				ids[i] = m.ID
+				if m.Snippet != nil {
+					snippets[m.ID] = *m.Snippet
+				}
+			}
+			return map[string]any{"ok": true, "ids": ids, "snippets": snippets}
 		}
 	case "importBackupPreview":
 		{

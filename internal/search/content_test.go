@@ -20,8 +20,10 @@
  *    content) yields NO id — the metadata engine keeps that surface;
  *  - deleted entries and empty content never match; #tag / @category
  *    tokens are ignored here (frontend-side filters);
- *  - IDS ONLY: the function's whole result is []string — the payload can
- *    never carry a snippet (the type is the proof).
+ *  - the IDS never change with snippet eligibility (S3's pins live in
+ *    snippet_test.go): every case below asserts on the ids the S3
+ *    ContentMatch carries — the snippet is a strictly additive,
+ *    envelope-bounded extra (secrets/masked/groups: none at all).
  */
 package search
 
@@ -63,14 +65,18 @@ func docGroup(v *store.VaultData, id, name, document string) {
 	})
 }
 
-func assertIds(t *testing.T, got, want []string) {
+func assertIds(t *testing.T, got []ContentMatch, want []string) {
 	t.Helper()
-	if len(got) != len(want) {
-		t.Fatalf("ids = %v, want %v", got, want)
+	ids := make([]string, len(got))
+	for i, m := range got {
+		ids[i] = m.ID
+	}
+	if len(ids) != len(want) {
+		t.Fatalf("ids = %v, want %v", ids, want)
 	}
 	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("ids = %v, want %v", got, want)
+		if ids[i] != want[i] {
+			t.Fatalf("ids = %v, want %v", ids, want)
 		}
 	}
 }
@@ -87,11 +93,11 @@ func TestContentMatchesValue(t *testing.T) {
 	// "proddb" is not a token prefix, not a whole run inside one, not a
 	// segment walk; the unbounded subsequence is CLOSED.
 	if got := ContentMatches(v, "proddb"); len(got) != 0 {
-		t.Errorf("cross-token scatter must not content-match: %v", got)
+		t.Errorf("cross-token scatter must not content-match: %v", matchIDs(got))
 	}
 	// No subsequence, no hit.
 	if got := ContentMatches(v, "zzz"); len(got) != 0 {
-		t.Errorf("no-subsequence word must not match: %v", got)
+		t.Errorf("no-subsequence word must not match: %v", matchIDs(got))
 	}
 }
 
@@ -104,7 +110,7 @@ func TestContentMatchesFieldValue(t *testing.T) {
 	assertIds(t, ContentMatches(v, "tehran"), []string{"p"})
 	// The field NAME still matches only through the metadata index, NOT here.
 	if got := ContentMatches(v, "expiry"); len(got) != 0 {
-		t.Errorf("field-name word must not content-match: %v", got)
+		t.Errorf("field-name word must not content-match: %v", matchIDs(got))
 	}
 }
 
@@ -137,7 +143,7 @@ func TestContentMatchesFarsiContent(t *testing.T) {
 	// S2: the fa SUBSEQUENCE scatter ("شرت" over "شمارهٔ کارت") is closed;
 	// the whole fa token still matches.
 	if got := ContentMatches(v, "شرت"); len(got) != 0 {
-		t.Errorf("cross-token scatter must not content-match: %v", got)
+		t.Errorf("cross-token scatter must not content-match: %v", matchIDs(got))
 	}
 	// The document's fa text.
 	assertIds(t, ContentMatches(v, "توکن"), []string{"fadoc"})
@@ -152,7 +158,7 @@ func TestContentMatchesAndWords(t *testing.T) {
 	assertIds(t, ContentMatches(v, "postgres prod"), []string{"a"})
 	assertIds(t, ContentMatches(v, "mysql staging"), []string{"b"})
 	if got := ContentMatches(v, "postgres mysql"); len(got) != 0 {
-		t.Errorf("cross-entry words must not match: %v", got)
+		t.Errorf("cross-entry words must not match: %v", matchIDs(got))
 	}
 }
 
@@ -163,7 +169,7 @@ func TestContentMatchesNameOnlyNeverMatches(t *testing.T) {
 	// "github" lives only in the NAME — the metadata engine's surface,
 	// never ContentMatches'.
 	if got := ContentMatches(v, "github"); len(got) != 0 {
-		t.Errorf("name-only word must not content-match: %v", got)
+		t.Errorf("name-only word must not content-match: %v", matchIDs(got))
 	}
 	// The metadata index itself is unchanged: values still never match it
 	// (§59 parity, re-pinned beside the amendment).
@@ -201,10 +207,10 @@ func TestContentMatchesFilterTokensIgnored(t *testing.T) {
 	// no words → no ids; a tag token beside a word does not reach Go as a
 	// content word (the frontend applies #aws to the merged pool itself).
 	if got := ContentMatches(v, "#aws"); len(got) != 0 {
-		t.Errorf("filter-only query must return no ids: %v", got)
+		t.Errorf("filter-only query must return no ids: %v", matchIDs(got))
 	}
 	assertIds(t, ContentMatches(v, "#aws prod"), []string{"a"})
 	if got := ContentMatches(v, ""); len(got) != 0 {
-		t.Errorf("empty query must return no ids: %v", got)
+		t.Errorf("empty query must return no ids: %v", matchIDs(got))
 	}
 }
