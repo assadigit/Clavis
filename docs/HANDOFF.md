@@ -1,3 +1,11 @@
+## Session 2026-12-19 — UX Round 2 S1's closeout (the VLM captures + the ledgers the interrupted S1 session owes) + S2 "List & sidebar" (U3 collapse-all, U4 the sidebar counts line gone, U7 two-word name visibility)
+
+**Goal (written before coding, AGENTS §2.6):** finish S1's remainder — VLM-verify both themes through the dev harness (`?mode=manager`, FAKE fixtures only) for the six built asks (U5/U8 filled star/pin, U15 the T glyph, U14 blue row copy, U1 the Value Plain/Rich toggle + strip guard, U2 the labeled Fullscreen edit button), file the captures in `docs/assets/`, write the S1 ledgers (HANDOFF block, CHANGELOG entry, DECISIONS §143); then run S2 per spec §4 — M1 the Collapse-all header trigger (U3), M2 the sidebar counts line removed + both dictionaries swept (U4), M3 the name-visibility rebalance (U7) whose done-criterion is a 14-char two-word name at depth 1 fully visible at 1000×680, VLM-verified. Commit+push every verified sub-milestone; the full gate set on the final tree (vitest ≥ 436/436, contrast 36/36, string lint 94/0); no version stamp (v1.32.0 is S5's).
+
+**S1 status: DONE — the six asks were built in the interrupted 2026-12-18 session (3f1da24, e8bff96, 6b3d6b8) and this closeout landed the owed artifacts:** the 8 VLM captures (`docs/assets/2026-12-18-s1-{rows,editor,valuerich,stripguard}-{light,dark}.png` — both themes, FAKE fixtures, controls bar hidden, pointer parked, zero page errors; the harness fixture gained a pinned FAKE item + folder so the U5/U8 ACTIVE states render), the CHANGELOG S1 entry, DECISIONS §143 (the fill-prop-only-when-set black-glyph trap, U14's member-row ghost kept for S4, the Go-toolchain fetch — go 1.27.5 in the sandbox, `go vet ./internal/...` + gofmt + `go test ./internal/...` 9/9 green fresh on this tree, contrast 36/36 re-run). **S2 status: in progress.**
+
+---
+
 ## Session 2026-12-18 (planning) — UX Round 2: the 21-request audit + master spec, no building (the round's S1 prompt ready)
 
 **Goal:** per AGENTS §3, turn the owner's 2026-12-18 message (~21 requests, two screenshots — the Manager sidebar/editor and the Settings wall) into the audit + the master spec + the S1 prompt, without building.

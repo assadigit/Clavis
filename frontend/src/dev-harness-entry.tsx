@@ -143,7 +143,11 @@ function makeVault(): HarnessVault {
       },
       categories: [
         { id: "c1", name: "Credentials", sortOrder: 0 },
-        { id: "c2", name: "Prompts", sortOrder: 1 },
+        /* UX Round 2 S1 harness data: Prompts pinned — the sidebar's U8
+           capture needs one folder in the FILLED pin state (the harness's
+           fake backend has no setCategoryPinned verb, so the fixture
+           carries the state instead). */
+        { id: "c2", name: "Prompts", sortOrder: 1, pinned: true },
         /* v1.18.0 §61 harness data: a nested folder (Work → Servers) so the
            tree's nesting renders — the owner's sketch, mirrored. */
         { id: "w", name: "Work", sortOrder: 2 },
@@ -167,6 +171,10 @@ function makeVault(): HarnessVault {
           name: "FAKE Lighthouse prompt",
           categoryId: "c2",
           tags: ["image", "cinematic"],
+          /* UX Round 2 S1 harness data: a favorited note item — the row
+             capture needs the FILLED star (U5) beside the T glyph (U15)
+             on one row; pinned entries sort first (SPEC §5.1). */
+          pinned: true,
           useCount: 4,
           lastUsedAt: T0,
         }),
