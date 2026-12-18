@@ -431,6 +431,9 @@ export const fa: Strings = {
     newItemNote: "یک کلید، دستور یا یادداشت",
     newGroup: "گروه جدید",
     newGroupNote: "همهٔ اعتبارنامه‌های یک پروژه (‎.env)",
+    /* U3 (UX Round 2, S2): the Collapse-all trigger's two labels. */
+    collapseAll: "جمع‌کردن همه",
+    expandAll: "بازکردن همه",
     trashAria: "فهرست سطل زباله",
     entriesAria: "فهرست ورودی‌ها",
     flatListAria: "ورودی‌ها",

@@ -49,6 +49,14 @@ export interface TreeViewProps {
   onOpenEditor?: (sel: { kind: "item"; id: string }) => void;
   /** The header's sort picker choice (per device, never in the vault). */
   sortMode: SortMode;
+  /** U3 (UX Round 2, S2): the collapsed-folder set, OWNED by the list
+   *  header (EntryList) so the Collapse-all trigger can flatten/restore
+   *  the whole tree — lifted from TreeView's session state, same lifetime
+   *  (React state only, never the vault, never persisted). */
+  collapsed: Set<string>;
+  /** U3: the toggle the rows, the keyboard and the hover-expand speak —
+   *  the same onToggle TreeView owned before the lift. */
+  onToggle: (id: string) => void;
 }
 
 /** Resting the pointer on a collapsed folder's drop target this long
@@ -144,11 +152,15 @@ export function TreeView({
   togglePin,
   onOpenEditor,
   sortMode,
+  collapsed,
+  onToggle,
 }: TreeViewProps) {
   const t = useStrings();
   const data = state.data;
-  /* Collapsed folder/group ids — session-only, starts fully expanded. */
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  /* U3 (UX Round 2, S2): the collapsed-folder set lives UP in the list
+     header (EntryList) — the Collapse-all trigger owns it now. Same
+     contract as before: session-only, starts fully expanded, never in
+     the vault, never persisted. */
   /* Live drag state (drop-target highlight + the root strip's life). */
   const [activeDrag, setActiveDrag] = useState<DragDescriptor | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -233,15 +245,10 @@ export function TreeView({
     useSensor(KeyboardSensor)
   );
 
-  const onToggle = useCallback((id: string) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
+  /* U3 (UX Round 2, S2): the toggle is the header's now (EntryList
+     passes it down); the rows, the keyboard handler and the
+     hover-to-expand timer all speak this one — the internal
+     useCallback wrapper is gone. */
   /* Hover-to-expand: resting on a closed folder's drop target for a beat
      opens it; moving on or dropping cancels the pending expand. */
   const scheduleExpand = useCallback(

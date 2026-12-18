@@ -471,6 +471,9 @@ export const en = {
     newItemNote: "One key, prompt or note",
     newGroup: "New group",
     newGroupNote: "All credentials for a project (.env)",
+    /* U3 (UX Round 2, S2): the Collapse-all trigger's two labels. */
+    collapseAll: "Collapse all",
+    expandAll: "Expand all",
     trashAria: "Trash list",
     entriesAria: "Entry list",
     flatListAria: "Entries",

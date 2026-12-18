@@ -12,13 +12,14 @@
  */
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, Key, Layers, MoreHorizontal, Plus, Search, Upload } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, MoreHorizontal, Plus, Search, Upload } from "lucide-react";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
 import {
   categoryName,
   categorySubtreeIds,
+  categoryTree,
   deletedEntries,
   formatDateTime,
   liveGroups,
@@ -107,6 +108,16 @@ export function EntryList({
   const data = state.data;
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>(readSortPref);
+  /* U3 (UX Round 2, S2): the tree's collapsed set, lifted here from
+   *  TreeView so the header's Collapse-all trigger can flatten and
+   *  restore the whole tree. Same contract as before — session-only
+   *  React state (never the vault, never persisted); the tree starts
+   *  fully expanded. */
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  /* U3: the pre-collapse snapshot — what the tree showed before the
+   *  flatten; the second click restores it (the toggle's memory,
+   *  component state only). */
+  const preCollapseRef = useRef<Set<string> | null>(null);
 
   const pickSort = (mode: SortMode) => {
     setSortMode(mode);
@@ -264,6 +275,58 @@ export function EntryList({
   const treeMode =
     !isTrash && (filter.view === "all" || filter.view === "category") && query.trim() === "";
 
+  /* U3 (UX Round 2, S2): every folder/group id that CAN expand — the
+   * Collapse-all trigger's target set. A folder expands when it holds
+   * anything (entries or subfolders); a group expands when it has
+   * members (document groups hold one file, never members — §40). */
+  const expandableIds = useMemo(() => {
+    const ids = new Set<string>();
+    const groups = liveGroups(data);
+    const items = liveItems(data);
+    const walk = (nodes: ReturnType<typeof categoryTree>): void => {
+      for (const n of nodes) {
+        const holds =
+          groups.some((g) => g.categoryId === n.cat.id) ||
+          items.some((i) => i.categoryId === n.cat.id) ||
+          n.children.length > 0;
+        if (holds) ids.add(n.cat.id);
+        walk(n.children);
+      }
+    };
+    walk(categoryTree(data));
+    for (const g of groups) {
+      if (!isDocumentGroup(g) && g.itemIds.length > 0) ids.add(g.id);
+    }
+    return ids;
+  }, [data]);
+
+  /* U3: the row toggle the tree speaks — one Set, add/remove the id. */
+  const onToggle = useCallback((id: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  /* U3: Collapse all / Expand all. The label reads the tree's live
+   * truth — "Collapse all" while anything expandable is expanded,
+   * "Expand all" once everything is flat. One click flattens every
+   * expanded folder and group to depth 0 (remembering the previous
+   * expansion set); the second click restores it. Per-device choice,
+   * never in the vault (the sortMode rule). */
+  const allCollapsed = treeMode && [...expandableIds].every((id) => collapsed.has(id));
+  const collapseAll = () => {
+    if (!allCollapsed) {
+      preCollapseRef.current = new Set(collapsed);
+      setCollapsed(new Set(expandableIds));
+    } else {
+      setCollapsed(preCollapseRef.current ?? new Set());
+      preCollapseRef.current = null;
+    }
+  };
+
   function move(dir: 1 | -1) {
     if (results.length === 0) return;
     const idx = results.findIndex((r) => selection && r.id === selection.id && r.kind === selection.kind);
@@ -340,6 +403,24 @@ export function EntryList({
                 onClick={() => onCreate("group")}
               />
             </Menu>
+          ) : null}
+          {/* U3 (UX Round 2, S2): Collapse all — the glass icon trigger
+              between New and Sort (the owner's [New][Collapse][Sort]
+              sketch). One click flattens every expanded folder and group
+              to depth 0, the second restores the previous expansion set;
+              the accessible label/title reads the live state. Icon-only
+              like the Sort trigger (rows are tight); hidden outside the
+              tree (search-results rows are flat) and when nothing can
+              expand. Per-device, never in the vault. */}
+          {treeMode && expandableIds.size > 0 ? (
+            <Btn
+              variant="glass"
+              icon={ChevronsDownUp}
+              ariaLabel={allCollapsed ? t.entryList.expandAll : t.entryList.collapseAll}
+              title={allCollapsed ? t.entryList.expandAll : t.entryList.collapseAll}
+              onClick={collapseAll}
+              style={{ flexShrink: 0 }}
+            />
           ) : null}
           {/* The tree's sort picker (tree views only — the queried flat list
               stays search-ranked). Per device, never in the vault. */}
@@ -464,6 +545,8 @@ export function EntryList({
           togglePin={togglePin}
           onOpenEditor={onOpenEditor}
           sortMode={sortMode}
+          collapsed={collapsed}
+          onToggle={onToggle}
         />
       ) : (
         <div
