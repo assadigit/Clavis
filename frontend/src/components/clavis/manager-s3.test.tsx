@@ -92,6 +92,18 @@ function state(): ClavisState {
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z", deletedAt: null,
         },
+        {
+          /* UX Round 2 S3 (U18/U19): the SPLIT fixture — NON-secret, empty
+             metadata, arrives only through the content merge. Go's answer
+             carries a snippet for it (non-secret + displayable, decided
+             server-side); the row must render the highlighted snippet
+             INSTEAD of the neutral chip. */
+          id: "fake-item-4", name: "Open recipe", key: "", value: "",
+          valueLast4: "", note: "", categoryId: "c2", tags: [],
+          isSecret: false, pinned: false, useCount: 0, lastUsedAt: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z", deletedAt: null,
+        },
       ],
       groups: [],
     },
@@ -109,12 +121,25 @@ function callWithIds(ids: string[]): CallFn {
   }) as unknown as CallFn;
 }
 
-function setup(query: string, ids: string[] = []) {
+/** UX Round 2 S3: a seam whose contentMatches answer ALSO carries the
+ * Go-derived snippets map (the shape the S3 backend answers with — the
+ * bounded window for the non-secret, displayable items only). */
+function callWithSnippets(
+  ids: string[],
+  snippets: Record<string, { text: string; ranges: { start: number; end: number }[] }>
+): CallFn {
+  return (async (action: string): Promise<ApiResult> => {
+    if (action === "contentMatches") return { ok: true, status: 200, ids, snippets };
+    return { ok: true, status: 200 };
+  }) as unknown as CallFn;
+}
+
+function setup(query: string, ids: string[] = [], call?: CallFn) {
   const setSelection = vi.fn();
   render(
     <Manager
       state={state()}
-      call={callWithIds(ids)}
+      call={call ?? callWithIds(ids)}
       readOnly={false}
       filter={{ view: "all" } as ListFilter}
       setFilter={vi.fn()}
@@ -262,6 +287,85 @@ describe("Manager search-results state (S3)", () => {
     expect(chip?.getAttribute("title")).toBeNull();
   });
 
+  it("UX Round 2 S3 SPLIT: a non-secret content-only hit renders the GO snippet highlighted, and the chip yields; the secret hit beside it keeps the neutral label", async () => {
+    /* The same query surfaces both content-only rows: the secret Vault
+       item (Go sends NO snippet for it) and the non-secret Open recipe
+       (Go's snippet rides the answer). The seam mirrors Go's answer
+       exactly: both ids, one snippet. */
+    setup(
+      "cinnamon",
+      ["fake-item-3", "fake-item-4"],
+      callWithSnippets(
+        ["fake-item-3", "fake-item-4"],
+        { "fake-item-4": { text: "…two teaspoons of cinnamon and a…", ranges: [{ start: 18, end: 26 }] } }
+      )
+    );
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+
+    /* The split row: the snippet renders under the name, the matched word
+       highlighted, and NO match-type chip (the snippet is the story). */
+    const recipeRow = screen.getByText("Open recipe").closest('[role="listitem"]');
+    expect(recipeRow).not.toBeNull();
+    const snippetSpan = [...recipeRow!.querySelectorAll("span.truncate")].find((sp) =>
+      sp.textContent?.includes("cinnamon")
+    );
+    expect(snippetSpan).toBeTruthy();
+    const mark = snippetSpan!.querySelector("mark.clavis-hl");
+    expect(mark?.textContent).toBe("cinnamon");
+    expect(recipeRow!.querySelector("[data-match-kind]")).toBeNull();
+
+    /* The secret content-only row in the SAME render keeps today's shape
+       byte-for-byte: the neutral chip, no snippet, no highlight. */
+    const vaultRow = screen.getByText("Vault item").closest('[role="listitem"]');
+    expect(vaultRow).not.toBeNull();
+    const chip = vaultRow!.querySelector('[data-match-kind="content"]');
+    expect(chip?.textContent).toBe("Matched in secret value");
+    expect(vaultRow!.querySelectorAll("mark.clavis-hl").length).toBe(0);
+    expect(vaultRow!.textContent ?? "").not.toContain("cinnamon");
+  });
+
+  it("UX Round 2 S3 SPLIT (late merge): the snippet arrives with the ids — the row swaps the chip for the snippet without reordering", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const spy = vi.fn(
+      callWithSnippets(
+        ["fake-item-4"],
+        { "fake-item-4": { text: "…two teaspoons of cinnamon and a…", ranges: [{ start: 18, end: 26 }] } }
+      )
+    );
+    const setSelection = vi.fn();
+    function Wrap() {
+      const [query, setQuery] = useState("");
+      return (
+        <Manager
+          state={state()}
+          call={spy as unknown as CallFn}
+          readOnly={false}
+          filter={{ view: "all" } as ListFilter}
+          setFilter={vi.fn()}
+          query={query}
+          setQuery={setQuery}
+          selection={null}
+          setSelection={setSelection}
+          creating={null}
+          setCreating={vi.fn()}
+          onHide={vi.fn()}
+          deleteEntry={vi.fn()}
+        />
+      );
+    }
+    render(<Wrap />);
+    await user.type(screen.getByLabelText("Search entries"), "cinnamon");
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    /* The answer landed: the content-only row renders the SNIPPET (not
+       the chip) — ids and snippets are one atomic answer. */
+    const recipeRow = screen.getByText("Open recipe").closest('[role="listitem"]');
+    expect(recipeRow).not.toBeNull();
+    expect(recipeRow!.textContent).toContain("two teaspoons of cinnamon");
+    const mark = recipeRow!.querySelector("mark.clavis-hl");
+    expect(mark?.textContent).toBe("cinnamon");
+    expect(recipeRow!.querySelector("[data-match-kind]")).toBeNull();
+  });
+
   it("zero results renders the explicit no-results line (query, quoted)", () => {
     setup("zzzzq", []);
     expect(screen.getByText("No results for “zzzzq” — try another word.")).toBeTruthy();
@@ -354,6 +458,48 @@ describe("matchInfo — the pure derivation (S3)", () => {
     const m3 = matchInfo("graf", e3, null);
     expect(m3.fieldKind).toBeNull();
     expect(m3.snippet).toBeNull();
+  });
+
+  it("UX Round 2 S3 SPLIT: a content-only hit with a GO snippet renders it; without one the neutral kind stays", () => {
+    const st = state();
+    const entries = buildSearchEntries(st.data);
+    const e4 = entries.find((e) => e.id === "fake-item-4")!;
+    const e3 = entries.find((e) => e.id === "fake-item-3")!;
+    const ids = new Set(["fake-item-3", "fake-item-4"]);
+    const snippets = new Map([
+      ["fake-item-4", { text: "…two teaspoons of cinnamon and a…", ranges: [{ start: 18, end: 26 }] }],
+    ]);
+
+    /* With the snippet: fieldKind "content" + the GO text/ranges + the
+       contentSnippet flag (the row suppresses the chip for it). */
+    const m4 = matchInfo("cinnamon", e4, ids, snippets);
+    expect(m4.fieldKind).toBe("content");
+    expect(m4.contentSnippet).toBe(true);
+    expect(m4.snippet).toBe("…two teaspoons of cinnamon and a…");
+    expect(m4.snippetRanges).toEqual([{ start: 18, end: 26 }]);
+
+    /* Without a snippet (the secret case — Go sends none): today's shape
+       exactly, contentSnippet false (the chip renders). */
+    const m3 = matchInfo("cinnamon", e3, ids, snippets);
+    expect(m3.fieldKind).toBe("content");
+    expect(m3.contentSnippet).toBe(false);
+    expect(m3.snippet).toBeNull();
+  });
+
+  it("UX Round 2 S3: malformed snippet ranges are dropped, never rendered, never crash", () => {
+    const st = state();
+    const entries = buildSearchEntries(st.data);
+    const e4 = entries.find((e) => e.id === "fake-item-4")!;
+    const ids = new Set(["fake-item-4"]);
+    const snippets = new Map([
+      ["fake-item-4", { text: "short text", ranges: [{ start: -2, end: 5 }, { start: 4, end: 4 }, { start: 8, end: 99 }] }],
+    ]);
+    /* Every range is invalid (negative / empty / past the end) → no
+       snippet at all: the row falls back to the neutral chip, never a
+       broken highlight. */
+    const m = matchInfo("cinnamon", e4, ids, snippets);
+    expect(m.snippet).toBeNull();
+    expect(m.contentSnippet).toBe(false);
   });
 
   it("empty query → no highlighting at all (browse mode)", () => {

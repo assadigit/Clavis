@@ -45,6 +45,7 @@ import { Check, ChevronRight, ClipboardCopy, Search } from "lucide-react";
 import { compareEntries, compareRecent, homeEntries, searchEntries } from "@/lib/clavis/search";
 import { useStrings } from "@/lib/clavis/i18n";
 import { matchInfo, type MatchInfo } from "@/lib/clavis/search-match";
+import type { ContentMatchesState } from "@/lib/clavis/content-search";
 import type { SearchEntry } from "@/lib/clavis/search";
 import type { Group, Item, VaultData } from "@/lib/clavis/types";
 import { groupById, groupMemberKeys, metaLine, rowPreview, subtreeCounts } from "../derive";
@@ -59,19 +60,21 @@ export const RECENT_LIMIT = 10;
  * ONLY when the query carries a word (an empty query answers undefined, so
  * the default list's rows render byte-for-byte as before, and a
  * filter-only query (#tag/@folder) has no words to match either).
- * `contentIds` is the ids-only content set; the envelope's red line rides
- * inside matchInfo: a content-only row gets the neutral kind, never text.
- * A worded query whose match carries NOTHING (no ranges, no snippet, no
- * field kind — the filter-only shape) also answers undefined, so those
- * rows keep today's name+meta+preview rendering exactly.
+ * `content` is the live content answer (ids + the Go-derived snippets —
+ * UX Round 2 S3); the envelope's red line rides inside matchInfo: a
+ * content-only row either carries Go's snippet (non-secret, displayable —
+ * rendered instead of the chip) or the neutral kind, never text derived
+ * here. A worded query whose match carries NOTHING (no ranges, no
+ * snippet, no field kind — the filter-only shape) also answers undefined,
+ * so those rows keep today's name+meta+preview rendering exactly.
  */
 function compactMatch(
   query: string,
   e: SearchEntry,
-  contentIds: ReadonlySet<string> | null | undefined
+  content: ContentMatchesState | null | undefined
 ): MatchInfo | undefined {
   if (query.trim() === "") return undefined;
-  const mi = matchInfo(query, e, contentIds ?? null);
+  const mi = matchInfo(query, e, content?.ids ?? null, content?.snippets);
   if (mi.nameRanges.length === 0 && mi.snippet === null && mi.fieldKind === null) return undefined;
   return mi;
 }
@@ -92,9 +95,10 @@ export interface NavLoc {
  * useTopRows — back() also calls it directly with query "" so it can land
  * the selection on the exact rows the home view will show.
  *
- * §71 W2: `contentIds` — Go's full-content ids (the useContentIds hook's
- * live set) merge into the ranked pool at the note tier; omitted (the
- * scope toggle ON) leaves the ranking byte-identical to today's.
+ * §71 W2 + UX Round 2 S3: `content` — Go's content answer (ids + the
+ * Go-derived snippets) merges into the ranked pool at the note tier;
+ * omitted (the scope toggle ON) leaves the ranking byte-identical to
+ * today's.
  */
 export function buildTopRows(
   query: string,
@@ -102,12 +106,12 @@ export function buildTopRows(
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
   catCounts: Map<string, number>,
-  contentIds?: ReadonlySet<string> | null
+  content?: ContentMatchesState | null
 ): PopupRow[] {
   /* v1.11.0 §51: the default list carries pinned folders; typing finds
    * every folder by name (unpinned folders stay out of the home pool). */
   const pool = query.trim() === "" ? homeEntries(entries) : entries;
-  const results = searchEntries(query, pool, contentIds);
+  const results = searchEntries(query, pool, content?.ids ?? null);
   let list: SearchEntry[];
   if (query.trim() === "") {
     /* §5.1: the 10 most recently used/copied entries (items AND groups),
@@ -125,7 +129,7 @@ export function buildTopRows(
   } else {
     list = results;
   }
-  return list.map((e) => entryToRow(e, itemMap, groupMap, catCounts, compactMatch(query, e, contentIds)));
+  return list.map((e) => entryToRow(e, itemMap, groupMap, catCounts, compactMatch(query, e, content)));
 }
 
 /** Map one search entry to its palette row (shared by the home list and the
@@ -183,8 +187,9 @@ function entryToRow(
  * directly in it. Pure core of useLocationRows; back() calls it directly
  * to restore the selection on the parent view.
  *
- * §71 W2: `contentIds` rides the same content merge — a member whose
- * value matched joins the member search at the note tier.
+ * §71 W2 + UX Round 2 S3: `content` rides the same content merge — a
+ * member whose value matched joins the member search at the note tier
+ * (and carries Go's snippet when the item qualifies for one).
  */
 export function buildLocationRows(
   loc: NavLoc,
@@ -193,7 +198,7 @@ export function buildLocationRows(
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
   data: VaultData,
-  contentIds?: ReadonlySet<string> | null
+  content?: ContentMatchesState | null
 ): PopupRow[] {
   if (loc.kind === "group") {
     const drillGroup = groupById(data, loc.id);
@@ -201,7 +206,7 @@ export function buildLocationRows(
     const memberEntries = entries.filter(
       (e) => e.kind === "item" && drillGroup.itemIds.includes(e.id)
     );
-    const results = searchEntries(query, memberEntries, contentIds);
+    const results = searchEntries(query, memberEntries, content?.ids ?? null);
     const keyed = groupMemberKeys(drillGroup, data);
     const keyById = new Map(keyed.map((m) => [m.item.id, m.key]));
     return results.map((e) => {
@@ -214,7 +219,7 @@ export function buildLocationRows(
         isSecret: it?.isSecret ?? false,
         icon: it?.icon,
         preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
-        match: compactMatch(query, e, contentIds),
+        match: compactMatch(query, e, content),
       };
     });
   }
@@ -225,12 +230,12 @@ export function buildLocationRows(
     const it = itemMap.get(e.id);
     return it !== undefined && it.categoryId === loc.id;
   });
-  const results = searchEntries(query, inside, contentIds);
+  const results = searchEntries(query, inside, content?.ids ?? null);
   /* Subfolders always first, search order preserved within each class. */
   const folders = results.filter((e) => e.kind === "category");
   const rest = results.filter((e) => e.kind !== "category");
   const counts = subtreeCounts(data);
-  return [...folders, ...rest].map((e) => entryToRow(e, itemMap, groupMap, counts, compactMatch(query, e, contentIds)));
+  return [...folders, ...rest].map((e) => entryToRow(e, itemMap, groupMap, counts, compactMatch(query, e, content)));
 }
 
 export function useTopRows(
@@ -239,11 +244,11 @@ export function useTopRows(
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
   catCounts: Map<string, number>,
-  contentIds?: ReadonlySet<string> | null
+  content?: ContentMatchesState | null
 ): PopupRow[] {
   return useMemo(
-    () => buildTopRows(query, entries, itemMap, groupMap, catCounts, contentIds),
-    [query, entries, itemMap, groupMap, catCounts, contentIds]
+    () => buildTopRows(query, entries, itemMap, groupMap, catCounts, content),
+    [query, entries, itemMap, groupMap, catCounts, content]
   );
 }
 
@@ -254,11 +259,11 @@ export function useLocationRows(
   itemMap: Map<string, Item>,
   groupMap: Map<string, Group>,
   data: VaultData,
-  contentIds?: ReadonlySet<string> | null
+  content?: ContentMatchesState | null
 ): PopupRow[] {
   return useMemo(
-    () => (loc ? buildLocationRows(loc, query, entries, itemMap, groupMap, data, contentIds) : []),
-    [loc, query, entries, itemMap, groupMap, data, contentIds]
+    () => (loc ? buildLocationRows(loc, query, entries, itemMap, groupMap, data, content) : []),
+    [loc, query, entries, itemMap, groupMap, data, content]
   );
 }
 
@@ -371,7 +376,12 @@ export function PopupRows({
               row.name
             )}
           </span>
-          {row.match && row.match.fieldKind ? <MatchChip kind={row.match.fieldKind} /> : null}
+          {/* UX Round 2 S3 (U18/U19): a content-only hit whose GO snippet
+              exists renders the snippet INSTEAD of the chip (the snippet is
+              the story); everything else keeps its chip. */}
+          {row.match && row.match.fieldKind && !row.match.contentSnippet ? (
+            <MatchChip kind={row.match.fieldKind} />
+          ) : null}
           {row.match && row.match.snippet !== null ? (
             <span
               className="truncate t-muted"

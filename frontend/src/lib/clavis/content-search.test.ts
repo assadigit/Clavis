@@ -1,20 +1,22 @@
 /**
- * CLAVIS — the §71 W2 useContentIds hook tests (v1.26.0, the §59
- * amendment, search-only). The hook is the scope gate's frontend half:
+ * CLAVIS — the §71 W2 + UX Round 2 S3 useContentMatches hook tests (the
+ * §59 amendment, search-only). The hook is the scope gate's frontend
+ * half:
  *
  *  - OFF scope (enabled = false) → the backend is NEVER called and the
  *    hook answers null — "Redact content from search" ON is metadata-only
  *    by construction (G1's "the frontend never calls it");
- *  - a word-bearing query calls "contentMatches" once per keystroke with
- *    the ids-only payload, and exposes Go's id set;
+ *  - a word-bearing query calls "contentMatches" once per keystroke and
+ *    exposes Go's id set — plus the Go-derived snippets map when the
+ *    answer carries one (S3), ids and snippets landing ATOMICALLY;
  *  - a stale answer (the user kept typing) is discarded — only the LAST
- *    query's ids ever merge;
+ *    query's answer ever merges;
  *  - a filter-only query (#tag / @folder) never calls;
- *  - a failed answer leaves no ids (the merge is a no-op).
+ *  - a failed answer leaves nothing (the merge is a no-op).
  */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useContentIds } from "./content-search";
+import { useContentMatches } from "./content-search";
 import type { CallFn } from "./client";
 
 function fakeCall(ids: string[], log: string[] = []): CallFn {
@@ -24,7 +26,7 @@ function fakeCall(ids: string[], log: string[] = []): CallFn {
   }) as unknown as CallFn;
 }
 
-describe("useContentIds (§71 W2 — the scope gate)", () => {
+describe("useContentMatches (§71 W2 + S3 — the scope gate)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
@@ -33,10 +35,10 @@ describe("useContentIds (§71 W2 — the scope gate)", () => {
     vi.restoreAllMocks();
   });
 
-  it("enabled = false (the toggle ON): the backend is never called, ids stay null", async () => {
+  it("enabled = false (the toggle ON): the backend is never called, the answer stays null", async () => {
     const log: string[] = [];
     const { result } = renderHook(() =>
-      useContentIds("prod-db-7", false, fakeCall(["i2"], log)),
+      useContentMatches("prod-db-7", false, fakeCall(["i2"], log)),
     );
     await act(async () => {});
     expect(result.current).toBeNull();
@@ -44,13 +46,55 @@ describe("useContentIds (§71 W2 — the scope gate)", () => {
   });
 
   it("a word-bearing query asks once and exposes Go's id set", async () => {
-    const { result } = renderHook(() => useContentIds("prod-db-7", true, fakeCall(["i2", "g7"])));
+    const { result } = renderHook(() => useContentMatches("prod-db-7", true, fakeCall(["i2", "g7"])));
     await waitFor(() => expect(result.current).not.toBeNull());
-    expect(result.current).toBeInstanceOf(Set);
-    expect([...(result.current as Set<string>)]).toEqual(["i2", "g7"]);
+    expect(result.current).not.toBeNull();
+    expect([...result.current!.ids]).toEqual(["i2", "g7"]);
+    /* An answer without snippets carries an EMPTY map (never undefined):
+     * the content-only rows all take the neutral-label path. */
+    expect(result.current!.snippets.size).toBe(0);
   });
 
-  it("a stale answer is discarded — only the LAST query's ids land", async () => {
+  it("S3: ids and snippets land TOGETHER — one atomic answer", async () => {
+    const call: CallFn = (async () => ({
+      ok: true,
+      status: 200,
+      ids: ["open-1", "secret-2"],
+      snippets: {
+        "open-1": { text: "…the staging tokens rotate…", ranges: [{ start: 4, end: 11 }] },
+      },
+    })) as unknown as CallFn;
+    const { result } = renderHook(() => useContentMatches("staging", true, call));
+    await waitFor(() => expect(result.current).not.toBeNull());
+    expect([...result.current!.ids]).toEqual(["open-1", "secret-2"]);
+    expect(result.current!.snippets.size).toBe(1);
+    const sn = result.current!.snippets.get("open-1")!;
+    expect(sn.text).toBe("…the staging tokens rotate…");
+    expect(sn.ranges).toEqual([{ start: 4, end: 11 }]);
+    /* The secret id is in ids but carries NO snippet (Go sends none) —
+     * the hook adds nothing either. */
+    expect(result.current!.snippets.has("secret-2")).toBe(false);
+  });
+
+  it("a malformed snippet entry is dropped, never rendered", async () => {
+    const call: CallFn = (async () => ({
+      ok: true,
+      status: 200,
+      ids: ["a", "b"],
+      snippets: {
+        a: { text: "valid window", ranges: [{ start: 0, end: 5 }] },
+        /* not an object with text+ranges — must not crash the hook */
+        b: "garbage" as unknown as { text: string; ranges: { start: number; end: number }[] },
+      },
+    })) as unknown as CallFn;
+    const { result } = renderHook(() => useContentMatches("window", true, call));
+    await waitFor(() => expect(result.current).not.toBeNull());
+    expect(result.current!.snippets.size).toBe(1);
+    expect(result.current!.snippets.has("a")).toBe(true);
+    expect(result.current!.snippets.has("b")).toBe(false);
+  });
+
+  it("a stale answer is discarded — only the LAST query's answer lands", async () => {
     let n = 0;
     const call: CallFn = (async (_action: string, payload?: Record<string, unknown>) => {
       n += 1;
@@ -59,12 +103,12 @@ describe("useContentIds (§71 W2 — the scope gate)", () => {
       if (slow) await new Promise((r) => setTimeout(r, 40));
       return { ok: true, status: 200, ids: [`slow-${String(payload?.query)}`] };
     }) as unknown as CallFn;
-    const { result, rerender } = renderHook(({ q }: { q: string }) => useContentIds(q, true, call), {
+    const { result, rerender } = renderHook(({ q }: { q: string }) => useContentMatches(q, true, call), {
       initialProps: { q: "first" },
     });
     rerender({ q: "second" });
     await waitFor(() => expect(result.current).not.toBeNull());
-    expect([...(result.current as Set<string>)]).toEqual(["slow-second"]);
+    expect([...result.current!.ids]).toEqual(["slow-second"]);
   });
 
   it("a filter-only query (#tag) never calls", () => {
@@ -72,20 +116,20 @@ describe("useContentIds (§71 W2 — the scope gate)", () => {
     /* renderHook's own act runs the mount effect; the fake call pushes to
        the log SYNCHRONOUSLY at call time, so a (wrong) call would already
        be in the log here — no async flush needed at all. */
-    renderHook(() => useContentIds("#aws", true, fakeCall(["i2"], log)));
+    renderHook(() => useContentMatches("#aws", true, fakeCall(["i2"], log)));
     expect(log).toEqual([]);
   });
 
-  it("a failed answer leaves no ids (the merge is a no-op)", async () => {
+  it("a failed answer leaves nothing (the merge is a no-op)", async () => {
     const log: string[] = [];
     const failing: CallFn = (async (action: string) => {
       log.push(action);
       return { ok: false, status: 0, error: "down" };
     }) as unknown as CallFn;
-    const { result } = renderHook(() => useContentIds("prod-db-7", true, failing));
+    const { result } = renderHook(() => useContentMatches("prod-db-7", true, failing));
     /* waitFor is the suite's fake-timer-safe async seam: once the action
        is in the log, the .then has run too — and the hook must still hold
-       NO ids. */
+       NOTHING. */
     await waitFor(() => expect(log).toContain("contentMatches"));
     expect(result.current).toBeNull();
   });

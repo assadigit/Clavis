@@ -63,16 +63,21 @@ export interface EntryRowData {
   /** §128 W5: the picked emoji (§88) — rendered in the row's lead tile
    *  instead of the type glyph when present. */
   icon?: string;
-  /** S3 (2026-12-17): the search-match context — present ONLY in the
-   *  Manager's search-results state (the tree and the plain flat rows
-   *  pass nothing and render byte-for-byte as before). Derived by
-   *  lib/clavis/search-match.ts from the snapshot's own public fields;
-   *  a content-only hit carries the neutral label, never matched text. */
+  /** S3 (2026-12-17) + UX Round 2 S3 (U18/U19): the search-match context
+   *  — present ONLY in the Manager's search-results state (the tree and
+   *  the plain flat rows pass nothing and render byte-for-byte as
+   *  before). Derived by lib/clavis/search-match.ts from the snapshot's
+   *  own public fields plus — for non-secret, displayable content-only
+   *  hits — the GO-derived snippet (bounded server text); a secret or
+   *  masked content hit carries the neutral label, never matched text. */
   match?: {
     nameRanges: { start: number; end: number }[];
     snippet: string | null;
     snippetRanges: { start: number; end: number }[];
     fieldKind: "name" | "key" | "note" | "category" | "tag" | "fieldName" | "content" | null;
+    /** U18/U19's split: the snippet is Go-derived content text — rendered
+     *  INSTEAD of the match-type chip (the snippet is the story). */
+    contentSnippet: boolean;
   };
 }
 
@@ -189,13 +194,19 @@ export function EntryListRow({
           ) : null}
           {/* S3: the match-type chip (Name / Key / Note / Folder / Tag /
               Custom field — or the NEUTRAL "Matched in secret value" for
-              content-only hits). Absent in browse mode. */}
-          {row.match && row.match.fieldKind ? <MatchChip kind={row.match.fieldKind} /> : null}
+              content-only hits that must stay text-free). UX Round 2 S3
+              (U18/U19): a content-only hit whose GO snippet exists renders
+              the snippet below INSTEAD of the chip — the snippet is the
+              story. Absent in browse mode. */}
+          {row.match && row.match.fieldKind && !row.match.contentSnippet ? <MatchChip kind={row.match.fieldKind} /> : null}
         </span>
         {row.match && row.match.snippet !== null ? (
-          /* S3: the safe note snippet (search-match.ts draws it from the
-             snapshot's own note plain text — never a value, never a doc
-             body; the content-only rows carry no snippet at all). */
+          /* S3: the safe snippet — the note plain text (search-match.ts
+             draws it from the snapshot's own note), or — UX Round 2 S3
+             (U18/U19) — the bounded GO-derived content snippet for a
+             non-secret, displayable content-only hit (the chip yields to
+             it above); the secret/masked content rows carry no snippet at
+             all, exactly as before. */
           <span className="truncate t-muted" dir="auto" style={{ fontSize: "var(--text-xs)" }}>
             <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
           </span>

@@ -1,5 +1,6 @@
 /**
- * CLAVIS — S3 (2026-12-17): the Manager's safe search-match context.
+ * CLAVIS — S3 (2026-12-17) + UX Round 2 S3 (U18/U19): the Manager's and
+ * the popup's safe search-match context.
  *
  * PURE derivation, frontend-only, built on the S2-repaired engine
  * (`lib/clavis/search.ts` — never edited here). For a query and one
@@ -8,18 +9,21 @@
  *   1. Which runes of the NAME light up (Obsidian-style highlighting)?
  *   2. Is there a SAFE snippet to show under the name (from note text or
  *      the meta line — folder / tags — only)? What kind of field matched?
- *   3. Or is the row content-only — the neutral "Matched in secret value"
- *      label the spec mandates?
+ *   3. Or is the row content-only — and does GO's answer carry a snippet
+ *      for it (the S3 split) or the neutral "Matched in secret value"
+ *      label the spec mandates for everything that must stay text-free?
  *
- * THE RED LINE (MASTER-SPEC "Secret handling", DECISIONS §134's envelope):
- * the module's inputs are ONLY the state snapshot's already-public fields
- * (name / key / note's plain text / category name / tags / custom-field
- * NAMES). Secret values, custom-field VALUES and document bodies never
- * cross the redaction envelope into the webview — so they can never enter
- * this module, a snippet, a tooltip, an aria label or a screenshot. For
- * an entry the metadata pass did NOT match (only Go's ids-only content
- * pass found it), the answer is the neutral label — never text. The
- * contentIds set itself is the only extra input, and it carries ids only.
+ * THE RED LINE (MASTER-SPEC "Secret handling", DECISIONS §134's envelope,
+ * S3-extended): the module's inputs are ONLY the state snapshot's
+ * already-public fields (name / key / note's plain text / category name /
+ * tags / custom-field NAMES) plus the ids-only contentIds set — and, new
+ * in S3, the Go-derived contentSnippets map (bounded text + rune ranges
+ * the SERVER derived for non-secret, displayable items only; the
+ * frontend cannot snippet, it only renders what Go already made safe).
+ * Secret values, custom-field VALUES and document bodies still never
+ * cross the redaction envelope into the webview — a secret or masked
+ * content hit carries NO snippet by construction (Go sends none), and
+ * this module adds none: the neutral label, never text.
  *
  * The matching predicates REUSE the engine's own exported rule constants
  * (SHORT_WORD_MAX / SUBSEQ_COVER_DIVISOR) so the highlight's notion of
@@ -28,6 +32,7 @@
  */
 
 import { SHORT_WORD_MAX, SUBSEQ_COVER_DIVISOR, parseQuery, type SearchEntry } from "./search";
+import type { ContentSnippetPayload } from "./client";
 
 /** One contiguous highlight range inside a string, in rune indices. */
 export interface HlRange {
@@ -55,14 +60,23 @@ export interface MatchInfo {
   /** The safe context line: either a snippet drawn from note plain text
    * (with its own highlight ranges, rune indices INTO the snippet), or a
    * meta-only match with no snippet to show (the row's meta line already
-   * carries folder/tags — those runes are not ours to highlight here). */
+   * carries folder/tags — those runes are not ours to highlight here),
+   * or — S3's split — the Go-derived CONTENT snippet for a non-secret,
+   * displayable content-only hit (bounded server text, rendered INSTEAD
+   * of the neutral chip). */
   snippet: string | null;
   snippetRanges: HlRange[];
   /** The best field kind that matched the words (presentation picks the
-   * label; "content" = the neutral-label case). `null` = no metadata
-   * match at all (the entry reached the list through the content-ids
-   * merge — the neutral label's case too, per the envelope). */
+   * label; "content" = the content pass found the row). `null` = no
+   * metadata match at all (the entry reached the list through the
+   * content-ids merge — the neutral label's case too, per the envelope). */
   fieldKind: MatchFieldKind | null;
+  /** UX Round 2 S3 (U18/U19): true when `snippet`/`snippetRanges` are the
+   * GO-derived content snippet — the row renders the highlighted snippet
+   * INSTEAD of the match-type chip (the chip's label would add nothing:
+   * the snippet itself is the story). A note-derived snippet keeps its
+   * chip beside it (today's shape). */
+  contentSnippet: boolean;
 }
 
 /** The engine's own guards, reused for the highlight's field tests —
@@ -166,17 +180,20 @@ const FIELD_ORDER: Exclude<MatchFieldKind, "content">[] = [
 ];
 
 /** The public derivation: the safe match context for `entry` under
- * `query`, given the live content-ids set (ids only). PURE — no React,
- * no state, no side effects. */
+ * `query`, given the live content-ids set (ids only) and — UX Round 2
+ * S3 — the Go-derived snippet map (bounded server text for non-secret,
+ * displayable items; absent entries = the neutral-label case). PURE — no
+ * React, no state, no side effects. */
 export function matchInfo(
   query: string,
   entry: SearchEntry,
-  contentIds: ReadonlySet<string> | null
+  contentIds: ReadonlySet<string> | null,
+  contentSnippets?: ReadonlyMap<string, ContentSnippetPayload> | null
 ): MatchInfo {
   const { words } = parseQuery(query);
   if (words.length === 0) {
     /* Empty/filter-only query — no highlighting (browse mode). */
-    return { nameRanges: [], snippet: null, snippetRanges: [], fieldKind: null };
+    return { nameRanges: [], snippet: null, snippetRanges: [], fieldKind: null, contentSnippet: false };
   }
 
   /* The metadata fields the snapshot carries (all safe to show — they
@@ -210,10 +227,12 @@ export function matchInfo(
 
   /* The safe snippet: note plain text only (the snapshot's own note is
    * already rendered by today's editor; the meta line carries folder and
-   * tags — no snippet duplication of those). */
+   * tags — no snippet duplication of those). The Go-derived CONTENT
+   * snippet for content-only hits joins below, after fieldKind is known. */
   const noteWords = matched.get("note") ?? [];
   let snippet: string | null = null;
   let snippetRanges: HlRange[] = [];
+  let contentSnippet = false;
   if (noteWords.length > 0 && entry.note !== "") {
     const noteRanges = noteWords.flatMap((w) => wordRanges(w, entry.note));
     const built = snippetAround(entry.note, noteRanges);
@@ -225,7 +244,7 @@ export function matchInfo(
 
   /* The label kind: the best-ranked field any word matched; when no
    * metadata field matched any word, the row reached the list through
-   * the content-ids merge — "content" drives the NEUTRAL label. */
+   * the content-ids merge — "content" drives the split below. */
   let fieldKind: MatchFieldKind | null = null;
   for (const k of FIELD_ORDER) {
     if (matched.has(k)) {
@@ -239,6 +258,31 @@ export function matchInfo(
   /* No metadata match and no content id: the entry is on the list for a
    * non-word reason (tag/folder filter on a filter-only query) — no label. */
 
+  /* UX Round 2 S3 (U18/U19) — the content-only SPLIT: a content-only hit
+   * whose id carries a GO-DERIVED snippet (non-secret, displayable — Go
+   * decided, this module never second-guesses) renders the highlighted
+   * snippet INSTEAD of the neutral chip; a secret or masked content hit
+   * keeps the neutral label, no snippet, exactly as before. The payload
+   * is validated defensively: ranges are clamped into the text and any
+   * malformed entry is dropped — never widened, never invented. */
+  if (
+    fieldKind === "content" &&
+    snippet === null &&
+    contentSnippets != null &&
+    contentSnippets.has(entry.id)
+  ) {
+    const payload = contentSnippets.get(entry.id)!;
+    const runes = [...payload.text];
+    const ranges = payload.ranges
+      .filter((r) => r.start >= 0 && r.end > r.start && r.end <= runes.length)
+      .map((r) => ({ start: r.start, end: r.end }));
+    if (ranges.length > 0) {
+      snippet = payload.text;
+      snippetRanges = ranges;
+      contentSnippet = true;
+    }
+  }
+
   void anyWordMissed; // (kept for the docstring's honesty; ranking is the engine's job)
-  return { nameRanges, snippet, snippetRanges, fieldKind };
+  return { nameRanges, snippet, snippetRanges, fieldKind, contentSnippet };
 }

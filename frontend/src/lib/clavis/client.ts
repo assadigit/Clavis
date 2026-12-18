@@ -45,17 +45,30 @@ export interface ApiResult {
   fields?: import("@/lib/clavis/types").CustomField[];
   document?: string;
   text?: string;
-  /** "contentMatches" (§71 W2, v1.26.0): the full-content scope's match
-   *  IDS — and ONLY ids, never snippets or matched text (the Go side
-   *  reads the decrypted vault in-process; §59's envelope is not even
-   *  crossed). The instant engine merges them into its candidate pool at
-   *  the note tier; the frontend never asks when the scope toggle is ON. */
+  /** "contentMatches" (§71 W2, v1.26.0 + UX Round 2 S3/U18): the
+   *  full-content scope's match IDS — and, for NON-SECRET, displayable
+   *  items only, the Go-derived SNIPPETS (bounded text + rune ranges;
+   *  the §134 envelope's S3 extension, derived server-side, never
+   *  here). The instant engine merges the ids into its candidate pool
+   *  at the note tier; the frontend never asks when the scope toggle is
+   *  ON. */
   ids?: string[];
+  snippets?: Record<string, ContentSnippetPayload>;
   summary?: { added: number; updated: number; skipped: number };
   preview?: BackupPreview | FilesPreview;
   /** "detectSharedDuplicates": the backend scan result (v1.8.0 §48) —
    *  name-only summaries, never values. */
   clusters?: SharedDuplicateCluster[];
+}
+
+/** One Go-derived content snippet (UX Round 2 S3, U18/U19): a bounded
+ *  window around the first match (~64 runes of context) with the matched
+ *  word's highlight ranges as RUNE indices into text. Derived in Go
+ *  (internal/search/snippet.go) for non-secret, displayable items only —
+ *  the frontend renders it, it never derives it. */
+export interface ContentSnippetPayload {
+  text: string;
+  ranges: { start: number; end: number }[];
 }
 
 export type CallFn = (

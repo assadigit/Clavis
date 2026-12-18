@@ -21,7 +21,7 @@ import { Popup } from "@/components/clavis/popup";
 import { applyTheme } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
-import { tokenMatch as harnessTokenMatch } from "@/lib/clavis/content-token";
+import { buildContentSnippet as harnessBuildSnippet, tokenMatch as harnessTokenMatch } from "@/lib/clavis/content-token";
 import { LocaleProvider, currentStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
@@ -113,6 +113,15 @@ function makeVault(): HarnessVault {
     "FAKE prompt — a cinematic wide shot of a lighthouse at dawn,\nslow dolly forward, volumetric fog, warm rim light on the rocks,\nshot on 35mm film, muted teal-and-amber palette, gentle grain.\n\n(Negative: text, watermark, oversaturated colors.)",
   );
   values.set("fake-item-3", "FAKE-grafana-token-9988776655");
+  /* UX Round 2 S3 (U18/U19) harness data: the content-snippet case — a
+     NON-SECRET, full-visibility item whose value carries "cinnamon"
+     nowhere else in the vault, so querying it surfaces the honest
+     content-only hit: the bounded, highlighted snippet (Go's mirror
+     answers it) instead of the neutral "Matched in secret value" chip. */
+  values.set(
+    "fake-item-7",
+    "Sift the flour with two teaspoons of cinnamon and a pinch of salt, then fold the butter in slowly and rest the dough for thirty minutes before rolling it out thin.",
+  );
   values.set("fake-item-4", "4656757");
   /* v1.17.0 §59 harness data: the postal-code case — a non-secret item whose
      whole point is Name + Value + two custom fields (the dotenv key is
@@ -217,6 +226,19 @@ function makeVault(): HarnessVault {
         }),
         /* v1.18.0 §61 harness data: an item inside the nested folder, so
            Work → Servers → item shows as a third tree level. */
+        /* UX Round 2 S3 harness data: the snippet fixture above — full
+           visibility crosses the value in state (the §59 envelope
+           exception), matching the real backend's snapshot shape. */
+        fakeItem({
+          id: "fake-item-7",
+          name: "FAKE Recipe box",
+          categoryId: "c2",
+          tags: ["baking"],
+          isSecret: false,
+          visibility: "full",
+          value: "Sift the flour with two teaspoons of cinnamon and a pinch of salt, then fold the butter in slowly and rest the dough for thirty minutes before rolling it out thin.",
+          useCount: 0,
+        }),
         fakeItem({
           id: "fake-item-5",
           name: "FAKE Prod SSH key",
@@ -839,21 +861,33 @@ function HarnessRoot() {
           return words.every((w) => harnessTokenMatch(w, lower));
         };
         const ids: string[] = [];
+        /* UX Round 2 S3 (U18/U19): the snippet map mirrors Go's answer —
+           a bounded, harness-derived snippet for NON-SECRET, displayable
+           (partial/full visibility) items only; secrets, masked items and
+           groups keep the id with NO snippet (the neutral label). The
+           derivation is content-token.ts's buildContentSnippet, the TS
+           mirror of internal/search/snippet.go — keep the two equivalent. */
+        const snippets: Record<string, { text: string; ranges: { start: number; end: number }[] }> = {};
         for (const it of vault.state.data.items) {
           if (it.deletedAt !== null) continue;
           const parts: string[] = [];
           const value = vault.values.get(it.id);
-          if (value) parts.push(value);
+          if (value) parts.push(richPlainText(value));
           for (const f of vault.fields.get(it.id) ?? []) parts.push(f.value);
           if (parts.length === 0) continue;
-          if (matches(parts.join("\n"))) ids.push(it.id);
+          if (!matches(parts.join("\n"))) continue;
+          ids.push(it.id);
+          if (!it.isSecret && (it.visibility === "partial" || it.visibility === "full")) {
+            const sn = harnessBuildSnippet(parts.join("\n"), words);
+            if (sn) snippets[it.id] = sn;
+          }
         }
         for (const g of vault.state.data.groups) {
           if (g.deletedAt !== null || g.mode !== "document") continue;
           const doc = vault.docs.get(g.id);
           if (doc && matches(doc)) ids.push(g.id);
         }
-        return { ok: true, status: 200, ids };
+        return { ok: true, status: 200, ids, snippets };
       }
       default:
         return { ok: true, status: 200 };

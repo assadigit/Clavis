@@ -100,6 +100,17 @@ function state(): ClavisState {
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z", deletedAt: null,
         },
+        {
+          /* UX Round 2 S3 (U18/U19): the SPLIT fixture — NON-secret, empty
+             metadata; Go's answer carries the bounded snippet for it, and
+             the popup row renders it in the compact slot instead of the
+             neutral chip. */
+          id: "fake-item-4", name: "Open recipe", key: "", value: "",
+          valueLast4: "", note: "", categoryId: "c2", tags: [],
+          isSecret: false, pinned: false, useCount: 0, lastUsedAt: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z", deletedAt: null,
+        },
       ],
       groups: [],
     },
@@ -117,6 +128,21 @@ function callSeam(ids: string[], delayMs = 0): CallFn {
     if (action === "contentMatches") {
       if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
       return { ok: true, status: 200, ids };
+    }
+    return { ok: true, status: 200, copied: true, lineCount: 1, containsSecret: false };
+  }) as unknown as CallFn;
+}
+
+/** UX Round 2 S3: the seam shape the S3 backend answers with — ids plus
+ * the Go-derived snippets map (bounded window + rune ranges, only for the
+ * non-secret, displayable items). */
+function snippetSeam(
+  ids: string[],
+  snippets: Record<string, { text: string; ranges: { start: number; end: number }[] }>
+): CallFn {
+  return (async (action: string): Promise<ApiResult> => {
+    if (action === "contentMatches") {
+      return { ok: true, status: 200, ids, snippets };
     }
     return { ok: true, status: 200, copied: true, lineCount: 1, containsSecret: false };
   }) as unknown as CallFn;
@@ -151,13 +177,15 @@ describe("Popup empty-query state — Recent-first, preserved (S4 M1)", () => {
     expect(screen.getByText("Recent")).toBeTruthy();
     expect(screen.getByText("Favorites & frequent")).toBeTruthy();
     /* The row order: the two used entries (most-recent-first), then the
-       fill entry — §5.1's exact shape (the name is each row's FIRST
-       truncate span — the meta and preview ride after it on the same
-       line). */
+       fill entries in compareEntries order (UX Round 2 S3 added the
+       Open-recipe fixture: useCount 0 + no lastUsedAt, so the name
+       tiebreak sorts it before "Vault item") — §5.1's exact shape (the
+       name is each row's FIRST truncate span — the meta and preview ride
+       after it on the same line). */
     const names = [...document.querySelectorAll('#clavis-popup-list [role="option"]')].map(
       (r) => r.querySelector("span.truncate")?.textContent ?? ""
     );
-    expect(names).toEqual(["Grafana token", "Dawn shot", "Vault item"]);
+    expect(names).toEqual(["Grafana token", "Dawn shot", "Open recipe", "Vault item"]);
     /* Open Clavis rides the footer — the empty state keeps it. */
     expect(screen.getByText("Open Clavis")).toBeTruthy();
     /* NO match chrome of any kind: no highlight, no chip, no results
@@ -259,7 +287,7 @@ describe("Popup queried state — the compact match context (S4 M2)", () => {
     const names = [...document.querySelectorAll('#clavis-popup-list [role="option"]')].map(
       (r) => r.querySelector("span.truncate")?.textContent ?? ""
     );
-    expect(names).toEqual(["Grafana token", "Dawn shot", "Vault item"]);
+    expect(names).toEqual(["Grafana token", "Dawn shot", "Open recipe", "Vault item"]);
     expect(document.querySelector("mark.clavis-hl")).toBeNull();
     expect(document.querySelector("[data-match-kind]")).toBeNull();
     expect(
@@ -312,6 +340,46 @@ describe("Popup secret handling — the red line + one-click copy (S4 M3)", () =
     expect(text).toContain("vault item");
     expect(text).toContain("matched in secret value");
     expect(text).not.toContain("graf");
+  });
+
+  it("UX Round 2 S3 SPLIT: a non-secret content-only hit renders the GO snippet in the compact slot — the chip yields; the secret hit keeps the neutral label (U19)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <Popup
+        open onHide={() => undefined} state={state()}
+        call={snippetSeam(
+          ["fake-item-3", "fake-item-4"],
+          { "fake-item-4": { text: "…two teaspoons of cinnamon and a…", ranges: [{ start: 18, end: 26 }] } }
+        )}
+        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onReportSelection={() => undefined}
+        fill
+      />,
+    );
+    await user.type(screen.getByLabelText("Search Clavis"), "cinnamon");
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+
+    /* The split row: the snippet rides the compact slot (the note-
+       snippet's own slot), the matched runes highlighted, NO chip — the
+       row stays single-line. */
+    const recipeRow = screen.getByText("Open recipe").closest('[role="option"]');
+    expect(recipeRow).not.toBeNull();
+    const snippet = [...recipeRow!.querySelectorAll("span.truncate")].find(
+      (sp) => sp.textContent?.includes("cinnamon")
+    );
+    expect(snippet).toBeTruthy();
+    const mark = snippet!.querySelector("mark.clavis-hl");
+    expect(mark?.textContent).toBe("cinnamon");
+    expect(recipeRow!.querySelector("[data-match-kind]")).toBeNull();
+    expect(recipeRow!.querySelectorAll("span.min-w-0.flex-1").length).toBe(1);
+
+    /* The secret content-only row in the same render keeps today's shape:
+       the neutral chip, no snippet, the query's runes never in the row. */
+    const vaultRow = screen.getByText("Vault item").closest('[role="option"]');
+    expect(vaultRow).not.toBeNull();
+    expect(vaultRow!.querySelector('[data-match-kind="content"]')?.textContent).toBe("Matched in secret value");
+    expect(vaultRow!.querySelectorAll("mark.clavis-hl").length).toBe(0);
+    expect(vaultRow!.textContent ?? "").not.toContain("cinnamon");
   });
 
   it("one-click copy is untouched: a click on a queried result row dispatches the copy immediately and paints the feedback", async () => {

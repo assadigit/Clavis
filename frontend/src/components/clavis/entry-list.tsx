@@ -33,7 +33,7 @@ import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
 import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
 import { buildSearchEntries, searchEntries, type SearchEntry } from "@/lib/clavis/search";
-import { useContentIds } from "@/lib/clavis/content-search";
+import { useContentMatches } from "@/lib/clavis/content-search";
 import { matchInfo } from "@/lib/clavis/search-match";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
@@ -134,11 +134,13 @@ export function EntryList({
    * the flat list's late-merge stability rule below. */
   const lastRankedRef = useRef<{ query: string; ids: SearchEntry[] } | null>(null);
 
-  /* §71 W2: the live content scope over the Manager's list — same gate as
-   * the popup's. OFF (the default) = Go's content ids merge at the note
-   * tier, one call per keystroke (the instant engine stays primary —
-   * no debounce); ON = never called, today's §59 metadata-only ranking. */
-  const contentIds = useContentIds(query, !(data.settings.searchRedact ?? false), call);
+  /* §71 W2 + UX Round 2 S3: the live content answer over the Manager's
+   * list — same gate as the popup's. OFF (the default) = Go's content ids
+   * merge at the note tier (and non-secret, displayable hits carry the
+   * Go-derived snippet), one call per keystroke (the instant engine stays
+   * primary — no debounce); ON = never called, today's §59 metadata-only
+   * ranking (and the service answers nothing on that seam either). */
+  const content = useContentMatches(query, !(data.settings.searchRedact ?? false), call);
 
   const results: ListRow[] = useMemo(() => {
     let items = liveItems(data);
@@ -167,14 +169,14 @@ export function EntryList({
     }
     const ids = new Set<string>([...items.map((i) => i.id), ...groups.map((g) => g.id)]);
     const filtered = entries.filter((e) => ids.has(e.id));
-    let ranked = searchEntries(query, filtered, contentIds);
+    let ranked = searchEntries(query, filtered, content?.ids ?? null);
     /* S2 (2026-12-17): the LATE-MERGE STABILITY RULE — a content-id set
-     * arriving after the first paint (the async useContentIds pass) must
+     * arriving after the first paint (the async useContentMatches pass) must
      * not reorder rows the user is already looking at. Within one query:
      * the metadata-ranked order stays as first rendered; rows that ONLY
      * the late merge added are APPENDED after it, in the merge's own
      * order. A fresh query (or a data change) starts a new stable block.
-     * (The first paint's contentIds are null — the metadata order alone
+     * (The first paint's content answer is null — the metadata order alone
      * — so the rule triggers only for the second pass onward.) */
     const prevRef = lastRankedRef.current;
     if (prevRef && prevRef.query === query && prevRef.ids.length > 0) {
@@ -207,7 +209,7 @@ export function EntryList({
      * render byte-for-byte as before. */
     const searching = query.trim() !== "";
     return ranked.map((e) => {
-      const mi = searching ? matchInfo(query, e, contentIds) : null;
+      const mi = searching ? matchInfo(query, e, content?.ids ?? null, content?.snippets) : null;
       if (e.kind === "group") {
         const g = groupMap.get(e.id);
         const isDoc = isDocumentGroup(g);
@@ -234,6 +236,7 @@ export function EntryList({
                 snippet: mi.snippet,
                 snippetRanges: mi.snippetRanges,
                 fieldKind: mi.fieldKind,
+                contentSnippet: mi.contentSnippet,
               }
             : undefined,
         };
@@ -255,11 +258,12 @@ export function EntryList({
               snippet: mi.snippet,
               snippetRanges: mi.snippetRanges,
               fieldKind: mi.fieldKind,
+              contentSnippet: mi.contentSnippet,
             }
           : undefined,
       };
     });
-  }, [data, entries, filter, query, contentIds]);
+  }, [data, entries, filter, query, content]);
 
   const trashResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -472,7 +476,7 @@ export function EntryList({
               {t.search.resultsFor(query.trim())}
             </span>
             <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
-              {/* The LIVE count of rendered rows. `contentIds` non-null
+              {/* The LIVE count of rendered rows. the content answer non-null
                   means ids for THIS query landed (stale answers are
                   seq-discarded — never shown); null means the content pass
                   is still pending, where the metadata count is still the
