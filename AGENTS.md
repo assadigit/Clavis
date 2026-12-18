@@ -112,6 +112,7 @@ docs/
 ```
 
 - Move stray files into the right place with `git mv`, give them a descriptive name, fix any references, and mention it in the report. Never delete the owner's files. Never move files that tools need at the root (configs, lockfiles).
+- **Program packages:** a time-boxed program (for example a multi-session refinement round) may keep its own spec/rules package at the repo root while it runs, by the owner's explicit instruction. When the program ends, move the whole package under `docs/archive/` — from then on it is inert history: nothing inside it (including any agent-rules file it carried) is followed by later sessions, and `AGENTS.md` stays the only live agent-instruction file.
 - **Decision log:** record every non-obvious decision (made by the owner or by you) in `docs/DECISIONS.md`: date, decision, options considered, reason, who decided, and when to revisit. We must be able to find out later why something was done.
 - Update docs and the changelog in the same change as the code. Remove debug prints and temp files before you finish.
 - **Improving these rules:** if the owner asks for something that would help all projects, suggest adding it to `AGENTS.md` with the proposed wording. Add it only after they agree. Keep this file short; merge overlapping rules instead of piling on.
