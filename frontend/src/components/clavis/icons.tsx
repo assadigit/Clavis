@@ -6,7 +6,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { AlignLeft, Folder, Key, Layers } from "lucide-react";
+import { Folder, Key, Layers, Type } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type IconSize = "sm" | "md" | "lg" | "xl";
@@ -23,19 +23,33 @@ export interface IxProps {
   size?: IconSize;
   style?: CSSProperties;
   className?: string;
+  /** U5/U8 (UX Round 2): lucide icons hardcode fill="none" on their <svg>,
+   *  which beats any CSS fill inherited from the button — so an "active"
+   *  star/pin rendered as an outline is the owner's very finding. Forwarding
+   *  a fill prop passes it to the lucide element, whose Icon wrapper spreads
+   *  rest props AFTER its defaults — the prop wins, currentColor still
+   *  resolves, and the caller keeps the color on the button (the accent
+   *  active state is unchanged). */
+  fill?: string;
 }
 
-export function Ix({ icon: Icon, size = "md", style, className }: IxProps) {
+export function Ix({ icon: Icon, size = "md", style, className, fill }: IxProps) {
   return (
     <Icon
       aria-hidden
       className={className}
+      /* Only pass the prop when set: an explicit fill={undefined} makes
+         React DROP the attribute, which would strip even lucide's own
+         fill="none" default — an attribute-less <svg> paints solid black
+         in every browser. Absent prop → lucide's default survives. */
+      {...(fill !== undefined ? { fill } : {})}
       style={{ width: SIZES[size], height: SIZES[size], flexShrink: 0, ...style }}
     />
   );
 }
 
-/** Type icon: key = secret item, lines = note/prompt item, stack = group,
+/** Type icon: key = secret item, "T" = note/prompt item (U15, UX Round 2 —
+ *  the owner asked for the T glyph over the old lines), stack = group,
  *  folder = category (v1.11.0 §51 — the palette's folder rows). */
 export function EntryTypeIcon({
   kind,
@@ -51,7 +65,7 @@ export function EntryTypeIcon({
   if (kind === "category") return <Ix icon={Folder} size={size} style={style} />;
   if (kind === "group") return <Ix icon={Layers} size={size} style={style} />;
   if (isSecret) return <Ix icon={Key} size={size} style={style} />;
-  return <Ix icon={AlignLeft} size={size} style={style} />;
+  return <Ix icon={Type} size={size} style={style} />;
 }
 
 /** Bitwarden-style icon tile: the entry type icon inside a bordered square.

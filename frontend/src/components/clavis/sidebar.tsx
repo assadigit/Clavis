@@ -250,7 +250,11 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
                 void call("setCategoryPinned", { id: c.id, pinned: !isPinned });
               }}
             >
-              <Ix icon={Pin} size="sm" />
+              {/* U8 (UX Round 2): the pinned folder's pin FILLS with the
+                  accent color — the same fix as the row favorite star
+                  (lucide's fill="none" beat the button's color before).
+                  Outline when unpinned, filled when pinned. */}
+              <Ix icon={Pin} size="sm" fill={isPinned ? "var(--color-accent-text)" : undefined} />
             </button>
           ) : null}
           {!readOnly ? (

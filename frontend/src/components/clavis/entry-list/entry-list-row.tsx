@@ -283,7 +283,6 @@ export function EntryListRow({
           padding: "var(--space-1)",
           flexShrink: 0,
           color: row.pinned ? "var(--color-accent-text)" : "var(--text-muted)",
-          fill: row.pinned ? "var(--color-accent-text)" : "none",
         }}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
@@ -291,7 +290,11 @@ export function EntryListRow({
           togglePin(row.kind, row.id, !row.pinned);
         }}
       >
-        <Ix icon={Star} size="sm" />
+        {/* U5 (UX Round 2): the glyph FILLS with the button's accent color
+            when active — lucide's hardcoded fill="none" used to beat the
+            old CSS fill on the button element, so a favorited star read as
+            an outline. Outline when inactive, filled when pinned. */}
+        <Ix icon={Star} size="sm" fill={row.pinned ? "var(--color-accent-text)" : undefined} />
       </button>
     </div>
   );
