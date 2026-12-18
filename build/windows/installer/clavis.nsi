@@ -9,7 +9,7 @@ Unicode true
 ManifestDPIAware true
 
 !define APPNAME "Clavis"
-!define VERSION "1.30.3"
+!define VERSION "1.31.0"
 !define COMPANY "Clavis"
 !define DESCRIPTION "Clavis - your keys, one shortcut away."
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Clavis"
