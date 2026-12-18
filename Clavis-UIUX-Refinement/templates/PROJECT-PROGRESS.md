@@ -5,7 +5,7 @@
 - Current branch: main
 - Last commit: S9's mobile half — the arming commit fa6ddb8 (the D52 stamp 0.31.0/vc36 + the armed release-v0.31.0.yml + the notes + the mobile ledgers §133) on the MOBILE repo's main, riding the code commits 65c7ea0/573761d/56ce7db
 - Last push: 2026-12-18/19 (the mobile repo: the harness + the mirrored §134 search repair + the editor polish + the stamp + the ledgers; this desktop repo untouched this session beyond this tracker)
-- Current phase: Android conservative polish — COMPLETE (the mobile's v0.31.0 flight rides its arming push, run 50344656068); entering S10 (final acceptance + the lockstep release v1.31.0/v0.31.0 + the unused-key sweep)
+- Current phase: Android conservative polish — COMPLETE, the mobile's v0.31.0 flight FLOWN on its arming push (run 50344656068 → Release 488221576 live, the APK byte-verified 30,452,929 bytes sha256 1afef580…e031, releases/latest → v0.31.0); entering S10 (final acceptance + the lockstep release closing the desktop's v1.31.0 pair + the unused-key sweep)
 
 ## Completed
 - Scope and decisions captured (MASTER-SPEC, AGENT-RULES, VLM-VERIFICATION read in full).
@@ -56,7 +56,7 @@
 - S10: final acceptance + lockstep release + known-issues report (also owns the unused-dictionary-key sweep — the standing list is now `savedNoChanges`/`noChangesYet`/`containsValue` + the mobile's `customFieldsHint`/`customFieldsEmpty` — plus the unused `--text-faint` token in design-tokens.css, zero consumers since S8; and the desktop's v1.31.0 half of the lockstep pair with the mobile's already-flown v0.31.0).
 
 ## Risks
-- The mobile's v0.31.0 flight (run 50344656068, the arming push itself): pending verification at this tracker's writing — the APK re-download/byte-verify and releases/latest land in the mobile repo's §133 flight record; if the run fails, the re-fly is the Run button (the §130 precedent) after fixing the cause.
+- The mobile's v0.31.0 flight: FLOWN and verified (run 50344656068 — the arming push auto-fired it; Release 488221576 live with the APK re-downloaded and byte-verified against GitHub's own asset digest; the retired v0.30.3 copy stayed silent on the same push; the full record is the mobile repo's §133 CHANGELOG/BUILD_LOG/HANDOFF entry).
 - Long names still truncate in the tree rows ("FA…", "FAKE Grafana …") and the left sidebar ("Crede…") — the RESERVED-SPACE decision (opacity, not overlay) keeps the hidden controls' layout boxes, and S8 ASKED the owner: the call is KEEP (224px sidebar / 416px list unchanged; truncation is the accepted cost; tooltips + the detail sidebar carry full names). Revisit only if the owner asks.
 - Go toolchain still not present in the sandbox — S8 is frontend-only (no Go change), so no Go gate was needed this round; every later Go-touching session does the CI-verified push (or installs a local toolchain).
 - The selected item's TWO tree contexts (member row + loose row) both reveal the rare actions and both carry the selection tint — pre-existing §61 selection semantics (selection matches kind+id, both rows render data-selected); the S8 VLM sweep read it again (both rows carry the accent bar). If the owner wants member rows to not mirror the selection, that is a separate semantics change to decide in a later session.
