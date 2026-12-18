@@ -80,3 +80,22 @@ describe("the fa/en dictionary (§120)", () => {
     expect(fa.common.entriesCount(12)).toBe("۱۲ ورودی");
   });
 });
+
+describe("the S10 unused-key sweep (2026-12-19)", () => {
+  /* The program's standing cleanup list, executed: three dictionary keys
+     whose last consumers retired in S6 (the quiet Saved, which dropped
+     savedNoChanges/noChangesYet) and S7 (the orange export hint, which
+     dropped export.containsValue) are REMOVED from both locales. A key
+     here must never come back unless a surface consumes it again — the
+     parity walk above would pass either way, this pin is the guard. */
+  it("the three swept keys are absent from both dictionaries", () => {
+    const enKeys = keyTree(en);
+    const faKeys = keyTree(fa);
+    expect(enKeys).not.toContain("export.containsValue");
+    expect(faKeys).not.toContain("export.containsValue");
+    expect(enKeys).not.toContain("editorFields.savedNoChanges");
+    expect(faKeys).not.toContain("editorFields.savedNoChanges");
+    expect(enKeys).not.toContain("editorFields.noChangesYet");
+    expect(faKeys).not.toContain("editorFields.noChangesYet");
+  });
+});

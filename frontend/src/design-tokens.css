@@ -58,9 +58,6 @@
      surface with the deep danger text (the "filled with pastel red" ask);
      hover goes solid danger-fill + on-primary text. */
   --danger-soft-bg: #F9E2E4;
-  /* Decorative glyph ink (drag grips): deliberately fainter than
-     --text-muted — an affordance, never text. */
-  --text-faint: #8D9AAF;
   /* S3 (2026-12-17): the search-match highlight fill (Obsidian-style,
      on the matched runes of names and note snippets). Light: a soft
      amber wash — --text 13.9:1, --text-muted 5.05:1 on it (AA both). */
@@ -167,7 +164,6 @@ html.solid {
   --color-danger-text: #FF4E63;                  /* BW dark danger-600 */
   --color-warning-text: #FFBF00;
   --danger-soft-bg: #382129;                      /* pastel danger resting fill, dark */
-  --text-faint: #6E7F9B;                          /* fainter than dark --text-muted */
   /* S3: the search-match highlight, dark theme — a deep amber ink:
      --text 11.5:1, --text-muted 5.2:1 on it (AA both; light rides
      :root's #F5EFAE). */

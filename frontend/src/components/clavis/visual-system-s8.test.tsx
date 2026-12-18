@@ -90,12 +90,15 @@ describe("S8 the revealed grip reads (WCAG 1.4.11, both themes)", () => {
     /* CRLF self-proof. */
     expect(crlfProof(src)).toMatch(/color:\s*"var\(--text-muted\)"/);
   });
-  it("the dead-faint token has no remaining consumers (kept in the token file for S10's sweep, used by nothing)", async () => {
-    /* The S6 unused-dictionary-key precedent: --text-faint stays defined
-       (removing tokens is S10's sweep) but must have zero consumers —
-       if something new reaches for it, that is a 2.24:1/2.83:1 glyph
-       waiting to happen again. */
+  it("the dead-faint token is GONE (S10's sweep removed it) and nothing may consume it", async () => {
+    /* S10's sweep (2026-12-19) removed the token from design-tokens.css
+       — it had zero consumers since S8's grip repair, and if something
+       new reaches for it, that is a 2.24:1/2.83:1 glyph waiting to
+       happen again. The walk stays as the no-consumers guard; the
+       definition-absence assertion pins the removal itself. */
     const fs = await vi.importActual<typeof import("fs")>("fs");
+    const tokens = fs.readFileSync("src/design-tokens.css", "utf8");
+    expect(tokens.includes("--text-faint")).toBe(false);
     const walk = (dir: string, out: string[] = []) => {
       for (const name of fs.readdirSync(dir)) {
         const p = `${dir}/${name}`;

@@ -149,7 +149,6 @@ export const en = {
     markdownCount: (n: number) => `Exported ${n} Markdown files.`,
     plaintextWarning:
       "Exported files contain your real secrets in plain text. Keep them out of project folders you commit to Git.",
-    containsValue: "Contains your real value in plain text.",
   },
 
   /* ---- whole-document groups (§40) & rich text (§57) ---- */
@@ -230,8 +229,6 @@ export const en = {
     visibilityHintFull: "The value shows as-is in lists, the popup and member rows — your explicit choice.",
     nameRequired: "Give the item a name first.",
     loadFailed: "Reopen the item — it could not be loaded.",
-    savedNoChanges: "Saved — no changes yet",
-    noChangesYet: "No changes yet",
     fullEditor: "Full editor",
     fullEditorTitle: "Open the full editor — every field, more room",
     copyTitle: "Copy value",
