@@ -9,6 +9,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryList } from "./entry-list";
+import { Sidebar } from "./sidebar";
 import type { ClavisState } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 
@@ -230,5 +231,34 @@ describe("U3 — the keyboard path keeps its owner: the tree's own toggles", () 
     expect(screen.getAllByText("FAKE Prod SSH").length).toBeGreaterThan(0);
     /* The header's collapse-all still owns the rest. */
     expect(screen.getByRole("button", { name: "Collapse all" })).toBeTruthy();
+  });
+});
+
+describe("U4 — the sidebar's counts line retired", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => cleanup());
+
+  it("the sidebar footer renders no 'N items · M groups' line anymore", () => {
+    render(
+      <Sidebar
+        state={state()}
+        call={vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn}
+        readOnly={false}
+        filter={{ view: "all" }}
+        setFilter={() => {}}
+        onSwitchVault={async () => undefined}
+        onCreateVault={async () => true}
+        onManageVaults={() => {}}
+      />
+    );
+    /* The retired sentence, in the fixture's shape ("3 items · 2 groups")
+       and in any count-bearing shape — the whole status div is gone. */
+    expect(screen.queryByText(/3 items · 2 groups/)).toBeNull();
+    expect(screen.queryByText(/items ·/)).toBeNull();
+    /* The Settings row above it stays the column's last row. */
+    expect(screen.getByText("Settings")).toBeTruthy();
+    /* The sidebar still counts its sections (each NavRow carries its own
+       count chip — the redundancy the owner pointed at). */
+    expect(screen.getByText("All")).toBeTruthy();
   });
 });

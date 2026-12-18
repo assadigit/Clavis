@@ -20,7 +20,6 @@ import {
   Hash,
   History,
   Inbox,
-  Key,
   Link2,
   MoreHorizontal,
   Pencil,
@@ -394,12 +393,12 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
           active={filter.view === "settings"}
           onClick={() => pick({ view: "settings" })}
         />
-        <div className="flex items-center t-muted" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", fontSize: "var(--text-xs)" }}>
-          <Ix icon={Key} size="sm" style={{ color: "var(--color-accent-text)" }} />
-          <span>
-            {t.sidebar.countsLine(liveItems(data).length, liveGroups(data).length)}
-          </span>
-        </div>
+        {/* U4 (UX Round 2, S2): the footer's "8 items · 6 groups" counts
+            line is RETIRED — the owner called it redundant (the sidebar's
+            own rows already count every section, and the vault switcher
+            names the active vault). The whole status div is gone; the
+            dictionary key went with it (en + fa, the M1 sweep precedent).
+            The settings row directly above is now the column's last row. */}
       </div>
 
       <Modal

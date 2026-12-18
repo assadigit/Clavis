@@ -105,3 +105,16 @@ describe("the S10 unused-key sweep (2026-12-19)", () => {
     expect(faKeys).not.toContain("editorFields.customFieldsEmpty");
   });
 });
+
+describe("the U4 sweep (UX Round 2 S2, 2026-12-19)", () => {
+  /* The sidebar's redundant footer counts line ("8 items · 6 groups") is
+     retired with its whole status div; the key went with it — the S10
+     precedent: a swept key never returns unless a surface consumes it
+     again, and this pin is the guard. */
+  it("sidebar.countsLine is absent from both dictionaries", () => {
+    const enKeys = keyTree(en);
+    const faKeys = keyTree(fa);
+    expect(enKeys).not.toContain("sidebar.countsLine");
+    expect(faKeys).not.toContain("sidebar.countsLine");
+  });
+});

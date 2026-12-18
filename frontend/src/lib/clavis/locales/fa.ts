@@ -397,7 +397,6 @@ export const fa: Strings = {
     trash: "سطل زباله",
     settings: "تنظیمات",
     addCategory: "افزودن پوشه",
-    countsLine: (items, groups) => `${items.toLocaleString("fa-IR")} آیتم · ${groups.toLocaleString("fa-IR")} گروه`,
     newSubcategory: "زیرپوشهٔ جدید",
     rename: "تغییر نام",
     subcategoriesMoveUp: "زیرپوشه‌ها یک سطح بالا می‌روند؛ ورودی‌ها می‌مانند، بدون پوشه.",

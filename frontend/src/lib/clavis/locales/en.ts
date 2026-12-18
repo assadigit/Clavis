@@ -437,7 +437,6 @@ export const en = {
     trash: "Trash",
     settings: "Settings",
     addCategory: "Add folder",
-    countsLine: (items: number, groups: number) => `${items} items · ${groups} groups`,
     newSubcategory: "New subfolder",
     rename: "Rename",
     subcategoriesMoveUp: "Subfolders move up one level; entries stay, unfiled.",
