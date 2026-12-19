@@ -197,8 +197,11 @@ describe("S6 — the inline title edit (click-to-edit, never a permanent input)"
     const input = await openTitleEdit(user);
     await user.clear(input);
     await user.type(input, "FAKE Outside-clicked name");
-    /* Click anywhere else (the Advanced disclosure) — blur must COMMIT. */
-    await user.click(screen.getByRole("button", { name: "Advanced" }));
+    /* Click anywhere else — U22 retired the Advanced disclosure this
+       helper used, so the visibility disclosure's ghost row is the new
+       NEUTRAL target (it opens a local disclosure, never touches the
+       draft) — blur must still COMMIT. */
+    await user.click(screen.getByRole("button", { name: /Value visibility in the app/ }));
     expect(screen.getByRole("button", { name: "FAKE Outside-clicked name" })).toBeTruthy();
     /* S7: the title is the name's one readout in the inline form. */
     expect(screen.queryByLabelText("Name")).toBeNull();
@@ -217,8 +220,10 @@ describe("S6 — the inline title edit (click-to-edit, never a permanent input)"
     expect(toast.error).toHaveBeenCalledWith(currentStrings().editorFields.nameRequired);
     expect(screen.getByLabelText("Rename")).toBeTruthy();
     /* Outside-click on empty: reverts (an empty title is not an edit anyone
-       can keep) — and the toast says why, so it is never silent. */
-    await user.click(screen.getByRole("button", { name: "Advanced" }));
+       can keep) — and the toast says why, so it is never silent. The
+       visibility disclosure is the neutral click target (U22 retired the
+       Advanced button). */
+    await user.click(screen.getByRole("button", { name: /Value visibility in the app/ }));
     expect(screen.getByRole("button", { name: "FAKE GitHub token" })).toBeTruthy();
     expect(toast.error).toHaveBeenCalledTimes(2);
   });

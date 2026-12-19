@@ -231,8 +231,9 @@ describe("Manager smoke", () => {
     await user.click(screen.getByRole("button", { name: "Full editor" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.getAttribute("aria-label")).toBe("Edit item FAKE GitHub token");
-    /* The key field is visible by default in the full editor. */
-    expect(within(dialog).getByLabelText("Key — used as NAME=value when the group is copied")).toBeTruthy();
+    /* UX Round 3 S1 (U22): no Key editing affordance in the full editor. */
+    expect(within(dialog).queryByLabelText("Key — used as NAME=value when the group is copied")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Advanced" })).toBeNull();
     /* Edit and save inside the modal. */
     const name = within(dialog).getByLabelText("Name");
     await user.type(name, "X");
@@ -258,8 +259,9 @@ describe("Manager smoke", () => {
     await user.click(screen.getAllByRole("button", { name: "Open FAKE GitHub token in the full editor" })[0]!);
     const dialog = await screen.findByRole("dialog");
     expect(dialog.getAttribute("aria-label")).toBe("Edit item FAKE GitHub token");
-    /* The key field is visible by default in the full editor. */
-    expect(within(dialog).getByLabelText("Key — used as NAME=value when the group is copied")).toBeTruthy();
+    /* UX Round 3 S1 (U22): no Key editing affordance in the full editor. */
+    expect(within(dialog).queryByLabelText("Key — used as NAME=value when the group is copied")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Advanced" })).toBeNull();
     /* The selection follows the open. */
     expect(setSelection).toHaveBeenCalledWith({ kind: "item", id: "fake-item-1" });
   });

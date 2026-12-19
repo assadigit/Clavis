@@ -6,7 +6,7 @@
  * Fake data only (FAKE-* values). Wails runtime mocked.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ItemEditor } from "./item-editor";
 import type { ClavisState, Item } from "@/lib/clavis/types";
@@ -235,13 +235,15 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     expect(onOpenFullEditor).toHaveBeenCalledTimes(2);
   });
 
-  it("renders the complete editor as a dialog — key field visible by default, name focused, value fetched", async () => {
+  it("renders the complete editor as a dialog — no Key editing affordance (U22), name focused, value fetched", async () => {
     setupModal();
     const dialog = await screen.findByRole("dialog");
     expect(dialog.getAttribute("aria-label")).toBe("Edit item FAKE GitHub token");
-    /* Advanced is expanded by default in the full editor (§53): the key
-       field is visible without opening anything. */
-    expect(await within(dialog).findByLabelText("Key — used as NAME=value when the group is copied")).toBeTruthy();
+    /* UX Round 3 S1 (U22): the Advanced disclosure and the Key input are
+       REMOVED — neither editor variant offers key editing (the vault keeps
+       the field; empty keys auto-derive at every copy/export site). */
+    expect(within(dialog).queryByLabelText("Key — used as NAME=value when the group is copied")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Advanced" })).toBeNull();
     const name = within(dialog).getByLabelText("Name") as HTMLInputElement;
     expect(name.value).toBe("FAKE GitHub token");
     /* The full editor lands the focus on the first field, not the close
@@ -261,6 +263,15 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
       expect(call).toHaveBeenCalledWith("updateItem", {
         id: "fake-item-1",
         patch: expect.objectContaining({ name: "FAKE GitHub tokenX" }),
+      }),
+    );
+    /* U22's companion pin: the vault keeps the key field — a save from an
+       editor with NO key input still carries the STORED key byte-identically
+       (existing keys keep riding group copies and exports). */
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateItem", {
+        id: "fake-item-1",
+        patch: expect.objectContaining({ key: "GITHUB_TOKEN" }),
       }),
     );
     expect(onClose).not.toHaveBeenCalled();
@@ -323,6 +334,72 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     expect(name.disabled).toBe(true);
     await user.click(within(dialog).getByRole("button", { name: "Close dialog" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("U31: the modal's Note rides a collapsed disclosure — collapsed by default, the preview reads the note, expanding reveals the 10-row editor", async () => {
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupModal();
+    const dialog = await screen.findByRole("dialog");
+    const row = within(dialog).getByRole("button", { name: /Note · Optional/ });
+    /* Collapsed by default on every mount (the S6 pattern). */
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    /* The editor itself is hidden; the collapsed row previews the note's
+       plain text (the fixture item carries note "fake note"). */
+    expect(within(dialog).queryByRole("textbox", { name: currentStrings().editorFields.note })).toBeNull();
+    expect(within(dialog).getByText("fake note")).toBeTruthy();
+    /* Expanding reveals the full 10-row editor (unchanged inside) with the
+       draft riding the same field — the preview was never a second source. */
+    await user.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    const note = within(dialog).getByRole("textbox", { name: currentStrings().editorFields.note });
+    expect(note.className).toContain("clavis-rich-area");
+    expect(note.textContent).toContain("fake note");
+    expect(within(dialog).queryByText("fake note", { selector: "span.t-muted" })).toBeNull();
+    /* The collapsed preview is gone while open (one readout at a time). */
+  });
+
+  it("U31: typing into the expanded note marks the form dirty (the draft persists through the toggle), and the collapsed row shows no preview when the note is empty", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const st = { ...state(), data: { ...state().data, items: [{ ...item(), note: "" }] } };
+    const { call } = setupModal({ state: st });
+    const dialog = await screen.findByRole("dialog");
+    const row = within(dialog).getByRole("button", { name: /Note · Optional/ });
+    /* An EMPTY note renders no preview span — nothing to show. */
+    expect(within(dialog).queryByText("fake note")).toBeNull();
+    await user.click(row);
+    const note = within(dialog).getByRole("textbox", { name: "Note" });
+    /* jsdom's contentEditable caret reverses user.type runs (the
+       document-editor suite's own quirk) — the repo's idiom for exact
+       content is innerHTML + fireEvent.input, the same as the §57
+       sanitizer pin. The typed note must ride the SAME draft the toggle
+       kept — Save lands it in the patch. */
+    note.innerHTML = "FAKE typed note";
+    fireEvent.input(note);
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateItem", {
+        id: "fake-item-1",
+        patch: expect.objectContaining({ note: "FAKE typed note" }),
+      }),
+    );
+  });
+
+  it("U31: read-only keeps the disclosure toggle ENABLED (it reveals content; the editor inside stays disabled)", async () => {
+    setupModal({ readOnly: true });
+    const dialog = await screen.findByRole("dialog");
+    const row = within(dialog).getByRole("button", { name: /Note · Optional/ });
+    expect((row as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("U31: the INLINE variant keeps today's always-on compact note editor — no disclosure, the FieldLabel stays", async () => {
+    const { currentStrings } = await import("@/lib/clavis/i18n");
+    setup();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    /* No disclosure row in the inline form; the note renders directly. */
+    expect(screen.queryByRole("button", { name: /Note · Optional/ })).toBeNull();
+    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note });
+    expect(note.className).toContain("clavis-rich-area");
   });
 });
 

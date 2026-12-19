@@ -14,6 +14,16 @@
  * "Contains your real value in plain text." hint is removed (text-only),
  * and the custom-fields section compacts (header-row Add field, "No
  * custom fields" one-liner, verbose hint lines gone). DECISIONS §139.
+ *
+ * UX Round 3 S1 (U22, DECISIONS §149): the Advanced disclosure and the Key
+ * input are REMOVED completely — the field was a display/export convenience
+ * only (group copies and exports auto-derive an empty key from the item's
+ * name — store.go:2068/2223, exchange.AutoKey), so nothing user-facing
+ * regresses. The VAULT keeps the `key` field forever: draftFromItem still
+ * loads it and every save() patch still carries it byte-identically, so
+ * existing keys keep riding group copies and exports exactly as before —
+ * only the editing UI is gone. The U31 note disclosure (modal variant)
+ * and the U30 big pinned Save live here too.
  */
 "use client";
 
@@ -38,7 +48,6 @@ import {
 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
-import { autoKey } from "@/lib/clavis/dotenv";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, CustomField, Group, Item } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
@@ -50,7 +59,7 @@ import { EmojiPanel } from "./editors/emoji-picker";
 import { IconPicker } from "./editors/icon-picker";
 import { InlineTitle } from "./editors/inline-title";
 import { RichTextEditor } from "./editors/rich-text-editor";
-import { htmlFromRichDoc, noteFromEditorHtml, noteToEditorHtml, richToPlain } from "./editors/rich-text";
+import { htmlFromRichDoc, noteFromEditorHtml, noteToEditorHtml, richPlainText, richToPlain } from "./editors/rich-text";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextInput, Toggle } from "./ui-bits";
 
 /** The three-way per-item visibility control's levels (v1.17.0 §59):
@@ -161,7 +170,6 @@ export function ItemEditor(props: ItemEditorProps) {
     // The manager remounts this editor (key includes updatedAt) whenever the
     // item changes, so a per-item fetch effect is enough.
   }, [mode, item, call]);
-  const [advanced, setAdvanced] = useState(variant === "modal");
   const [saving, setSaving] = useState(false);
   const [pendingSave, setPendingSave] = useState<{ patch: Record<string, unknown>; groups: Group[] } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -177,6 +185,11 @@ export function ItemEditor(props: ItemEditorProps) {
      rarely used — it rides behind a compact disclosure whose collapsed
      row names the current mode. Collapsed by default on every mount. */
   const [visOpen, setVisOpen] = useState(false);
+  /* U31 (UX Round 3 S1): the full editor's optional Note rides behind its
+     own collapsed disclosure (the S6 pattern) — collapsed by default on
+     every mount, remembering nothing across opens; the inline variant
+     keeps its compact always-on editor and never reads this state. */
+  const [noteOpen, setNoteOpen] = useState(false);
   /* U1 (UX Round 2, S1): the value field's rich→plain strip guard — the
      document panel's own confirm shape (a lossy flip is never silent). */
   const [valueStripConfirm, setValueStripConfirm] = useState(false);
@@ -235,8 +248,6 @@ export function ItemEditor(props: ItemEditorProps) {
     else onClose?.();
   }, [variant, mode, dirty, onClose]);
   const cancelDiscard = useCallback(() => setConfirmDiscard(false), []);
-
-  const showKeyField = (mode === "edit" && usedIn.length >= 1) || advanced;
 
   function insertNewline(ta: HTMLTextAreaElement) {
     const start = ta.selectionStart ?? ta.value.length;
@@ -452,37 +463,6 @@ export function ItemEditor(props: ItemEditorProps) {
         </div>
       ) : null}
 
-      <button
-        type="button"
-        className="clavis-btn clavis-btn-ghost self-start"
-        onClick={() => setAdvanced((a) => !a)}
-        aria-expanded={advanced}
-        disabled={readOnly}
-        /* S7: the −space-1 pull-up only existed to tighten the gap UNDER
-           the Name row; where that row is gone (inline edit) the button is
-           the first field and must not overlap the section above. */
-        style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", marginTop: showNameField ? "calc(var(--space-1) * -1)" : undefined }}
-      >
-        <Ix icon={advanced ? ChevronDown : ChevronRight} size="sm" />
-        {t.editorFields.advanced}
-      </button>
-
-      {showKeyField ? (
-        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-          <FieldLabel htmlFor={`clavis-item-key${idSuffix}`}>{t.editorFields.key}</FieldLabel>
-          <TextInput
-            id={`clavis-item-key${idSuffix}`}
-            mono
-            dir="auto"
-            value={draft.key}
-            disabled={readOnly}
-            spellCheck={false}
-            placeholder={autoKey(draft.name)}
-            onChange={(e) => setDraft((d) => ({ ...d, key: e.target.value }))}
-          />
-        </div>
-      ) : null}
-
       {/* U1 (UX Round 2, S1): the value rides the same Plain/Rich toggle the
           note has (the §57 sentinel lives in the stored string); the strip
           guard is this editor's own modal, below. */}
@@ -529,19 +509,63 @@ export function ItemEditor(props: ItemEditorProps) {
           byte-exact plain text; formatting opts into the
           <!--clavis-rich--> sentinel + sanitized HTML (editors/rich-text.ts,
           the noteToEditorHtml / noteFromEditorHtml boundary). Rows stay
-          compact inline; the modal's are taller, like the value field's. */}
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>{t.editorFields.note}</FieldLabel>
-        <RichTextEditor
-          id={`clavis-item-note${idSuffix}`}
-          value={noteToEditorHtml(draft.note)}
-          onChange={(html) => setDraft((d) => ({ ...d, note: noteFromEditorHtml(html) }))}
-          disabled={readOnly}
-          ariaLabel={t.editorFields.note}
-          placeholder={t.editorFields.notePlaceholder}
-          rows={variant === "modal" ? 10 : 4}
-        />
-      </div>
+          compact inline; the modal's are taller, like the value field's.
+          U31 (UX Round 3 S1): in the MODAL the whole field rides behind a
+          collapsed disclosure — "Note · Optional" + chevron, the S6
+          visibility pattern; a note that HAS content previews one muted
+          truncated line (dir=auto) on the collapsed row so existing notes
+          never disappear. The toggle stays ENABLED in read-only (it reveals
+          content — the editor inside is disabled exactly as today); the
+          INLINE variant keeps its compact 4-row editor unchanged. */}
+      {variant === "modal" ? (
+        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+          <div className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
+            <button
+              type="button"
+              className="clavis-btn clavis-btn-ghost clavis-focusable"
+              onClick={() => setNoteOpen((v) => !v)}
+              aria-expanded={noteOpen}
+              style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", flexShrink: 0 }}
+            >
+              <Ix icon={noteOpen ? ChevronDown : ChevronRight} size="sm" />
+              {t.editorFields.noteOptional}
+            </button>
+            {!noteOpen && draft.note !== "" ? (
+              <span
+                className="t-muted truncate"
+                dir="auto"
+                style={{ fontSize: "var(--text-sm)", flex: "1 1 auto", minWidth: 0 }}
+              >
+                {richPlainText(draft.note)}
+              </span>
+            ) : null}
+          </div>
+          {noteOpen ? (
+            <RichTextEditor
+              id={`clavis-item-note${idSuffix}`}
+              value={noteToEditorHtml(draft.note)}
+              onChange={(html) => setDraft((d) => ({ ...d, note: noteFromEditorHtml(html) }))}
+              disabled={readOnly}
+              ariaLabel={t.editorFields.note}
+              placeholder={t.editorFields.notePlaceholder}
+              rows={10}
+            />
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+          <FieldLabel>{t.editorFields.note}</FieldLabel>
+          <RichTextEditor
+            id={`clavis-item-note${idSuffix}`}
+            value={noteToEditorHtml(draft.note)}
+            onChange={(html) => setDraft((d) => ({ ...d, note: noteFromEditorHtml(html) }))}
+            disabled={readOnly}
+            ariaLabel={t.editorFields.note}
+            placeholder={t.editorFields.notePlaceholder}
+            rows={4}
+          />
+        </div>
+      )}
 
       {/* v1.17.0 (§59): the Custom fields section — name/value/remove rows
           (order = array order; drag-to-reorder later). The VALUES arrive

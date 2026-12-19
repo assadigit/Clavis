@@ -188,13 +188,19 @@ export const en = {
     icon: "Icon",
     iconNone: "None",
     iconChangeHint: "Tap to pick an emoji",
-    key: "Key — used as NAME=value when the group is copied",
+    /* UX Round 3 S1 (U22): the `key` and `advanced` keys are REMOVED — the
+     * Advanced disclosure and the Key input are gone from the item editor
+     * (the vault keeps the key field; group copies and exports auto-derive
+     * empty keys from the item's name — store.go:2068/2223). Swept from fa
+     * too (the string gate's parity-on-removals rule). */
     value: "Value",
     category: "Folder",
     tags: "Tags",
     note: "Note",
     notePlaceholder: "Optional note…",
-    advanced: "Advanced",
+    /* U31 (UX Round 3 S1): the full editor's collapsed note disclosure —
+     * "Note · Optional" + chevron, the S6 visibility pattern's own shape. */
+    noteOptional: "Note · Optional",
     secret: "Secret",
     secretNote: "Masked everywhere",
     shared: "Shared",

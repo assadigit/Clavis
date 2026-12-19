@@ -127,7 +127,7 @@ Companion file: `frontend/src/design-tokens.css` (all colors, glass, type, spaci
 
 - IDs: UUID v4 or ULID.
 - **Groups store references (`itemIds`), not copies.** This is the core of shared items. It must be in the first version.
-- `key` is the variable name used when a group is copied as `NAME=value`. Auto-generate from the name (uppercase, spaces and symbols to underscores, for example "GitHub token" → `GITHUB_TOKEN`). The user can edit it. If two items in the same group share a key, append `_2`, `_3` automatically.
+- `key` is the variable name used when a group is copied as `NAME=value`. Auto-generate from the name (uppercase, spaces and symbols to underscores, for example "GitHub token" → `GITHUB_TOKEN`). If two items in the same group share a key, append `_2`, `_3` automatically. The desktop's editing UI no longer offers the field (UX Round 3 U22, DECISIONS §149 — the Advanced/Key affordance was cruft; empty keys auto-derive at every copy/export site), but the vault keeps the field: imports keep populating it, existing keys keep riding copies and exports byte-identically, and every item patch carries the stored key through unchanged.
 - `encryption.enabled` is always `false` in v1. It exists so a master password can be added later without changing the format.
 - Tags are plain strings stored on items and groups; the tag list is derived. Tags are case-insensitive for matching; store as typed.
 - `isSecret` defaults to `true` for items created in the Credentials category, `false` otherwise; the user can toggle it per item.
