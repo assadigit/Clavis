@@ -179,16 +179,15 @@ the matcher scored.
 UX Round 3 S4 (2026-12-19, U33, spec §3.12) WIDENS the eligibility
 DELIBERATELY (the owner's "I want exactly this" — the Obsidian search):
 EVERY content hit carries a snippet now — secret values, masked items
-and GROUP DOCUMENT BODIES included (a group's derivation input is
-DocumentPlainText(g.Document), the same plain text the matcher scored;
-rich documents snippet their words, never their markup). The safety
-shape that survives, pinned in snippet_s4_test.go: the window stays
-hard-bounded (±32 runes, first match, no word-walking — buildSnippet's
-construction is UNCHANGED), the STATE SNAPSHOT stays redacted (only
-this per-query answer widens), searchRedact still kills the whole
-content pass (the service-side gate), and the ids NEVER change with
-snippet eligibility (ranking untouched — the id list and its order are
-byte-identical to the S3 answer).
+and GROUP DOCUMENT BODIES included. The safety shape that survives,
+pinned in snippet_s4_test.go: the window stays hard-bounded (±32 runes,
+first match, no word-walking — buildSnippet's construction is
+UNCHANGED), the STATE SNAPSHOT stays redacted (only this per-query
+answer widens), searchRedact still kills the whole content pass (the
+service-side gate), and the ids NEVER change with snippet eligibility
+(ranking untouched — the id list and its order are byte-identical to
+the S3 answer; the INDEX still scores the RAW document text, only the
+SNIPPET derives from the plain text).
 
 S2 (2026-12-17, the semantics repair) TIGHTENS the content rule: a word
 matches the content only as a TOKEN MATCH — a case-insensitive prefix of
@@ -245,15 +244,18 @@ func ContentMatches(data store.VaultData, query string) []ContentMatch {
 		if g.DeletedAt != nil || g.Document == "" {
 			continue
 		}
-		/* S4: the document group's derivation input is the PLAIN text of
-		 * its body — the same text the matcher scored below (a rich
-		 * document's words, never its markup). */
-		plain := store.DocumentPlainText(g.Document)
-		lower := strings.ToLower(plain)
+		/* The INDEX stays on the RAW document — byte-identical to the S3
+		 * answer (a markup word like "div" matched a rich document before
+		 * S4 and still does; the ranking never changes). The SNIPPET
+		 * derives from the PLAIN text — the same words the reader sees,
+		 * never the markup (a markup-only word therefore carries the id
+		 * with NO snippet: buildSnippet finds no anchor in the plain
+		 * text, the defensive nil). */
+		lower := strings.ToLower(g.Document)
 		if wordsMatchContent(lower, q.Words) {
 			matches = append(matches, ContentMatch{
 				ID:      g.ID,
-				Snippet: buildSnippet(plain, q.Words),
+				Snippet: buildSnippet(store.DocumentPlainText(g.Document), q.Words),
 			})
 		}
 	}

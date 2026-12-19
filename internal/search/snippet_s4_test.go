@@ -141,6 +141,27 @@ func TestS4GroupRichDocumentSnippetsPlainText(t *testing.T) {
 	}
 }
 
+func TestS4GroupIndexStaysOnRawDocument(t *testing.T) {
+	/* THE INDEX/SNIPPET SPLIT: the matcher keeps scoring the RAW
+	 * document (byte-identical ids to the S3 answer — a markup word
+	 * like "div" matched a rich document before S4 and still does),
+	 * while the SNIPPET derives from the plain text. A markup-ONLY word
+	 * therefore carries the id with NO snippet (buildSnippet finds no
+	 * anchor in the plain text — the defensive nil), never a snippet
+	 * that leaks markup. */
+	rich := "<!--clavis-rich--><div>rotate the <b>staging</b> tokens</div>"
+	v := contentVault(func(v *store.VaultData) {
+		docGroupNS(v, "rich1", "Rich doc group", rich, false)
+	})
+	ms := ContentMatches(v, "div")
+	if got := matchIDs(ms); len(got) != 1 || got[0] != "rich1" {
+		t.Fatalf("a markup word must still content-match the raw document (ids never change): %v", got)
+	}
+	if ms[0].Snippet != nil {
+		t.Fatalf("a markup-only word carries the id with NO snippet (no plain-text anchor): %+v", ms[0].Snippet)
+	}
+}
+
 func TestS4GroupDocumentSnippetBoundedNoWordWalk(t *testing.T) {
 	/* The doc-group window rides the SAME hard bound: a long document
 	 * never crosses whole, and a space-less token never walks. */
