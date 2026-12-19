@@ -6,7 +6,8 @@
  *
  * The DOM half of U5/U8: jsdom cannot compute the rendered fill of a
  * lucide <svg>, so the FACT is pinned two ways —
- *  - the BEHAVIOR: the rendered <svg> carries fill="var(--color-accent-text)"
+ *  - the BEHAVIOR: the rendered <svg> carries fill="var(--color-active-icon)"
+ *    (U24, S3: the pastel active blue — was the CTA accent blue)
  *    when the switch is on and fill="none" (lucide's own default) when off
  *    (jsdom does apply the React props, so the attribute IS inspectable);
  *  - the SOURCE (the §71 W3 precedent): icons.tsx forwards the fill prop
@@ -70,7 +71,7 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());
 
 describe("S1 M1 (U5): the favorited star renders a FILLED glyph", () => {
-  it("the pinned star's <svg> carries fill=var(--color-accent-text) — the outline default is overridden", () => {
+  it("the pinned star's <svg> carries fill=var(--color-active-icon) — the outline default is overridden", () => {
     renderRow(true);
     const star = screen.getByRole("switch", { name: "Unfavorite FAKE GitHub token" });
     const svg = star.querySelector("svg");
@@ -78,10 +79,10 @@ describe("S1 M1 (U5): the favorited star renders a FILLED glyph", () => {
     /* The whole point of the fix: the fill lands ON the svg element
        (lucide's Icon wrapper spreads rest props after its hardcoded
        fill="none"), so the glyph paints solid, not outline. */
-    expect(svg!.getAttribute("fill")).toBe("var(--color-accent-text)");
-    /* The stroke keeps the accent too — color sits on the button and
+    expect(svg!.getAttribute("fill")).toBe("var(--color-active-icon)");
+    /* The stroke keeps the pastel blue too — color sits on the button and
        stroke resolves currentColor (unchanged behavior). */
-    expect(star.style.color).toBe("var(--color-accent-text)");
+    expect(star.style.color).toBe("var(--color-active-icon)");
   });
 
   it("the UNpinned star keeps lucide's outline default (fill=none — no accidental fill at idle)", () => {
@@ -132,7 +133,7 @@ describe("S1 M1 (U8): the sidebar folder pin renders a FILLED glyph when pinned"
     const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
     /* The star call site: active → fill, inactive → undefined (lucide's
        own default). */
-    expect(row).toMatch(/fill=\{row\.pinned \? "var\(--color-accent-text\)" : undefined\}/);
+    expect(row).toMatch(/fill=\{row\.pinned \? "var\(--color-active-icon\)" : undefined\}/);
     /* The pre-S1 shape (CSS fill on the button) never comes back — it
        never worked (lucide's hardcoded fill="none" beat it). */
     expect(row).not.toMatch(/fill: row\.pinned/);
@@ -140,7 +141,7 @@ describe("S1 M1 (U8): the sidebar folder pin renders a FILLED glyph when pinned"
     expect(sidebar).toMatch(/fill=\{isPinned \? "var\(--color-accent-text\)" : undefined\}/);
     /* CRLF self-proofs (§138): each regex must match the Windows-shaped
        file too. */
-    expect(crlfProof(row)).toMatch(/fill=\{row\.pinned \? "var\(--color-accent-text\)" : undefined\}/);
+    expect(crlfProof(row)).toMatch(/fill=\{row\.pinned \? "var\(--color-active-icon\)" : undefined\}/);
     expect(crlfProof(sidebar)).toMatch(/fill=\{isPinned \? "var\(--color-accent-text\)" : undefined\}/);
     expect(crlfProof(icons)).toMatch(/fill !== undefined \? \{ fill \} : \{\}/);
   });

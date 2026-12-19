@@ -326,7 +326,7 @@ export function EntryListRow({
           Favorites view). S5: a RARE action — clavis-row-rare reveals on
           hover/focus/selection (globals.css); the PINNED state stays
           visible always (an active state is information, not noise — the
-          accent star reads at full strength, the selected-row precedent).
+          pastel star reads at full strength, the selected-row precedent).
           Still role=switch + aria-checked, still keyboard-focusable when
           transparent (focus needs no pointer-events). */}
       <button
@@ -340,7 +340,7 @@ export function EntryListRow({
         style={{
           padding: "var(--space-1)",
           flexShrink: 0,
-          color: row.pinned ? "var(--color-accent-text)" : "var(--text-muted)",
+          color: row.pinned ? "var(--color-active-icon)" : "var(--text-muted)",
         }}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
@@ -348,11 +348,13 @@ export function EntryListRow({
           togglePin(row.kind, row.id, !row.pinned);
         }}
       >
-        {/* U5 (UX Round 2): the glyph FILLS with the button's accent color
-            when active — lucide's hardcoded fill="none" used to beat the
-            old CSS fill on the button element, so a favorited star read as
-            an outline. Outline when inactive, filled when pinned. */}
-        <Ix icon={Star} size="sm" fill={row.pinned ? "var(--color-accent-text)" : undefined} />
+        {/* U5 (UX Round 2): the glyph FILLS when active — lucide's
+            hardcoded fill="none" used to beat the old CSS fill on the
+            button element, so a favorited star read as an outline.
+            U24 (S3): the fill is the round's pastel active blue
+            (--color-active-icon), not the CTA accent — a mode, not an
+            action. Outline when inactive, filled when pinned. */}
+        <Ix icon={Star} size="sm" fill={row.pinned ? "var(--color-active-icon)" : undefined} />
       </button>
     </div>
   );

@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { SettingsView } from "./settings-view";
 import { CategorySelect } from "./ui/category-select";
+import { EntryListRow } from "./entry-list/entry-list-row";
 import type { ClavisState } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 
@@ -115,7 +116,64 @@ describe("U26 — the pastel active token family (source-pinned, CRLF-proof)", (
   });
 });
 
-/* ── the DOM pins ─────────────────────────────────────────────────────── */
+/* ── U24 — the favorited star's pastel fill ──────────────────────────── */
+
+/** A minimal flat-row harness: the row renders standalone with no tree
+ *  hooks (the same shape the U5 pins ride). */
+function renderStarRow(pinned: boolean) {
+  render(
+    <EntryListRow
+      row={{
+        kind: "item",
+        id: "fake-item-1",
+        name: "FAKE GitHub token",
+        meta: "",
+        isSecret: true,
+        pinned,
+        shared: 0,
+      }}
+      index={0}
+      selected={false}
+      readOnly={false}
+      registerRef={() => {}}
+      onSelect={vi.fn()}
+      copyEntry={vi.fn(async () => true)}
+      togglePin={vi.fn()}
+    />,
+  );
+}
+
+describe("U24 — the favorited star fills with the pastel active blue", () => {
+  it("the STAR call site rides --color-active-icon for fill AND stroke; the copy VERB keeps the CTA accent (source-pinned, CRLF-proof)", async () => {
+    const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
+    for (const t of [row, crlfProof(row)] as const) {
+      expect(t).toMatch(/fill=\{row\.pinned \? "var\(--color-active-icon\)" : undefined\}/);
+      expect(t).toMatch(/color: row\.pinned \? "var\(--color-active-icon\)" : "var\(--text-muted\)"/);
+      /* The §143 mechanism survives: the fill prop only when set. */
+      expect(t).not.toMatch(/fill=\{row\.pinned \? "var\(--color-accent-text\)"/);
+    }
+    /* The row's copy action stays the CTA accent blue (an action, not a
+       mode) — U14's pin rides unchanged beside the new one. */
+    for (const t of [row, crlfProof(row)] as const) {
+      expect(t).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--color-accent-text\)"/);
+    }
+  });
+
+  it("the pinned star's <svg> carries fill=var(--color-active-icon); the unpinned star keeps lucide's outline default", () => {
+    renderStarRow(true);
+    const star = screen.getByRole("switch", { name: "Unfavorite FAKE GitHub token" });
+    const svg = star.querySelector("svg");
+    expect(svg!.getAttribute("fill")).toBe("var(--color-active-icon)");
+    expect(star.style.color).toBe("var(--color-active-icon)");
+    cleanup();
+    renderStarRow(false);
+    const idle = screen.getByRole("switch", { name: "Favorite FAKE GitHub token" });
+    expect(idle.querySelector("svg")!.getAttribute("fill")).toBe("none");
+    expect(idle.style.color).toBe("var(--text-muted)");
+  });
+});
+
+/* ── the U26 DOM fixtures ─────────────────────────────────────────────── */
 
 function state(): ClavisState {
   return {
