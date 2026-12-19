@@ -335,6 +335,17 @@ html.clavis-root body {
   outline: none;
   box-shadow: var(--focus-ring);
 }
+/* UX Round 3 S1 (U30): the lg size treatment for the editors' Save CTAs —
+   a bigger target you cannot miss while the footer is pinned (spec §3.9:
+   ~44px min-height, --text-md, semibold, roomier padding). Size only —
+   the variant classes keep owning every color, so the contrast gate's
+   pairs are unchanged. */
+.clavis-btn-lg {
+  min-height: var(--btn-lg-min-h);
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
 .clavis-btn-primary {
   background: var(--color-primary);
   color: var(--text-on-primary);

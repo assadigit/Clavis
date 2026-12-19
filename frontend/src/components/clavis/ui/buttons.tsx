@@ -41,6 +41,7 @@ export function Btn({
   style,
   className,
   ariaLabel,
+  size,
 }: {
   variant?: BtnVariant;
   icon?: LucideIcon;
@@ -53,6 +54,9 @@ export function Btn({
   style?: CSSProperties;
   className?: string;
   ariaLabel?: string;
+  /* UX Round 3 S1 (U30): the lg size treatment (.clavis-btn-lg in
+     globals.css) — the editors' Save CTAs; size only, never color. */
+  size?: "lg";
 }) {
   const v = btnClasses(variant);
   return (
@@ -63,7 +67,7 @@ export function Btn({
       onMouseDown={onMouseDown}
       title={title}
       aria-label={ariaLabel ?? (title && label === undefined ? title : undefined)}
-      className={`clavis-btn ${v} ${className ?? ""}`}
+      className={`clavis-btn ${v} ${size === "lg" ? "clavis-btn-lg" : ""} ${className ?? ""}`}
       style={style}
     >
       {icon ? <Ix icon={icon} size="sm" /> : null}

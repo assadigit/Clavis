@@ -266,7 +266,10 @@ export function GroupEditor(props: GroupEditorProps) {
   return (
     <div
       className="clavis-scroll flex flex-col"
-      style={{ gap: "var(--space-4)", overflowY: "auto", padding: "var(--space-4)", flex: 1, minHeight: 0 }}
+      /* U30 (UX Round 3 S1): the root's bottom padding is 0 — the sticky
+         footer (below) carries its own, so the PINNED and the at-rest
+         shapes are one shape (the item editor's own rule, mirrored). */
+      style={{ gap: "var(--space-4)", overflowY: "auto", padding: "var(--space-4) var(--space-4) 0", flex: 1, minHeight: 0 }}
       onKeyDown={handleKeyDown}
     >
       <header className="flex items-center" style={{ gap: "var(--space-3)" }}>
@@ -598,21 +601,34 @@ export function GroupEditor(props: GroupEditorProps) {
 
       {/* §129 R2: one non-wrapping row — the copy trigger goes icon-only
           (its title carries the words); `.clavis-btn`'s --btn-min-h keeps
-          every button on one line. */}
+          every button on one line. U30 (UX Round 3 S1): the footer PINS
+          (sticky, bottom of the detail column) and the Save CTA gets the
+          lg treatment — the big green button stays on screen for the
+          whole form; the quiet "Saved" line rides the same pinned row;
+          the pinned bar rides the panel surface + hairline, spanning the
+          column edge-to-edge (logical properties per §120, no z-index —
+          the same dropdown-clearance rule as the item editor's bar). */}
       <footer
         className="flex flex-nowrap items-center"
         style={{
           gap: "var(--space-2)",
-          marginTop: "var(--space-1)",
-          paddingTop: "var(--space-4)",
+          position: "sticky",
+          bottom: "0",
+          marginInline: "calc(-1 * var(--space-4))",
+          paddingInline: "var(--space-4)",
+          paddingTop: "var(--space-3)",
+          paddingBottom: "var(--space-3)",
           borderTop: "1px solid var(--glass-border)",
+          background: "var(--glass-bg)",
         }}
       >
-        <div className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)" }}>
+        <div className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)", flex: "1 1 auto", minWidth: 0 }}>
           {!readOnly ? (
             dirty ? (
               <Btn
                 variant="success"
+                size="lg"
+                style={{ flex: "1 1 auto", maxWidth: "calc(var(--space-6) * 9)" }}
                 icon={mode === "create" && createMode === "document" ? FilePlus2 : mode === "create" ? ClipboardPaste : Check}
                 label={
                   saving

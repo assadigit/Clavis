@@ -151,6 +151,10 @@
      and the tree row's min-height (the taller, roomier tree). */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --btn-min-h: 36px;
+  /* UX Round 3 S1 (U30): the editors' Save CTAs — the big, unmissable
+     target (~44px min-height, --text-md, semibold, roomier padding via
+     .clavis-btn-lg in globals.css). One shared height, like --btn-min-h. */
+  --btn-lg-min-h: 44px;
   --tree-row-min-h: 36px;
   --radius-panel: 12px;   /* cards, dialogs, floating panels */
   --radius-row: 8px;     /* buttons, inputs, rows, menus */

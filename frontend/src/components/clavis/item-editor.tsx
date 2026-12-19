@@ -821,12 +821,24 @@ export function ItemEditor(props: ItemEditorProps) {
       </Menu>
     </>
   ) : null;
+  /* U30 (UX Round 3 S1): the big pinned Save — the lg treatment on the
+   *  green CTA (≈44px, --text-md, semibold, roomier padding —
+   *  .clavis-btn-lg) in BOTH presentations, and inline the button also
+   *  grows into the row's spare width (capped, so a wide detail column
+   *  never turns it absurd) — "a Save you cannot miss" even before the
+   *  footer pins (below). The quiet "Saved" line keeps its slot on the
+   *  same row. The cluster itself grows only INLINE: the modal shell's
+   *  footer is right-aligned and stays byte-today. */
+  const saveLgStyle =
+    variant === "inline" ? { flex: "1 1 auto", maxWidth: "calc(var(--space-6) * 9)" } : undefined;
+  const footerLeftStyle =
+    variant === "inline" ? { gap: "var(--space-2)", flex: "1 1 auto", minWidth: 0 } : { gap: "var(--space-2)" };
   const footerActions = (
     <>
-      <div className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)" }}>
+      <div className="flex flex-nowrap items-center" style={footerLeftStyle}>
         {!readOnly ? (
           dirty ? (
-            <Btn variant="success" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} />
+            <Btn variant="success" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} size="lg" style={saveLgStyle} />
           ) : (
             /* S6 (MASTER-SPEC "Detail sidebar"): quiet, unobtrusive save
                feedback — the clean form speaks a small muted line instead
@@ -1047,7 +1059,10 @@ export function ItemEditor(props: ItemEditorProps) {
   return (
     <div
       className="clavis-scroll flex flex-col"
-      style={{ gap: "var(--space-4)", overflowY: "auto", padding: "var(--space-4)", flex: 1, minHeight: 0 }}
+      /* U30 (UX Round 3 S1): the root's bottom padding is 0 — the sticky
+         footer (below) carries its own, so the PINNED and the at-rest
+         shapes are one shape. */
+      style={{ gap: "var(--space-4)", overflowY: "auto", padding: "var(--space-4) var(--space-4) 0", flex: 1, minHeight: 0 }}
       onKeyDown={handleKeyDown}
     >
       <header className="flex flex-col" style={{ gap: "var(--space-2)" }}>
@@ -1170,13 +1185,29 @@ export function ItemEditor(props: ItemEditorProps) {
       {fields}
       {/* §129 R2: the footer rides ONE non-wrapping row — a wrapped second
           baseline in the narrow detail column is what this round removes. */}
+      {/* U30 (UX Round 3 S1): the footer PINS (sticky, bottom of the
+          detail column) — the big Save stays on screen for the WHOLE form,
+          not only at its end; the scroll hunt dies (spec §3.9). The pinned
+          row rides the panel surface (--glass-bg, the aside's own) with
+          the hairline top border, spanning the column edge-to-edge (the
+          negative inline margins cancel the root's side padding; logical
+          properties per §120). NO z-index on the bar: the fields'
+          dropdowns (TagInput/CategorySelect z-60, Menu z-100) must keep
+          painting above it, and a positive z-index beats the sticky's
+          auto in the same stacking context. The quiet "Saved" line rides
+          the same pinned row (footerActions). */}
       <footer
         className="flex flex-nowrap items-center"
         style={{
           gap: "var(--space-2)",
-          marginTop: "var(--space-1)",
-          paddingTop: "var(--space-4)",
+          position: "sticky",
+          bottom: "0",
+          marginInline: "calc(-1 * var(--space-4))",
+          paddingInline: "var(--space-4)",
+          paddingTop: "var(--space-3)",
+          paddingBottom: "var(--space-3)",
           borderTop: "1px solid var(--glass-border)",
+          background: "var(--glass-bg)",
         }}
       >
         {footerActions}
