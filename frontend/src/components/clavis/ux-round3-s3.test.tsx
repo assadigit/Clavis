@@ -16,16 +16,35 @@
  * it lives); DOM pins render the real components (FAKE data only).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SettingsView } from "./settings-view";
 import { CategorySelect } from "./ui/category-select";
 import { EntryListRow } from "./entry-list/entry-list-row";
+import { Manager } from "./manager";
+import { ColumnResizer } from "./column-resizer";
+import {
+  DETAIL_WIDTH_MIN,
+  LIST_WIDTH_DEFAULT,
+  LIST_WIDTH_MAX,
+  LIST_WIDTH_MIN,
+  SIDEBAR_WIDTH_DEFAULT,
+  SIDEBAR_WIDTH_MAX,
+  SIDEBAR_WIDTH_MIN,
+  normalizeListWidth,
+  normalizeSidebarWidth,
+} from "./column-sizes";
 import type { ClavisState } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 
 vi.mock("@wailsio/runtime", () => ({
   Call: { ByName: vi.fn(async () => ({})) },
   Events: { On: vi.fn(() => () => {}) },
+}));
+
+vi.mock("sonner", () => ({
+  Toaster: () => null,
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
 }));
 
 afterEach(() => {
@@ -283,5 +302,415 @@ describe("U26 — the category select's chosen option", () => {
     const style = check!.getAttribute("style") ?? "";
     expect(style).not.toContain("color");
     expect(style).not.toContain("--color-accent-text");
+  });
+});
+
+/* ── U25 — the fluid, resizable columns ────────────────────────────────── */
+
+describe("U25 — the clamp constants and the 800px contract", () => {
+  it("the clamps are the spec's pairs; the defaults are TODAY's rendered widths", () => {
+    expect(SIDEBAR_WIDTH_MIN).toBe(140);
+    expect(SIDEBAR_WIDTH_MAX).toBe(280);
+    expect(LIST_WIDTH_MIN).toBe(240);
+    expect(LIST_WIDTH_MAX).toBe(560);
+    /* calc(var(--space-6) * 7) and * 13 with --space-6 = 32px — the
+       token math the columns wear today (the spec's "exactly today's";
+       the planning docs' 168/312 gloss computed with a 24px space-6 —
+       recorded in DECISIONS §151). */
+    expect(SIDEBAR_WIDTH_DEFAULT).toBe(224);
+    expect(LIST_WIDTH_DEFAULT).toBe(416);
+  });
+
+  it("the 800px window-min contract holds by arithmetic: no clamp combination can overflow it", () => {
+    /* The manager window is MinWidth 800 (main.go) and the detail
+       column owns minWidth var(--col-detail-min). The worst FIXED
+       pair (sidebar MAX + list FLOOR — the list may shrink toward its
+       floor, never below) plus the detail floor must fit: */
+    expect(SIDEBAR_WIDTH_MAX + LIST_WIDTH_MIN + DETAIL_WIDTH_MIN).toBeLessThanOrEqual(800);
+    /* And the DEFAULT fit is today's exact fit at the window min:
+       224 + 416 + 160 = 800 (byte-identical defaults). */
+    expect(SIDEBAR_WIDTH_DEFAULT + LIST_WIDTH_DEFAULT + DETAIL_WIDTH_MIN).toBe(800);
+  });
+
+  it("the normalizers clamp + default (the settings fields are read never-raw)", () => {
+    expect(normalizeSidebarWidth(undefined)).toBe(224);
+    expect(normalizeSidebarWidth(0)).toBe(224);
+    expect(normalizeSidebarWidth(-5)).toBe(224);
+    expect(normalizeSidebarWidth(150)).toBe(150);
+    expect(normalizeSidebarWidth(999)).toBe(280);
+    expect(normalizeSidebarWidth(100)).toBe(140);
+    expect(normalizeListWidth(undefined)).toBe(416);
+    expect(normalizeListWidth(0)).toBe(416);
+    expect(normalizeListWidth(999)).toBe(560);
+    expect(normalizeListWidth(200)).toBe(240);
+    expect(normalizeListWidth(430)).toBe(430);
+  });
+
+  it("the columns keep TODAY's byte-identical shape when no width passes (source, CRLF-proof)", async () => {
+    const sidebar = await read("src/components/clavis/sidebar.tsx");
+    const list = await read("src/components/clavis/entry-list.tsx");
+    for (const t of [sidebar, crlfProof(sidebar)] as const) {
+      expect(t).toMatch(/width: width !== undefined \? `\$\{width\}px` : "calc\(var\(--space-6\) \* 7\)"/);
+      expect(t).toMatch(/flexShrink: 0/);
+    }
+    for (const t of [list, crlfProof(list)] as const) {
+      expect(t).toMatch(/"min\(100%, calc\(var\(--space-6\) \* 13\)\)"/);
+      expect(t).toMatch(/\.\.\.\(width !== undefined \? \{ flexShrink: 1, minWidth: "var\(--col-list-min\)" \} : \{\}\)/);
+    }
+  });
+
+  it("the manager mounts BOTH handles + the detail floor, and the locale carries the keys (source, CRLF-proof)", async () => {
+    const manager = await read("src/components/clavis/manager.tsx");
+    for (const t of [manager, crlfProof(manager)] as const) {
+      expect(t).toMatch(/ariaLabel=\{t\.shell\.resizeSidebarAria\}/);
+      expect(t).toMatch(/ariaLabel=\{t\.shell\.resizeListAria\}/);
+      expect(t).toMatch(/hint=\{t\.shell\.resizeHint\}/);
+      expect(t).toMatch(/onLive=\{setSidebarWidth\}/);
+      expect(t).toMatch(/onLive=\{setListWidth\}/);
+      expect(t).toMatch(/onCommit=\{persistWidths\}/);
+      expect(t).toMatch(/onReset=\{resetColumnWidths\}/);
+      expect(t).toMatch(/minWidth: "var\(--col-detail-min\)"/);
+      /* The reset writes explicit 0s — the omitempty default, the keys
+         drop from the vault. */
+      expect(t).toMatch(/patch: \{ sidebarWidth: 0, listWidth: 0 \}/);
+    }
+    const en = await read("src/lib/clavis/locales/en.ts");
+    const fa = await read("src/lib/clavis/locales/fa.ts");
+    for (const t of [en, crlfProof(en)] as const) {
+      expect(t).toMatch(/resizeHint: "Drag to resize · double-click to reset"/);
+      expect(t).toMatch(/resizeSidebarAria: "Sidebar width"/);
+      expect(t).toMatch(/resizeListAria: "Entry list width"/);
+    }
+    for (const t of [fa, crlfProof(fa)] as const) {
+      expect(t).toMatch(/resizeHint: "برای تغییر اندازه بکشید · دوبار کلیک برای بازنشانی"/);
+      expect(t).toMatch(/resizeSidebarAria: "عرض ستون کناری"/);
+      expect(t).toMatch(/resizeListAria: "عرض فهرست ورودی‌ها"/);
+    }
+  });
+
+  it("the handle source: role=separator + aria values + the logical RTL factor + the physical arrows (CRLF-proof)", async () => {
+    const resizer = await read("src/components/clavis/column-resizer.tsx");
+    for (const t of [resizer, crlfProof(resizer)] as const) {
+      expect(t).toMatch(/role="separator"/);
+      expect(t).toMatch(/aria-orientation="vertical"/);
+      expect(t).toMatch(/aria-valuemin=\{min\}/);
+      expect(t).toMatch(/aria-valuemax=\{max\}/);
+      expect(t).toMatch(/aria-valuenow=\{width\}/);
+      expect(t).toMatch(/title=\{hint\}/);
+      /* The logical drag delta inverts in RTL. */
+      expect(t).toMatch(/\* \(isRTL\(\) \? -1 : 1\)/);
+      /* The keyboard arrows are PHYSICAL (RTL flips the logical
+         direction), Home/End jump to the clamp min/max. */
+      expect(t).toMatch(/e\.key === "ArrowRight"\) next = width \+ \(isRTL\(\) \? -COLUMN_KEY_STEP : COLUMN_KEY_STEP\)/);
+      expect(t).toMatch(/e\.key === "Home"\) next = min/);
+      expect(t).toMatch(/e\.key === "End"\) next = max/);
+      expect(t).toMatch(/onDoubleClick=\{onReset\}/);
+    }
+    const css = await read("src/globals.css");
+    for (const t of [css, crlfProof(css)] as const) {
+      expect(t).toMatch(/\.clavis-col-resizer \{/);
+      expect(t).toMatch(/cursor: col-resize;/);
+      expect(t).toMatch(/touch-action: none;/);
+      expect(t).toMatch(/inline-size: var\(--col-resize-hit\);/);
+      expect(t).toMatch(/margin-inline: calc\(var\(--col-resize-hit\) \/ -2\);/);
+      expect(t).toMatch(/z-index: 20;/);
+      expect(t).toMatch(/\.clavis-col-resizer:hover \.clavis-col-grip,/);
+    }
+  });
+});
+
+/* ---- the U25 DOM pins ---- */
+
+function resizerHarness(width = 224) {
+  const onLive = vi.fn();
+  const onCommit = vi.fn();
+  const onReset = vi.fn();
+  const view = render(
+    <ColumnResizer
+      ariaLabel="Sidebar width"
+      hint="Drag to resize · double-click to reset"
+      width={width}
+      min={SIDEBAR_WIDTH_MIN}
+      max={SIDEBAR_WIDTH_MAX}
+      onLive={onLive}
+      onCommit={onCommit}
+      onReset={onReset}
+    />,
+  );
+  return { onLive, onCommit, onReset, view };
+}
+
+describe("U25 — the handle's own semantics + gestures (DOM)", () => {
+  afterEach(() => {
+    document.documentElement.dir = "ltr";
+  });
+
+  it("renders the focusable separator with its clamp values + the §129 tooltip", () => {
+    const { view } = resizerHarness(224);
+    const sep = view.getByRole("separator", { name: "Sidebar width" }) as HTMLElement;
+    expect(sep.getAttribute("aria-orientation")).toBe("vertical");
+    expect(sep.getAttribute("aria-valuemin")).toBe("140");
+    expect(sep.getAttribute("aria-valuemax")).toBe("280");
+    expect(sep.getAttribute("aria-valuenow")).toBe("224");
+    expect(sep.tabIndex).toBe(0);
+    expect(sep.getAttribute("title")).toBe("Drag to resize · double-click to reset");
+    /* The grip affordance exists inside the strip, hidden until
+       hover/focus/drag (the CSS owns the reveal — pinned above). */
+    expect(sep.querySelector(".clavis-col-grip")).toBeTruthy();
+  });
+
+  it("the POINTER drag: logical delta, clamped live, committed on release", () => {
+    const { onLive, onCommit, view } = resizerHarness(224);
+    const sep = view.getByRole("separator");
+    fireEvent.pointerDown(sep, { pointerId: 1, clientX: 300, pointerType: "mouse", button: 0 });
+    /* +50px toward inline-end → the width grows live (clamped). */
+    fireEvent.pointerMove(sep, { pointerId: 1, clientX: 350 });
+    expect(onLive).toHaveBeenLastCalledWith(274);
+    /* Past the clamp: the width pins at 280, never beyond. */
+    fireEvent.pointerMove(sep, { pointerId: 1, clientX: 500 });
+    expect(onLive).toHaveBeenLastCalledWith(280);
+    fireEvent.pointerUp(sep, { pointerId: 1, clientX: 500 });
+    expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("RTL inverts the drag: the delta is logical, measured from the drag ORIGIN", () => {
+    document.documentElement.dir = "rtl";
+    const { onLive, view } = resizerHarness(224);
+    const sep = view.getByRole("separator");
+    fireEvent.pointerDown(sep, { pointerId: 1, clientX: 300, pointerType: "mouse", button: 0 });
+    /* The same physical +50 move now reads as the logical −50 (the
+       boundary's meaning mirrors), so the column SHRINKS. */
+    fireEvent.pointerMove(sep, { pointerId: 1, clientX: 350 });
+    expect(onLive).toHaveBeenLastCalledWith(174);
+    /* Physical left 40px from the ORIGIN → logical +40 → grows (the
+       delta is never incremental — a jittery pointer cannot drift). */
+    fireEvent.pointerMove(sep, { pointerId: 1, clientX: 260 });
+    expect(onLive).toHaveBeenLastCalledWith(264);
+  });
+
+  it("the KEYBOARD: ±8px arrows (physical, RTL-flipped), Home/End at the clamps", () => {
+    /* The stateful shape the manager really uses — the width prop feeds
+       back through the parent's state, so the steps compound. */
+    const onCommit = vi.fn();
+    function StatefulResizer() {
+      const [width, setWidth] = useState(224);
+      return (
+        <ColumnResizer
+          ariaLabel="Sidebar width"
+          hint="Drag to resize · double-click to reset"
+          width={width}
+          min={SIDEBAR_WIDTH_MIN}
+          max={SIDEBAR_WIDTH_MAX}
+          onLive={setWidth}
+          onCommit={onCommit}
+          onReset={vi.fn()}
+        />
+      );
+    }
+    const view = render(<StatefulResizer />);
+    const sep = view.getByRole("separator") as HTMLElement;
+    expect(sep.getAttribute("aria-valuenow")).toBe("224");
+    fireEvent.keyDown(sep, { key: "ArrowRight" });
+    expect(sep.getAttribute("aria-valuenow")).toBe("232");
+    fireEvent.keyDown(sep, { key: "ArrowLeft" });
+    expect(sep.getAttribute("aria-valuenow")).toBe("224");
+    fireEvent.keyDown(sep, { key: "End" });
+    expect(sep.getAttribute("aria-valuenow")).toBe("280");
+    fireEvent.keyDown(sep, { key: "Home" });
+    expect(sep.getAttribute("aria-valuenow")).toBe("140");
+    expect(onCommit).toHaveBeenCalledTimes(4);
+    /* RTL: the physical arrows keep their meaning — ArrowLeft now GROWS
+       the owned column (+8 off the min clamp), ArrowRight shrinks it
+       back (the logical mapping flips). */
+    document.documentElement.dir = "rtl";
+    fireEvent.keyDown(sep, { key: "ArrowLeft" });
+    expect(sep.getAttribute("aria-valuenow")).toBe("148");
+    fireEvent.keyDown(sep, { key: "ArrowRight" });
+    expect(sep.getAttribute("aria-valuenow")).toBe("140");
+    /* And the min clamp holds under RTL arrows too. */
+    fireEvent.keyDown(sep, { key: "ArrowRight" });
+    expect(sep.getAttribute("aria-valuenow")).toBe("140");
+  });
+
+  it("double-click resets BOTH widths (the parent's onReset)", () => {
+    const { onReset, view } = resizerHarness(250);
+    fireEvent.doubleClick(view.getByRole("separator"));
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
+});
+
+/* ---- the manager wiring ---- */
+
+function managerState(settingsExtra: Record<string, unknown> = {}): ClavisState {
+  return {
+    data: {
+      schemaVersion: 1,
+      appVersion: "test",
+      encryption: { enabled: false },
+      settings: {
+        shortcut: "Ctrl+Shift+Space",
+        startWithWindows: false,
+        solidMode: false,
+        glassIntensity: 100,
+        showLast4: true,
+        managerBounds: null,
+        ...settingsExtra,
+      },
+      categories: [{ id: "c1", name: "Credentials", sortOrder: 0 }],
+      items: [],
+      groups: [],
+    },
+    backups: [],
+    readOnly: false,
+    readOnlyReason: null,
+    recoveredNotice: null,
+    dataDir: "C:\\fake\\data",
+    appVersion: "test",
+    osTransparency: true,
+    vault: { id: "test-vault", name: "Main" },
+    vaults: [{ id: "test-vault", name: "Main" }],
+  };
+}
+
+function setupManager(settingsExtra: Record<string, unknown> = {}) {
+  const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+  const view = render(
+    <Manager
+      state={managerState(settingsExtra)}
+      call={call}
+      readOnly={false}
+      filter={{ view: "all" } as never}
+      setFilter={vi.fn()}
+      query=""
+      setQuery={vi.fn()}
+      selection={null}
+      setSelection={vi.fn()}
+      creating={null}
+      setCreating={vi.fn()}
+      onHide={vi.fn()}
+      deleteEntry={vi.fn()}
+    />,
+  );
+  return { call, view };
+}
+
+describe("U25 — the manager's columns (DOM)", () => {
+  afterEach(() => {
+    document.documentElement.dir = "ltr";
+  });
+
+  it("the two handles mount with the seeded widths; the columns wear them; absent settings = today's defaults", () => {
+    const { view } = setupManager();
+    const sidebarHandle = view.getByRole("separator", { name: "Sidebar width" }) as HTMLElement;
+    const listHandle = view.getByRole("separator", { name: "Entry list width" }) as HTMLElement;
+    expect(sidebarHandle.getAttribute("aria-valuenow")).toBe("224");
+    expect(listHandle.getAttribute("aria-valuenow")).toBe("416");
+    const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
+    expect(sidebar.style.width).toBe("224px");
+    const list = view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
+    expect(list).toBeTruthy();
+    expect(list.style.width).toBe("min(100%, 416px)");
+    expect(list.style.minWidth).toBe("var(--col-list-min)");
+    const detail = view.container.querySelector(".clavis-detail-col") as HTMLElement;
+    expect(detail.style.minWidth).toBe("var(--col-detail-min)");
+  });
+
+  it("STORED widths seed the columns (the per-device settings fields, read through the normalizer)", () => {
+    const { view } = setupManager({ sidebarWidth: 180, listWidth: 500 });
+    const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
+    expect(sidebar.style.width).toBe("180px");
+    const list = view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
+    expect(list.style.width).toBe("min(100%, 500px)");
+    /* Out-of-range stored values clamp at read (the vault never
+       smuggles a degenerate layout in). */
+    const clamped = setupManager({ sidebarWidth: 999, listWidth: 100 });
+    const sidebar2 = clamped.view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
+    expect(sidebar2.style.width).toBe("280px");
+    const list2 = clamped.view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
+    expect(list2.style.width).toBe("min(100%, 240px)");
+  });
+
+  it("the LIVE drag re-layouts the real sidebar column (pointer events on the real handle)", () => {
+    const { view } = setupManager();
+    const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
+    const handle = view.getByRole("separator", { name: "Sidebar width" });
+    fireEvent.pointerDown(handle, { pointerId: 3, clientX: 200, pointerType: "mouse", button: 0 });
+    fireEvent.pointerMove(handle, { pointerId: 3, clientX: 248 });
+    expect(sidebar.style.width).toBe("272px");
+    fireEvent.pointerUp(handle, { pointerId: 3, clientX: 248 });
+    expect(sidebar.style.width).toBe("272px");
+  });
+
+  it("the keyboard steps the LIST column ±8px through the real handle", () => {
+    const { view } = setupManager();
+    const list = view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
+    const handle = view.getByRole("separator", { name: "Entry list width" });
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(list.style.width).toBe("min(100%, 424px)");
+    fireEvent.keyDown(handle, { key: "Home" });
+    expect(list.style.width).toBe("min(100%, 240px)");
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(list.style.width).toBe("min(100%, 560px)");
+  });
+
+  it("double-click resets BOTH columns and persists the omitempty 0s; a drag commits the debounced patch", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { call, view } = setupManager();
+      const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
+      const list = view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
+      /* Drag both off the defaults first. */
+      const sHandle = view.getByRole("separator", { name: "Sidebar width" });
+      fireEvent.pointerDown(sHandle, { pointerId: 1, clientX: 0, pointerType: "mouse", button: 0 });
+      fireEvent.pointerMove(sHandle, { pointerId: 1, clientX: 60 });
+      fireEvent.pointerUp(sHandle, { pointerId: 1, clientX: 60 });
+      const lHandle = view.getByRole("separator", { name: "Entry list width" });
+      fireEvent.keyDown(lHandle, { key: "End" });
+      expect(sidebar.style.width).toBe("280px");
+      expect(list.style.width).toBe("min(100%, 560px)");
+      /* The debounced persistence beat lands 400ms after the change. */
+      expect(call).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(450);
+      expect(call).toHaveBeenCalledWith("updateSettings", {
+        patch: { sidebarWidth: 280, listWidth: 560 },
+      });
+      /* The reset: both columns return to today's widths and the
+         patch sends the explicit 0s (the keys drop from the vault). */
+      vi.mocked(call).mockClear();
+      fireEvent.doubleClick(sHandle);
+      expect(sidebar.style.width).toBe("224px");
+      expect(list.style.width).toBe("min(100%, 416px)");
+      expect(call).toHaveBeenCalledWith("updateSettings", {
+        patch: { sidebarWidth: 0, listWidth: 0 },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a vault switch re-seeds the widths from the fresh settings (the effect's one job)", () => {
+    const { view } = setupManager();
+    const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
+    expect(sidebar.style.width).toBe("224px");
+    view.rerender(
+      <Manager
+        state={managerState({ sidebarWidth: 260, listWidth: 300 })}
+        call={vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn}
+        readOnly={false}
+        filter={{ view: "all" } as never}
+        setFilter={vi.fn()}
+        query=""
+        setQuery={vi.fn()}
+        selection={null}
+        setSelection={vi.fn()}
+        creating={null}
+        setCreating={vi.fn()}
+        onHide={vi.fn()}
+        deleteEntry={vi.fn()}
+      />,
+    );
+    expect(sidebar.style.width).toBe("260px");
+    const list = view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
+    expect(list.style.width).toBe("min(100%, 300px)");
   });
 });

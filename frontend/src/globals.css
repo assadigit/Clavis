@@ -71,6 +71,58 @@ html.clavis-root body {
   border: none;
 }
 
+/* ---- U25 (UX Round 3 S3): the manager's resizable column dividers ----
+   One shared handle (column-resizer.tsx), mounted between the sidebar
+   and the entry list, and between the entry list and the detail column.
+   The ~6px hit strip rides NEGATIVE inline margins so it costs zero
+   layout — it overlays the two 1px column borders it straddles, and the
+   border stays the visual divider (§120 logical: the strip mirrors in
+   RTL). The grip affordance (a quiet chip + GripVertical, centered on
+   the strip) reveals on hover/focus/drag; pointer capture carries the
+   drag and touch-action: none makes a touch drag resize instead of
+   scrolling. z-index 20: above the columns' content, below the z-60
+   dropdowns and z-100 menus (the S1 sticky-footer rule). */
+.clavis-col-resizer {
+  position: relative;
+  flex: 0 0 auto;
+  inline-size: var(--col-resize-hit);
+  margin-inline: calc(var(--col-resize-hit) / -2);
+  z-index: 20;
+  cursor: col-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.clavis-col-resizer:focus-visible {
+  outline: none;
+}
+.clavis-col-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: calc(var(--space-4) + var(--space-2));
+  block-size: calc(var(--space-4) + var(--space-2));
+  border-radius: var(--radius-chip);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--motion-toast) var(--ease);
+  pointer-events: none;
+}
+.clavis-col-resizer:hover .clavis-col-grip,
+.clavis-col-resizer:focus-visible .clavis-col-grip,
+.clavis-col-resizer-dragging .clavis-col-grip {
+  opacity: 1;
+}
+/* The focus affordance is the chip itself, ringed — a full-height ring
+   on a 6px strip would be noise. */
+.clavis-col-resizer:focus-visible .clavis-col-grip {
+  box-shadow: var(--focus-ring);
+}
+
 /* ---- Rows / chips / inputs ---- */
 .glass-row {
   background: transparent;

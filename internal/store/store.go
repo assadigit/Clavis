@@ -155,6 +155,12 @@ type SettingsPatch struct {
 	// STORED form maps through: "manager" persists, "popup" is the ""
 	// default (the key drops from the vault).
 	ShortcutOpens *string
+	// SidebarWidth / ListWidth are U25 (UX Round 3, S3): the Manager's
+	// remembered column widths (DIP). nil = leave unchanged; <= 0 = the
+	// omitempty default (0 — the key drops from the vault, the reset
+	// shape); otherwise clamped into range before storing.
+	SidebarWidth *int
+	ListWidth    *int
 }
 
 // CopyResult is the payload of the copy action (§5.2).
@@ -2031,6 +2037,14 @@ func (s *Store) UpdateSettings(patch SettingsPatch) error {
 	}
 	if patch.ManagerBoundsSet {
 		st.ManagerBounds = patch.ManagerBounds
+	}
+	// UX Round 3 S3 (U25): the column widths — clamped on write (the
+	// normalize-on-load shape), <= 0 clears to the omitempty default.
+	if patch.SidebarWidth != nil {
+		st.SidebarWidth = ClampSidebarWidth(*patch.SidebarWidth)
+	}
+	if patch.ListWidth != nil {
+		st.ListWidth = ClampListWidth(*patch.ListWidth)
 	}
 	return s.saveLocked(kindDaily)
 }

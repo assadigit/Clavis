@@ -1114,6 +1114,10 @@ func (s *Service) updateSettings(patch map[string]any) map[string]any {
 			// UX Round 2 S3 (U20): the shortcut-opens choice rides the
 			// same patch (present-only, the strPtrOf shape).
 			ShortcutOpens: strPtrOf(getStr(patch, "shortcutOpens"), patch["shortcutOpens"] != nil),
+			// UX Round 3 S3 (U25): the Manager's column widths — the
+			// getInt present-only shape (nil = leave unchanged).
+			SidebarWidth: getInt(patch, "sidebarWidth"),
+			ListWidth:    getInt(patch, "listWidth"),
 		})
 	} else {
 		err = s.Store.UpdateSettings(store.SettingsPatch{
@@ -1126,6 +1130,10 @@ func (s *Service) updateSettings(patch map[string]any) map[string]any {
 			// UX Round 2 S3 (U20): the shortcut-opens choice rides the
 			// same patch (present-only, the strPtrOf shape).
 			ShortcutOpens: strPtrOf(getStr(patch, "shortcutOpens"), patch["shortcutOpens"] != nil),
+			// UX Round 3 S3 (U25): the Manager's column widths — the
+			// getInt present-only shape (nil = leave unchanged).
+			SidebarWidth: getInt(patch, "sidebarWidth"),
+			ListWidth:    getInt(patch, "listWidth"),
 		})
 	}
 	if err != nil {

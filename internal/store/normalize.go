@@ -120,6 +120,17 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 		if sv, ok := sm["shortcutOpens"].(string); ok {
 			settings.ShortcutOpens = NormalizeShortcutOpens(sv)
 		}
+		// UX Round 3 S3 (U25): the Manager's column widths — clamped into
+		// range on load (a hand-edited vault cannot smuggle a degenerate
+		// layout in); absent/<=0 stays 0, the omitempty default that the
+		// frontend's normalizer turns into today's token-math widths. Old
+		// vaults (no keys) load clean and stay byte-identical.
+		if sv, ok := sm["sidebarWidth"].(float64); ok {
+			settings.SidebarWidth = ClampSidebarWidth(int(sv))
+		}
+		if lv, ok := sm["listWidth"].(float64); ok {
+			settings.ListWidth = ClampListWidth(int(lv))
+		}
 		if mb, ok := sm["managerBounds"].(map[string]any); ok {
 			x, _ := mb["x"].(float64)
 			y, _ := mb["y"].(float64)

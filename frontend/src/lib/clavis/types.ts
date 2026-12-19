@@ -172,6 +172,15 @@ export interface Settings {
    *  form: the snapshot carries it only when the choice is "manager", so
    *  always read as `settings.shortcutOpens ?? "popup"`. */
   shortcutOpens?: "popup" | "manager";
+  /** UX Round 3 S3 (U25): the Manager's remembered column widths in DIP
+   *  units — the sidebar and the entry list. Per-device layout state in
+   *  the ManagerBounds shape (the same settings seam); the Go fields are
+   *  omitempty and 0 (absent) = the built-in default, so always read
+   *  through normalizeSidebarWidth/normalizeListWidth
+   *  (components/clavis/column-sizes.ts) — never raw. A reset writes 0s
+   *  and the keys drop from the vault. */
+  sidebarWidth?: number;
+  listWidth?: number;
   managerBounds: ManagerBounds | null;
 }
 

@@ -119,6 +119,57 @@ type Settings struct {
 	// older Clavis builds simply ignore the additive key (§4.2 lenient
 	// loading).
 	ShortcutOpens string `json:"shortcutOpens,omitempty"`
+	// SidebarWidth / ListWidth are U25 (UX Round 3, S3): the Manager's
+	// remembered column widths in DIP units — the sidebar and the entry
+	// list. The ManagerBounds precedent (per-device layout state in the
+	// settings block), the shortcutOpens stored form: 0 (absent — the
+	// DEFAULT, today's token-math widths) or a clamped pixel count; a
+	// reset writes 0s and the keys drop from the vault. omitempty keeps
+	// vaults written by older versions byte-identical, and older builds
+	// simply ignore the additive keys (§4.2 lenient loading). NormalizeVault
+	// clamps into range on load; UpdateSettings clamps on write.
+	SidebarWidth int `json:"sidebarWidth,omitempty"`
+	ListWidth    int `json:"listWidth,omitempty"`
+}
+
+// The U25 column-width clamps (DIP) — the frontend mirrors these in
+// components/clavis/column-sizes.ts (the render-side normalizer owns the
+// same pairs; the store clamps defensively so a hand-edited vault can
+// never smuggle a degenerate layout in).
+const (
+	SidebarWidthMin = 140
+	SidebarWidthMax = 280
+	ListWidthMin    = 240
+	ListWidthMax    = 560
+)
+
+// ClampSidebarWidth clamps a sidebar width into its range; <= 0 stays 0
+// (the omitempty default — "never set", never a real width).
+func ClampSidebarWidth(v int) int {
+	if v <= 0 {
+		return 0
+	}
+	if v < SidebarWidthMin {
+		return SidebarWidthMin
+	}
+	if v > SidebarWidthMax {
+		return SidebarWidthMax
+	}
+	return v
+}
+
+// ClampListWidth clamps an entry-list width into its range; <= 0 stays 0.
+func ClampListWidth(v int) int {
+	if v <= 0 {
+		return 0
+	}
+	if v < ListWidthMin {
+		return ListWidthMin
+	}
+	if v > ListWidthMax {
+		return ListWidthMax
+	}
+	return v
 }
 
 // Category is a user-created category. ParentID nests it under another

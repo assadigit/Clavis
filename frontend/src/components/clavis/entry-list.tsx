@@ -59,6 +59,12 @@ export interface EntryListProps {
   /** v1.18.0 (§61): the dispatch channel the tree's drag-and-drop moves
    *  ride (updateItem / updateGroup / addItemsToGroup / setCategoryParent). */
   call: CallFn;
+  /** U25 (UX Round 3 S3): the list's pixel width, driven by the
+   *  manager's drag handle (column-sizes.ts normalizes the stored
+   *  value). Absent = today's F-009 shape byte-identical. When set, the
+   *  column may flex-shrink toward --col-list-min so a too-narrow
+   *  window degrades the list, never into a horizontal scrollbar. */
+  width?: number;
 }
 
 type ListRow = EntryRowData;
@@ -103,6 +109,7 @@ export function EntryList({
   togglePin,
   onOpenEditor,
   call,
+  width,
 }: EntryListProps) {
   const t = useStrings();
   const data = state.data;
@@ -352,8 +359,15 @@ export function EntryList({
            most, so it gets a real budget — 320px made even 20-char names
            truncate at the default 1000px window. 416px keeps a 26-char name
            whole at 1000px and still no horizontal scroll at the 800px min
-           (the detail column owns overflow: hidden). */
-        width: "min(100%, calc(var(--space-6) * 13))",
+           (the detail column owns overflow: hidden).
+           U25 (S3): a passed width is the drag-resized size; absent keeps
+           today's token math byte-identical. With a width the column may
+           FLEX-SHRINK toward --col-list-min (its clamp floor) when the
+           fixed pair outgrows the window — the graceful degrade that keeps
+           the 800px window min scroll-free; the sidebar never yields, so
+           the list is the flexible column. */
+        width: width !== undefined ? `min(100%, ${width}px)` : "min(100%, calc(var(--space-6) * 13))",
+        ...(width !== undefined ? { flexShrink: 1, minWidth: "var(--col-list-min)" } : {}),
         padding: "var(--space-2)",
         gap: "var(--space-2)",
         overflow: "hidden",

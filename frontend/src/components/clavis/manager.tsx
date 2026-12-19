@@ -5,11 +5,22 @@
  */
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Key, Maximize2, Minimize2, Minus, Plus, Lock, X } from "lucide-react";
 import { platform } from "@/desktop/platform";
 import type { Creating, ListFilter, Selection } from "./app-types";
+import { ColumnResizer } from "./column-resizer";
+import {
+  LIST_WIDTH_DEFAULT,
+  LIST_WIDTH_MAX,
+  LIST_WIDTH_MIN,
+  SIDEBAR_WIDTH_DEFAULT,
+  SIDEBAR_WIDTH_MAX,
+  SIDEBAR_WIDTH_MIN,
+  normalizeListWidth,
+  normalizeSidebarWidth,
+} from "./column-sizes";
 import { EntryList } from "./entry-list";
 import { GroupEditor } from "./group-editor";
 import { DocumentFullEditor } from "./group-editor/document-full-editor";
@@ -86,6 +97,54 @@ export function Manager(props: ManagerProps) {
    * the closure; the flag opens the modal. */
   const pendingLeaveRef = useRef<(() => void) | null>(null);
   const [leaveAsk, setLeaveAsk] = useState(false);
+  /* U25 (UX Round 3 S3): the manager's fluid columns. The widths live HERE
+   * (the layout's owner), seeded from the per-device settings fields and
+   * driven live by the two ColumnResizer handles (the drag re-renders both
+   * columns per pointer move — no virtualization to fight). Persisted
+   * through the ManagerBounds-precedent seam: additive settings fields,
+   * debounced (a held arrow key or a drag's commit beats once, 400ms after
+   * the last change), normalized + clamped by column-sizes.ts. */
+  const [sidebarWidth, setSidebarWidth] = useState(() => normalizeSidebarWidth(state.data.settings.sidebarWidth));
+  const [listWidth, setListWidth] = useState(() => normalizeListWidth(state.data.settings.listWidth));
+  /* The LATEST widths, ref-shaped: the debounce must fire with the values
+   * at FIRE time, not the closure at SCHEDULE time (a keyboard step right
+   * after a drag would otherwise persist the pre-step numbers — the
+   * latest-ref idiom the inline guard uses). */
+  const widthsRef = useRef({ sidebarWidth, listWidth });
+  widthsRef.current = { sidebarWidth, listWidth };
+  /* The debounce timer for the persistence beat (drag release, key steps,
+   * clamp jumps — the LAST value within the window wins). */
+  const widthsPersistRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const persistWidths = useCallback(() => {
+    if (widthsPersistRef.current) clearTimeout(widthsPersistRef.current);
+    widthsPersistRef.current = setTimeout(() => {
+      widthsPersistRef.current = null;
+      void call("updateSettings", { patch: { ...widthsRef.current } });
+    }, 400);
+  }, [call]);
+  /* Double-click on either handle: BOTH columns return to today's
+   * defaults. The persistence patch sends explicit 0s — the omitempty
+   * default, so the keys DROP from the vault and a reset vault reads
+   * exactly like a never-touched one (the shortcutOpens stored-form
+   * discipline). */
+  const resetColumnWidths = useCallback(() => {
+    if (widthsPersistRef.current) {
+      clearTimeout(widthsPersistRef.current);
+      widthsPersistRef.current = null;
+    }
+    setSidebarWidth(SIDEBAR_WIDTH_DEFAULT);
+    setListWidth(LIST_WIDTH_DEFAULT);
+    void call("updateSettings", { patch: { sidebarWidth: 0, listWidth: 0 } });
+  }, [call]);
+  /* Re-seed when the STORED widths change (a vault switch swaps the
+   * settings object). The values this component itself persists come
+   * back identical, so the effect is a no-op after every drag; a live
+   * drag is untouched (its writes reach the settings only after
+   * release). */
+  useEffect(() => {
+    setSidebarWidth(normalizeSidebarWidth(state.data.settings.sidebarWidth));
+    setListWidth(normalizeListWidth(state.data.settings.listWidth));
+  }, [state.data.settings.sidebarWidth, state.data.settings.listWidth]);
   const requestLeave = useCallback((apply: () => void) => {
     const guard = inlineGuardRef.current;
     if (guard && guard.dirty) {
@@ -505,7 +564,12 @@ export function Manager(props: ManagerProps) {
           </div>
         ) : null}
 
-        <div className="flex min-h-0 flex-1" style={{ gap: 0, padding: 0 }}>
+        {/* U25 (S3): the row is the app's MAIN landmark — the three columns
+            are the manager's primary content, and the zero-layout drag
+            handles between them must live inside a landmark too (the axe
+            region rule caught them naked between the aside landmarks —
+            fixed at the markup cause, the S1 banner lesson). */}
+        <div role="main" className="flex min-h-0 flex-1" style={{ gap: 0, padding: 0 }}>
           <Sidebar
             state={state}
             call={call}
@@ -515,6 +579,20 @@ export function Manager(props: ManagerProps) {
             onSwitchVault={requestVaultSwitch}
             onCreateVault={doVaultCreate}
             onManageVaults={() => setManagingVaults(true)}
+            width={sidebarWidth}
+          />
+          {/* U25 (S3): the sidebar|list boundary — the drag handle owns the
+              sidebar's width (it also rides beside the Settings view, where
+              there is no list: the boundary belongs to the sidebar). */}
+          <ColumnResizer
+            ariaLabel={t.shell.resizeSidebarAria}
+            hint={t.shell.resizeHint}
+            width={sidebarWidth}
+            min={SIDEBAR_WIDTH_MIN}
+            max={SIDEBAR_WIDTH_MAX}
+            onLive={setSidebarWidth}
+            onCommit={persistWidths}
+            onReset={resetColumnWidths}
           />
           {filter.view === "settings" ? (
             <SettingsView state={state} call={call} readOnly={readOnly} />
@@ -541,11 +619,24 @@ export function Manager(props: ManagerProps) {
                 togglePin={togglePin}
                 onOpenEditor={(sel) => requestLeave(() => openFullEditor(sel))}
                 call={call}
+                width={listWidth}
+              />
+              {/* U25 (S3): the list|detail boundary — this handle owns the
+                  ENTRY LIST's width. */}
+              <ColumnResizer
+                ariaLabel={t.shell.resizeListAria}
+                hint={t.shell.resizeHint}
+                width={listWidth}
+                min={LIST_WIDTH_MIN}
+                max={LIST_WIDTH_MAX}
+                onLive={setListWidth}
+                onCommit={persistWidths}
+                onReset={resetColumnWidths}
               />
               <aside
                 aria-label={t.shell.detailsAria}
                 className="clavis-detail-col clavis-col flex flex-col"
-                style={{ flex: 1, minWidth: 0, overflow: "hidden", background: "var(--glass-bg)" }}
+                style={{ flex: 1, minWidth: "var(--col-detail-min)", overflow: "hidden", background: "var(--glass-bg)" }}
               >
                 {detailContent()}
               </aside>

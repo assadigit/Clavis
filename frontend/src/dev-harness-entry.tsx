@@ -18,6 +18,7 @@ import { createRoot } from "react-dom/client";
 import { Toaster, toast } from "sonner";
 import { Manager } from "@/components/clavis/manager";
 import { Popup } from "@/components/clavis/popup";
+import { normalizeListWidth, normalizeSidebarWidth } from "@/components/clavis/column-sizes";
 import { applyTheme } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
@@ -872,6 +873,17 @@ function HarnessRoot() {
            real backend's shape: only "manager" persists). */
         if (patch.shortcutOpens === "manager" || patch.shortcutOpens === "popup") {
           settings.shortcutOpens = patch.shortcutOpens === "manager" ? "manager" : undefined;
+        }
+        /* UX Round 3 S3 (U25): the Manager's column widths — the real
+           backend clamps into range and maps <= 0 to the omitempty
+           default (the key drops). The fake mirrors the stored form:
+           undefined = the 0 default; the normalizer is the REAL one
+           (one source of truth with the manager). */
+        if (typeof patch.sidebarWidth === "number") {
+          settings.sidebarWidth = patch.sidebarWidth > 0 ? normalizeSidebarWidth(patch.sidebarWidth) : undefined;
+        }
+        if (typeof patch.listWidth === "number") {
+          settings.listWidth = patch.listWidth > 0 ? normalizeListWidth(patch.listWidth) : undefined;
         }
         publish();
         return { ok: true, status: 200 };

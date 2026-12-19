@@ -64,6 +64,11 @@ export interface SidebarProps {
   onCreateVault?: (name: string) => Promise<boolean>;
   /** Open the manager-owned Manage vaults modal. */
   onManageVaults?: () => void;
+  /** U25 (UX Round 3 S3): the sidebar's pixel width, driven by the
+   *  manager's drag handle (column-sizes.ts normalizes the stored
+   *  value). Absent = today's token-math width, byte-identical — the
+   *  unit tests and any other consumer keep the default shape. */
+  width?: number;
 }
 
 interface NavRowProps {
@@ -116,7 +121,7 @@ type CatModal =
   | { mode: "add"; parentId: string | null }
   | { mode: "rename"; id: string; name: string };
 
-export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVault, onCreateVault, onManageVaults }: SidebarProps) {
+export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVault, onCreateVault, onManageVaults, width }: SidebarProps) {
   const t = useStrings();
   const [catModal, setCatModal] = useState<CatModal | null>(null);
   const [catName, setCatName] = useState("");
@@ -308,7 +313,18 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
     <aside
       aria-label={t.sidebar.navAria}
       className="clavis-sidebar-col clavis-col clavis-scroll flex flex-col"
-      style={{ width: "calc(var(--space-6) * 7)", flexShrink: 0, padding: "var(--space-3)", gap: "var(--space-1)", overflowY: "auto", borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120) */ }}
+      style={{
+        /* U25 (S3): a passed width is the drag-resized size (the
+           manager's handle owns it); absent keeps today's token math
+           exactly. flexShrink stays 0 — the sidebar never yields; the
+           list is the flexible column. */
+        width: width !== undefined ? `${width}px` : "calc(var(--space-6) * 7)",
+        flexShrink: 0,
+        padding: "var(--space-3)",
+        gap: "var(--space-1)",
+        overflowY: "auto",
+        borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120) */
+      }}
     >
       <VaultSwitcher
         active={state.vault}

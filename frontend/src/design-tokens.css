@@ -177,6 +177,18 @@
      .clavis-btn-lg in globals.css). One shared height, like --btn-min-h. */
   --btn-lg-min-h: 44px;
   --tree-row-min-h: 36px;
+  /* UX Round 3 S3 (U25): the manager's fluid columns — the drag handle's
+     hit strip (the spec's ~6px), the entry list's FLOOR (its clamp
+     minimum; flex-shrink rides on top so a too-small window degrades
+     the list toward the floor, never into horizontal scroll), and the
+     detail column's floor (today's detail width at the 800px window
+     min — 224+416+160 = 800, the exact default fit). The manager window
+     itself is MinWidth 800 (main.go) and the clamp arithmetic can never
+     exceed it: sidebar max 280 + list floor 240 + detail floor 160 =
+     680 ≤ 800. */
+  --col-resize-hit: 6px;
+  --col-list-min: 240px;
+  --col-detail-min: 160px;
   --radius-panel: 12px;   /* cards, dialogs, floating panels */
   --radius-row: 8px;     /* buttons, inputs, rows, menus */
   --radius-chip: 999px;

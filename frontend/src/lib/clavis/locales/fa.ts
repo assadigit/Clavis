@@ -555,6 +555,11 @@ export const fa: Strings = {
     dismiss: "بستن اعلان",
     shortcut: "میان‌بر",
     detailsAria: "جزئیات",
+    /* UX Round 3 S3 (U25): دستگیره‌های تغییر اندازهٔ ستون‌ها — راهنمای
+       بومی §۱۲۹ (مشترک میان هر دو دستگیره) + نام دسترس‌پذیر هر دستگیره. */
+    resizeHint: "برای تغییر اندازه بکشید · دوبار کلیک برای بازنشانی",
+    resizeSidebarAria: "عرض ستون کناری",
+    resizeListAria: "عرض فهرست ورودی‌ها",
     deleteToast: (name) => `«${name}» حذف شد`,
     readOnlyToast: "Clavis الان فقط‌خواندنی است.",
     genericError: "دوباره تلاش کنید — مشکلی پیش آمد.",

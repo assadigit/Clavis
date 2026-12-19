@@ -604,6 +604,12 @@ export const en = {
     dismiss: "Dismiss notice",
     shortcut: "Shortcut",
     detailsAria: "Details",
+    /* UX Round 3 S3 (U25): the resizable column dividers — the §129
+       native tooltip (shared by both handles) + each handle's accessible
+       name (which column it resizes). */
+    resizeHint: "Drag to resize · double-click to reset",
+    resizeSidebarAria: "Sidebar width",
+    resizeListAria: "Entry list width",
     deleteToast: (name: string) => `Deleted “${name}”`,
     readOnlyToast: "Clavis is read-only right now.",
     /* §126 W1: the catch-all error gains the recovery-first shape. */
