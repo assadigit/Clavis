@@ -406,7 +406,7 @@ export function PopupRows({
           ) : null}
         </span>
         <span
-          className="t-mono t-muted truncate"
+          className="t-value t-muted truncate"
           dir="auto"
           style={{ fontSize: "var(--text-xs)", maxWidth: row.match ? "calc(var(--space-6) * 3)" : "calc(var(--space-6) * 5)" }}
         >

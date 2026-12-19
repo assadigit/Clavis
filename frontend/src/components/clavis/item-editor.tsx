@@ -698,7 +698,7 @@ export function ItemEditor(props: ItemEditorProps) {
                 }
               />
               <TextInput
-                mono
+                font="value"
                 value={f.value}
                 disabled={readOnly}
                 dir="auto"

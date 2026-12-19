@@ -258,7 +258,7 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
               <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
               {mode === "plain" ? (
                 <TextArea
-                  mono
+                  font="mono"
                   dir="auto"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}

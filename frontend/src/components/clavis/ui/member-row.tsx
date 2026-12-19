@@ -41,7 +41,7 @@ export function MemberRowBody({
           </span>
         ) : null}
       </span>
-      <span className="t-mono t-muted truncate w-full" dir="auto" style={{ fontSize: "var(--text-xs)", maxWidth: "100%" }}>
+      <span className="t-value t-muted truncate w-full" dir="auto" style={{ fontSize: "var(--text-xs)", maxWidth: "100%" }}>
         {valueKey}
         {preview ? <span aria-hidden>{" · "}</span> : null}
         {preview}

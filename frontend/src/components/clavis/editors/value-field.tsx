@@ -104,7 +104,7 @@ export function ValueField({
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
         <FieldLabel htmlFor={id}>{t.editorFields.value}</FieldLabel>
         <div className="glass-input flex items-center justify-between" style={{ padding: "var(--space-2) var(--space-3)", gap: "var(--space-2)" }}>
-          <span className="t-mono t-muted truncate" dir="auto" style={{ fontSize: "var(--text-sm)" }}>
+          <span className="t-value t-muted truncate" dir="auto" style={{ fontSize: "var(--text-sm)" }}>
             {maskValue(richPlainText(value), showLast4)}
           </span>
           <Btn variant="glass" icon={Eye} label={t.valueField.reveal} onClick={() => setRevealed(true)} ariaLabel={t.valueField.revealAria} />
@@ -127,7 +127,7 @@ export function ValueField({
         {mode === "plain" ? (
           <TextArea
             id={id}
-            mono
+            font="value"
             dir="auto"
             value={value}
             disabled={disabled}

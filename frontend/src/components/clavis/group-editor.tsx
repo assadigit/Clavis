@@ -595,7 +595,7 @@ export function GroupEditor(props: GroupEditorProps) {
                 value={envText}
                 onChange={(e) => setEnvText(e.target.value)}
                 disabled={readOnly}
-                mono
+                font="mono"
                 rows={6}
                 id="clavis-group-env"
                 placeholder={t.groupEditor.envPastePlaceholder}
@@ -642,7 +642,7 @@ export function GroupEditor(props: GroupEditorProps) {
                 value={docText}
                 onChange={(e) => setDocText(e.target.value)}
                 disabled={readOnly}
-                mono
+                font="mono"
                 rows={12}
                 id="clavis-group-doc"
                 placeholder={t.groupEditor.docPastePlaceholder}

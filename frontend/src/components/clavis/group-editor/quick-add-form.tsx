@@ -95,7 +95,7 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
           style={{ flex: "1 1 calc(var(--space-6) * 5)", minWidth: 0 }}
         />
         <TextInput
-          mono
+          font="value"
           value={value}
           onChange={(e) => {
             setValue(e.target.value);

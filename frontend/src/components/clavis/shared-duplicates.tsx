@@ -81,7 +81,7 @@ function ClusterCard({
         <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>
           {cluster.name}
         </span>
-        <span className="t-muted" style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", flexShrink: 0 }}>
+        <span className="t-muted" style={{ fontFamily: "var(--font-value)", fontSize: "var(--text-xs)", flexShrink: 0 }}>
           {maskFromLast4(cluster.valueLast4)}
         </span>
         <span

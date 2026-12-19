@@ -229,7 +229,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
             </div>
             {mode === "plain" ? (
               <TextArea
-                mono
+                font="mono"
                 dir="auto"
                 autoFocus
                 value={draft}

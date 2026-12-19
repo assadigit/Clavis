@@ -75,7 +75,7 @@ export function ManualCopyModal({ open, title, text, onClose }: ManualCopyModalP
           onFocus={(e) => e.currentTarget.select()}
           className="glass-input clavis-scroll"
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-value)",
             fontSize: "var(--text-sm)",
             width: "100%",
             resize: "vertical",

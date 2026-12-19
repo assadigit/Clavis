@@ -131,6 +131,13 @@
      is already in place (§120). */
   --font-ui: "Inter Variable", "Inter", "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Vazirmatn Variable", "Vazirmatn", monospace;   /* all secret values, keys, prompts — Farsi inside mono fields renders Vazirmatn (U16) */
+  /* UX Round 3 S2 (U27, "the DOS font"): every USER-FACING value site wears
+     the modern UI chain (mirroring --font-ui, Vazirmatn in the U16 position
+     — Farsi values render Vazirmatn exactly as today); mono survives only
+     in the non-value seams (the byte-exact document editors, dotenv syntax,
+     paths/filenames). The fa locale swaps it to Vazirmatn-first below, same
+     rule as --font-ui. */
+  --font-value: "Inter Variable", "Inter", "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --text-xs: 12px;  --text-sm: 13px;  --text-md: 14px;  --text-lg: 16px;  --text-xl: 20px;
   --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
 
@@ -256,4 +263,8 @@ html.solid {
    ========================================================================== */
 html[lang="fa"] {
   --font-ui: "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  /* UX Round 3 S2 (U27): values follow the same Vazirmatn-first swap in a
+     Farsi UI (no family flash between the chrome and the values); Farsi
+     values rendered Vazirmatn before the swap and still do. */
+  --font-value: "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }

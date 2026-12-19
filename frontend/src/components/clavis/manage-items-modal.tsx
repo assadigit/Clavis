@@ -283,7 +283,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                       <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)", maxWidth: "100%" }}>
                         {c.name}
                       </span>
-                      <span className="t-mono t-muted truncate" dir="auto" style={{ fontSize: "var(--text-xs)", maxWidth: "100%" }}>
+                      <span className="t-value t-muted truncate" dir="auto" style={{ fontSize: "var(--text-xs)", maxWidth: "100%" }}>
                         {rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4 })}
                       </span>
                     </span>

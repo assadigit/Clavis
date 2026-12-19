@@ -480,6 +480,10 @@ html.solid .clavis-btn-glass:hover {
 .t-success { color: var(--color-success-text); }
 .t-warning { color: var(--color-warning-text); }
 .t-mono { font-family: var(--font-mono); }
+/* UX Round 3 S2 (U27): the modern value stack — every user-facing VALUE
+   site's family (the value field's plain/masked modes, field values,
+   previews); .t-mono stays for the non-value seams. */
+.t-value { font-family: var(--font-value); }
 
 /* ---- S3 (2026-12-17): the search-match highlight (Obsidian-style) ----
    The matched runes of a name or note snippet get the amber wash; the

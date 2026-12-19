@@ -17,17 +17,27 @@ export const inputStyle: CSSProperties = {
   width: "100%",
 };
 
+/** UX Round 3 S2 (U27): the three input stacks. "value" is the modern UI
+ * chain every user-facing VALUE site wears (the former mono habit); "mono"
+ * survives only for the non-value seams (the byte-exact document editors,
+ * the dotenv syntax surfaces); "ui" is everything else. */
+const FONT_STACKS: Record<"ui" | "mono" | "value", string> = {
+  ui: "var(--font-ui)",
+  mono: "var(--font-mono)",
+  value: "var(--font-value)",
+};
+
 export function TextInput({
   style,
   className,
-  mono,
+  font = "ui",
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { mono?: boolean }) {
+}: InputHTMLAttributes<HTMLInputElement> & { font?: "ui" | "mono" | "value" }) {
   return (
     <input
       {...rest}
       className={`glass-input ${className ?? ""}`}
-      style={{ ...inputStyle, fontFamily: mono ? "var(--font-mono)" : "var(--font-ui)", ...style }}
+      style={{ ...inputStyle, fontFamily: FONT_STACKS[font], ...style }}
     />
   );
 }
@@ -35,10 +45,10 @@ export function TextInput({
 export function TextArea({
   style,
   className,
-  mono,
+  font = "ui",
   rows = 5,
   ...rest
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { mono?: boolean; rows?: number }) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { font?: "ui" | "mono" | "value"; rows?: number }) {
   return (
     <textarea
       {...rest}
@@ -46,7 +56,7 @@ export function TextArea({
       className={`glass-input clavis-scroll ${className ?? ""}`}
       style={{
         ...inputStyle,
-        fontFamily: mono ? "var(--font-mono)" : "var(--font-ui)",
+        fontFamily: FONT_STACKS[font],
         resize: "vertical",
         lineHeight: "var(--leading-normal)",
         ...style,
