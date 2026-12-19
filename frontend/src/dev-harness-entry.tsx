@@ -925,12 +925,13 @@ function HarnessRoot() {
           return words.every((w) => harnessTokenMatch(w, lower));
         };
         const ids: string[] = [];
-        /* UX Round 2 S3 (U18/U19): the snippet map mirrors Go's answer —
-           a bounded, harness-derived snippet for NON-SECRET, displayable
-           (partial/full visibility) items only; secrets, masked items and
-           groups keep the id with NO snippet (the neutral label). The
-           derivation is content-token.ts's buildContentSnippet, the TS
-           mirror of internal/search/snippet.go — keep the two equivalent. */
+        /* UX Round 3 S4 (U33): the snippet map mirrors Go's WIDENED
+           answer — a bounded, harness-derived snippet for EVERY content
+           hit (secret values, masked items and group document bodies
+           included — the owner-ordered §134 widening; the window itself
+           is unchanged). The derivation is content-token.ts's
+           buildContentSnippet, the TS mirror of internal/search/
+           snippet.go — keep the two equivalent. */
         const snippets: Record<string, { text: string; ranges: { start: number; end: number }[] }> = {};
         for (const it of vault.state.data.items) {
           if (it.deletedAt !== null) continue;
@@ -941,15 +942,20 @@ function HarnessRoot() {
           if (parts.length === 0) continue;
           if (!matches(parts.join("\n"))) continue;
           ids.push(it.id);
-          if (!it.isSecret && (it.visibility === "partial" || it.visibility === "full")) {
-            const sn = harnessBuildSnippet(parts.join("\n"), words);
-            if (sn) snippets[it.id] = sn;
-          }
+          const sn = harnessBuildSnippet(parts.join("\n"), words);
+          if (sn) snippets[it.id] = sn;
         }
         for (const g of vault.state.data.groups) {
           if (g.deletedAt !== null || g.mode !== "document") continue;
           const doc = vault.docs.get(g.id);
-          if (doc && matches(doc)) ids.push(g.id);
+          if (!doc) continue;
+          if (matches(doc)) {
+            ids.push(g.id);
+            /* S4: the group's snippet derives from the document's PLAIN
+               text (the index keeps matching the raw doc — Go's split). */
+            const sn = harnessBuildSnippet(richPlainText(doc), words);
+            if (sn) snippets[g.id] = sn;
+          }
         }
         return { ok: true, status: 200, ids, snippets };
       }

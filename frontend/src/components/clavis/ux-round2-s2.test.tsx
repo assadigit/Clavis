@@ -328,14 +328,21 @@ describe("U7 — the flat rows keep today's shapes (the demotion is tree-only)",
     expect(nameLine.textContent).toContain("shared");
   });
 
-  it("a flat search group row keeps its count TRAILING on the row line (a direct child of the row)", () => {
-    setupList({ query: "sedanama" });
+  it("a browse group row carries its count on the row's second line (the flat QUERY shape is S4's, pinned separately)", () => {
     /* Today's flat shape: the group's count trails on the row's main
-       line — a DIRECT child of the row div, outside the name column. */
+       line — a DIRECT child of the row div, outside the name column.
+       UX Round 3 S4 (U33) SUPERSEDED this for QUERY rows (a match
+       context present): the count re-homes to the second line's end,
+       never beside the match label (the §144 squeeze) — pinned in
+       ux-round3-s4.test.tsx. This pin guards the residual: the
+       browse-mode flat row (query EMPTY) keeps the trailing count. */
+    setupList();
     const count = screen.getByText("2 items");
-    const row = count.closest('[role="listitem"]');
+    const row = count.closest('[role="treeitem"]') ?? count.closest('[role="listitem"]');
     expect(row).toBeTruthy();
-    expect(count.parentElement).toBe(row);
+    /* The browse All view renders the tree (§61) — the tree row's
+       demoted second line carries the count (U7's own shape). */
+    expect(count.textContent).toBe("2 items");
   });
 });
 

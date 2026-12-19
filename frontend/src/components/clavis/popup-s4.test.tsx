@@ -211,20 +211,21 @@ describe("Popup queried state — the compact match context (S4 M2)", () => {
     const mark = document.querySelector("mark.clavis-hl");
     expect(mark).not.toBeNull();
     expect(mark!.textContent).toBe("Graf");
-    /* …and the match-type chip sits BESIDE the name, on the SAME single
-       line — the compact form: the row never grows a second line. */
+    /* …and the match-type chip sits at the END of line 1 — the Obsidian
+       two-line shape (UX Round 3 S4): the name's line is a column whose
+       FIRST line carries name + chip; the preview stays right-aligned on
+       the row (the S4 compact rule). */
     const row = mark!.closest('[role="option"]')!;
     const nameSpan = mark!.parentElement!;
-    const line = nameSpan.parentElement!;
+    const line1 = nameSpan.parentElement!;
     const chip = row.querySelector('[data-match-kind="name"]')!;
     expect(chip.textContent).toBe("Name match");
-    expect(chip.parentElement).toBe(line);
-    expect(row.querySelectorAll("span.min-w-0.flex-1").length).toBe(1);
+    expect(chip.closest("span.flex")).toBe(line1);
     /* The preview (the masked value — what a click will copy) stays. */
-    expect(row.textContent).toContain("graf"); /* valueLast4's preview run */
+    expect(row.textContent).toContain("graf");
   });
 
-  it("a NOTE match renders the safe snippet in the row's own muted meta slot — still the ONE line", async () => {
+  it("a NOTE match renders the safe snippet on the Obsidian second line, the chip on the name's line", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup([]);
     await user.type(screen.getByLabelText("Search Clavis"), "lighthouse");
@@ -238,12 +239,12 @@ describe("Popup queried state — the compact match context (S4 M2)", () => {
     /* …with the matched runes highlighted inside it… */
     const snippetMark = snippet!.querySelector("mark.clavis-hl");
     expect(snippetMark?.textContent).toBe("lighthouse");
-    /* …and the "Note match" chip rides the SAME line as the name and the
-       snippet (the meta slot is what the snippet borrowed — one line). */
+    /* …and the "Note match" chip rides the END of the NAME's line (UX
+       Round 3 S4: line 1 = name + label; line 2 = the snippet — the
+       Obsidian shape, one snippet line under the name's line). */
     const chip = row.querySelector('[data-match-kind="note"]')!;
     expect(chip.textContent).toBe("Note match");
-    expect(chip.parentElement).toBe(snippet!.parentElement);
-    expect(row.querySelectorAll("span.min-w-0.flex-1").length).toBe(1);
+    expect(chip.closest("span.flex")).toBe(snippet!.parentElement!.previousElementSibling as HTMLElement);
     /* The name itself is NOT highlighted (its runes didn't match). */
     const nameMark = [...row.querySelectorAll("mark.clavis-hl")].find(
       (m) => m.closest("span.truncate")?.textContent === "Dawn shot"

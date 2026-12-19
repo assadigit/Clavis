@@ -20,6 +20,14 @@
  * keyboard-reachable by construction (pointer-events never gate focus).
  * The flat/search rows share this component; the S3 match-context
  * rendering (chips, highlighting, snippets) is untouched.
+ *
+ * UX Round 3 S4 (U33, spec §3.12): the QUERY row becomes the Obsidian
+ * two-line shape — line 1: the name (highlighted, flexing) with the
+ * match label at its END (quiet, shrinking first); line 2: the snippet
+ * (content, note, or document) with the doc-group's "document · N
+ * chars" count at the END (the §144 squeeze dies — the count and the
+ * label never eat the name's width). A pure name match stays ONE line.
+ * The plain flat rows (no query) and the tree rows stay byte-identical.
  */
 "use client";
 
@@ -172,10 +180,17 @@ export function EntryListRow({
         }}
       >
         <span className="flex items-center" style={{ gap: "var(--space-1)", minWidth: 0 }}>
-          <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
+          <span
+            className="truncate"
+            dir="auto"
+            style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)", flex: "1 1 auto", minWidth: 0 }}
+          >
             {/* S3: in the search-results state the name's matched runes
                 carry the amber wash (HighlightText); otherwise the plain
-                name, byte-for-byte today's rendering. */}
+                name, byte-for-byte today's rendering. UX Round 3 S4: the
+                name FLEXES and the label shrinks first (the Obsidian row
+                breathes — the name is the row's identity; the §144
+                squeeze dies with the count re-homed below). */}
             {row.match ? (
               <HighlightText text={row.name} ranges={row.match.nameRanges} />
             ) : (
@@ -195,23 +210,40 @@ export function EntryListRow({
               {t.listRow.shared}
             </span>
           ) : null}
-          {/* S3: the match-type chip (Name / Key / Note / Folder / Tag /
-              Custom field — or the NEUTRAL "Matched in secret value" for
-              content-only hits that must stay text-free). UX Round 2 S3
-              (U18/U19): a content-only hit whose GO snippet exists renders
-              the snippet below INSTEAD of the chip — the snippet is the
-              story. Absent in browse mode. */}
-          {row.match && row.match.fieldKind && !row.match.contentSnippet ? <MatchChip kind={row.match.fieldKind} /> : null}
+          {/* S3: the match-type chip. UX Round 3 S4 (U33): the label
+              rides the END of line 1, quiet and SHRINKING FIRST (margin-
+              InlineStart:auto pushes it to the row's end; the name flexes)
+              — the Obsidian row shape: the name owns line 1. The chip
+              still never renders beside a content snippet (the snippet is
+              the story — S3's rule); the doc-group's trailing count moved
+              to line 2's end below (the §144 lever cashed). Absent in
+              browse mode. */}
+          {row.match && row.match.fieldKind && !row.match.contentSnippet ? (
+            <span style={{ marginInlineStart: "auto", flexShrink: 1, minWidth: 0 }}>
+              <MatchChip kind={row.match.fieldKind} />
+            </span>
+          ) : null}
         </span>
         {row.match && row.match.snippet !== null ? (
           /* S3: the safe snippet — the note plain text (search-match.ts
              draws it from the snapshot's own note), or — UX Round 2 S3
-             (U18/U19) — the bounded GO-derived content snippet for a
-             non-secret, displayable content-only hit (the chip yields to
-             it above); the secret/masked content rows carry no snippet at
-             all, exactly as before. */
-          <span className="truncate t-muted" dir="auto" style={{ fontSize: "var(--text-xs)" }}>
-            <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
+             (U18/U19) + Round 3 S4's widening (U33: secret values and
+             document bodies included) — the bounded GO-derived content
+             snippet. UX Round 3 S4: this is the Obsidian SECOND LINE —
+             the doc-group's count re-homes to this line's END (after a
+             truncatable snippet), so the count never eats the name's
+             width again (the §144 squeeze); a member group keeps its
+             count on the line too (the flat row's trailing count moved
+             HERE from the name's line). */
+          <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
+            <span className="truncate t-muted" dir="auto" style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}>
+              <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
+            </span>
+            {row.kind === "group" ? (
+              <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
+                {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+              </span>
+            ) : null}
           </span>
         ) : tree && (row.kind === "group" || row.isShared) ? (
           /* U7 (UX Round 2, S2): the tree row's demoted second line — the
@@ -242,6 +274,23 @@ export function EntryListRow({
               </span>
             ) : null}
           </span>
+        ) : row.kind === "group" && !tree && row.match ? (
+          /* UX Round 3 S4: a QUERY group row with NO snippet (a pure name
+             match) still re-homes its count to the second line's end —
+             the count never returns to the name's line in query mode
+             (the §144 rule is the QUERY row's width budget); the second
+             line exists because the count rides it, with the meta line's
+             folder/tags leading it (truncatable). */
+          <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
+            {row.meta !== "" ? (
+              <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}>
+                {row.meta}
+              </span>
+            ) : null}
+            <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
+              {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+            </span>
+          </span>
         ) : row.meta !== "" ? (
           <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>
             {row.meta}
@@ -258,11 +307,12 @@ export function EntryListRow({
           {digits(row.shared)}
         </span>
       ) : null}
-      {row.kind === "group" && !tree ? (
+      {row.kind === "group" && !tree && !row.match ? (
         /* U7 (UX Round 2, S2): the group's trailing count keeps its spot
-            on the NAME's line only in the flat rows — tree rows demote it
-            to the second line (the branch above), where it no longer
-            eats the name's width. */
+            on the NAME's line only in the plain flat rows — tree rows
+            demote it to the second line, and (UX Round 3 S4) QUERY rows
+            re-home it to the snippet line's end (the §144 squeeze: the
+            count never eats the name's width beside the match label). */
         <span
           className="t-muted"
           style={{

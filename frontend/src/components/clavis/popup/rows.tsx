@@ -26,17 +26,19 @@
  * match-type chip sits beside the name, and a NOTE snippet rides the
  * row's ONE context slot after the chip — while the folder/tags meta
  * yields in query mode (the Manager's S3 row likewise swaps its meta
- * line for the snippet) and the masked preview's cap tightens (×5 → ×3
- * of --space-6) so the NAME keeps its room. Rows stay SINGLE-LINE on
- * the 28px rhythm — the compact difference from the Manager's two-line
- * row. Every piece is reused from S3: matchInfo
- * (lib/clavis/search-match.ts, the pure derivation), HighlightText/
- * MatchChip (entry-list/search-row-bits.tsx), the search.matchedIn
- * strings. The EMPTY query renders byte-for-byte as before: `match` is
- * computed ONLY when the query carries a word, so the Recent/Favorites
- * rows paint exactly today's DOM (M1's red line). The content-only row
- * carries the NEUTRAL "Matched in secret value" chip — never matched
- * text, never a snippet (the envelope's red line).
+ * line for the snippet). The EMPTY query renders byte-for-byte as
+ * before: `match` is computed ONLY when the query carries a word, so
+ * the Recent/Favorites rows paint exactly today's DOM (M1's red line).
+ *
+ * UX Round 3 S4 (U33, spec §3.12): the queried row becomes the Obsidian
+ * TWO-LINE shape, sized to the compact panel — line 1: the name
+ * (highlighted, flexing) + the match label at its END (shrinking
+ * first); line 2: the snippet with the keyword in the amber wash, the
+ * doc-group's "document · N chars" preview re-homed to the line's END
+ * (the §144 squeeze never returns). Every hit shows WHERE the keyword
+ * lives — secret values and document bodies included (Go's widened
+ * answer, S4 M1). The empty-query rows stay byte-for-byte today's
+ * single-line DOM; one-click copy and the keyboard path are untouched.
  */
 "use client";
 
@@ -365,53 +367,98 @@ export function PopupRows({
         )}
         {/* v1.9.0: name + meta on ONE baseline (was a two-line stack) — the
             meta shrinks after the name, the preview stays right-aligned.
-            S4 COMPACT SLOT RULE: under a worded query the row's ONE context
-            slot carries the match context — the chip beside the name and,
-            for a note match, the snippet after it — while the folder/tags
-            meta yields (browse-mode context; the Manager's S3 row likewise
-            swaps its meta line for the snippet) and the masked preview's
-            cap tightens (×5 → ×3) so the NAME keeps its room. No `match`
-            (the empty query, a filter-only query) → exactly today's spans,
-            byte-for-byte. The row stays SINGLE-LINE on the 28px rhythm —
-            the compact difference from the Manager's two-line row. */}
-        <span className="flex min-w-0 flex-1 items-baseline" style={{ gap: "var(--space-2)" }}>
-          <span
-            className="truncate"
-            style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", flex: "0 1 auto", minWidth: 0 }}
-          >
-            {row.match ? (
-              <HighlightText text={row.name} ranges={row.match.nameRanges} />
-            ) : (
-              row.name
-            )}
-          </span>
-          {/* UX Round 2 S3 (U18/U19): a content-only hit whose GO snippet
-              exists renders the snippet INSTEAD of the chip (the snippet is
-              the story); everything else keeps its chip. */}
-          {row.match && row.match.fieldKind && !row.match.contentSnippet ? (
-            <MatchChip kind={row.match.fieldKind} />
-          ) : null}
-          {row.match && row.match.snippet !== null ? (
+            S4 COMPACT SLOT RULE (superseded for QUERY rows by UX Round 3
+            S4 below): under a worded query the row's ONE context slot
+            carried the match context — chip beside the name, snippet
+            after it — while the folder/tags meta yielded.
+            UX ROUND 3 S4 (U33): a queried row is the Obsidian TWO-LINE
+            shape, sized to the compact panel — line 1: the name
+            (highlighted, flexing) with the match label at its END (quiet,
+            shrinking first); line 2: the snippet (content, note, or
+            document) truncated, the folder/tags meta GONE in query mode
+            (the snippet is the story). No `match` (the empty query, a
+            filter-only query) → exactly today's spans, byte-for-byte. */}
+        {!row.match ? (
+          /* The EMPTY-QUERY row: v1.9.0's single-line shape, byte-for-byte
+             (name + meta on one baseline, the preview right-aligned) —
+             the Recent/Favorites list keeps today's DOM exactly. */
+          <span className="flex min-w-0 flex-1 items-baseline" style={{ gap: "var(--space-2)" }}>
             <span
-              className="truncate t-muted"
-              dir="auto"
-              style={{ fontSize: "var(--text-xs)", flex: "0 1 auto", minWidth: 0 }}
+              className="truncate"
+              style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", flex: "0 1 auto", minWidth: 0 }}
             >
-              <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
+              {row.name}
             </span>
-          ) : !row.match && row.meta !== "" ? (
-            <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)", flex: "0 1 auto", minWidth: 0 }}>
-              {row.meta}
+            {row.meta !== "" ? (
+              <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)", flex: "0 1 auto", minWidth: 0 }}>
+                {row.meta}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          /* UX ROUND 3 S4 (U33): the queried row is the Obsidian TWO-LINE
+             shape, sized to the compact panel — line 1: the name
+             (highlighted, flexing) + the match label at its END (quiet,
+             shrinking first; the chip still never renders beside a
+             content snippet — S3's rule); line 2: the snippet with the
+             keyword in the amber wash, the doc-group's "document · N
+             chars" preview re-homed to the line's END (the §144 squeeze
+             never returns). The folder/tags meta yields in query mode. */
+          <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
+            <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
+              <span
+                className="truncate"
+                style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", flex: "1 1 auto", minWidth: 0 }}
+              >
+                <HighlightText text={row.name} ranges={row.match.nameRanges} />
+              </span>
+              {row.match.fieldKind && !row.match.contentSnippet ? (
+                <span style={{ marginInlineStart: "auto", flexShrink: 1, minWidth: 0 }}>
+                  <MatchChip kind={row.match.fieldKind} />
+                </span>
+              ) : null}
+              {row.kind !== "group" ? (
+                /* The preview (the masked value / the folder's subtree
+                   count — what a click copies or drills) stays on line 1's
+                   end for item and folder rows, cap ×3 beside a chip (the
+                   S4 compact rule); a GROUP row's preview re-homes to the
+                   snippet line below. */
+                <span
+                  className="t-value t-muted truncate"
+                  dir="auto"
+                  style={{ fontSize: "var(--text-xs)", flexShrink: 1, maxWidth: "calc(var(--space-6) * 3)" }}
+                >
+                  {row.preview}
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </span>
-        <span
-          className="t-value t-muted truncate"
-          dir="auto"
-          style={{ fontSize: "var(--text-xs)", maxWidth: row.match ? "calc(var(--space-6) * 3)" : "calc(var(--space-6) * 5)" }}
-        >
-          {row.preview}
-        </span>
+            {row.match.snippet !== null ? (
+              <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
+                <span
+                  className="truncate t-muted"
+                  dir="auto"
+                  style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}
+                >
+                  <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
+                </span>
+                {row.kind === "group" && row.preview !== "" ? (
+                  <span className="t-value t-muted truncate" dir="auto" style={{ fontSize: "var(--text-xs)", flexShrink: 1, maxWidth: "calc(var(--space-6) * 4)" }}>
+                    {row.preview}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </span>
+        )}
+        {!row.match ? (
+          <span
+            className="t-value t-muted truncate"
+            dir="auto"
+            style={{ fontSize: "var(--text-xs)", maxWidth: "calc(var(--space-6) * 5)" }}
+          >
+            {row.preview}
+          </span>
+        ) : null}
         {/* Folders drill instead of copying (v1.11.0 §51) — the glyph says
             which: chevron for folders, clipboard for everything else. */}
         {row.kind === "category" ? (
