@@ -419,6 +419,15 @@ describe("U21 source pins", () => {
     expect(src).toContain("Map as MapIcon");
   });
 
+  it("the TREE's row builders carry iconName too (the path the live capture caught)", () => {
+    /* The live harness capture found the flat rows rendering the pack but
+       the tree silent — tree.ts has its OWN two row builders; this pin
+       keeps them threaded. */
+    const src = read("./entry-list/tree.ts");
+    expect(src).toContain("iconName: it.iconName");
+    expect(src).toContain("iconName: g.iconName");
+  });
+
   it("the generators' curation table matches the spec's categories", () => {
     const gen = read("../../../scripts/generate-icon-pack.mjs");
     for (const id of ["food", "tech", "work", "home", "travel", "money", "people", "nature", "health", "symbols"]) {

@@ -271,6 +271,7 @@ export function buildTreeRows(
     isSecret: it.isSecret,
     pinned: it.pinned,
     icon: it.icon,
+    iconName: it.iconName,
     shared: shared.get(it.id) ?? 0,
     isShared: it.shared === true,
     rowKind: "item",
@@ -291,6 +292,7 @@ export function buildTreeRows(
     isSecret: g.isSecret ?? false,
     pinned: g.pinned,
     icon: g.icon,
+    iconName: g.iconName,
     shared: 0,
     /* Document groups carry a whole file, not members (§40). */
     memberCount: isDocumentGroup(g)
