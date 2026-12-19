@@ -19,7 +19,7 @@ import { Ix } from "../icons";
 import { useStrings } from "@/lib/clavis/i18n";
 import { ICON_CATEGORIES, ICON_LOOKUP } from "./icon-pack";
 
-export function IconPicker({ onPick }: { onPick: (name: string) => void }) {
+export function IconPicker({ onPick, embed }: { onPick: (name: string) => void; embed?: boolean }) {
   const t = useStrings();
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState("");
@@ -37,7 +37,7 @@ export function IconPicker({ onPick }: { onPick: (name: string) => void }) {
   }, [search, tab]);
 
   return (
-    <div className="clavis-emoji-panel" data-flip="false" role="dialog" aria-label={t.iconPicker.pickerAria}>
+    <div className="clavis-emoji-panel" data-flip="false" data-embed={embed === true ? "true" : undefined} role="dialog" aria-label={t.iconPicker.pickerAria}>
       <input
         type="search"
         className="glass-input"

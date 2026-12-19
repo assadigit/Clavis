@@ -428,6 +428,26 @@ describe("U21 source pins", () => {
     expect(src).toContain("iconName: g.iconName");
   });
 
+  it("the entry-level panels render IN FLOW (data-embed) — the v1.29 invisibility heal", () => {
+    /* The live capture found both editors' panels anchoring BELOW the
+       window (position:absolute with no positioned ancestor → top:100% of
+       the initial containing block) — invisible since v1.29.0's W5. The
+       embed variant renders in flow; this pins the wiring. */
+    const { container } = render(<IconPicker onPick={vi.fn()} embed />);
+    expect(container.querySelector(".clavis-emoji-panel[data-embed='true']")).toBeTruthy();
+    const bare = render(<IconPicker onPick={vi.fn()} />);
+    expect(bare.container.querySelector(".clavis-emoji-panel[data-embed]")).toBeNull();
+
+    const css = read("../../../src/globals.css");
+    expect(css).toContain('.clavis-emoji-panel[data-embed="true"]');
+    const itemSrc = read("./item-editor.tsx");
+    expect(itemSrc.match(/<EmojiPanel\n/g)?.length).toBe(2);
+    expect(itemSrc.match(/onClose=\{\(\) => setIconPickerOpen\(false\)\}\n\s+embed/g)?.length).toBe(2);
+    const groupSrc = read("./group-editor.tsx");
+    expect(groupSrc).toContain("onClose={() => setIconPickerOpen(false)}\n            embed");
+    expect(groupSrc).toContain("<IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} embed />");
+  });
+
   it("the generators' curation table matches the spec's categories", () => {
     const gen = read("../../../scripts/generate-icon-pack.mjs");
     for (const id of ["food", "tech", "work", "home", "travel", "money", "people", "nature", "health", "symbols"]) {

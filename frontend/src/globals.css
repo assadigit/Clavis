@@ -242,6 +242,19 @@ html.clavis-root body {
   margin-top: 0;
   margin-bottom: var(--space-1);
 }
+/* U21 (UX Round 2 S5): the ENTRY-LEVEL embed — the item/group editors render
+   the panel IN FLOW under their trigger rows (a plain card, not the rich
+   editor's absolutely anchored toolbar popover). Without this the panels
+   anchored to the viewport (position:absolute with no positioned ancestor —
+   top:100% of the initial containing block) and rendered BELOW the window:
+   both editors' emoji pickers have been invisible since v1.29.0's W5 (the
+   jsdom suites can't see geometry; the live capture caught it). */
+.clavis-emoji-panel[data-embed="true"] {
+  position: static;
+  inset-inline-start: auto;
+  margin-top: 0;
+  width: auto;
+}
 .clavis-emoji-tabs {
   display: flex;
   flex-wrap: wrap;

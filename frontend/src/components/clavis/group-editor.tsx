@@ -327,6 +327,7 @@ export function GroupEditor(props: GroupEditorProps) {
           <EmojiPanel
             onInsert={(emoji) => setDraft((d) => ({ ...d, icon: emoji }))}
             onClose={() => setIconPickerOpen(false)}
+            embed
           />
           <button
             type="button"
@@ -344,7 +345,7 @@ export function GroupEditor(props: GroupEditorProps) {
       ) : null}
       {iconPackOpen ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} />
+          <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} embed />
           <button
             type="button"
             className="clavis-btn clavis-btn-ghost clavis-focusable"

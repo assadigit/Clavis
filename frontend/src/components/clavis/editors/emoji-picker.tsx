@@ -91,7 +91,7 @@ export function EmojiTrigger({ open, onToggle, disabled }: { open: boolean; onTo
   );
 }
 
-export function EmojiPanel({ onInsert, onClose, flip }: { onInsert: (emoji: string) => void; onClose: () => void; flip?: boolean }) {
+export function EmojiPanel({ onInsert, onClose, flip, embed }: { onInsert: (emoji: string) => void; onClose: () => void; flip?: boolean; embed?: boolean }) {
   const t = useStrings();
   const [groups, setGroups] = useState<EmojiGroup[] | null>(null);
   const [tab, setTab] = useState(0);
@@ -147,7 +147,7 @@ export function EmojiPanel({ onInsert, onClose, flip }: { onInsert: (emoji: stri
   }
 
   return (
-    <div className="clavis-emoji-panel" data-flip={flip === true ? "true" : "false"} role="dialog" aria-label={t.emojiPicker.pickerAria}>
+    <div className="clavis-emoji-panel" data-flip={flip === true ? "true" : "false"} data-embed={embed === true ? "true" : undefined} role="dialog" aria-label={t.emojiPicker.pickerAria}>
       <input
         type="search"
         className="glass-input"
