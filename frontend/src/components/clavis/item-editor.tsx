@@ -789,7 +789,7 @@ export function ItemEditor(props: ItemEditorProps) {
       <div className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)" }}>
         {!readOnly ? (
           dirty ? (
-            <Btn variant="primary" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} />
+            <Btn variant="success" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} />
           ) : (
             /* S6 (MASTER-SPEC "Detail sidebar"): quiet, unobtrusive save
                feedback — the clean form speaks a small muted line instead

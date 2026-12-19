@@ -8,18 +8,25 @@ import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Ix } from "../icons";
 
-export type BtnVariant = "primary" | "glass" | "ghost" | "danger";
+export type BtnVariant = "primary" | "success" | "glass" | "ghost" | "danger" | "dangerSolid";
 
 /* The variant → class mapping, exported for the Menu trigger (F-014,
-   UI-audit round 1 Phase 10): one definition instead of two drifting ones. */
+   UI-audit round 1 Phase 10): one definition instead of two drifting ones.
+   UX Round 2 S4: `success` (U6 — the green Save-family CTA) and
+   `dangerSolid` (U10 — the solid-red erase trigger; the pastel `danger`
+   stays for recoverable delete verbs). */
 export function btnClasses(variant: BtnVariant): string {
   return variant === "primary"
     ? "clavis-btn-primary"
-    : variant === "danger"
-      ? "clavis-btn-danger"
-      : variant === "ghost"
-        ? "clavis-btn-ghost"
-        : "clavis-btn-glass";
+    : variant === "success"
+      ? "clavis-btn-success"
+      : variant === "dangerSolid"
+        ? "clavis-btn-danger-solid"
+        : variant === "danger"
+          ? "clavis-btn-danger"
+          : variant === "ghost"
+            ? "clavis-btn-ghost"
+            : "clavis-btn-glass";
 }
 
 export function Btn({

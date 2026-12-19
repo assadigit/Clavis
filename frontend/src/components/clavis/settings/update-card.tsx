@@ -114,8 +114,11 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
           ? t.updater.installing
           : t.updater.preparing;
   else if (info?.available)
+    /* U12 (UX Round 2 S4): the update-available state reads SUCCESS GREEN
+        (the status line + the Update-to button) — the accent blue was the
+        pre-round state. The up-to-date check below keeps its own green. */
     status = (
-      <span className="t-accent flex items-center" style={{ gap: "var(--space-2)" }}>
+      <span className="t-success flex items-center" style={{ gap: "var(--space-2)" }}>
         <Ix icon={Download} size="sm" />
         {t.updater.availableLine(info.latest)}
       </span>
@@ -138,7 +141,7 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
         <span className="flex items-center" style={{ gap: "var(--space-2)" }}>
           {info?.available && info.installable && !installing ? (
             <Btn
-              variant="primary"
+              variant="success"
               icon={Download}
               label={t.updater.updateTo(info.latest)}
               onClick={() => void doInstall()}

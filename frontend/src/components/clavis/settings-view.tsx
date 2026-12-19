@@ -193,7 +193,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
         ) : null}
         <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
           <Btn
-            variant="primary"
+            variant="success"
             icon={Check}
             label={t.settings.save}
             onClick={() => void saveShortcut()}

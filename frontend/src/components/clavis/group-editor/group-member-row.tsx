@@ -191,13 +191,16 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
       ) : null}
 
       {/* Copy — the row's whole point: one click puts exactly this value on
-          the clipboard (✓ beat on success, manual fallback on failure). */}
+          the clipboard (✓ beat on success, manual fallback on failure).
+          U14 (UX Round 2 S4, the §143 sweep S1 deferred to this session):
+          the idle glyph rides accent blue like every entry-list copy
+          button, both themes; the copied beat keeps its success green. */}
       <button
         type="button"
         className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
         aria-label={copied ? t.listRow.copiedAria(item.name) : t.listRow.copyAriaItem(item.name)}
         title={t.memberRow.copyValue}
-        style={{ padding: "var(--space-1)", flexShrink: 0, color: copied ? "var(--color-success-text)" : undefined }}
+        style={{ padding: "var(--space-1)", flexShrink: 0, color: copied ? "var(--color-success-text)" : "var(--color-accent-text)" }}
         onClick={() => void copyValue()}
       >
         <Ix icon={copied ? Check : ClipboardCopy} size="sm" />

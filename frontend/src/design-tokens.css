@@ -51,7 +51,17 @@
 
   /* ---- Status colors (never rely on color alone: pair with icon + label) ---- */
   --color-success-text: var(--green-600);   /* the "Copied" check */
+  /* UX Round 2 S4 (U6): the success fill family — the Save-family CTAs and
+     the green update verb. Light: BW success-600 fill, white text 5.1:1;
+     hover darkens to success-700 (8.5:1). Mirrors the primary pair's
+     fill/strong/text triple exactly. */
+  --color-success-fill: var(--green-600);
+  --color-success-fill-strong: var(--green-700);
+  --text-on-success: #FFFFFF;               /* on #0C8018 = 5.1:1 */
   --color-danger-fill: var(--red-600);      /* delete buttons; white text = 5.4:1 */
+  /* U10: the SOLID danger family's hover (the erase trigger's resting
+     state is the solid fill; hover deepens to danger-700, white 8.5:1). */
+  --color-danger-fill-strong: var(--red-700);
   --color-danger-text: var(--red-700);
   --color-warning-text: var(--amber-700);
   /* Pastel danger fill — the delete buttons' resting state: a soft red
@@ -76,7 +86,13 @@
   --backdrop-image: none;
 
   /* ---- Surfaces (flat; the glass tokens now drive Bitwarden surfaces) ---- */
-  --glass-bg: #FFFFFF;                           /* cards, panels, inputs, chips */
+  /* UX Round 2 S4 (U6, "no pure white"): the one near-white card surface —
+     #FCFCFD, BW-adjacent, sitting on the #F3F6F9 canvas. --glass-bg (the
+     cards, panels, inputs and chips surface) resolves to it, so the whole
+     light theme carries zero pure-white surfaces; text pairs re-gated in
+     check-contrast (the panel pairs measure this value through the var). */
+  --surface-card: #FCFCFD;
+  --glass-bg: var(--surface-card);               /* cards, panels, inputs, chips */
   --glass-bg-hover: rgba(26, 65, 172, 0.08);     /* BW --color-hover-default tint */
   --glass-bg-selected: var(--brand-100);         /* BW primary-100 — selected row */
   --glass-border: var(--gray-200);               /* 1px control/divider borders */
@@ -160,7 +176,14 @@ html.solid {
   --text-on-accent: #121A27;
 
   --color-success-text: #6BF178;                 /* BW dark success-600 */
+  /* U6 (S4): the success fill, dark theme — the lightened green fill with
+     the dark on-text (the dark primary pattern: #65ABFF/#121A27). 12.0:1
+     resting, 14.5:1 on the lighter hover. */
+  --color-success-fill: #6BF178;
+  --color-success-fill-strong: #89F493;
+  --text-on-success: #121A27;
   --color-danger-fill: #E05468;                   /* lightened for AA — dark on-primary text = 4.69:1 (v1.3.1) */
+  --color-danger-fill-strong: #E56E7F;            /* U10: the solid danger hover, lightened once more (5.3:1) */
   --color-danger-text: #FF4E63;                  /* BW dark danger-600 */
   --color-warning-text: #FFBF00;
   --danger-soft-bg: #382129;                      /* pastel danger resting fill, dark */
@@ -172,7 +195,11 @@ html.solid {
   --backdrop-base: #121A27;
   --backdrop-image: none;
 
-  --glass-bg: #202733;                           /* panels */
+  /* U6 (S4): the card surface token, dark theme — the panels' own value
+     (nothing moves in dark; the token exists so the light near-white and
+     the dark panel stay one seam). */
+  --surface-card: #202733;
+  --glass-bg: var(--surface-card);               /* panels */
   --glass-bg-hover: rgba(170, 195, 239, 0.10);   /* BW dark hover-default */
   --glass-bg-selected: #2A3A52;
   --glass-border: #3D4756;

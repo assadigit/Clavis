@@ -286,7 +286,7 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
               </FieldHint>
               <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
                 <Btn
-                  variant="primary"
+                  variant="success"
                   icon={Save}
                   label={saving ? t.common.saving : t.docPanel.saveDocument}
                   onClick={() => void saveDocument()}

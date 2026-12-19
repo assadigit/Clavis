@@ -569,7 +569,7 @@ export function GroupEditor(props: GroupEditorProps) {
           {!readOnly ? (
             dirty ? (
               <Btn
-                variant="primary"
+                variant="success"
                 icon={mode === "create" && createMode === "document" ? FilePlus2 : mode === "create" ? ClipboardPaste : Check}
                 label={
                   saving

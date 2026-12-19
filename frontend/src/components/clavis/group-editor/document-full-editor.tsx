@@ -202,7 +202,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         footer={
           <>
             <Btn
-              variant="primary"
+              variant="success"
               icon={Save}
               label={saving ? t.common.saving : t.docPanel.saveDocument}
               onClick={() => void save()}

@@ -157,7 +157,22 @@ const PAIRS = [
   // text (note snippets render muted) must both hold AA on it.
   { theme: "root",  fg: "--text",                  bg: "--match-hl-bg",        label: "highlighted match text (light)" },
   { theme: "root",  fg: "--text-muted",            bg: "--match-hl-bg",        label: "muted snippet text on highlight (light)" },
-  { theme: "root",  fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text, hover (light)" },
+  // U10 (UX Round 2 S4): the solid danger fill is the erase trigger's
+  // RESTING state now (the pastel family's hover shared it before) —
+  // and the solid family's hover deepens to danger-fill-strong.
+  { theme: "root",  fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger-solid button text (light)" },
+  { theme: "root",  fg: "--text-on-primary",       bg: "--color-danger-fill-strong", label: "danger-solid button text, hover (light)" },
+  // U6 (UX Round 2 S4): the near-white card surface (#FCFCFD on the
+  // #F3F6F9 canvas) — the panel pairs above measure it through
+  // --glass-bg's var(); these pin the new --surface-card token directly
+  // so it can never silently diverge from the gated panel surface.
+  { theme: "root",  fg: "--text",                  bg: "--surface-card",       label: "text on near-white card (light)" },
+  { theme: "root",  fg: "--text-muted",            bg: "--surface-card",       label: "muted text on near-white card (light)" },
+  { theme: "root",  fg: "--color-accent-text",     bg: "--surface-card",       label: "accent text on near-white card (light)" },
+  // U6/U12 (UX Round 2 S4): the success fill family — the Save-family
+  // CTAs and the green update verb, resting + hover, both themes.
+  { theme: "root",  fg: "--text-on-success",       bg: "--color-success-fill",  label: "success button text (light)" },
+  { theme: "root",  fg: "--text-on-success",       bg: "--color-success-fill-strong", label: "success button text, hover (light)" },
   { theme: "root",  fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (light)" },
   // Dark theme
   { theme: "solid", fg: "--text",                  bg: "--glass-bg",          label: "text on panel (dark)" },
@@ -177,7 +192,13 @@ const PAIRS = [
   // S3: the highlight fill, dark theme — same two pairs as light.
   { theme: "solid", fg: "--text",                  bg: "--match-hl-bg",        label: "highlighted match text (dark)" },
   { theme: "solid", fg: "--text-muted",            bg: "--match-hl-bg",        label: "muted snippet text on highlight (dark)" },
-  { theme: "solid", fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger button text, hover (dark)" },
+  // U10 (S4): the solid danger resting + hover, dark theme.
+  { theme: "solid", fg: "--text-on-primary",       bg: "--color-danger-fill",  label: "danger-solid button text (dark)" },
+  { theme: "solid", fg: "--text-on-primary",       bg: "--color-danger-fill-strong", label: "danger-solid button text, hover (dark)" },
+  // U6/U12 (S4): the success fill family, dark theme (the lightened
+  // green fill + the dark on-text, the dark primary pattern).
+  { theme: "solid", fg: "--text-on-success",       bg: "--color-success-fill",  label: "success button text (dark)" },
+  { theme: "solid", fg: "--text-on-success",       bg: "--color-success-fill-strong", label: "success button text, hover (dark)" },
   { theme: "solid", fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (dark)" },
 ];
 

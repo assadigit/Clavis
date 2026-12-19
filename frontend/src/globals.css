@@ -329,6 +329,16 @@ html.clavis-root body {
 .clavis-btn-primary:hover {
   background: var(--color-primary-strong);
 }
+/* UX Round 2 S4 (U6): the success variant — the Save-family CTAs and the
+   green update verb. Green fill + its on-text; hover deepens exactly like
+   primary's fill/strong pair. */
+.clavis-btn-success {
+  background: var(--color-success-fill);
+  color: var(--text-on-success);
+}
+.clavis-btn-success:hover {
+  background: var(--color-success-fill-strong);
+}
 .clavis-btn-glass {
   background: var(--glass-bg);
   border-color: var(--glass-border);
@@ -348,6 +358,18 @@ html.solid .clavis-btn-glass:hover {
 .clavis-btn-danger:hover {
   background: var(--color-danger-fill);
   color: var(--text-on-primary);
+}
+/* UX Round 2 S4 (U10): the SOLID danger variant — the erase-all-data
+   trigger and its modal's final confirm. The resting state is the solid
+   danger fill + on-primary text (no pastel anywhere on this control);
+   hover deepens once. The pastel family above stays for the recoverable
+   delete verbs. */
+.clavis-btn-danger-solid {
+  background: var(--color-danger-fill);
+  color: var(--text-on-primary);
+}
+.clavis-btn-danger-solid:hover {
+  background: var(--color-danger-fill-strong);
 }
 .clavis-btn-ghost {
   background: transparent;
