@@ -10,11 +10,34 @@
  * files — jsdom cannot compute CSS, so the token wiring is pinned where
  * it lives); DOM pins render the real components (FAKE data only).
  */
-import { describe, expect, it } from "vitest";
-import { render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { TextArea, TextInput } from "./ui-bits";
 import { MemberRowBody } from "./ui/member-row";
 import { ValueField } from "./editors/value-field";
+import { GroupEditor } from "./group-editor";
+import type { ClavisState, Group } from "@/lib/clavis/types";
+import type { CallFn } from "@/lib/clavis/client";
+
+vi.mock("@wailsio/runtime", () => ({
+  Call: { ByName: vi.fn(async () => ({})) },
+  Events: { On: vi.fn(() => () => {}) },
+}));
+
+vi.mock("sonner", () => ({
+  Toaster: () => null,
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
+}));
+
+vi.mock("@/lib/clavis/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/clavis/client")>();
+  return { ...actual, downloadExport: vi.fn(async () => {}) };
+});
+
+afterEach(() => {
+  cleanup();
+});
 
 /** Read a repo file from the vitest root (frontend/). */
 async function read(rel: string): Promise<string> {
@@ -121,7 +144,7 @@ describe("U27 — the input plumbing (font: ui | mono | value)", () => {
         <TextArea aria-label="f" font="value" />
       </>,
     );
-    const [iUi, iMono, iValue, tUi, tMono, tValue] = [...container.querySelectorAll("input, textarea")];
+    const [iUi, iMono, iValue, tUi, tMono, tValue] = [...container.querySelectorAll<HTMLElement>("input, textarea")];
     expect(iUi.style.fontFamily).toBe("var(--font-ui)");
     expect(iMono.style.fontFamily).toBe("var(--font-mono)");
     expect(iValue.style.fontFamily).toBe("var(--font-value)");
@@ -165,5 +188,136 @@ describe("U27 — the input plumbing (font: ui | mono | value)", () => {
     expect(container.querySelector("span.t-mono")).toBeNull();
     expect(line?.textContent).toContain("FAKE_KEY");
     expect(line?.textContent).toContain("FAKE-masked-value");
+  });
+});
+
+/* ── U29: the document panel's direct mini editor ─────────────────────── */
+
+function docGroup(partial?: Partial<Group>): Group {
+  return {
+    id: "fake-doc-group-1",
+    name: "FAKE Credentials file",
+    categoryId: null,
+    tags: [],
+    itemIds: [],
+    mode: "document",
+    isSecret: true,
+    docChars: 57,
+    docLines: 3,
+    pinned: false,
+    useCount: 5,
+    lastUsedAt: null,
+    createdAt: "2025-01-01T00:00:00.000Z",
+    updatedAt: "2025-01-01T00:00:00.000Z",
+    deletedAt: null,
+    ...partial,
+  };
+}
+
+function state(): ClavisState {
+  return {
+    data: {
+      schemaVersion: 1,
+      appVersion: "test",
+      encryption: { enabled: false },
+      settings: {
+        shortcut: "Ctrl+Shift+Space",
+        startWithWindows: false,
+        solidMode: false,
+        glassIntensity: 100,
+        showLast4: true,
+        managerBounds: null,
+      },
+      groups: [],
+      items: [],
+      categories: [],
+    },
+    backups: [],
+    readOnly: false,
+    readOnlyReason: null,
+    recoveredNotice: null,
+    dataDir: "C:\\fake\\data",
+    appVersion: "test",
+    osTransparency: true,
+    vault: { id: "test-vault", name: "Main" },
+    vaults: [{ id: "test-vault", name: "Main" }],
+  };
+}
+
+function setupDoc(document: string, opts?: { readOnly?: boolean }) {
+  const call = vi.fn(async (action: string) => {
+    if (action === "getGroupDocument") {
+      return { ok: true, status: 200, document };
+    }
+    return { ok: true, status: 200 };
+  }) as unknown as CallFn;
+  const base = state();
+  base.data.groups = [docGroup(document === "" ? { docChars: 0, docLines: 0 } : {})];
+  render(
+    <GroupEditor
+      mode="edit"
+      state={base}
+      call={call}
+      readOnly={opts?.readOnly ?? false}
+      group={base.data.groups[0]}
+      onDone={vi.fn()}
+      onSelectEntry={vi.fn()}
+      deleteEntry={vi.fn()}
+      onManageItems={vi.fn()}
+      onCancelCreate={vi.fn()}
+    />,
+  );
+  return { call };
+}
+
+describe("U29 — the document panel opens with its editor VISIBLE", () => {
+  it("the fetch is the panel's own mount effect — the editor renders with no click, and the reveal affordance is GONE", async () => {
+    const { call } = setupDoc("FAKE doc line 1\nFAKE doc line 2");
+    const editor = await screen.findByLabelText("Document content — paste the whole file here");
+    expect((editor as HTMLTextAreaElement).value).toContain("FAKE doc line 1");
+    /* The mount fetch — exactly one per mount (no reveal click existed). */
+    await waitFor(() => {
+      const fetches = vi.mocked(call).mock.calls.filter(([a]) => a === "getGroupDocument");
+      expect(fetches.length).toBe(1);
+    });
+    /* The retired ghost reveal: neither its label nor its aria exists. */
+    expect(screen.queryByRole("button", { name: "Edit document" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Replace the stored document" })).toBeNull();
+    /* The options stay above and the mode toggle renders with the editor. */
+    expect(screen.getByRole("button", { name: "Copy the entire document" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Plain text" })).toBeTruthy();
+  });
+
+  it("an EMPTY document group opens READY TO PASTE — the caret waits in the empty editor, the placeholder speaks", async () => {
+    setupDoc("");
+    const editor = await screen.findByLabelText("Document content — paste the whole file here");
+    expect((editor as HTMLTextAreaElement).value).toBe("");
+    expect(editor.getAttribute("placeholder")).toContain("Paste the whole file");
+    /* The caret waits: the empty plain editor took the focus. */
+    await waitFor(() => expect(document.activeElement).toBe(editor));
+  });
+
+  it("Cancel resets the draft to the stored baseline — the editor STAYS OPEN (U29's edit-in-place)", async () => {
+    const user = userEvent.setup();
+    setupDoc("FAKE stored document body");
+    const editor = await screen.findByLabelText("Document content — paste the whole file here");
+    await user.type(editor, " + typed tail");
+    expect((editor as HTMLTextAreaElement).value).toContain(" + typed tail");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect((editor as HTMLTextAreaElement).value).toBe("FAKE stored document body"));
+    /* The editor never unmounts; the draft is clean again (Save disabled). */
+    expect(screen.getByLabelText("Document content — paste the whole file here")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save document" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Save document" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("read-only renders the editor DISABLED with its content — no save/cancel row, the mode toggle locked", async () => {
+    setupDoc("FAKE stored document body", { readOnly: true });
+    const editor = await screen.findByLabelText("Document content — paste the whole file here");
+    expect((editor as HTMLTextAreaElement).value).toBe("FAKE stored document body");
+    expect((editor as HTMLTextAreaElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save document" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect((screen.getByRole("radio", { name: "Rich text" }) as HTMLInputElement).disabled).toBe(true);
   });
 });

@@ -321,15 +321,16 @@ describe("Manager smoke", () => {
         deleteEntry={vi.fn()}
       />,
     );
-    /* Start the inline editor, make an unsaved edit, then move up. */
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
+    /* U29: the inline editor renders on mount — make an unsaved edit, then
+       move the session up. */
     const inline = await screen.findByLabelText("Document content — paste the whole file here");
     await user.type(inline, " + inline edit");
     await user.click(screen.getByRole("button", { name: "Open the full document editor" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.getAttribute("aria-label")).toBe("Edit document FAKE Credentials file");
-    /* The carried draft (inline edit included) seeds the modal — and the
-       inline session behind it is closed, so only the modal's editor lives. */
+    /* The carried draft (inline edit included) seeds the modal — the inline
+       session behind it reset to the stored document (U29: the editor stays
+       open; the session itself moved up), so the words live in the modal. */
     const editor = within(dialog).getByLabelText("Document content — paste the whole file here");
     expect((editor as HTMLTextAreaElement).value).toContain(" + inline edit");
     /* Edit in the modal and save: byte-exact through setGroupDocument. */

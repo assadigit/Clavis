@@ -298,11 +298,14 @@ function setupDoc() {
 }
 
 describe("GroupEditor document panel — Full editor hand-off", () => {
-  it("carries the inline draft (unsaved edits included) up with the group id and closes the inline session", async () => {
+  /* U29 (UX Round 3 S2): the editor renders on mount — the reveal click is
+     gone from every flow in this suite; the launch button resets the inline
+     session to the stored baseline (the §56 semantics, now visible as
+     edit-in-place rather than a closed panel). */
+  it("carries the inline draft (unsaved edits included) up with the group id and resets the inline session to the stored document", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { onOpenDocumentEditor } = setupDoc();
-    /* Start the inline editor (the pencil on the stats row). */
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
+    /* The editor is the panel's default content — no reveal click exists. */
     const inline = await screen.findByLabelText("Document content — paste the whole file here");
     expect((inline as HTMLTextAreaElement).value).toContain("FAKE doc line 1");
     /* An unsaved inline edit must survive the move into the full editor. */
@@ -312,15 +315,15 @@ describe("GroupEditor document panel — Full editor hand-off", () => {
     const [groupId, carried] = vi.mocked(onOpenDocumentEditor).mock.calls[0];
     expect(groupId).toBe("fake-doc-group-1");
     expect(carried).toContain(" + edited inline");
-    /* The inline editing session is closed: its editor and the launch
-       button are gone; the pencil is back. */
-    expect(screen.queryByLabelText("Document content — paste the whole file here")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Open the full document editor" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Replace the stored document" })).toBeTruthy();
+    /* The inline session moved up: the editor speaks the STORED document
+     again (the carry lives in the modal now) — and the retired reveal
+     button never returns. */
+    await waitFor(() => expect((screen.getByLabelText("Document content — paste the whole file here") as HTMLTextAreaElement).value).not.toContain(" + edited inline"));
+    expect((screen.getByLabelText("Document content — paste the whole file here") as HTMLTextAreaElement).value).toContain("FAKE doc line 1");
+    expect(screen.getByRole("button", { name: "Open the full document editor" })).toBeTruthy();
   });
 
   it("renders no Full editor button when the handler is not wired", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const base = state();
     base.data.groups = [docGroup()];
     const call = vi.fn(async (action: string) => {
@@ -343,7 +346,6 @@ describe("GroupEditor document panel — Full editor hand-off", () => {
         onCancelCreate={vi.fn()}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
     await screen.findByLabelText("Document content — paste the whole file here");
     expect(screen.queryByRole("button", { name: "Open the full document editor" })).toBeNull();
   });
@@ -351,9 +353,7 @@ describe("GroupEditor document panel — Full editor hand-off", () => {
   /* v1.16.0 (DECISIONS §58): the owner asked for the bold "Replace
      document" label and the dim "Loaded"/"Edited" status chip to go. */
   it("shows neither the 'Replace document' label nor the 'Loaded/Edited' chip in the inline editor", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setupDoc();
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
     await screen.findByLabelText("Document content — paste the whole file here");
     expect(screen.queryByText("Replace document")).toBeNull();
     expect(screen.queryByText("Loaded")).toBeNull();
@@ -460,19 +460,19 @@ describe("GroupEditor document panel — dual mode", () => {
   }
 
   it("shows the rich hint for a rich document and opens the inline editor in rich mode", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setupRichDoc();
-    expect(screen.getByText(/Rich text — formatting is kept in Clavis/i)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
+    /* U29: the editor renders on mount in the STORED mode — rich for a
+       rich document; the hint under it is the editor's own (S7's single
+       visible hint). */
     const ed = await screen.findByRole("textbox", { name: "Document content" });
     expect(ed.textContent).toContain("FAKE launch brief 🚀");
     expect(screen.getByRole("button", { name: "Bold" })).toBeTruthy();
+    expect(screen.getByText(/Rich text — formatting is kept in Clavis/i)).toBeTruthy();
   });
 
   it("flips a plain inline draft to rich and carries the mode up to the full editor", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { onOpenDocumentEditor } = setupPlainDoc();
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
     await screen.findByLabelText("Document content — paste the whole file here");
     /* The stored FAKE doc is plain: flip it to rich — the words become one
        div per line, toolbar appears. */
@@ -490,7 +490,6 @@ describe("GroupEditor document panel — dual mode", () => {
   it("saves an inline rich draft under the sentinel through setGroupDocument", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setupRichDoc();
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
     const ed = await screen.findByRole("textbox", { name: "Document content" });
     ed.innerHTML = "<div><b>FAKE</b> edited inline ✅</div>";
     fireEvent.input(ed);
@@ -718,18 +717,48 @@ describe("GroupEditor — S7 the sidebar title's click-to-edit (editors/inline-t
 });
 
 describe("GroupEditor document panel — S7 the edit-time hint dedupe", () => {
-  it("while editing, the panel-level hint row is hidden — the editor's own hint is the one visible", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it("with the editor open (U29's default), the panel-level hint row is hidden — the editor's own hint is the one visible", async () => {
     setupDoc();
     await screen.findByRole("heading", { name: "FAKE Credentials file" });
-    /* Closed state: the stored-verbatim hint speaks once. */
-    expect(screen.getByText(/stored verbatim/i)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
+    /* The editor renders on mount: the panel-level stored-verbatim row is
+       gone (it renders only when the editor area does not); the editor's
+       own hint (the overwrite note, plain mode) is the single hint. */
     await screen.findByLabelText("Document content — paste the whole file here");
-    /* Editing: the panel-level row is gone; the editor's own hint
-       (the overwrite note, plain mode) is the single hint. */
     expect(screen.queryByText(/stored verbatim/i)).toBeNull();
     expect(screen.getByText(/Save overwrites the stored document/i)).toBeTruthy();
+  });
+
+  it("a FAILED fetch degrades to the closed-era panel — the stored hint speaks, never a dead editor", async () => {
+    const base = state();
+    base.data.groups = [docGroup()];
+    const call = vi.fn(async (action: string) => {
+      if (action === "getGroupDocument") {
+        return { ok: false, status: 500 };
+      }
+      return { ok: true, status: 200 };
+    }) as unknown as CallFn;
+    render(
+      <GroupEditor
+        mode="edit"
+        state={base}
+        call={call}
+        readOnly={false}
+        group={docGroup()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onManageItems={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    await screen.findByRole("heading", { name: "FAKE Credentials file" });
+    await waitFor(() => expect(screen.queryByText(/Loading…/)).toBeNull());
+    /* No editor area renders on a failed fetch — the panel-level hint and
+       the stats/toggle stay, exactly the reveal era's closed panel. */
+    expect(screen.queryByLabelText("Document content — paste the whole file here")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Document content" })).toBeNull();
+    expect(screen.getByText(/stored verbatim/i)).toBeTruthy();
+    expect(screen.getByText(/57 characters/i)).toBeTruthy();
   });
 });
 
@@ -770,7 +799,6 @@ describe("GroupEditor document panel — S7 the byte-exact inline round-trip (tr
       />,
     );
     await screen.findByRole("heading", { name: "FAKE Tricky doc" });
-    await user.click(screen.getByRole("button", { name: "Replace the stored document" }));
     const editor = await screen.findByLabelText("Document content — paste the whole file here");
     expect((editor as HTMLTextAreaElement).value).toBe(tricky);
     /* A real tail edit (the honest dirty path — a round-trip that lands

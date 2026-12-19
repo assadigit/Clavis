@@ -7,7 +7,7 @@
  * document as clean PLAIN text (backend-side copy with the §5.2 privacy
  * formats; rich documents are stripped to their words by the backend), the
  * size stats, the Secret toggle (clipboard-history exclusion) and the
- * re-paste editor that saves over the stored document byte-exact.
+ * editor that saves over the stored document byte-exact.
  *
  * v1.15.0: the editor is dual-mode — the plain byte-exact TextArea, or the
  * rich WYSIWYG editor (Bold/Italic/Emoji/Alignment…). The mode lives in the
@@ -15,17 +15,27 @@
  * extra plumbing and a plain document never changes form until the owner
  * flips the switch. Rich → plain with formatting present asks first.
  *
- * S7 (2026-12-17, MASTER-SPEC "Document"): targeted polish only — the
- * panel-level hint row hides while the editor is open (the editor carries
- * its own mode hint; a rich document showed the same sentence twice). The
- * copy button, stats, save/cancel semantics and the byte-exact contract
- * are untouched.
+ * S7 (2026-12-17, MASTER-SPEC "Document"): the panel-level hint row hides
+ * while the editor is open (the editor carries its own mode hint; a rich
+ * document showed the same sentence twice).
+ *
+ * UX Round 3 S2 (U29): the editor is the panel's DEFAULT content — the
+ * fetch that the retired "Edit document" reveal used to trigger is now
+ * the panel's own MOUNT effect (request-id guarded; the manager's
+ * key={id-updatedAt} remount re-runs it on every group change and every
+ * save, so the baseline stays honest), the toolbar + editor render
+ * immediately, save/cancel sit right under it, and the ghost reveal button
+ * is gone. An EMPTY document group opens ready to receive the paste — the
+ * caret waits in the empty plain editor, the placeholder visible. The §57
+ * mode toggle and the byte-exact save contract are untouched; a failed
+ * fetch degrades to the reveal-era closed panel (Copy/stats/toggle + the
+ * stored hint), never a dead editor.
  */
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Copy, FileText, Maximize2, Pencil, Save, X } from "lucide-react";
+import { Copy, FileText, Maximize2, Save, X } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { Group } from "@/lib/clavis/types";
@@ -54,13 +64,14 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
   /* The document text lives in the backend only; both the copy fallback and
      the editor fetch it on demand ("getGroupDocument"), mirroring how the
      item editor fetches one value. */
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [mode, setMode] = useState<DocMode>("plain");
   /* The document as loaded — the dirty baseline (a mode round-trip that
      lands on the identical string is not dirty). */
   const [baseline, setBaseline] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  /* U29: the fetch starts on mount — loading begins true so the first
+     paint already speaks it. */
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [manual, setManual] = useState<string | null>(null);
   /* v1.15.0 (§57): the rich → plain formatting-loss guard. */
@@ -68,6 +79,30 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
   const editRequestId = useRef(0);
 
   const dirty = draft !== null && baseline !== null && draft !== baseline;
+
+  /* U29: the mount fetch — the request-id guard kills a response that
+     lands after an unmount or a re-run (the group editor remounts on every
+     group change AND on every save — key={id-updatedAt} — so this effect
+     re-seeds the panel with the freshly stored document each time). */
+  useEffect(() => {
+    const req = ++editRequestId.current;
+    setLoading(true);
+    void (async () => {
+      const res = await call("getGroupDocument", { id: group.id });
+      if (req !== editRequestId.current) return;
+      setLoading(false);
+      if (res.ok && typeof res.document === "string") {
+        setDraft(res.document);
+        setBaseline(res.document);
+        setMode(isRichDoc(res.document) ? "rich" : "plain");
+      } else {
+        /* A failed fetch degrades to the closed-era panel (no editor) —
+           never a dead editor and never a fake empty one. */
+        setDraft(null);
+        setBaseline(null);
+      }
+    })();
+  }, [group.id, call]);
 
   async function copyDocument() {
     /* Backend-side copy: the document's bytes never enter the webview on
@@ -93,28 +128,14 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
     }
   }
 
-  async function startEditing() {
-    if (editing) return;
-    setEditing(true);
-    setLoading(true);
-    const req = ++editRequestId.current;
-    const res = await call("getGroupDocument", { id: group.id });
-    if (req !== editRequestId.current) return;
-    setLoading(false);
-    if (res.ok && typeof res.document === "string") {
-      setDraft(res.document);
-      setBaseline(res.document);
-      setMode(isRichDoc(res.document) ? "rich" : "plain");
-    } else {
-      setEditing(false);
-    }
-  }
-
+  /* U29: the editor stays open — Cancel resets the draft to the stored
+     baseline (the mode rides the draft string, so it resets with it);
+     only the §57 strip guard closes. */
   function cancelEditing() {
-    editRequestId.current++;
-    setEditing(false);
-    setDraft(null);
-    setBaseline(null);
+    if (baseline !== null) {
+      setDraft(baseline);
+      setMode(isRichDoc(baseline) ? "rich" : "plain");
+    }
     setConfirmStrip(false);
   }
 
@@ -163,9 +184,12 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
     setSaving(false);
     if (res.ok) {
       toast.success(t.doc.saved(group.name));
-      setEditing(false);
-      setDraft(null);
-      setBaseline(null);
+      /* The save bumps updatedAt → the manager re-keys the group editor →
+         this panel remounts and re-fetches the stored document (the
+         editor stays open with the fresh baseline — U29's edit-in-place
+         close). The local state below is only the in-flight fallback. */
+      setDraft(payload);
+      setBaseline(payload);
     }
   }
 
@@ -182,13 +206,12 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         ariaLabel={t.docPanel.copyEntire}
         style={{ alignSelf: "flex-start", minWidth: "calc(var(--space-6) * 8)" }}
       />
-      {/* S7 (MASTER-SPEC "Document": targeted polish only): this panel-level
-          hint row hides while the editor is open — the editor carries its
-          own mode hint directly under the text area, and for a rich
-          document the SAME sentence rendered twice (panel row + editor
-          row). One hint stays visible at all times; the words are
-          untouched. */}
-      {!editing ? (
+      {/* S7 + U29: the panel-level hint row renders only while the editor
+          area does NOT (a failed fetch) — the editor carries its own mode
+          hint directly under the text area, and for a rich document the
+          SAME sentence rendered twice (panel row + editor row). One hint
+          stays visible at all times; the words are untouched. */}
+      {!loading && draft === null ? (
         <FieldHint>
           {group.docRich
             ? t.doc.richHint
@@ -201,16 +224,6 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
           {t.doc.stats(docChars, docLines)}
         </span>
-        {!readOnly && !editing ? (
-          <Btn
-            variant="ghost"
-            icon={Pencil}
-            label={t.docPanel.editDocument}
-            onClick={() => void startEditing()}
-            ariaLabel={t.docPanel.replaceDocument}
-            style={{ marginInlineStart: "auto",   /* logical (§120): far end in either direction */ padding: "calc(var(--space-1) / 2) var(--space-2)" }}
-          />
-        ) : null}
       </div>
 
       <Toggle
@@ -221,19 +234,23 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         disabled={readOnly}
       />
 
-      {editing ? (
+      {/* U29: the editor renders immediately — the mount fetch seeds it.
+          While loading the panel speaks the status line; the toolbar +
+          editor + save/cancel land right under the options above. */}
+      {loading ? (
+        <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }} role="status">
+          {t.common.loading}
+        </p>
+      ) : draft !== null ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          {/* v1.16.0: the row that carried the bold "Replace document" label
-              and the disabled "Loaded/Edited" chip (owner request: both
-              removed). What remains is the §56 launch button, right-aligned;
-              with no handler wired the row renders nothing at all. */}
+          {/* v1.14.0 (§56): the launch button at the owner's marked spot —
+              moves this editing session (draft included) into the
+              full-modal editor; the inline session resets to the stored
+              baseline so no stale draft can overwrite a save made up there.
+              The mode travels inside the draft string itself (§57).
+              Not disabled in read-only: it opens the read-only full view. */}
           {onOpenFullEditor ? (
             <div className="flex items-center justify-end" style={{ gap: "var(--space-1)", flexShrink: 0 }}>
-              {/* v1.14.0 (§56): the launch button at the owner's marked spot —
-                  moves this editing session (draft included) into the
-                  full-modal editor; the inline session closes so no stale
-                  draft can overwrite a save made up there. The mode travels
-                  inside the draft string itself (§57). */}
               <Btn
                 variant="ghost"
                 icon={Maximize2}
@@ -249,53 +266,51 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
               />
             </div>
           ) : null}
-          {loading || draft === null ? (
-            <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }} role="status">
-              {t.common.loading}
-            </p>
+          <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
+          {mode === "plain" ? (
+            <TextArea
+              font="mono"
+              dir="auto"
+              /* U29: an EMPTY document opens ready to receive the paste —
+                 the caret waits in the editor (a document with content
+                 never steals focus from the list). */
+              autoFocus={draft === "" && !readOnly}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              disabled={readOnly || saving}
+              rows={12}
+              spellCheck={false}
+              aria-label={t.docPanel.contentAria}
+              placeholder={t.docPanel.pastePlaceholder}
+              style={{ fontSize: "var(--text-sm)" }}
+            />
           ) : (
-            <>
-              <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
-              {mode === "plain" ? (
-                <TextArea
-                  font="mono"
-                  dir="auto"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  disabled={readOnly || saving}
-                  rows={12}
-                  spellCheck={false}
-                  aria-label={t.docPanel.contentAria}
-                  placeholder={t.docPanel.pastePlaceholder}
-                  style={{ fontSize: "var(--text-sm)" }}
-                />
-              ) : (
-                <RichTextEditor
-                  value={htmlFromRichDoc(draft)}
-                  onChange={(html) => setDraft(richDocFromHtml(html))}
-                  disabled={readOnly || saving}
-                  ariaLabel={t.docPanel.contentLabel}
-                  placeholder={t.docPanel.richPlaceholder}
-                  rows={12}
-                />
-              )}
-              <FieldHint>
-                {mode === "rich"
-                  ? t.doc.richHint
-                  : t.docPanel.overwriteNote}
-              </FieldHint>
-              <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
-                <Btn
-                  variant="success"
-                  icon={Save}
-                  label={saving ? t.common.saving : t.docPanel.saveDocument}
-                  onClick={() => void saveDocument()}
-                  disabled={saving || !dirty}
-                />
-                <Btn variant="ghost" icon={X} label={t.common.cancel} onClick={cancelEditing} disabled={saving} />
-              </div>
-            </>
+            <RichTextEditor
+              value={htmlFromRichDoc(draft)}
+              onChange={(html) => setDraft(richDocFromHtml(html))}
+              disabled={readOnly || saving}
+              ariaLabel={t.docPanel.contentLabel}
+              placeholder={t.docPanel.richPlaceholder}
+              rows={12}
+            />
           )}
+          <FieldHint>
+            {mode === "rich"
+              ? t.doc.richHint
+              : t.docPanel.overwriteNote}
+          </FieldHint>
+          {!readOnly ? (
+            <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
+              <Btn
+                variant="success"
+                icon={Save}
+                label={saving ? t.common.saving : t.docPanel.saveDocument}
+                onClick={() => void saveDocument()}
+                disabled={saving || !dirty}
+              />
+              <Btn variant="ghost" icon={X} label={t.common.cancel} onClick={cancelEditing} disabled={saving} />
+            </div>
+          ) : null}
         </div>
       ) : null}
 

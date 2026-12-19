@@ -348,8 +348,6 @@ export const en = {
     copyPlainTitle: "Copy the document as plain text (formatting is not included)",
     copyEntire: "Copy the entire document",
     storedVerbatim: "The whole pasted file is stored verbatim — every character, line break and blank line. Copy hands back the identical bytes.",
-    editDocument: "Edit document",
-    replaceDocument: "Replace the stored document",
     fullEditor: "Full editor",
     openFullEditor: "Open the full document editor",
     contentAria: "Document content — paste the whole file here",
