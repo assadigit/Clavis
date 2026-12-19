@@ -58,7 +58,10 @@ type NewItem struct {
 	Name string
 	// Icon is the §88 emoji: stored VERBATIM, never trimmed — "" stays
 	// absent (omitempty), the mobile's `icon: input.icon || undefined`.
-	Icon       string
+	Icon string
+	// IconName is the curated lucide pack (UX Round 2 §3.16/U21):
+	// the Icon rule — verbatim, never trimmed, "" stays absent.
+	IconName   string
 	Value      string
 	Key        string
 	Note       string
@@ -81,7 +84,10 @@ type ItemPatch struct {
 	Name *string
 	// Icon (§88): nil = keep; non-nil = set VERBATIM — "" clears (the
 	// mobile store.ts applyItemPatch "undefined keeps; '' clears" rule).
-	Icon       *string
+	Icon *string
+	// IconName (UX Round 2 §3.16/U21): the Icon patch rule — nil keeps;
+	// non-nil sets VERBATIM, "" clears (back to the type glyph).
+	IconName   *string
 	Key        *string
 	Value      *string
 	Note       *string
@@ -103,6 +109,7 @@ type NewGroup struct {
 	Name string
 	// Icon (§88): the NewItem.Icon rule — verbatim, never trimmed.
 	Icon       string
+	IconName   string
 	CategoryID *string
 	Tags       []string
 	Pinned     bool
@@ -119,6 +126,7 @@ type GroupPatch struct {
 	// Icon (§88): nil = keep; non-nil = set VERBATIM — "" clears (the
 	// mobile store.ts UpdateGroup "undefined keeps; '' clears" rule).
 	Icon       *string
+	IconName   *string
 	CategoryID *string
 	Tags       *[]string
 	Pinned     *bool
@@ -951,7 +959,8 @@ func (s *Store) CreateItem(input NewItem) (Item, error) {
 	item := Item{
 		ID:         s.newID(),
 		Name:       strings.TrimSpace(input.Name),
-		Icon:       input.Icon, // §88 verbatim, never trimmed
+		Icon:       input.Icon,     // §88 verbatim, never trimmed
+		IconName:   input.IconName, // U21 verbatim, never trimmed
 		Key:        strings.TrimSpace(input.Key),
 		Value:      input.Value,
 		Note:       input.Note,
@@ -1019,7 +1028,8 @@ func (s *Store) CreateItemInGroup(groupID string, input NewItem) (Item, error) {
 	item := Item{
 		ID:         s.newID(),
 		Name:       name,
-		Icon:       input.Icon, // §88 verbatim, never trimmed
+		Icon:       input.Icon,     // §88 verbatim, never trimmed
+		IconName:   input.IconName, // U21 verbatim, never trimmed
 		Key:        strings.TrimSpace(input.Key),
 		Value:      input.Value,
 		Note:       input.Note,
@@ -1097,6 +1107,11 @@ func applyItemPatch(item *Item, patch ItemPatch) {
 	// keeps the key absent in the file, the mobile's rule).
 	if patch.Icon != nil {
 		item.Icon = *patch.Icon
+	}
+	// IconName (U21): the Icon patch rule — nil keeps, non-nil sets
+	// VERBATIM, "" clears back to the glyph.
+	if patch.IconName != nil {
+		item.IconName = *patch.IconName
 	}
 	if patch.Key != nil {
 		item.Key = strings.TrimSpace(*patch.Key)
@@ -1268,7 +1283,8 @@ func (s *Store) CreateGroupFromEnv(input NewGroup, text string) (Group, error) {
 	group := Group{
 		ID:         s.newID(),
 		Name:       name,
-		Icon:       input.Icon, // §88 verbatim, never trimmed
+		Icon:       input.Icon,     // §88 verbatim, never trimmed
+		IconName:   input.IconName, // U21 verbatim, never trimmed
 		CategoryID: categoryID,
 		Tags:       cleanTags(input.Tags),
 		ItemIDs:    itemIDs,
@@ -1310,7 +1326,8 @@ func (s *Store) CreateGroupFromDoc(input NewGroup, document string) (Group, erro
 	group := Group{
 		ID:         s.newID(),
 		Name:       name,
-		Icon:       input.Icon, // §88 verbatim, never trimmed
+		Icon:       input.Icon,     // §88 verbatim, never trimmed
+		IconName:   input.IconName, // U21 verbatim, never trimmed
 		CategoryID: categoryID,
 		Tags:       cleanTags(input.Tags),
 		ItemIDs:    []string{},
@@ -1370,7 +1387,8 @@ func (s *Store) CreateGroup(input NewGroup) (Group, error) {
 	group := Group{
 		ID:         s.newID(),
 		Name:       strings.TrimSpace(input.Name),
-		Icon:       input.Icon, // §88 verbatim, never trimmed
+		Icon:       input.Icon,     // §88 verbatim, never trimmed
+		IconName:   input.IconName, // U21 verbatim, never trimmed
 		CategoryID: categoryID,
 		Tags:       cleanTags(input.Tags),
 		ItemIDs:    itemIDs,
@@ -1403,6 +1421,11 @@ func (s *Store) UpdateGroup(id string, patch GroupPatch) error {
 	// mobile store.ts UpdateGroup rule).
 	if patch.Icon != nil {
 		group.Icon = *patch.Icon
+	}
+	// IconName (U21): the Icon patch rule — nil keeps, non-nil sets
+	// VERBATIM, "" clears back to the glyph.
+	if patch.IconName != nil {
+		group.IconName = *patch.IconName
 	}
 	if patch.CategoryID != nil {
 		if *patch.CategoryID == "" {

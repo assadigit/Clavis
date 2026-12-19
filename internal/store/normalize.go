@@ -151,7 +151,8 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 		items = append(items, Item{
 			ID:         id,
 			Name:       normStr(i["name"]),
-			Icon:       normStr(i["icon"]), // §88, learned v1.17.0 §59
+			Icon:       normStr(i["icon"]),     // §88, learned v1.17.0 §59
+			IconName:   normStr(i["iconName"]), // U21, learned v1.32.0 (stray names ride verbatim — the frontend falls back)
 			Key:        normStr(i["key"]),
 			Value:      normStr(i["value"]),
 			Note:       normStr(i["note"]),
@@ -192,7 +193,8 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 		groups = append(groups, Group{
 			ID:         id,
 			Name:       normStr(gr["name"]),
-			Icon:       normStr(gr["icon"]), // §88, learned v1.17.0 §59
+			Icon:       normStr(gr["icon"]),     // §88, learned v1.17.0 §59
+			IconName:   normStr(gr["iconName"]), // U21, learned v1.32.0
 			CategoryID: normStrPtr(gr["categoryId"]),
 			Tags:       normStrArr(gr["tags"]),
 			ItemIDs:    normStrArr(gr["itemIds"]),

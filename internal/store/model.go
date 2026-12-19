@@ -157,7 +157,16 @@ type Item struct {
 	// field rides every write verb). The byte-compat contract is
 	// untouched: still omitempty, still verbatim, still never trimmed.
 	Icon string `json:"icon,omitempty"`
-	Key  string `json:"key"`
+	// IconName is a curated lucide icon picked on the desktop (UX Round 2
+	// §3.16/U21, v1.32.0). Same shape and rules as Icon: stored VERBATIM,
+	// never trimmed, "" stays absent (omitempty) — and old builds that
+	// predate the field simply ignore the unknown key on load (§4.2
+	// lenient loading), like every additive field before it. The DESKTOP
+	// renders it ahead of the emoji (EntryTile order: iconName → icon →
+	// the type glyph); the MOBILE ignores it until its own catch-up round
+	// (DECISIONS §142 — known limitation, recorded in the handoff).
+	IconName string `json:"iconName,omitempty"`
+	Key      string `json:"key"`
 	// Value is the item's payload. Never in the state snapshot except
 	// for full-visibility items (the one §5.2 envelope exception).
 	Value      string   `json:"value"`
@@ -214,7 +223,11 @@ type Group struct {
 	// Icon is one emoji the owner picked on the phone (the mobile's §88) —
 	// the Item.Icon shape and rules; v1.17.0 (DECISIONS §59) preserves it
 	// verbatim so this repo stops stripping the phone's icons on re-save.
-	Icon       string   `json:"icon,omitempty"`
+	Icon string `json:"icon,omitempty"`
+	// IconName — Item.IconName's own shape and rules (UX Round 2
+	// §3.16/U21, v1.32.0): the curated lucide pack, verbatim, never
+	// trimmed, "" absent (omitempty), ignored by old builds on load.
+	IconName   string   `json:"iconName,omitempty"`
 	CategoryID *string  `json:"categoryId"`
 	Tags       []string `json:"tags"`
 	ItemIDs    []string `json:"itemIds"`
