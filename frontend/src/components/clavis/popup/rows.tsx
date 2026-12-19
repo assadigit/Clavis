@@ -49,7 +49,7 @@ import type { ContentMatchesState } from "@/lib/clavis/content-search";
 import type { SearchEntry } from "@/lib/clavis/search";
 import type { Group, Item, VaultData } from "@/lib/clavis/types";
 import { groupById, groupMemberKeys, metaLine, rowPreview, subtreeCounts } from "../derive";
-import { EntryTypeIcon, Ix } from "../icons";
+import { EntryTypeIcon, Ix, resolveIconGlyph } from "../icons";
 import { HighlightText, MatchChip } from "../entry-list/search-row-bits";
 
 /** How many rows the default (empty-query) list shows. */
@@ -159,10 +159,10 @@ function entryToRow(
     if (g && g.mode === "document") {
       /* Whole-document groups carry a file, not members (§40). */
       const stats = `document · ${(g.docChars ?? 0).toLocaleString()} chars`;
-      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, icon: g.icon, preview: stats, match };
+      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, icon: g.icon, iconName: g.iconName, preview: stats, match };
     }
     const count = g ? g.itemIds.filter((id) => itemMap.has(id)).length : 0;
-    return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: false, icon: g?.icon, preview: `${count} items`, match };
+    return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: false, icon: g?.icon, iconName: g?.iconName, preview: `${count} items`, match };
   }
   const it = itemMap.get(e.id);
   return {
@@ -172,6 +172,7 @@ function entryToRow(
     meta: metaLine(e.categoryName, e.tags),
     isSecret: it?.isSecret ?? false,
     icon: it?.icon,
+    iconName: it?.iconName,
     // v1.17.0 §59: full items preview their value (the envelope exception);
     // partial items show dots + the gated hint.
     preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
@@ -218,6 +219,7 @@ export function buildLocationRows(
         meta: keyById.get(e.id) ?? it?.key ?? "",
         isSecret: it?.isSecret ?? false,
         icon: it?.icon,
+        iconName: it?.iconName,
         preview: rowPreview({ isSecret: it?.isSecret ?? false, valueLast4: it?.valueLast4, visibility: it?.visibility, value: it?.value }),
         match: compactMatch(query, e, content),
       };
@@ -276,6 +278,9 @@ export interface PopupRow {
   preview: string;
   /* §128 W5: the picked emoji (§88), rendered at the row's lead. */
   icon?: string;
+  /* UX Round 2 §3.16/U21: the curated lucide name — the lead's first
+   * choice (unknown names fall back to the emoji/type glyph). */
+  iconName?: string;
   /* S4 (2026-12-17): the COMPACT match context — present ONLY under a
    * worded query (compactMatch guards it), so the empty-query rows
    * render byte-for-byte as before. Derived by lib/clavis/search-match
@@ -347,7 +352,11 @@ export function PopupRows({
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onActivate(i)}
       >
-        {row.icon ? (
+        {/* UX Round 2 §3.16/U21: EntryTile's order (iconName → emoji → type
+            glyph) in the popup's own markup (its rows keep sm glyphs). */}
+        {resolveIconGlyph(row.iconName) ? (
+          <Ix icon={resolveIconGlyph(row.iconName)!} size="sm" />
+        ) : row.icon ? (
           <span className="clavis-icon-tile">
             <span className="clavis-icon-emoji">{row.icon}</span>
           </span>

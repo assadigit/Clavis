@@ -22,18 +22,21 @@ export interface DeletedEntry {
   key: string;
   /** §128 W5: the picked emoji (§88), shown in the trash rows. */
   icon?: string;
+  /** UX Round 2 §3.16/U21: the curated lucide name (the trash rows ride
+   *  the same EntryTile chain). */
+  iconName?: string;
 }
 
 export function deletedEntries(data: VaultData): DeletedEntry[] {
   const out: DeletedEntry[] = [];
   for (const i of data.items) {
     if (i.deletedAt) {
-      out.push({ kind: "item", id: i.id, name: i.name, deletedAt: i.deletedAt, isSecret: i.isSecret, key: i.key, icon: i.icon });
+      out.push({ kind: "item", id: i.id, name: i.name, deletedAt: i.deletedAt, isSecret: i.isSecret, key: i.key, icon: i.icon, iconName: i.iconName });
     }
   }
   for (const g of data.groups) {
     if (g.deletedAt) {
-      out.push({ kind: "group", id: g.id, name: g.name, deletedAt: g.deletedAt, isSecret: false, key: "", icon: g.icon });
+      out.push({ kind: "group", id: g.id, name: g.name, deletedAt: g.deletedAt, isSecret: false, key: "", icon: g.icon, iconName: g.iconName });
     }
   }
   out.sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));

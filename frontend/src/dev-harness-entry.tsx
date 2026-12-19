@@ -188,6 +188,9 @@ function makeVault(): HarnessVault {
           shared: true,
           useCount: 12,
           lastUsedAt: T0,
+          /* U21 harness data: the pack glyph on a SECRET item (beats its Key
+             type glyph — the capture proves the override). */
+          iconName: "Github",
         }),
         fakeItem({
           id: "fake-item-2",
@@ -213,6 +216,8 @@ function makeVault(): HarnessVault {
              one envelope exception) and rows show it in the open. */
           visibility: "full",
           value: "FAKE-grafana-token-9988776655",
+          /* U21 harness data: a monitoring icon on a full-visibility token. */
+          iconName: "Activity",
         }),
         fakeItem({
           id: "fake-item-4",
@@ -252,6 +257,9 @@ function makeVault(): HarnessVault {
           visibility: "full",
           value: "Sift the flour with two teaspoons of cinnamon and a pinch of salt, then fold the butter in slowly and rest the dough for thirty minutes before rolling it out thin.",
           useCount: 0,
+          /* U21 harness data: the audit's own example — a recipe note with a
+             food icon (the owner's ask, verbatim). */
+          iconName: "Utensils",
         }),
         /* UX Round 2 S4 (U16): the Farsi-content fixture — full visibility
            crosses the value in state (the §59 exception, the S3 pattern);
@@ -282,7 +290,7 @@ function makeVault(): HarnessVault {
         /* v1.18.0 §61 harness data: one group under a folder (with two
            members — reference semantics render the items twice), one root-
            level group with a member — exactly the owner's sketch shapes. */
-        fakeGroup("fake-group-1", "FAKE Deploy set", ["fake-item-1", "fake-item-3"], "c1"),
+        { ...fakeGroup("fake-group-1", "FAKE Deploy set", ["fake-item-1", "fake-item-3"], "c1"), iconName: "Rocket" }, /* U21 harness data: a GROUP carrying the pack (Rocket). */
         fakeGroup("fake-group-2", "FAKE Side project", ["fake-item-2"], null),
         {
           id: "fake-doc-group-1",
@@ -570,6 +578,10 @@ function HarnessRoot() {
           .map((f) => ({ name: String(f.name ?? "").trim(), value: String(f.value ?? "") }))
           .filter((f) => f.name !== "" || f.value !== "");
         const inVis = String(input.visibility ?? "");
+        /* §88 + U21: the icon fields ride create with the mobile's own
+           `|| undefined` shape ("" stays absent — omitempty both sides). */
+        const inIcon = String(input.icon ?? "");
+        const inIconName = String(input.iconName ?? "");
         const item = fakeItem({
           id,
           name: String(input.name ?? "Untitled"),
@@ -579,6 +591,8 @@ function HarnessRoot() {
           isSecret: Boolean(input.isSecret),
           shared: Boolean(input.shared),
           note: String(input.note ?? ""),
+          ...(inIcon !== "" ? { icon: inIcon } : {}),
+          ...(inIconName !== "" ? { iconName: inIconName } : {}),
           ...(inFields.length > 0
             ? { fields: inFields.map((f) => ({ name: f.name })), fieldsCount: inFields.length }
             : {}),

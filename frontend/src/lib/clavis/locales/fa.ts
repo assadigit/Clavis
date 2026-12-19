@@ -368,6 +368,29 @@ export const fa: Strings = {
     pickTitle: "انتخاب نماد",
   },
 
+  /* ---- انتخابگر نمادهای گزینش‌شده (U21، دور دوم رابط کاربری) ---- */
+  iconPicker: {
+    pickerAria: "انتخابگر نماد",
+    title: "نماد",
+    pickTitle: "انتخاب نماد",
+    searchAria: "جستجوی نمادها با نام",
+    searchPlaceholder: "جستجوی نمادها…",
+    categoriesAria: "دسته‌های نماد",
+    resultsAria: "نتیجه‌های جستجوی نماد",
+    noMatch: (query: string) => `نمادی با «${query}» مطابق نیست.`,
+    clear: "برداشتن نماد",
+    catFood: "خوراک و نوشیدنی",
+    catTech: "فناوری",
+    catWork: "کار",
+    catHome: "خانه",
+    catTravel: "سفر",
+    catMoney: "پول",
+    catPeople: "مردم",
+    catNature: "طبیعت",
+    catHealth: "سلامت",
+    catSymbols: "نشانه‌ها",
+  },
+
   /* ---- فیلد مقدار ---- */
   valueField: {
     reveal: "نمایش",

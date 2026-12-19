@@ -46,6 +46,12 @@ export interface Item {
    *  desktop preserves and carries it; §128 W5 (v1.29.0) threads it
    *  through the rows and both editors' pickers. */
   icon?: string;
+  /** A curated lucide icon name picked on the desktop (UX Round 2
+   *  §3.16/U21, v1.32.0). Renders AHEAD of the emoji in EntryTile
+   *  (iconName → icon → the type glyph); a name outside the curated
+   *  pack falls back to the type glyph. The mobile ignores the field
+   *  until its own round (DECISIONS §142). */
+  iconName?: string;
   /** Variable name used when a group is copied as NAME=value. May be "". */
   key: string;
   /** "" in the state snapshot — values are redacted at the backend
@@ -96,6 +102,10 @@ export interface Group {
   /** One emoji picked on the phone (the mobile's §88; learned v1.17.0 §59
    *  — preserved, carried, never stripped). */
   icon?: string;
+  /** The desktop's curated lucide icon (UX Round 2 §3.16/U21) — Item.iconName's
+   *  own rules: renders ahead of the emoji, unknown names fall back to the
+   *  type glyph, the mobile ignores it until its own round. */
+  iconName?: string;
   categoryId: string | null;
   tags: string[];
   /** References to items (shared items), in group order. Empty for

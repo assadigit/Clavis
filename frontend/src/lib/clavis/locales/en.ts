@@ -405,6 +405,31 @@ export const en = {
     pickTitle: "Pick an icon",
   },
 
+  /* ---- the curated icon picker (UX Round 2 §3.16/U21) ---- */
+  iconPicker: {
+    pickerAria: "Icon picker",
+    title: "Icon",
+    /* The Shapes trigger's own label — distinct from the emoji trigger's
+       "Icon" so the two icon-only buttons never collide for screen readers. */
+    pickTitle: "Pick an icon",
+    searchAria: "Search icons by name",
+    searchPlaceholder: "Search icons…",
+    categoriesAria: "Icon categories",
+    resultsAria: "Icon search results",
+    noMatch: (query: string) => `No icon matches “${query}”.`,
+    clear: "Remove icon",
+    catFood: "Food & drink",
+    catTech: "Tech",
+    catWork: "Work",
+    catHome: "Home",
+    catTravel: "Travel",
+    catMoney: "Money",
+    catPeople: "People",
+    catNature: "Nature",
+    catHealth: "Health",
+    catSymbols: "Symbols",
+  },
+
   /* ---- value field (§5.5) ---- */
   valueField: {
     reveal: "Reveal",

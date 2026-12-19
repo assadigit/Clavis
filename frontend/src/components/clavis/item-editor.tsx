@@ -31,6 +31,7 @@ import {
   Maximize2,
   MoreHorizontal,
   Plus,
+  Shapes,
   Smile,
   Trash2,
   X,
@@ -46,6 +47,7 @@ import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
 import { EmojiPanel } from "./editors/emoji-picker";
+import { IconPicker } from "./editors/icon-picker";
 import { InlineTitle } from "./editors/inline-title";
 import { RichTextEditor } from "./editors/rich-text-editor";
 import { htmlFromRichDoc, noteFromEditorHtml, noteToEditorHtml, richToPlain } from "./editors/rich-text";
@@ -74,6 +76,9 @@ interface ItemDraft {
   visibility: VisibilityLevel;
   /** §128 W5: the picked emoji (the mobile's §88) — "" = none picked. */
   icon: string;
+  /** UX Round 2 §3.16/U21: the curated lucide name — "" = none picked
+   *  (renders ahead of the emoji; unknown names fall back). */
+  iconName: string;
 }
 
 export interface ItemEditorProps {
@@ -114,6 +119,7 @@ function draftFromItem(item: Item, value: string, fields: CustomField[]): ItemDr
     fields,
     visibility: item.visibility === "partial" || item.visibility === "full" ? item.visibility : "masked",
     icon: item.icon ?? "",
+    iconName: item.iconName ?? "",
   };
 }
 
@@ -132,7 +138,7 @@ export function ItemEditor(props: ItemEditorProps) {
   const [draft, setDraft] = useState<ItemDraft>(() =>
     item
       ? draftFromItem(item, "", [])
-      : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: undefined, shared: false, pinned: false, fields: [], visibility: "masked", icon: "" }
+      : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: undefined, shared: false, pinned: false, fields: [], visibility: "masked", icon: "", iconName: "" }
   );
 
   useEffect(() => {
@@ -164,6 +170,9 @@ export function ItemEditor(props: ItemEditorProps) {
   /* §128 W5: the header tile's emoji picker (the rich-text editor's panel,
      reused at the entry level — pick sets the draft, None clears it). */
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  /* U21: the curated icon pack's panel — one picker open at a time (the
+     two triggers toggle each other, mirroring the emoji pair's behavior). */
+  const [iconPackOpen, setIconPackOpen] = useState(false);
   /* S6 (MASTER-SPEC "Credential"): the three-way visibility control is
      rarely used — it rides behind a compact disclosure whose collapsed
      row names the current mode. Collapsed by default on every mount. */
@@ -202,7 +211,8 @@ export function ItemEditor(props: ItemEditorProps) {
          visibility by level. */
       JSON.stringify(o.fields) !== JSON.stringify(draft.fields) ||
       o.visibility !== draft.visibility ||
-      o.icon !== draft.icon
+      o.icon !== draft.icon ||
+      o.iconName !== (draft.iconName ?? "")
     );
   }, [item, draft, loadedValue, loadedFields]);
 
@@ -279,6 +289,9 @@ export function ItemEditor(props: ItemEditorProps) {
       /* §128 W5: the picked emoji rides the create input / update patch
          (the backend keeps "" = clear, absent = keep, §88 verbatim). */
       icon: draft.icon,
+      /* UX Round 2 §3.16/U21: the curated lucide name — the same
+         ""-clears / absent-keeps convention (§88's own rule). */
+      iconName: draft.iconName,
     };
 
     if (mode === "create") {
@@ -897,7 +910,7 @@ export function ItemEditor(props: ItemEditorProps) {
           ariaLabel={mode === "create" ? t.editorFields.newItem : t.editorFields.editItem(draft.name)}
           title={
             <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
-              <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} />
+              <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} iconName={draft.iconName} />
               <span className="truncate" dir="auto">
                 {mode === "create" ? (draft.name.trim() === "" ? t.editorFields.newItem : draft.name) : draft.name}
               </span>
@@ -910,13 +923,32 @@ export function ItemEditor(props: ItemEditorProps) {
               <button
                 type="button"
                 className="clavis-btn clavis-btn-ghost clavis-focusable"
-                onClick={() => setIconPickerOpen((v) => !v)}
+                onClick={() => {
+                  setIconPickerOpen((v) => !v);
+                  if (iconPackOpen) setIconPackOpen(false);
+                }}
                 aria-label={t.editorFields.icon}
                 title={t.editorFields.iconChangeHint}
                 disabled={readOnly}
                 style={{ padding: "var(--space-1)" }}
               >
                 <Ix icon={Smile} size="sm" />
+              </button>
+              {/* U21: the curated icon pack's trigger (Shapes) — the pickers
+                  are mutually exclusive; the tile previews the live order. */}
+              <button
+                type="button"
+                className="clavis-btn clavis-btn-ghost clavis-focusable"
+                onClick={() => {
+                  setIconPackOpen((v) => !v);
+                  if (iconPickerOpen) setIconPickerOpen(false);
+                }}
+                aria-label={t.iconPicker.pickTitle}
+                title={draft.iconName === "" ? t.iconPicker.pickTitle : `${t.iconPicker.pickTitle}: ${draft.iconName}`}
+                disabled={readOnly}
+                style={{ padding: "var(--space-1)" }}
+              >
+                <Ix icon={Shapes} size="sm" />
               </button>
               {iconPickerOpen ? (
                 <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
@@ -935,6 +967,23 @@ export function ItemEditor(props: ItemEditorProps) {
                   >
                     <span aria-hidden>✕</span>
                     {t.editorFields.iconNone}
+                  </button>
+                </div>
+              ) : null}
+              {iconPackOpen ? (
+                <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
+                  <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} />
+                  <button
+                    type="button"
+                    className="clavis-btn clavis-btn-ghost clavis-focusable"
+                    onClick={() => {
+                      setDraft((d) => ({ ...d, iconName: "" }));
+                      setIconPackOpen(false);
+                    }}
+                    style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
+                  >
+                    <span aria-hidden>✕</span>
+                    {t.iconPicker.clear}
                   </button>
                 </div>
               ) : null}
@@ -978,11 +1027,14 @@ export function ItemEditor(props: ItemEditorProps) {
     >
       <header className="flex flex-col" style={{ gap: "var(--space-2)" }}>
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
-          <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} lg />
+          <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} iconName={draft.iconName} lg />
           <button
             type="button"
             className="clavis-btn clavis-btn-ghost clavis-focusable"
-            onClick={() => setIconPickerOpen((v) => !v)}
+            onClick={() => {
+              setIconPickerOpen((v) => !v);
+              if (iconPackOpen) setIconPackOpen(false);
+            }}
             aria-label={t.editorFields.icon}
             title={draft.icon === "" ? t.editorFields.iconChangeHint : `${t.editorFields.iconChangeHint} — ${t.editorFields.icon}: ${draft.icon}`}
             disabled={readOnly}
@@ -994,6 +1046,24 @@ export function ItemEditor(props: ItemEditorProps) {
             style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
           >
             <Ix icon={Smile} size="sm" />
+          </button>
+          {/* U21: the curated icon pack's trigger (Shapes), beside the emoji
+              trigger — one picker open at a time; the S8 ring-clearance
+              margin rule rides on the emoji trigger alone (this button keeps
+              the title's breathing room via the row's own gap). */}
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            onClick={() => {
+              setIconPackOpen((v) => !v);
+              if (iconPickerOpen) setIconPickerOpen(false);
+            }}
+            aria-label={t.iconPicker.pickTitle}
+            title={draft.iconName === "" ? t.iconPicker.pickTitle : `${t.iconPicker.pickTitle}: ${draft.iconName}`}
+            disabled={readOnly}
+            style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
+          >
+            <Ix icon={Shapes} size="sm" />
           </button>
           {/* S6 (MASTER-SPEC "Detail sidebar: quick-view/quick-edit"): the
               displayed title is click-to-edit — a quiet button in the same
@@ -1051,6 +1121,23 @@ export function ItemEditor(props: ItemEditorProps) {
           >
             <span aria-hidden>✕</span>
             {t.editorFields.iconNone}
+          </button>
+        </div>
+      ) : null}
+      {iconPackOpen ? (
+        <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+          <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} />
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            onClick={() => {
+              setDraft((d) => ({ ...d, iconName: "" }));
+              setIconPackOpen(false);
+            }}
+            style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
+          >
+            <span aria-hidden>✕</span>
+            {t.iconPicker.clear}
           </button>
         </div>
       ) : null}

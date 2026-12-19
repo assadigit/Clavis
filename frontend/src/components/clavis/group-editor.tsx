@@ -18,7 +18,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, Layers, MoreHorizontal, Plus, Smile, Trash2 } from "lucide-react";
+import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, Layers, MoreHorizontal, Plus, Shapes, Smile, Trash2 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
 import { parseCredentialBlock } from "@/lib/clavis/dotenv";
@@ -29,6 +29,7 @@ import type { Selection } from "./app-types";
 import { allTags, formatDateTime, groupMemberKeys, sharedCountMap } from "./derive";
 import { DocumentPanel } from "./group-editor/document-panel";
 import { EmojiPanel } from "./editors/emoji-picker";
+import { IconPicker } from "./editors/icon-picker";
 import { InlineTitle } from "./editors/inline-title";
 import { GroupMemberRow } from "./group-editor/group-member-row";
 import { QuickAddForm } from "./group-editor/quick-add-form";
@@ -63,10 +64,12 @@ interface GroupDraft {
   pinned: boolean;
   /** §128 W5: the picked emoji (the mobile's §88) — "" = none picked. */
   icon: string;
+  /** UX Round 2 §3.16/U21: the curated lucide name — "" = none picked. */
+  iconName: string;
 }
 
 function draftFromGroup(group: Group): GroupDraft {
-  return { name: group.name, categoryId: group.categoryId, tags: group.tags, pinned: group.pinned, icon: group.icon ?? "" };
+  return { name: group.name, categoryId: group.categoryId, tags: group.tags, pinned: group.pinned, icon: group.icon ?? "", iconName: group.iconName ?? "" };
 }
 
 export function GroupEditor(props: GroupEditorProps) {
@@ -77,7 +80,7 @@ export function GroupEditor(props: GroupEditorProps) {
   const [draft, setDraft] = useState<GroupDraft>(() =>
     group
       ? draftFromGroup(group)
-      : { name: "", categoryId: null, tags: [], pinned: false, icon: "" }
+      : { name: "", categoryId: null, tags: [], pinned: false, icon: "", iconName: "" }
   );
   const [saving, setSaving] = useState(false);
   /* Create mode: the two storage modes (v1.5.0 §40). "items" is the classic
@@ -106,6 +109,7 @@ export function GroupEditor(props: GroupEditorProps) {
       o.categoryId !== draft.categoryId ||
       o.pinned !== draft.pinned ||
       o.icon !== draft.icon ||
+      o.iconName !== draft.iconName ||
       o.tags.join("\u0000") !== draft.tags.join("\u0000")
     );
   }, [group, draft]);
@@ -136,6 +140,8 @@ export function GroupEditor(props: GroupEditorProps) {
   /* §128 W5: the header tile's emoji picker (the rich-text editor's panel,
      reused at the entry level — pick sets the draft, None clears it). */
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  /* U21: the curated icon pack's panel — one picker open at a time. */
+  const [iconPackOpen, setIconPackOpen] = useState(false);
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key !== "Enter") return;
@@ -164,7 +170,7 @@ export function GroupEditor(props: GroupEditorProps) {
           return;
         }
         const res = await call("createGroupFromDoc", {
-          input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, isSecret: docSecret, text: docText },
+          input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName, isSecret: docSecret, text: docText },
         });
         setSaving(false);
         if (res.ok && res.id) {
@@ -189,21 +195,21 @@ export function GroupEditor(props: GroupEditorProps) {
       }
       if (text !== "" && credsFound > 0) {
         const res = await call("createGroupFromEnv", {
-          input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, text },
+          input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName, text },
         });
         if (res.ok && res.id) {
           toast.success(t.groupEditor.groupAddedWithCreds(name, credsFound));
           onDone({ kind: "group", id: res.id });
         }
       } else {
-        const res = await call("createGroup", { input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon } });
+        const res = await call("createGroup", { input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName } });
         if (res.ok && res.id) {
           toast.success(t.groupEditor.groupAdded(name));
           onDone({ kind: "group", id: res.id });
         }
       }
     } else if (group) {
-      const res = await call("updateGroup", { id: group.id, patch: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon } });
+      const res = await call("updateGroup", { id: group.id, patch: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName } });
       if (res.ok) toast.success(t.editorToasts.saved(name));
     }
     setSaving(false);
@@ -264,17 +270,36 @@ export function GroupEditor(props: GroupEditorProps) {
       onKeyDown={handleKeyDown}
     >
       <header className="flex items-center" style={{ gap: "var(--space-3)" }}>
-        <EntryTile kind="group" isSecret={false} icon={draft.icon} lg />
+        <EntryTile kind="group" isSecret={false} icon={draft.icon} iconName={draft.iconName} lg />
         <button
           type="button"
           className="clavis-btn clavis-btn-ghost clavis-focusable"
-          onClick={() => setIconPickerOpen((v) => !v)}
+          onClick={() => {
+            setIconPickerOpen((v) => !v);
+            if (iconPackOpen) setIconPackOpen(false);
+          }}
           aria-label={t.editorFields.icon}
           title={draft.icon === "" ? t.editorFields.iconChangeHint : `${t.editorFields.iconChangeHint} — ${t.editorFields.icon}: ${draft.icon}`}
           disabled={readOnly}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
         >
           <Ix icon={Smile} size="sm" />
+        </button>
+        {/* U21: the curated icon pack's trigger (Shapes) — mutually
+            exclusive with the emoji panel. */}
+        <button
+          type="button"
+          className="clavis-btn clavis-btn-ghost clavis-focusable"
+          onClick={() => {
+            setIconPackOpen((v) => !v);
+            if (iconPickerOpen) setIconPickerOpen(false);
+          }}
+          aria-label={t.iconPicker.pickTitle}
+          title={draft.iconName === "" ? t.iconPicker.pickTitle : `${t.iconPicker.pickTitle}: ${draft.iconName}`}
+          disabled={readOnly}
+          style={{ padding: "var(--space-1)", flexShrink: 0 }}
+        >
+          <Ix icon={Shapes} size="sm" />
         </button>
         {/* S7 (the S6-scoped decision the last session left here): the
             group/document sidebar title adopts editors/inline-title.tsx —
@@ -314,6 +339,23 @@ export function GroupEditor(props: GroupEditorProps) {
           >
             <span aria-hidden>✕</span>
             {t.editorFields.iconNone}
+          </button>
+        </div>
+      ) : null}
+      {iconPackOpen ? (
+        <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+          <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} />
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            onClick={() => {
+              setDraft((d) => ({ ...d, iconName: "" }));
+              setIconPackOpen(false);
+            }}
+            style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
+          >
+            <span aria-hidden>✕</span>
+            {t.iconPicker.clear}
           </button>
         </div>
       ) : null}

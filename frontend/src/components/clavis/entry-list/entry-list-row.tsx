@@ -63,6 +63,9 @@ export interface EntryRowData {
   /** §128 W5: the picked emoji (§88) — rendered in the row's lead tile
    *  instead of the type glyph when present. */
   icon?: string;
+  /** UX Round 2 §3.16/U21: the curated lucide name — renders ahead of
+   *  the emoji in the lead tile (unknown names fall back silently). */
+  iconName?: string;
   /** S3 (2026-12-17) + UX Round 2 S3 (U18/U19): the search-match context
    *  — present ONLY in the Manager's search-results state (the tree and
    *  the plain flat rows pass nothing and render byte-for-byte as
@@ -158,7 +161,7 @@ export function EntryListRow({
       onClick={() => onSelect({ kind: row.kind, id: row.id })}
     >
       {tree?.leading}
-      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} />
+      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} iconName={row.iconName} />
       <span
         className="flex min-w-0 flex-1 flex-col"
         style={{

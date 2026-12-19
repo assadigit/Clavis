@@ -74,7 +74,7 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
               className="glass-row flex items-center"
               style={{ gap: "var(--space-3)", padding: "var(--space-2) var(--space-3)" }}
             >
-              <EntryTile kind={e.kind} isSecret={e.isSecret} icon={e.icon} />
+              <EntryTile kind={e.kind} isSecret={e.isSecret} icon={e.icon} iconName={e.iconName} />
               <span className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
                 <span className="truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>
                   {e.name}

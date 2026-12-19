@@ -8,6 +8,7 @@
 import type { CSSProperties } from "react";
 import { Folder, Key, Layers, Type } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { ICON_NAME_SET, ICON_LOOKUP } from "./editors/icon-pack";
 
 export type IconSize = "sm" | "md" | "lg" | "xl";
 
@@ -68,14 +69,27 @@ export function EntryTypeIcon({
   return <Ix icon={Type} size={size} style={style} />;
 }
 
+/** U21 §3.16: resolve a stored iconName to its lucide component through the
+ *  validation set — the ONLY gate (unknown names answer undefined, so the
+ *  caller renders the next step in its chain). Shared by EntryTile and the
+ *  member row's own tile. */
+export function resolveIconGlyph(iconName?: string): LucideIcon | undefined {
+  return iconName !== undefined && ICON_NAME_SET.has(iconName) ? ICON_LOOKUP.get(iconName) : undefined;
+}
+
 /** Bitwarden-style icon tile: the entry type icon inside a bordered square.
  * §128 W5: a picked icon (the mobile's §88, one emoji per entry) renders
  * INSTEAD of the type glyph — the tile keeps its border square, only the
- * glyph swaps. Absent/empty → today's EntryTypeIcon, byte-for-byte. */
+ * glyph swaps. Absent/empty → today's EntryTypeIcon, byte-for-byte.
+ * UX Round 2 §3.16/U21: a curated lucide iconName renders AHEAD of the
+ * emoji (iconName → icon → the type glyph); a name outside the curated
+ * pack falls back through the same chain to the type glyph — old vaults
+ * with stray names never break. */
 export function EntryTile({
   kind,
   isSecret,
   icon,
+  iconName,
   lg,
   style,
 }: {
@@ -83,12 +97,19 @@ export function EntryTile({
   isSecret: boolean;
   /** One emoji the owner picked (the §88 field); "" = no icon picked. */
   icon?: string;
+  /** A curated lucide name (the U21 field); unknown names are ignored. */
+  iconName?: string;
   lg?: boolean;
   style?: CSSProperties;
 }) {
+  /* The validation set is the ONLY render gate — a stray name never
+     renders (it renders the next step in the chain instead). */
+  const glyph = resolveIconGlyph(iconName);
   return (
     <span className="clavis-icon-tile" data-lg={lg ? "true" : undefined} style={style}>
-      {icon ? (
+      {glyph ? (
+        <Ix icon={glyph} size={lg ? "md" : "sm"} />
+      ) : icon ? (
         <span className="clavis-icon-emoji" data-lg={lg ? "true" : undefined}>
           {icon}
         </span>
