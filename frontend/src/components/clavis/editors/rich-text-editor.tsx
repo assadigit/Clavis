@@ -14,6 +14,14 @@
  * boundaries (save, copy formatted, mode switches). innerHTML is only
  * rewritten from outside when the incoming value differs from the last one
  * this editor emitted — that keeps the caret still while typing.
+ *
+ * UX Round 3 (U28): ONE paste boundary for every rich surface — this
+ * component is the inline value, the modal value, both note variants and
+ * the document editor, so one onPaste heals them all: the clipboard's
+ * words arrive as plain text, every source style (colors, backgrounds,
+ * fonts, the dark-mode spans) dies at the boundary, and insertText places
+ * the words at the caret inside THIS editor's formatting context — a bold
+ * caret pastes bold (the Obsidian/VSCode behavior).
  */
 "use client";
 
@@ -235,6 +243,21 @@ export function RichTextEditor({ value, onChange, disabled, ariaLabel, placehold
     exec("insertText", emoji);
   }
 
+  /* U28 (UX Round 3 S2): the paste boundary. preventDefault kills the
+     default Chromium insert (the clipboard HTML verbatim — colors,
+     backgrounds, font families all survive it today); insertText then
+     carries only the words, into this editor's own formatting context.
+     A clipboard with no text/plain (an image, a file) inserts nothing —
+     the editor stays exactly as it was. Plain textareas strip natively
+     and never pass through here. */
+  function handlePaste(e: React.ClipboardEvent<HTMLDivElement>) {
+    if (disabled) return;
+    e.preventDefault();
+    const plain = e.clipboardData.getData("text/plain");
+    if (plain === "") return;
+    exec("insertText", plain);
+  }
+
   const areaStyle: CSSProperties = {
     minHeight: `calc(var(--text-sm) * var(--leading-normal) * ${rows} + var(--space-2) + var(--space-2))`,
   };
@@ -280,6 +303,7 @@ export function RichTextEditor({ value, onChange, disabled, ariaLabel, placehold
         data-placeholder={placeholder}
         data-empty={value === "" ? "true" : "false"}
         onInput={handleInput}
+        onPaste={handlePaste}
         style={areaStyle}
       />
     </div>

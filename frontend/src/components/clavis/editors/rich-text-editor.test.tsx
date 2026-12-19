@@ -129,6 +129,82 @@ describe("RichTextEditor", () => {
   });
 });
 
+/* ── UX Round 3 S2 (U28): the shared paste boundary ──────────────────────
+   jsdom has no ClipboardEvent/clipboardData of its own — the helper builds
+   the event exactly as the browser API would surface it to React's
+   synthetic layer: a bubbling, cancelable "paste" carrying a
+   clipboardData whose getData serves BOTH payloads (text/html + text/
+   plain), the shape Chromium hands the handler when a styled copy lands.
+   document.execCommand is already mocked per suite — the pins assert what
+   rides THROUGH it (only the plain words, never the styled HTML). */
+describe("RichTextEditor paste boundary (U28)", () => {
+  const DARK_SOUP =
+    '<span style="color:#e6edf3;background-color:#0d1117;font-family:ui-monospace">' +
+    "PASTED WORDS</span>";
+
+  function pasteWith(payload: { html?: string; plain?: string }) {
+    const ev = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, "clipboardData", {
+      value: {
+        getData: (type: string) => (type === "text/html" ? (payload.html ?? "") : (payload.plain ?? "")),
+      },
+    });
+    return ev;
+  }
+
+  it("a paste carrying text/html + text/plain routes ONLY the plain words through insertText", () => {
+    render(<RichTextEditor value="<div>existing</div>" onChange={() => {}} ariaLabel="Document content" />);
+    const ed = screen.getByRole("textbox", { name: "Document content" });
+    const ev = pasteWith({ html: DARK_SOUP, plain: "PASTED WORDS" });
+    fireEvent(ed, ev);
+    /* The default (insert the clipboard HTML verbatim) is eaten… */
+    expect(ev.defaultPrevented).toBe(true);
+    /* …and only the plain words ride through the one insert command. */
+    expect(execMock).toHaveBeenCalledWith("insertText", false, "PASTED WORDS");
+    for (const call of execMock.mock.calls) {
+      expect(String(call[2])).not.toContain("span");
+      expect(String(call[2])).not.toContain("0d1117");
+      expect(String(call[2])).not.toContain("ui-monospace");
+    }
+  });
+
+  it("the paste still emits through onChange (the change pipeline is untouched)", () => {
+    const onChange = vi.fn();
+    render(<RichTextEditor value="<div>existing</div>" onChange={onChange} ariaLabel="Document content" />);
+    const ed = screen.getByRole("textbox", { name: "Document content" });
+    fireEvent(ed, pasteWith({ html: DARK_SOUP, plain: "PASTED WORDS" }));
+    /* exec() emits even under the mocked execCommand (the non-Chromium
+       sync path) — the paste's insert reached the change pipeline. */
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith("<div>existing</div>");
+  });
+
+  it("a clipboard with NO text/plain (image/file) inserts nothing but still eats the default", () => {
+    render(<RichTextEditor value="<div>existing</div>" onChange={() => {}} ariaLabel="Document content" />);
+    const ed = screen.getByRole("textbox", { name: "Document content" });
+    const ev = pasteWith({ html: DARK_SOUP, plain: "" });
+    fireEvent(ed, ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(execMock).not.toHaveBeenCalled();
+  });
+
+  it("multi-line plain text rides as one insertText payload (real newlines, no styling)", () => {
+    render(<RichTextEditor value="" onChange={() => {}} ariaLabel="Document content" />);
+    const ed = screen.getByRole("textbox", { name: "Document content" });
+    fireEvent(ed, pasteWith({ plain: "line one\nline two\n" }));
+    expect(execMock).toHaveBeenCalledWith("insertText", false, "line one\nline two\n");
+  });
+
+  it("a disabled editor never touches the clipboard (no preventDefault, no insert)", () => {
+    render(<RichTextEditor value="<div>existing</div>" onChange={() => {}} ariaLabel="Document content" disabled />);
+    const ed = screen.getByRole("textbox", { name: "Document content" });
+    const ev = pasteWith({ plain: "PASTED WORDS" });
+    fireEvent(ed, ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(execMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("RichTextEditor emoji picker", () => {
   it("loads the full pack, inserts at the caret and keeps recents", async () => {
     const user = userEvent.setup();
