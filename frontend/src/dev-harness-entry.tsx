@@ -256,6 +256,10 @@ function makeVault(): HarnessVault {
           isSecret: false,
           visibility: "full",
           value: "Sift the flour with two teaspoons of cinnamon and a pinch of salt, then fold the butter in slowly and rest the dough for thirty minutes before rolling it out thin.",
+          /* UX Round 3 S1 (U31) harness data: an English note, so the full
+             editor's collapsed disclosure row previews a plain note beside
+             the Farsi fixture's dir=auto one. */
+          note: "Rest the dough cold — 30 minutes minimum, an hour is better.",
           useCount: 0,
           /* U21 harness data: the audit's own example — a recipe note with a
              food icon (the owner's ask, verbatim). */
