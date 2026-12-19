@@ -302,16 +302,21 @@ describe("Manager search-results state (S3)", () => {
     );
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });
 
-    /* The split row: the snippet renders under the name, the matched word
-       highlighted, and NO match-type chip (the snippet is the story). */
     const recipeRow = screen.getByText("Open recipe").closest('[role="listitem"]');
     expect(recipeRow).not.toBeNull();
-    const snippetSpan = [...recipeRow!.querySelectorAll("span.truncate")].find((sp) =>
-      sp.textContent?.includes("cinnamon")
-    );
-    expect(snippetSpan).toBeTruthy();
-    const mark = snippetSpan!.querySelector("mark.clavis-hl");
-    expect(mark?.textContent).toBe("cinnamon");
+    /* The split row: the snippet renders under the name, the matched word
+       highlighted, and NO match-type chip (the snippet is the story).
+       S4 M3: the ANCHORED snippet — the keyword mark itself is the anchor
+       (shrink 0, never clipped at any width); its parent is the snippet's
+       flex container, and the flanking prefix/suffix ride their own
+       truncating spans (the always-visible-keyword shape). */
+    const mark = recipeRow!.querySelector("mark.clavis-hl");
+    expect(mark).toBeTruthy();
+    expect(mark!.textContent).toBe("cinnamon");
+    const anchored = mark!.parentElement as HTMLElement;
+    expect(anchored.className).toContain("flex");
+    expect(anchored.querySelectorAll("span.truncate").length).toBe(2);
+    expect(anchored.textContent).toContain("cinnamon");
     expect(recipeRow!.querySelector("[data-match-kind]")).toBeNull();
 
     /* The secret content-only row in the SAME render keeps today's shape

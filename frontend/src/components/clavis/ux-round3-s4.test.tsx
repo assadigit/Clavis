@@ -131,15 +131,15 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });
     const row = screen.getByText("Vault doc").closest('[role="listitem"]');
     expect(row).not.toBeNull();
-    /* The snippet line: the highlighted snippet + the doc count at its END. */
-    const snippetSpan = [...row!.querySelectorAll("span.truncate")].find((sp) =>
-      sp.textContent?.includes("cinnamon")
-    );
-    expect(snippetSpan).toBeTruthy();
-    const mark = snippetSpan!.querySelector("mark.clavis-hl");
+    /* The snippet line: the ANCHORED snippet (S4 M3) — the keyword mark
+       is the anchor (shrink 0, never clipped at any width), its flanks
+       truncate inside the snippet's flex container — plus the doc count
+       at the line's END. */
+    const mark = row!.querySelector("mark.clavis-hl");
     expect(mark?.textContent).toBe("cinnamon");
-    const snippetLine = snippetSpan!.parentElement as HTMLElement;
+    const snippetLine = (mark!.parentElement as HTMLElement).parentElement as HTMLElement;
     expect(snippetLine.textContent).toContain("document · 416 chars");
+    expect((mark!.parentElement as HTMLElement).querySelectorAll("span.truncate").length).toBe(2);
     /* The NAME's line (the column's FIRST line): the name alone — no
        count (the §144 squeeze), no chip (the snippet is the story). */
     const nameSpan = [...row!.querySelectorAll("span.truncate")].find((sp) =>
@@ -266,11 +266,12 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
     const nameLine = column.children[0] as HTMLElement;
     expect(nameLine.textContent).toContain("Grafana token");
     expect(nameLine.textContent).not.toContain("shared");
-    /* Line 2: the highlighted snippet with the chip at its END (after
-       the truncatable snippet — the same order as the doc count). */
+    /* Line 2: the ANCHORED snippet (the keyword mark + its truncating
+       flanks) with the chip at its END (after the truncatable flank —
+       the same order as the doc count). */
     const secondLine = column.children[1] as HTMLElement;
-    const snippetSpan = secondLine.querySelector("span.truncate");
-    expect(snippetSpan?.textContent).toContain("cinnamon");
+    const mark = secondLine.querySelector("mark.clavis-hl");
+    expect(mark?.textContent).toBe("cinnamon");
     const chip = secondLine.querySelector(".glass-chip");
     expect(chip).not.toBeNull();
     expect(chip!.textContent).toContain("shared");
@@ -297,6 +298,11 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
        max-width 100% (an over-long name still truncates WITH "…"). */
     expect(entrySrc).toMatch(/flex:\s*row\.match\s*\?\s*"1 0 auto"\s*:\s*"1 1 auto"/);
     expect(entrySrc).toMatch(/maxWidth:\s*"100%"/);
+    /* The popup's doc-count: FIXED meta on the snippet line's end (the
+       re-VLM caught the shrink+cap truncating "document · 416 chars" to
+       "document ·…" — the count never yields; the snippet truncates
+       first, the manager's own rule). */
+    expect(popupSrc).toMatch(/className="t-value t-muted" dir="auto" style=\{\{ fontSize: "var\(--text-xs\)", flexShrink: 0 \}\}/);
     for (const src of [cssSrc, crlf(cssSrc)]) {
       /* The pill: shrinkable + the graceful "…" (never rigid again). */
       expect(src).toMatch(/\.clavis-match-chip\s*\{[^}]*text-overflow:\s*ellipsis[^}]*flex-shrink:\s*1/s);
@@ -321,13 +327,12 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
     expect(row).not.toBeNull();
     /* Line 1: the name, no chip (contentSnippet suppresses it). */
     expect(row!.querySelector("[data-match-kind]")).toBeNull();
-    /* Line 2: the highlighted snippet + the "document · N chars" preview
-       on the SAME line (re-homed — never beside the name). */
-    const snippetSpan = [...row!.querySelectorAll("span.truncate")].find((sp) =>
-      sp.textContent?.includes("cinnamon")
-    );
-    expect(snippetSpan).toBeTruthy();
-    const snippetLine = snippetSpan!.parentElement as HTMLElement;
+    /* Line 2: the ANCHORED snippet (the keyword mark + its truncating
+       flanks) + the "document · N chars" preview on the SAME line
+       (re-homed — never beside the name). */
+    const mark = row!.querySelector("mark.clavis-hl");
+    expect(mark?.textContent).toBe("cinnamon");
+    const snippetLine = (mark!.parentElement as HTMLElement).parentElement as HTMLElement;
     expect(snippetLine.textContent).toContain("document · 416 chars");
     /* The NAME's line does not carry the preview. */
     const nameSpan = [...row!.querySelectorAll("span.truncate")].find((sp) =>

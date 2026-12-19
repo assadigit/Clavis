@@ -15,6 +15,7 @@
  */
 "use client";
 
+import type { CSSProperties } from "react";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { HlRange, MatchFieldKind } from "@/lib/clavis/search-match";
 
@@ -79,6 +80,61 @@ export function MatchChip({ kind }: { kind: MatchFieldKind }) {
       data-match-kind={kind}
     >
       {label}
+    </span>
+  );
+}
+
+/** UX Round 3 S4 M3 (U33): the ANCHORED snippet render — the keyword is
+ *  the story and must stay VISIBLE at every width. The re-VLM's catch:
+ *  a plain truncating span clipped the ±32-rune window BEFORE the
+ *  keyword at the default list width (the mark laid out at x=502 inside
+ *  a 127px span — the a11y text read "right" while the paint showed
+ *  only the '=' run). The single-range window splits into
+ *  prefix / keyword / suffix: the keyword rides a flex-shrink:0 mark
+ *  (never clipped, never paid), the flanks truncate on their own
+ *  ellipses — Obsidian's own row shape (the matched line, the match
+ *  always in view). Multi-range input (defensive only — the Go envelope
+ *  answers ONE first-match range, pinned) falls back to the whole-text
+ *  HighlightText inside one truncating flank. PURE presentation, same
+ *  safety contract as HighlightText. */
+export function AnchoredSnippet({
+  text,
+  ranges,
+  className,
+  style,
+}: {
+  text: string;
+  ranges: HlRange[];
+  className?: string;
+  style?: CSSProperties;
+}) {
+  if (ranges.length !== 1) {
+    return (
+      <span className={className ? `truncate ${className}` : "truncate"} dir="auto" style={style}>
+        <HighlightText text={text} ranges={ranges} />
+      </span>
+    );
+  }
+  const r = ranges[0];
+  const runes = [...text];
+  const prefix = runes.slice(0, r.start).join("");
+  const keyword = runes.slice(r.start, r.end).join("");
+  const suffix = runes.slice(r.end).join("");
+  return (
+    <span className="flex min-w-0 items-center" dir="auto" style={style}>
+      {prefix !== "" ? (
+        <span className="truncate" dir="auto" style={{ flexShrink: 1, minWidth: 0 }}>
+          {prefix}
+        </span>
+      ) : null}
+      <mark className="clavis-hl" style={{ flexShrink: 0 }}>
+        {keyword}
+      </mark>
+      {suffix !== "" ? (
+        <span className="truncate" dir="auto" style={{ flex: "1 1 auto", minWidth: 0 }}>
+          {suffix}
+        </span>
+      ) : null}
     </span>
   );
 }

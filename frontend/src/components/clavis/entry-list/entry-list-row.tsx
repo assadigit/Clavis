@@ -34,7 +34,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, ClipboardCopy, Link2, Maximize2, Star } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
-import { HighlightText, MatchChip } from "./search-row-bits";
+import { AnchoredSnippet, HighlightText, MatchChip } from "./search-row-bits";
 import { useLocale, useStrings } from "@/lib/clavis/i18n";
 
 /** The v1.18.0 tree hooks (§61): when present, the row renders as a flat-
@@ -270,9 +270,17 @@ const { digits } = useLocale();
              count on the line too (the flat row's trailing count moved
              HERE from the name's line). */
           <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
-            <span className="truncate t-muted" dir="auto" style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}>
-              <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
-            </span>
+            {/* S4 M3: the ANCHORED snippet (search-row-bits) — the keyword
+                rides a shrink-0 mark and stays VISIBLE at every width
+                (the plain truncate clipped the window BEFORE the keyword
+                at the default list width — the mark laid out at x=502
+                inside a 127px span; the re-VLM's pixel catch). */}
+            <AnchoredSnippet
+              text={row.match.snippet}
+              ranges={row.match.snippetRanges}
+              className="t-muted"
+              style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}
+            />
             {row.kind === "group" ? (
               <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
                 {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}

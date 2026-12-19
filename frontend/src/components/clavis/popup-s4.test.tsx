@@ -230,21 +230,24 @@ describe("Popup queried state — the compact match context (S4 M2)", () => {
     setup([]);
     await user.type(screen.getByLabelText("Search Clavis"), "lighthouse");
     const row = screen.getByText("Dawn shot").closest('[role="option"]')!;
-    /* The snippet is drawn from the note's own plain text… */
-    const snippet = [...row.querySelectorAll("span.truncate")].find(
-      (s) => s.textContent?.includes("lighthouse")
+    /* The snippet is drawn from the note's own plain text… S4 M3: the
+       ANCHORED snippet — the keyword mark is the anchor (shrink 0, never
+       clipped); the flanking prefix/suffix ride their own truncating
+       spans inside the snippet's flex container. */
+    const mark = [...row.querySelectorAll("mark.clavis-hl")].find(
+      (m) => m.textContent === "lighthouse"
     );
-    expect(snippet).toBeTruthy();
-    expect(snippet!.textContent).toContain("A lighthouse at dawn with fog.");
-    /* …with the matched runes highlighted inside it… */
-    const snippetMark = snippet!.querySelector("mark.clavis-hl");
-    expect(snippetMark?.textContent).toBe("lighthouse");
+    expect(mark).toBeTruthy();
+    const snippetLine = mark!.parentElement as HTMLElement;
+    expect(snippetLine.className).toContain("flex");
+    expect(snippetLine.textContent).toContain("A lighthouse at dawn with fog.");
+    expect(snippetLine.querySelectorAll("span.truncate").length).toBe(2);
     /* …and the "Note match" chip rides the END of the NAME's line (UX
        Round 3 S4: line 1 = name + label; line 2 = the snippet — the
        Obsidian shape, one snippet line under the name's line). */
     const chip = row.querySelector('[data-match-kind="note"]')!;
     expect(chip.textContent).toBe("Note match");
-    expect(chip.closest("span.flex")).toBe(snippet!.parentElement!.previousElementSibling as HTMLElement);
+    expect(chip.closest("span.flex")).toBe(snippetLine.parentElement!.previousElementSibling as HTMLElement);
     /* The name itself is NOT highlighted (its runes didn't match). */
     const nameMark = [...row.querySelectorAll("mark.clavis-hl")].find(
       (m) => m.closest("span.truncate")?.textContent === "Dawn shot"
@@ -362,15 +365,16 @@ describe("Popup secret handling — the red line + one-click copy (S4 M3)", () =
 
     /* The split row: the snippet rides the compact slot (the note-
        snippet's own slot), the matched runes highlighted, NO chip — the
-       row stays single-line. */
+       row stays single-line. S4 M3: the ANCHORED snippet — the keyword
+       mark is the anchor, its flanks truncate inside the snippet's own
+       flex container. */
     const recipeRow = screen.getByText("Open recipe").closest('[role="option"]');
     expect(recipeRow).not.toBeNull();
-    const snippet = [...recipeRow!.querySelectorAll("span.truncate")].find(
-      (sp) => sp.textContent?.includes("cinnamon")
-    );
-    expect(snippet).toBeTruthy();
-    const mark = snippet!.querySelector("mark.clavis-hl");
+    const mark = recipeRow!.querySelector("mark.clavis-hl");
     expect(mark?.textContent).toBe("cinnamon");
+    const anchored = mark!.parentElement as HTMLElement;
+    expect(anchored.className).toContain("flex");
+    expect(anchored.querySelectorAll("span.truncate").length).toBe(2);
     expect(recipeRow!.querySelector("[data-match-kind]")).toBeNull();
     expect(recipeRow!.querySelectorAll("span.min-w-0.flex-1").length).toBe(1);
 

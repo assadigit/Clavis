@@ -52,7 +52,7 @@ import type { SearchEntry } from "@/lib/clavis/search";
 import type { Group, Item, VaultData } from "@/lib/clavis/types";
 import { groupById, groupMemberKeys, metaLine, rowPreview, subtreeCounts } from "../derive";
 import { EntryTypeIcon, Ix, resolveIconGlyph } from "../icons";
-import { HighlightText, MatchChip } from "../entry-list/search-row-bits";
+import { AnchoredSnippet, HighlightText, MatchChip } from "../entry-list/search-row-bits";
 
 /** How many rows the default (empty-query) list shows. */
 export const RECENT_LIMIT = 10;
@@ -434,15 +434,25 @@ export function PopupRows({
             </span>
             {row.match.snippet !== null ? (
               <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
-                <span
-                  className="truncate t-muted"
-                  dir="auto"
+                {/* S4 M3: the ANCHORED snippet (search-row-bits, shared with
+                    the manager's row) — the keyword rides a shrink-0 mark and
+                    stays VISIBLE at every width (the plain truncate clipped
+                    the window BEFORE the keyword — the pixel re-VLM catch);
+                    the doc-group's count follows as fixed meta. */}
+                <AnchoredSnippet
+                  text={row.match.snippet}
+                  ranges={row.match.snippetRanges}
+                  className="t-muted"
                   style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}
-                >
-                  <HighlightText text={row.match.snippet} ranges={row.match.snippetRanges} />
-                </span>
+                />
                 {row.kind === "group" && row.preview !== "" ? (
-                  <span className="t-value t-muted truncate" dir="auto" style={{ fontSize: "var(--text-xs)", flexShrink: 1, maxWidth: "calc(var(--space-6) * 4)" }}>
+                  /* S4 M3 (the popup re-VLM's find): the doc-group's count
+                     rides the snippet line's END as FIXED meta (flexShrink 0,
+                     the manager's own rule) — the shrink+cap truncated
+                     "document · 416 chars" to "document ·…" while the
+                     snippet flexed past it. The snippet (flex 1 1 auto)
+                     truncates first; the count never yields. */
+                  <span className="t-value t-muted" dir="auto" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
                     {row.preview}
                   </span>
                 ) : null}
