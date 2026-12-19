@@ -413,7 +413,7 @@ export function PopupRows({
                 <HighlightText text={row.name} ranges={row.match.nameRanges} />
               </span>
               {row.match.fieldKind && !row.match.contentSnippet ? (
-                <span style={{ marginInlineStart: "auto", flexShrink: 1, minWidth: 0 }}>
+                <span style={{ marginInlineStart: "auto", flexShrink: 100, minWidth: 0, display: "flex" }}>
                   <MatchChip kind={row.match.fieldKind} />
                 </span>
               ) : null}

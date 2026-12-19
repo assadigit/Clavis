@@ -568,11 +568,17 @@ html.solid .clavis-btn-glass:hover {
    reads on top of it (the wash is opaque and keeps its own AA pair). */
 
 /* The match-type label chip in search rows (S3): a quiet pill beside the
-   name — same shape vocabulary as glass-chip, deliberately muted. */
+   name — same shape vocabulary as glass-chip, deliberately muted.
+   UX Round 3 S4 M3 (U33): the pill YIELDS before the name truncates —
+   shrinkable (min-width 0) with a graceful "…" once its line runs out
+   (the re-VLM caught the name paying the line's deficit while the chip
+   sat rigid: "FAKE GI…"). Text-only content by construction
+   (MatchChip) — the inline-block + nowrap + ellipsis trio is safe. */
 .clavis-match-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--space-1) / 2);
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: calc(var(--space-1) / 2) var(--space-2);
   border-radius: var(--radius-chip);
   background: var(--glass-bg);
@@ -580,7 +586,8 @@ html.solid .clavis-btn-glass:hover {
   color: var(--text-muted);
   font-size: var(--text-xs);
   line-height: 1.2;
-  flex-shrink: 0;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 /* ---- Keycaps (popup footer hints) — v1.9.0 compact: 18px tall ---- */

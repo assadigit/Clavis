@@ -92,6 +92,24 @@ export interface EntryRowData {
   };
 }
 
+/** UX Round 3 S4 M3 (U33, the VLM re-check's find): the shared chip
+ *  itself — rendered identically at its four homes (the browse row's
+ *  name line, the tree row's demoted second line, and — M3 — the flat
+ *  QUERY row's second line, below the snippet or the meta), so the chip
+ *  never again fights the name for line 1's width. */
+function SharedChip({ t }: { t: ReturnType<typeof useStrings> }) {
+  return (
+    <span
+      className="glass-chip inline-flex items-center"
+      title={t.listRow.sharedTitle}
+      style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--color-accent-text)", flexShrink: 0, lineHeight: 1.2 }}
+    >
+      <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)" }} />
+      {t.listRow.shared}
+    </span>
+  );
+}
+
 export function EntryListRow({
   row,
   index,
@@ -121,7 +139,7 @@ export function EntryListRow({
   tree?: TreeRowHooks;
 }) {
   const t = useStrings();
-  const { digits } = useLocale();
+const { digits } = useLocale();
   const [copied, setCopied] = useState(false);
   /* The ✓ feedback beat (1400 ms) — moved verbatim from the list. */
   useEffect(() => {
@@ -183,7 +201,22 @@ export function EntryListRow({
           <span
             className="truncate"
             dir="auto"
-            style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)", flex: "1 1 auto", minWidth: 0 }}
+            style={{
+              fontSize: "var(--text-sm)",
+              fontWeight: "var(--weight-medium)",
+              /* S4 M3: shrink 0 + max-width 100% — the flex shrink
+                 distribution left the name ~0.3px short of its content
+                 and the ellipsis engaged on that hair ("FAKE GitHub
+                 tok…" at the DEFAULT list width — the re-VLM's find,
+                 pixel-verified at 6x). With shrink 0 the name's box never
+                 drops below its content (the label wrapper's 100-weight
+                 shrink absorbs the deficit), and max-width 100% keeps the
+                 pathological over-long name truncating WITH the ellipsis
+                 (the box caps at the line, the content overflows it). */
+              flex: row.match ? "1 0 auto" : "1 1 auto",
+              minWidth: 0,
+              maxWidth: "100%",
+            }}
           >
             {/* S3: in the search-results state the name's matched runes
                 carry the amber wash (HighlightText); otherwise the plain
@@ -197,29 +230,30 @@ export function EntryListRow({
               row.name
             )}
           </span>
-          {/* U7 (UX Round 2, S2): the shared chip rides the NAME line only
-              in the flat rows (byte-identical today's shape); tree rows
-              demote it to the second line below — the name gets the line. */}
-          {row.isShared && !tree ? (
-            <span
-              className="glass-chip inline-flex items-center"
-              title={t.listRow.sharedTitle}
-              style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--color-accent-text)", flexShrink: 0, lineHeight: 1.2 }}
-            >
-              <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)" }} />
-              {t.listRow.shared}
-            </span>
+          {/* U7 (UX Round 2, S2): the shared chip rides the NAME line
+              only in the flat BROWSE rows (byte-identical today's shape);
+              tree rows demote it to the second line below — and UX Round
+              3 S4 M3 demotes it in the flat QUERY rows too (the VLM re-
+              check at the DEFAULT list width caught the live squeeze: a
+              name + shared chip + match label over the line's budget
+              truncated the name to "FAKE GI…" — the name owns line 1,
+              the chip moves below the snippet/meta line). */}
+          {row.isShared && !tree && !row.match ? (
+            <SharedChip t={t} />
           ) : null}
           {/* S3: the match-type chip. UX Round 3 S4 (U33): the label
               rides the END of line 1, quiet and SHRINKING FIRST (margin-
               InlineStart:auto pushes it to the row's end; the name flexes)
-              — the Obsidian row shape: the name owns line 1. The chip
-              still never renders beside a content snippet (the snippet is
-              the story — S3's rule); the doc-group's trailing count moved
-              to line 2's end below (the §144 lever cashed). Absent in
-              browse mode. */}
+              — the Obsidian row shape: the name owns line 1. S4 M3: the
+              shrink weight is 100 (vs the name's 1) and the pill itself
+              ellipsizes — the label yields its width before the name
+              truncates (the re-VLM's find at the default list width). The
+              chip still never renders beside a content snippet (the
+              snippet is the story — S3's rule); the doc-group's trailing
+              count moved to line 2's end below (the §144 lever cashed).
+              Absent in browse mode. */}
           {row.match && row.match.fieldKind && !row.match.contentSnippet ? (
-            <span style={{ marginInlineStart: "auto", flexShrink: 1, minWidth: 0 }}>
+            <span style={{ marginInlineStart: "auto", flexShrink: 100, minWidth: 0, display: "flex" }}>
               <MatchChip kind={row.match.fieldKind} />
             </span>
           ) : null}
@@ -244,6 +278,12 @@ export function EntryListRow({
                 {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
               </span>
             ) : null}
+            {/* S4 M3: the flat query row's shared chip demotes to the
+                SNIPPET line's end (the same flexShrink:0 guarantee, after
+                the truncatable snippet — the name's line stays chip-free). */}
+            {row.isShared && !tree ? (
+              <SharedChip t={t} />
+            ) : null}
           </span>
         ) : tree && (row.kind === "group" || row.isShared) ? (
           /* U7 (UX Round 2, S2): the tree row's demoted second line — the
@@ -264,14 +304,7 @@ export function EntryListRow({
               </span>
             ) : null}
             {row.isShared ? (
-              <span
-                className="glass-chip inline-flex items-center"
-                title={t.listRow.sharedTitle}
-                style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--color-accent-text)", flexShrink: 0, lineHeight: 1.2 }}
-              >
-                <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)" }} />
-                {t.listRow.shared}
-              </span>
+              <SharedChip t={t} />
             ) : null}
           </span>
         ) : row.kind === "group" && !tree && row.match ? (
@@ -290,6 +323,22 @@ export function EntryListRow({
             <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
               {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
             </span>
+          </span>
+        ) : row.match && row.isShared && !tree ? (
+          /* UX Round 3 S4 M3: the flat QUERY row's shared chip — a name
+             match without a snippet re-homes it to a meta-led second
+             line (exactly the tree row's demotion shape): the
+             category·tags preview truncates ahead of the chip, so the
+             name's line carries ONLY the name + the match label — the
+             squeeze the VLM re-check caught at the default list width
+             ("FAKE GI…") dies by construction. */
+          <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)", fontSize: "var(--text-xs)" }}>
+            {row.meta !== "" ? (
+              <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}>
+                {row.meta}
+              </span>
+            ) : null}
+            <SharedChip t={t} />
           </span>
         ) : row.meta !== "" ? (
           <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>

@@ -316,16 +316,28 @@ describe("U7 — the flat rows keep today's shapes (the demotion is tree-only)",
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it("a flat search row keeps the shared chip ON the name line (byte-identical flat shape)", () => {
+  it("a flat search row demotes its shared chip BELOW the name (UX Round 3 S4 M3 superseded the on-line chip)", () => {
     setupList({ query: "github" });
-    /* The flat/search rows render exactly as before the rebalance — the
-       demotion guards `tree` so the search-results shape never moves.
-       (listitem is name-from-author, so the row is found through the
-       chip itself — the chip's line IS the name's line.) */
-    const chip = screen.getByText("shared");
-    const nameLine = chip.parentElement as HTMLElement;
+    /* UX Round 2 S2 kept the chip ON the flat query row's name line
+       (byte-identical flat shape). UX Round 3 S4 M3 SUPERSEDED that:
+       name + shared chip + match label over the line's budget
+       truncated the name at the DEFAULT list width ("FAKE GI…" — the
+       live §144-family squeeze the re-VLM caught) — the chip now rides
+       the SECOND line, below the name (the tree row's own demotion
+       shape; pinned in ux-round3-s4.test.tsx). This pin guards the
+       residual truth here: the chip's line is never the name's line. */
+    const mark = document.querySelector("mark.clavis-hl");
+    expect(mark).not.toBeNull();
+    const nameLine = (mark!.parentElement as HTMLElement).parentElement as HTMLElement;
     expect(nameLine.textContent).toContain("FAKE GitHub token");
-    expect(nameLine.textContent).toContain("shared");
+    expect(nameLine.textContent).not.toContain("shared");
+    const chip = screen.getByText("shared");
+    const chipLine = chip.parentElement as HTMLElement;
+    expect(chipLine.textContent).toContain("shared");
+    expect(chipLine.textContent).not.toContain("FAKE GitHub token");
+    /* The chip's line is the name column's SECOND line — same column,
+       below the name's line (never a sibling of the name span). */
+    expect(chipLine.parentElement).toBe(nameLine.parentElement);
   });
 
   it("a browse group row carries its count on the row's second line (the flat QUERY shape is S4's, pinned separately)", () => {
