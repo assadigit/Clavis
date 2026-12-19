@@ -69,9 +69,10 @@ export function CategorySelect({
           close();
         }}
       >
-        {selected ? (
-          <Ix icon={Check} size="sm" style={{ color: "var(--color-accent-text)" }} />
-        ) : (
+        {/* U26 (S3): the check rides the row's on-active color (the pastel
+            chip's deep-blue text pair) — no inline accent, so the chosen
+            option reads as one active chip. */}
+        {selected ? <Ix icon={Check} size="sm" /> : (
           <span aria-hidden style={{ width: "var(--text-md)", flexShrink: 0 }} />
         )}
         {name}

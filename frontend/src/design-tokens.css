@@ -68,6 +68,20 @@
      surface with the deep danger text (the "filled with pastel red" ask);
      hover goes solid danger-fill + on-primary text. */
   --danger-soft-bg: #F9E2E4;
+  /* UX Round 3 S3 (U26, the active-state pastel blue): one brand-hue
+     family for things that are ON (tabs, preset chips, selector active
+     options, mode toggles) — tinted, desaturated, lighter than
+     brand-600. A MODE is not an action: primary CTAs keep
+     --color-primary, and selection (where you ARE) keeps
+     --glass-bg-selected + the selected bar. soft = the resting chip fill
+     (deep brand-700 text 6.9:1 on it); soft-strong = the hover fill
+     (brand-800 text 6.0:1); icon = the U24 star's pastel fill (3.3:1 on
+     the near-white card, WCAG 1.4.11 non-text). */
+  --color-active-soft: #D8E6FB;
+  --color-active-soft-strong: #C6D9F8;
+  --text-on-active: var(--brand-700);
+  --text-on-active-strong: var(--brand-800);
+  --color-active-icon: #5B8AE4;
   /* S3 (2026-12-17): the search-match highlight fill (Obsidian-style,
      on the matched runes of names and note snippets). Light: a soft
      amber wash — --text 13.9:1, --text-muted 5.05:1 on it (AA both). */
@@ -208,6 +222,20 @@ html.solid {
   --color-danger-text: #FF4E63;                  /* BW dark danger-600 */
   --color-warning-text: #FFBF00;
   --danger-soft-bg: #382129;                      /* pastel danger resting fill, dark */
+  /* UX Round 3 S3 (U26): the active-state family, dark theme — a
+     desaturated brand-navy chip fill with light pastel-blue text
+     (7.3:1 resting, 6.0:1 on the lighter hover fill); icon = the U24
+     star's pastel fill (brand-300, 5.8:1 on the panel — WCAG 1.4.11
+     non-text). Distinct in kind from the selected-row fill (#2A3A52 +
+     the inset bar): modes carry their own text pair, rows carry the
+     bar. */
+  --color-active-soft: #2E4266;
+  --color-active-soft-strong: #3A5180;
+  --text-on-active: #C9DDFB;
+  --text-on-active-strong: #D3E2FC;
+  /* brand-300's value (#79A1E9) — the scale is a :root definition, and
+     the solid block resolves standalone (check-contrast's parser). */
+  --color-active-icon: #79A1E9;
   /* S3: the search-match highlight, dark theme — a deep amber ink:
      --text 11.5:1, --text-muted 5.2:1 on it (AA both; light rides
      :root's #F5EFAE). */

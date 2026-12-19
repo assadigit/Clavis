@@ -184,7 +184,10 @@ html.clavis-root body {
   font-size: var(--text-xs);
 }
 .clavis-mode[aria-checked="true"] {
-  background: var(--glass-bg-selected);
+  /* UX Round 3 S3 (U26): the pressed document mode rides the pastel
+     active family (a mode is ON), not the selected-row fill. */
+  background: var(--color-active-soft);
+  color: var(--text-on-active);
 }
 .clavis-rich-area {
   background: var(--glass-bg);
@@ -352,6 +355,20 @@ html.clavis-root body {
 }
 .clavis-btn-primary:hover {
   background: var(--color-primary-strong);
+}
+/* UX Round 3 S3 (U26): the ACTIVE-MODE variant — the settings tabs,
+   shortcut preset chips, the shortcutOpens/language selectors' pressed
+   state. The pastel blue family (design tokens), never the CTA blue: a
+   mode is a state something is IN, not an action; the primary variant
+   keeps every high-impact verb. Hover deepens one step inside the
+   family. */
+.clavis-btn-active {
+  background: var(--color-active-soft);
+  color: var(--text-on-active);
+}
+.clavis-btn-active:hover {
+  background: var(--color-active-soft-strong);
+  color: var(--text-on-active-strong);
 }
 /* UX Round 2 S4 (U6): the success variant — the Save-family CTAs and the
    green update verb. Green fill + its on-text; hover deepens exactly like
@@ -607,6 +624,20 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
 .clavis-menu-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .clavis-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
 .clavis-menu-item[data-danger="true"] { color: var(--color-danger-text); }
+/* UX Round 3 S3 (U26): the category select's chosen option — a mode the
+   picker is IN, so it wears the pastel active family (deep-blue text +
+   soft fill) instead of the hover tint; hover deepens inside the
+   family. Only the category-select rows carry aria-selected among
+   menu-items (the vault menu marks its current row with aria-current +
+   the chip; generic menus never select). */
+.clavis-menu-item[aria-selected="true"] {
+  background: var(--color-active-soft);
+  color: var(--text-on-active);
+}
+.clavis-menu-item[aria-selected="true"]:hover {
+  background: var(--color-active-soft-strong);
+  color: var(--text-on-active-strong);
+}
 
 /* ---- Scrim behind overlays (popup, modals, drawers) ---- */
 .clavis-scrim {

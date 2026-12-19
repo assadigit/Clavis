@@ -8,7 +8,10 @@
  * 4.5:1 (normal text) or 3:1 (large text — bold ≥18.66px or regular
  * ≥24px). All Clavis text is at most --text-lg (16px) so the script uses
  * 4.5:1 as the threshold for every pair by default; large-text pairs can
- * be added with a `large: true` flag that loosens to 3:1.
+ * be added with a `large: true` flag that loosens to 3:1. UX Round 3 S3
+ * (U24): the flag also carries NON-TEXT UI-component pairs (WCAG
+ * 1.4.11 — icon fills such as the pinned star, 3:1 against their
+ * surface); those pairs say so in their label.
  *
  * The script owns the "color-contrast" axe rule's job (axe can't measure
  * it in jsdom). The pair list lives here — add a pair whenever a new
@@ -174,6 +177,14 @@ const PAIRS = [
   { theme: "root",  fg: "--text-on-success",       bg: "--color-success-fill",  label: "success button text (light)" },
   { theme: "root",  fg: "--text-on-success",       bg: "--color-success-fill-strong", label: "success button text, hover (light)" },
   { theme: "root",  fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (light)" },
+  // UX Round 3 S3 (U26): the pastel active-mode family — the settings
+  // tabs, preset chips and selector pressed states. Resting + hover,
+  // text pair on its own fill, deep brand-blue text.
+  { theme: "root",  fg: "--text-on-active",        bg: "--color-active-soft",        label: "active chip text (light)" },
+  { theme: "root",  fg: "--text-on-active-strong", bg: "--color-active-soft-strong",  label: "active chip text, hover (light)" },
+  // U24: the pinned star's pastel fill — a NON-TEXT UI pair (WCAG
+  // 1.4.11, 3:1) against the row/card surface.
+  { theme: "root",  fg: "--color-active-icon",     bg: "--glass-bg",                 label: "pinned star fill on panel (light) — non-text", large: true },
   // Dark theme
   { theme: "solid", fg: "--text",                  bg: "--glass-bg",          label: "text on panel (dark)" },
   { theme: "solid", fg: "--text-muted",            bg: "--glass-bg",          label: "muted text on panel (dark)" },
@@ -200,6 +211,12 @@ const PAIRS = [
   { theme: "solid", fg: "--text-on-success",       bg: "--color-success-fill",  label: "success button text (dark)" },
   { theme: "solid", fg: "--text-on-success",       bg: "--color-success-fill-strong", label: "success button text, hover (dark)" },
   { theme: "solid", fg: "--text-on-primary",       bg: "--color-primary-strong", label: "button text on primary, hover (dark)" },
+  // UX Round 3 S3 (U26): the pastel active-mode family, dark theme —
+  // the desaturated brand-navy fill with light pastel-blue text.
+  { theme: "solid", fg: "--text-on-active",        bg: "--color-active-soft",        label: "active chip text (dark)" },
+  { theme: "solid", fg: "--text-on-active-strong", bg: "--color-active-soft-strong",  label: "active chip text, hover (dark)" },
+  // U24: the pinned star's pastel fill on the dark panel — non-text 3:1.
+  { theme: "solid", fg: "--color-active-icon",     bg: "--glass-bg",                 label: "pinned star fill on panel (dark) — non-text", large: true },
 ];
 
 function main() {

@@ -266,7 +266,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
               aria-selected={active}
               aria-controls={`clavis-settings-panel-${id}`}
               tabIndex={active ? 0 : -1}
-              className={`clavis-btn clavis-focusable ${active ? "clavis-btn-primary" : "clavis-btn-glass"}`}
+              className={`clavis-btn clavis-focusable ${active ? "clavis-btn-active" : "clavis-btn-glass"}`}
               style={{ padding: "var(--space-1) var(--space-4)", cursor: "pointer" }}
               onClick={() => switchTab(id, false)}
             >
@@ -352,7 +352,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                       aria-pressed={settings.shortcut === combo}
                       aria-label={t.settings.presetApplyAria(combo)}
                       disabled={readOnly || savingShortcut}
-                      className={`clavis-btn clavis-focusable ${settings.shortcut === combo ? "clavis-btn-primary" : "clavis-btn-glass"}`}
+                      className={`clavis-btn clavis-focusable ${settings.shortcut === combo ? "clavis-btn-active" : "clavis-btn-glass"}`}
                       style={{ padding: "var(--space-1) var(--space-3)", fontSize: "var(--text-xs)", cursor: "pointer" }}
                       onClick={() => void applyPreset(combo)}
                     >
@@ -383,7 +383,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                         type="button"
                         role="radio"
                         aria-checked={(settings.shortcutOpens ?? "popup") === opt.level}
-                        className={`clavis-btn clavis-focusable ${(settings.shortcutOpens ?? "popup") === opt.level ? "clavis-btn-primary" : "clavis-btn-glass"}`}
+                        className={`clavis-btn clavis-focusable ${(settings.shortcutOpens ?? "popup") === opt.level ? "clavis-btn-active" : "clavis-btn-glass"}`}
                         disabled={readOnly}
                         style={{
                           padding: "var(--space-1) var(--space-3)",
@@ -474,13 +474,10 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                         <button
                           key={code}
                           type="button"
-                          className="clavis-btn clavis-focusable"
+                          className={`clavis-btn clavis-focusable ${active ? "clavis-btn-active" : "clavis-btn-glass"}`}
                           aria-pressed={active}
                           onClick={() => setLocale(code)}
                           style={{
-                            background: active ? "var(--color-primary)" : "var(--glass-bg)",
-                            color: active ? "var(--text-on-primary)" : "var(--text)",
-                            borderColor: active ? "transparent" : "var(--glass-border)",
                             padding: "var(--space-1) var(--space-3)",
                             fontSize: "var(--text-sm)",
                             cursor: "pointer",
