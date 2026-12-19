@@ -211,3 +211,183 @@ describe("§143's deferred sweep — the member-row copy color", () => {
     }
   });
 });
+
+/* ══ M2 — the tabbed Settings (U17), the solid erase (U10), the GitHub
+      link (U11) ════════════════════════════════════════════════════════ */
+
+import type { ClavisState } from "@/lib/clavis/types";
+import type { CallFn } from "@/lib/clavis/client";
+import { SettingsView } from "./settings-view";
+
+vi.mock("@/lib/clavis/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/clavis/client")>()),
+  /* downloadExport fires a window-level download; the Data tab test never
+     clicks it, but the import must resolve. */
+  downloadExport: vi.fn(),
+}));
+
+function s4State(): ClavisState {
+  return {
+    data: {
+      schemaVersion: 1,
+      appVersion: "test",
+      encryption: { enabled: false },
+      settings: {
+        shortcut: "Ctrl+Shift+Space",
+        startWithWindows: false,
+        solidMode: false,
+        glassIntensity: 100,
+        showLast4: true,
+        managerBounds: null,
+      },
+      categories: [],
+      items: [],
+      groups: [],
+    },
+    backups: [
+      { name: "clavis-backup-20250101-0900.json", takenAt: "2025-01-01T09:00:00.000Z", sizeBytes: 1234 },
+    ],
+    readOnly: false,
+    readOnlyReason: null,
+    recoveredNotice: null,
+    dataDir: "C:\\fake\\data",
+    appVersion: "test",
+    osTransparency: true,
+    vault: { id: "test-vault", name: "Main" },
+    vaults: [{ id: "test-vault", name: "Main" }],
+  };
+}
+
+function renderSettings() {
+  const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+  render(<SettingsView state={s4State()} call={call} readOnly={false} />);
+  return { call };
+}
+
+describe("U17 — the tabbed Settings (a11y + memory)", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("the tablist carries the APG wiring: roles, aria-selected, aria-controls ↔ panel id, roving tabindex", () => {
+    renderSettings();
+    const list = screen.getByRole("tablist", { name: "Settings sections" });
+    expect(list.getAttribute("role")).toBe("tablist");
+    const tabs = [screen.getByRole("tab", { name: "General" }), screen.getByRole("tab", { name: "Data" }), screen.getByRole("tab", { name: "About" })];
+    /* Only the ACTIVE tab is tabbable (the roving tabindex); inactive are -1. */
+    expect(tabs.map((tb) => tb.tabIndex)).toEqual([0, -1, -1]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[1].getAttribute("aria-selected")).toBe("false");
+    /* The panel exists once, wired to the active tab's id/controls. */
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.id).toBe("clavis-settings-panel-general");
+    expect(panel.getAttribute("aria-labelledby")).toBe("clavis-settings-tab-general");
+    expect(tabs[0].getAttribute("aria-controls")).toBe(panel.id);
+  });
+
+  it("arrow keys walk the tabs with automatic activation and wrap; Home/End jump; focus follows", async () => {
+    renderSettings();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "General" }));
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "General" }));
+    /* Right: General → Data → About → wraps to General. */
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Data" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Data" }));
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "About" }).getAttribute("aria-selected")).toBe("true");
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "General" }));
+    /* Left walks back (General → About, wrapping). */
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "About" }).getAttribute("aria-selected")).toBe("true");
+    /* Home/End jump to the ends. */
+    await user.keyboard("{End}");
+    expect(screen.getByRole("tab", { name: "About" }).getAttribute("aria-selected")).toBe("true");
+    await user.keyboard("{Home}");
+    expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("in the RTL mirror the arrow direction reverses (fa, §120)", async () => {
+    document.documentElement.dir = "rtl";
+    try {
+      renderSettings();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("tab", { name: "General" }));
+      /* RTL: ArrowRight walks BACKWARDS (General → About). */
+      await user.keyboard("{ArrowRight}");
+      expect(screen.getByRole("tab", { name: "About" }).getAttribute("aria-selected")).toBe("true");
+      await user.keyboard("{ArrowLeft}");
+      expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
+    } finally {
+      document.documentElement.dir = "ltr";
+    }
+  });
+
+  it("the last tab is remembered per device (localStorage, never the vault); unknown values fall back to General", async () => {
+    const view = render(<SettingsView state={s4State()} call={vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn} readOnly={false} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "About" }));
+    expect(window.localStorage.getItem("clavis.settingsTab")).toBe("about");
+    view.unmount();
+    /* A fresh mount (the same device) reopens on About. */
+    renderSettings();
+    expect(screen.getByRole("tab", { name: "About" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel").id).toBe("clavis-settings-panel-about");
+    cleanup();
+    /* A corrupt/legacy value reads as General — never a crash. */
+    window.localStorage.setItem("clavis.settingsTab", "bogus");
+    renderSettings();
+    expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("the sections ride the low-key outlined card recipe", async () => {
+    renderSettings();
+    expect(screen.getByRole("tabpanel").querySelectorAll(".clavis-settings-card").length).toBe(2);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Data" }));
+    expect(screen.getByRole("tabpanel").querySelectorAll(".clavis-settings-card").length).toBe(2);
+    await user.click(screen.getByRole("tab", { name: "About" }));
+    expect(screen.getByRole("tabpanel").querySelectorAll(".clavis-settings-card").length).toBe(1);
+  });
+});
+
+describe("U10 — the solid-red erase trigger", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("the trigger and the modal's final confirm ride the SOLID danger class — no pastel anywhere on this control", async () => {
+    renderSettings();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Data" }));
+    const trigger = screen.getByRole("button", { name: "Erase all data…" });
+    const classes = trigger.className.split(/\s+/);
+    expect(classes).toContain("clavis-btn-danger-solid");
+    expect(classes).not.toContain("clavis-btn-danger");
+    /* The modal's final confirm matches. */
+    await user.click(trigger);
+    const confirm = await screen.findByRole("button", { name: "Erase everything" });
+    const confirmClasses = confirm.className.split(/\s+/);
+    expect(confirmClasses).toContain("clavis-btn-danger-solid");
+    expect(confirmClasses).not.toContain("clavis-btn-danger");
+  });
+});
+
+describe("U11 — the GitHub link in About", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("opens the Clavis repository through the §40 external-open seam", async () => {
+    const { platform } = await import("@/desktop/platform");
+    renderSettings();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "About" }));
+    const btn = screen.getByRole("button", { name: "Open the Clavis repository on GitHub" });
+    expect(btn.textContent).toContain("GitHub repo");
+    await user.click(btn);
+    expect(platform.openUrl).toHaveBeenCalledWith("https://github.com/assadigit/Clavis");
+  });
+});

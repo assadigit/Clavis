@@ -729,6 +729,16 @@ export const fa: Strings = {
     about: "درباره",
     aboutLine: "Clavis — اعتبارنامه‌ها، دستورها و یادداشت‌های شما، یک میان‌بر فاصله دارند.",
     versionLine: (version, dataDir) => `نسخهٔ ${version} · پوشهٔ داده ${dataDir}`,
+    /* UX Round 2 S4 (U17): تنظیمات تب‌دار — عمومی / داده‌ها / درباره.
+     * آخرین تب به‌ازای هر دستگاه به‌خاطر سپرده می‌شود (localStorage، قاعدهٔ
+     * clavis.locale — هرگز در خزانه). */
+    tabGeneral: "عمومی",
+    tabData: "داده‌ها",
+    tabAbout: "درباره",
+    tabsAria: "بخش‌های تنظیمات",
+    /* U11 (S4): پیوند GitHub در تب «درباره» — از درز بازکردن بیرونیِ §40. */
+    githubRepo: "مخزن GitHub",
+    githubRepoTitle: "باز کردن مخزن Clavis در GitHub",
     bytes: (n) =>
       n < 1024
         ? `${n.toLocaleString("fa-IR")} بایت`

@@ -1,9 +1,10 @@
 /**
  * CLAVIS — settings view smoke test (UI-audit round 1, Phase 1 safety net;
- * F-028). Pins today's behavior: four sections render, the five data
- * buttons exist, and each backup row has a Restore button (F-005 pins the
- * identical names; Phase 5 makes them distinct). Fake data only.
- * Wails runtime mocked.
+ * F-028). Pins today's behavior: the tabbed layout (UX Round 2 S4, U17 —
+ * General / Data / About) renders every pre-tab card (nothing deleted),
+ * the five data buttons exist, and each backup row has a Restore button
+ * (F-005 pins the identical names; Phase 5 makes them distinct). Fake
+ * data only. Wails runtime mocked.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -77,7 +78,19 @@ async function uploadBackup(user: ReturnType<typeof import("@testing-library/use
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  /* U17 (S4): the remembered tab is per-device state — clear it so every
+     test starts on the General tab regardless of the previous one. */
+  window.localStorage.clear();
 });
+
+/** Open a Settings tab by its accessible name (U17: the sections moved
+ *  into tabs — General is the default). */
+async function openTab(
+  user: ReturnType<typeof import("@testing-library/user-event")["default"]["setup"]>,
+  name: "General" | "Data" | "About",
+) {
+  await user.click(screen.getByRole("tab", { name }));
+}
 
 afterEach(() => {
   cleanup();
@@ -85,15 +98,34 @@ afterEach(() => {
 });
 
 describe("SettingsView smoke", () => {
-  it("renders the four sections", () => {
+  it("renders the three tabs; General carries the Shortcut + Appearance sections (U17)", () => {
     setup();
-    for (const title of ["Shortcut", "Appearance", "Data", "About"]) {
-      expect(screen.getByText(title)).toBeTruthy();
+    for (const name of ["General", "Data", "About"]) {
+      expect(screen.getByRole("tab", { name })).toBeTruthy();
+    }
+    /* The default tab shows the General sections. */
+    for (const title of ["Shortcut", "Appearance"]) {
+      expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
     }
   });
 
-  it("renders the five data buttons", () => {
+  it("the Data and About tabs carry their sections wholesale — nothing deleted (U17)", async () => {
     setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
+    for (const title of ["Data", "Start from scratch"]) {
+      expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
+    }
+    await openTab(user, "About");
+    expect(screen.getByRole("heading", { level: 2, name: "About" })).toBeTruthy();
+  });
+
+  it("renders the five data buttons", async () => {
+    setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     for (const name of [
       "Export everything",
       "Import backup",
@@ -105,8 +137,11 @@ describe("SettingsView smoke", () => {
     }
   });
 
-  it("lists every backup with a distinct Restore name and the plaintext warning", () => {
+  it("lists every backup with a distinct Restore name and the plaintext warning", async () => {
     setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     /* F-005 fixed (Phase 5): each Restore button says which backup it
         restores — three distinct accessible names, not three "Restore"s. */
     const restores = screen.getAllByRole("button", { name: /^Restore backup from clavis-backup-/ });
@@ -124,6 +159,7 @@ describe("SettingsView smoke", () => {
     const { call } = setup();
     const { userEvent } = await import("@testing-library/user-event");
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     await user.click(screen.getByRole("button", { name: "Restore backup from clavis-backup-20250101-0900.json" }));
     expect(call).toHaveBeenCalledWith("restoreBackup", {
       name: "clavis-backup-20250101-0900.json",
@@ -137,21 +173,28 @@ describe("SettingsView smoke", () => {
     const { call } = setup();
     const userEvent = (await import("@testing-library/user-event")).default;
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     const btn = screen.getByRole("button", { name: "Back up now" });
     expect(btn).toBeTruthy();
     await user.click(btn);
     expect(call).toHaveBeenCalledWith("backupNow");
   });
 
-  it("Back up now is disabled in read-only mode", () => {
+  it("Back up now is disabled in read-only mode", async () => {
     const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
     render(<SettingsView state={state()} call={call} readOnly={true} />);
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     const btn = screen.getByRole("button", { name: "Back up now" }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
   });
 
-  it("exactly 3 backups: all are shown, no Show-all disclosure", () => {
+  it("exactly 3 backups: all are shown, no Show-all disclosure", async () => {
     setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     /* The default fixture carries exactly 3 backups — the owner's
        "3 most recent" IS the whole list, so the disclosure never
        appears and every Restore button stays visible. */
@@ -159,7 +202,7 @@ describe("SettingsView smoke", () => {
     expect(screen.queryByRole("button", { name: /^Show all backups/ })).toBeNull();
   });
 
-  it("more than 3 backups: only the 3 MOST RECENT render, Show-all carries the count", () => {
+  it("more than 3 backups: only the 3 MOST RECENT render, Show-all carries the count", async () => {
     const manyBackups = state();
     manyBackups.backups = [
       { name: "clavis-backup-20241231-0900.json", takenAt: "2024-12-31T09:00:00.000Z", sizeBytes: 1111 },
@@ -170,6 +213,9 @@ describe("SettingsView smoke", () => {
     ];
     const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
     render(<SettingsView state={manyBackups} call={call} readOnly={false} />);
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     /* The oldest (20241231) is hidden; the 3 most recent render — the
        manual-suffixed name lists exactly like the rest. */
     expect(screen.queryByRole("button", { name: "Restore backup from clavis-backup-20241231-0900.json" })).toBeNull();
@@ -187,6 +233,7 @@ describe("SettingsView smoke", () => {
 
   it("Show-all expands the full list inline; Show recent only collapses it", async () => {
     const manyBackups = state();
+    /* (the Data tab opens below, before the queries) */
     manyBackups.backups = [
       { name: "clavis-backup-20241231-0900.json", takenAt: "2024-12-31T09:00:00.000Z", sizeBytes: 1111 },
       { name: "clavis-backup-20250101-0900.json", takenAt: "2025-01-01T09:00:00.000Z", sizeBytes: 1234 },
@@ -198,6 +245,7 @@ describe("SettingsView smoke", () => {
     render(<SettingsView state={manyBackups} call={call} readOnly={false} />);
     const userEvent = (await import("@testing-library/user-event")).default;
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     await user.click(screen.getByRole("button", { name: "Show all backups (5)" }));
     /* All 5 rows render inline, including the oldest. */
     expect(screen.getByRole("button", { name: "Restore backup from clavis-backup-20241231-0900.json" })).toBeTruthy();
@@ -208,8 +256,11 @@ describe("SettingsView smoke", () => {
     expect(screen.getByRole("button", { name: "Show all backups (5)" })).toBeTruthy();
   });
 
-  it("the update status line is an announced live region (F-002)", () => {
+  it("the update status line is an announced live region (F-002)", async () => {
     setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "About");
     const status = screen.getByRole("status");
     expect((status.textContent ?? "").startsWith("Version")).toBeTruthy();
   });
@@ -239,6 +290,7 @@ describe("SettingsView smoke", () => {
       }
       return {};
     });
+    await openTab(user, "Data");
     await uploadBackup(user, fragmentJSON);
     const dialog = await screen.findByRole("dialog");
     const text = dialog.textContent ?? "";
@@ -266,6 +318,7 @@ describe("SettingsView smoke", () => {
       }
       return {};
     });
+    await openTab(user, "Data");
     await uploadBackup(user, fullJSON);
     expect(await screen.findByText(/The backup contains/)).toBeTruthy();
     for (const name of ["Cancel", "Merge", "Replace everything"]) {
@@ -275,13 +328,17 @@ describe("SettingsView smoke", () => {
 });
 
 describe("Start from scratch (v1.7.0 §47)", () => {
-  it("renders the section; the button is disabled in read-only mode", () => {
+  it("renders the section; the button is disabled in read-only mode", async () => {
     setup();
-    expect(screen.getByText("Start from scratch")).toBeTruthy();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
+    expect(screen.getByRole("heading", { level: 2, name: "Start from scratch" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Erase all data…" })).toBeTruthy();
     cleanup();
     const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
     render(<SettingsView state={state()} call={call} readOnly={true} />);
+    await openTab(user, "Data");
     const btn = screen.getByRole("button", { name: "Erase all data…" }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
   });
@@ -290,6 +347,7 @@ describe("Start from scratch (v1.7.0 §47)", () => {
     setup();
     const userEvent = (await import("@testing-library/user-event")).default;
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     await user.click(screen.getByRole("button", { name: "Erase all data…" }));
     const dialog = await screen.findByRole("dialog");
     const text = dialog.textContent ?? "";
@@ -306,6 +364,7 @@ describe("Start from scratch (v1.7.0 §47)", () => {
     const { call } = setup();
     const userEvent = (await import("@testing-library/user-event")).default;
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     await user.click(screen.getByRole("button", { name: "Erase all data…" }));
     await user.click(await screen.findByRole("button", { name: "Erase everything" }));
     expect(call).toHaveBeenCalledWith("resetAllData", { keepSettings: true });
@@ -315,6 +374,7 @@ describe("Start from scratch (v1.7.0 §47)", () => {
     const { call } = setup();
     const userEvent = (await import("@testing-library/user-event")).default;
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openTab(user, "Data");
     await user.click(screen.getByRole("button", { name: "Erase all data…" }));
     await user.click(await screen.findByRole("checkbox", { name: /Also reset app settings/ }));
     await user.click(screen.getByRole("button", { name: "Erase everything" }));

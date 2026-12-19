@@ -384,6 +384,18 @@ html.solid .clavis-btn-glass:hover {
   cursor: not-allowed;
 }
 
+/* UX Round 2 S4 (U17): the tabbed Settings' low-key outlined section
+   cards — 1px border, panel radius, transparent fill (the tab panel's
+   own surface shows through); one recipe, no variants. */
+.clavis-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-4);
+}
+
 /* Row actions (instant copy / pin toggle): quiet at idle so rows stay
    scannable, unmistakably visible on hover, focus, selection or copy. */
 .clavis-row-action {

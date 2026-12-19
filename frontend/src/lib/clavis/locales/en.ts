@@ -779,6 +779,17 @@ export const en = {
     about: "About",
     aboutLine: "Clavis — your credentials, prompts and notes, one shortcut away.",
     versionLine: (version: string, dataDir: string) => `Version ${version} · data folder ${dataDir}`,
+    /* UX Round 2 S4 (U17): the tabbed Settings — General / Data / About.
+     * The last tab is remembered per device (localStorage, the clavis.locale
+     * rule — never vault state). */
+    tabGeneral: "General",
+    tabData: "Data",
+    tabAbout: "About",
+    tabsAria: "Settings sections",
+    /* U11 (S4): the About tab's GitHub link — through the §40 external-open
+     * seam (http/https, validated Go-side too). */
+    githubRepo: "GitHub repo",
+    githubRepoTitle: "Open the Clavis repository on GitHub",
     bytes: (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`),
   },
 

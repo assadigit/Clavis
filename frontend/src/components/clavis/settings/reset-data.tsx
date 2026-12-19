@@ -51,8 +51,11 @@ export function StartFromScratchCard({
         {t.resetData.description}
       </p>
       <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
+        {/* U10 (UX Round 2 S4): the solid-red erase trigger — the pastel
+             resting state is gone from this control (the spec's call); the
+             modal's final confirm below matches it. */}
         <Btn
-          variant="danger"
+          variant="dangerSolid"
           label={t.resetData.eraseButton}
           onClick={() => {
             setAlsoResetSettings(false);
@@ -72,8 +75,10 @@ export function StartFromScratchCard({
         footer={
           <>
             <Btn variant="ghost" label={t.common.cancel} onClick={() => setOpen(false)} disabled={working} />
+            {/* U10 (S4): the final confirm rides the same solid danger —
+                white on danger-fill at rest, deepening on hover. */}
             <Btn
-              variant="danger"
+              variant="dangerSolid"
               label={t.resetData.confirm}
               onClick={() => void doReset()}
               disabled={working}
