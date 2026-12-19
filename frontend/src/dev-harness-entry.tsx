@@ -22,6 +22,10 @@ import { applyTheme } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
 import { buildContentSnippet as harnessBuildSnippet, tokenMatch as harnessTokenMatch } from "@/lib/clavis/content-token";
+/* UX Round 2 S4 (U13): the update-event simulators — the mock's Emit
+ * registry drives the Manager-level progress modal for the VLM gates
+ * (dev-harness only; the production build never imports this). */
+import { simulateUpdateFailure, simulateUpdateProgress } from "../dev-harness/wails-runtime-mock";
 import { LocaleProvider, currentStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
 import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
@@ -121,6 +125,16 @@ function makeVault(): HarnessVault {
   values.set(
     "fake-item-7",
     "Sift the flour with two teaspoons of cinnamon and a pinch of salt, then fold the butter in slowly and rest the dough for thirty minutes before rolling it out thin.",
+  );
+  /* UX Round 2 S4 (U16) harness data: the Farsi-font case — a non-secret,
+     full-visibility item whose Value AND Note carry Farsi text, so a
+     capture in an ENGLISH-locale UI shows both content fields rendering
+     Vazirmatn (the Value field is mono, the Note field is ui — BOTH chains
+     now carry Vazirmatn, locale-independent; pre-fix this fell through to
+     a system Arabic font). */
+  values.set(
+    "fake-item-8",
+    "نیم‌پیمانه آرد و دو قاشق غذاخوری دارچین را با هم الک کنید، بعد کره را آهسته اضافه کنید.",
   );
   values.set("fake-item-4", "4656757");
   /* v1.17.0 §59 harness data: the postal-code case — a non-secret item whose
@@ -237,6 +251,20 @@ function makeVault(): HarnessVault {
           isSecret: false,
           visibility: "full",
           value: "Sift the flour with two teaspoons of cinnamon and a pinch of salt, then fold the butter in slowly and rest the dough for thirty minutes before rolling it out thin.",
+          useCount: 0,
+        }),
+        /* UX Round 2 S4 (U16): the Farsi-content fixture — full visibility
+           crosses the value in state (the §59 exception, the S3 pattern);
+           the note rides the state snapshot like every note. */
+        fakeItem({
+          id: "fake-item-8",
+          name: "FAKE Persian notes",
+          categoryId: "c2",
+          tags: ["farsi"],
+          isSecret: false,
+          visibility: "full",
+          value: "نیم‌پیمانه آرد و دو قاشق غذاخوری دارچین را با هم الک کنید، بعد کره را آهسته اضافه کنید.",
+          note: "این یک یادداشت آزمایشی فارسی است تا قلم وزیرمتن در رابط انگلیسی هم آزموده شود — هم در فیلد مقدار (تک‌فاصله) و هم در یادداشت.",
           useCount: 0,
         }),
         fakeItem({
@@ -955,6 +983,9 @@ function HarnessRoot() {
         onOpenManager={() => setPopupOpen(false)}
         onReopen={() => setPopupOpen(true)}
         managerOnly={managerOnly}
+        showUpdateControls={!popupOnly}
+        onSimulateUpdate={simulateUpdateProgress}
+        onSimulateUpdateFailure={simulateUpdateFailure}
       />
       <Toaster position="bottom-center" duration={4000} />
     </>
@@ -980,6 +1011,9 @@ function HarnessPopupMount({
   onOpenManager,
   onReopen,
   managerOnly,
+  showUpdateControls,
+  onSimulateUpdate,
+  onSimulateUpdateFailure,
 }: {
   state: ClavisState;
   call: CallFn;
@@ -993,6 +1027,11 @@ function HarnessPopupMount({
   onOpenManager: () => void;
   onReopen: () => void;
   managerOnly: boolean;
+  /* S4 (U13): the update-event simulators — shown whenever the Manager is
+     mounted (the modal is Manager-level); hidden in ?mode=popup. */
+  showUpdateControls: boolean;
+  onSimulateUpdate: () => void;
+  onSimulateUpdateFailure: () => void;
 }) {
   const panel = managerOnly ? null : (
     <Popup
@@ -1070,6 +1109,16 @@ function HarnessPopupMount({
             <input type="checkbox" checked={dark} onChange={onToggleDark} />
             Dark
           </label>
+          {showUpdateControls ? (
+            <>
+              <button type="button" onClick={onSimulateUpdate} title="Emit the clavis:update-progress stage stream (FAKE 1.31.0 → 9.9.9)">
+                Simulate update
+              </button>
+              <button type="button" onClick={onSimulateUpdateFailure} title="Emit the failed stage — the modal's failure panel">
+                Update: failed
+              </button>
+            </>
+          ) : null}
           {!managerOnly ? (
             <>
               <label style={{ display: "flex", alignItems: "center", gap: 6 }}>

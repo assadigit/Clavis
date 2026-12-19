@@ -47,14 +47,15 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
   const t = useStrings();
   const [progress, setProgress] = useState<{ stage: string; pct: number } | null>(null);
 
-  /* Go → JS progress/notice events. */
+  /* Go → JS progress/notice events. U13 (UX Round 2 S4): the failure
+   * report moved to the Manager-level UpdateProgressModal (one reporter
+   * per event) — this card keeps only its inline state reset. */
   useEffect(() => {
     const offs = [
       platform.onUpdateProgress((p) => {
         if (p.stage === "failed") {
           setInstalling(false);
           setProgress(null);
-          toast.error(t.updater.failedToast);
         } else {
           setProgress({ stage: p.stage, pct: p.pct });
         }
@@ -182,9 +183,11 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
         >
           <div
             style={{
+              /* U12 (S4): the update verb is green — the card's inline bar
+                 matches the modal's bar (one flow, one color). */
               width: `${Math.max(2, Math.min(100, progress.pct))}%`,
               height: "100%",
-              background: "var(--color-primary)",
+              background: "var(--color-success-fill)",
               /* F-024 (UI-audit round 1 Phase 7): the one hardcoded transition
                  goes through the motion tokens — the reduced-motion block
                  zeroes --motion-* and this stops animating accordingly. */

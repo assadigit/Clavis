@@ -819,6 +819,12 @@ export const en = {
     downloadInstaller: "Download installer",
     releasePage: "Release page",
     releasePageTitle: "Open the release page on GitHub",
+    /* UX Round 2 S4 (U13): the app-level update progress modal — the
+     * restart beat and the failure panel's retry verb (the failed line
+     * reuses failedToast above). */
+    modalTitle: "Updating Clavis",
+    restartLine: "Clavis restarts automatically — this takes a moment.",
+    modalRetry: "Try again",
     updateNote: "Updating runs the new installer silently and relaunches Clavis.",
     updateNotePortable: "Updating swaps the portable exe in place and relaunches Clavis.",
     updateDataNote: "Your items, groups, folders and settings in %APPDATA%\\Clavis stay exactly as they are.",

@@ -19,6 +19,7 @@ import { ManageItemsModal } from "./manage-items-modal";
 import { VaultManageModal, toastVaultCreated, toastVaultRefused, toastVaultRemoved, toastVaultRenamed } from "./vault-manage-modal";
 import { toastVaultSwitched } from "./vault-switcher";
 import { SettingsView } from "./settings-view";
+import { UpdateProgressModal } from "./settings/update-progress-modal";
 import { SharedHome } from "./shared-duplicates";
 import { Sidebar } from "./sidebar";
 import { TrashView } from "./trash-view";
@@ -489,6 +490,11 @@ export function Manager(props: ManagerProps) {
           )}
         </div>
       </div>
+
+      {/* UX Round 2 S4 (U13): the app-level update progress modal — listens
+          to the clavis:update-progress seam for the whole Manager (the
+          Settings card keeps its inline status; failures land here). */}
+      <UpdateProgressModal />
 
       {managingVaults ? (
         <VaultManageModal

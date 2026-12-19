@@ -1,9 +1,12 @@
 //go:build windows
 
 /**
- * CLAVIS — detached process spawn (update hand-off). DETACHED_PROCESS so
- * no console window flashes; CREATE_NEW_PROCESS_GROUP + breakaway so the
- * helper survives when Clavis quits right after.
+ * CLAVIS — detached process spawn (update hand-off). The child keeps
+ * running after this process exits (used for the .clavis-update.cmd
+ * hand-off). The creation-flag SET lives in spawn_flags.go (shared, so
+ * its test pins it on every host); this file owns the Windows-only
+ * syscall wiring. The child's handle is released immediately — never
+ * Wait() on it.
  */
 package updater
 
@@ -13,19 +16,13 @@ import (
 	"syscall"
 )
 
-const (
-	detachedProcess        = 0x00000008
-	createNewProcessGrp    = 0x00000200
-	createBreakawayFromJob = 0x01000000
-)
-
 // SpawnDetached launches a command that keeps running after this process
-// exits (used for the .clavis-update.cmd hand-off). The child's handle is
-// released immediately — never Wait() on it.
+// exits, with the pinned creation flags (DETACHED + new process group +
+// breakaway + CREATE_NO_WINDOW — no console flash, spawn_flags.go).
 func SpawnDetached(path string, args ...string) error {
 	cmd := exec.Command(path, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{
-		CreationFlags: detachedProcess | createNewProcessGrp | createBreakawayFromJob,
+		CreationFlags: spawnCreationFlags,
 	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("spawn %s: %w", path, err)

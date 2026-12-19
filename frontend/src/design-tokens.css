@@ -119,8 +119,18 @@
   --focus-ring: 0 0 0 3px rgba(23, 93, 220, 0.25);
 
   /* ---- Typography (Bitwarden uses Inter — already bundled) ---- */
-  --font-ui: "Inter Variable", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;   /* all secret values, keys, prompts */
+  /* UX Round 2 S4 (U16, "Vazirmatn everywhere"): Vazirmatn rides BOTH
+     chains, locale-independent, AFTER the Latin families and BEFORE the
+     system fallbacks — Latin glyphs are unchanged (Inter/JetBrains still
+     win: neither carries Arabic), every Farsi rune renders Vazirmatn
+     instead of falling through to a system font (Arial/Segoe on Windows).
+     This fixes BOTH gaps the audit found: the mono content fields (the
+     Value/Note-key areas, --font-mono) and Farsi content inside an
+     English-locale UI (--font-ui). The fa locale keeps its own
+     Vazirmatn-first --font-ui chain below. dir="auto" on content fields
+     is already in place (§120). */
+  --font-ui: "Inter Variable", "Inter", "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Vazirmatn Variable", "Vazirmatn", monospace;   /* all secret values, keys, prompts — Farsi inside mono fields renders Vazirmatn (U16) */
   --text-xs: 12px;  --text-sm: 13px;  --text-md: 14px;  --text-lg: 16px;  --text-xl: 20px;
   --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
 

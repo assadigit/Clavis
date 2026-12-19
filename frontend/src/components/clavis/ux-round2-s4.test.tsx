@@ -12,7 +12,7 @@
  * platform seam.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Btn, btnClasses } from "./ui-bits";
 import { UpdateCard } from "./settings/update-card";
@@ -22,26 +22,36 @@ vi.mock("@wailsio/runtime", () => ({
   Events: { On: vi.fn(() => () => {}) },
 }));
 
-/* The update card's platform seam, mocked so the available state renders
- * without a backend (fake data only — the FAKE- convention). */
-const fakeCheck = vi.fn(async (_force?: boolean) => ({
-  ok: true,
-  current: "1.31.0",
-  latest: "9.9.9",
-  available: true,
-  notes: "FAKE release notes for the pin.",
-  url: "https://github.com/assadigit/Clavis/releases/tag/v9.9.9",
-  mode: "installed",
-  installable: true,
-  checkedAt: "2026-12-19T00:00:00.000Z",
+/* The update card's + the update modal's platform seam, mocked so the
+ * states render without a backend (fake data only — the FAKE- convention).
+ * vi.hoisted keeps the shared state alive before the hoisted vi.mock
+ * factories run; the progress handlers let each test FIRE the
+ * clavis:update-progress events the real Go side emits. */
+const { fakeCheck, fakeInstall, progressHandlers } = vi.hoisted(() => ({
+  fakeCheck: vi.fn(async (_force?: boolean) => ({
+    ok: true,
+    current: "1.31.0",
+    latest: "9.9.9",
+    available: true,
+    notes: "FAKE release notes for the pin.",
+    url: "https://github.com/assadigit/Clavis/releases/tag/v9.9.9",
+    mode: "installed",
+    installable: true,
+    checkedAt: "2026-12-19T00:00:00.000Z",
+  })),
+  fakeInstall: vi.fn(async (): Promise<{ ok: boolean; error?: string }> => ({ ok: true })),
+  progressHandlers: [] as Array<(p: { stage: string; pct: number; error?: string }) => void>,
 }));
 vi.mock("@/desktop/platform", () => ({
   platform: {
     checkUpdate: (force?: boolean) => fakeCheck(force),
-    installUpdate: vi.fn(async () => ({ ok: true })),
+    installUpdate: () => fakeInstall(),
     openReleasePage: vi.fn(async () => true),
     openUrl: vi.fn(),
-    onUpdateProgress: vi.fn(() => () => {}),
+    onUpdateProgress: (cb: (p: { stage: string; pct: number; error?: string }) => void) => {
+      progressHandlers.push(cb);
+      return () => {};
+    },
     onUpdateAvailable: vi.fn(() => () => {}),
   },
 }));
@@ -59,6 +69,7 @@ function crlfProof(source: string): string {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  progressHandlers.length = 0;
 });
 afterEach(() => {
   cleanup();
@@ -389,5 +400,132 @@ describe("U11 — the GitHub link in About", () => {
     expect(btn.textContent).toContain("GitHub repo");
     await user.click(btn);
     expect(platform.openUrl).toHaveBeenCalledWith("https://github.com/assadigit/Clavis");
+  });
+});
+
+/* ══ M3 — Vazirmatn everywhere (U16) + the update progress modal (U13) ══ */
+
+import { UpdateProgressModal } from "./settings/update-progress-modal";
+
+/** Fire a clavis:update-progress event into every mounted listener
+ *  (act-wrapped: the handler calls setState outside React's event loop —
+ *  exactly the real Events.On dispatch shape). */
+function emitProgress(p: { stage: string; pct: number; error?: string }) {
+  act(() => {
+    for (const h of progressHandlers) h(p);
+  });
+}
+
+describe("U16 — Vazirmatn rides BOTH font chains, locale-independent (source-pinned)", () => {
+  it("the ui chain: Vazirmatn after the Latin families, before the system fallbacks", async () => {
+    const src = await read("src/design-tokens.css");
+    for (const s of [src, crlfProof(src)]) {
+      const ui = s.match(/--font-ui:\s*([^;]+);/g) ?? [];
+      /* :root's chain (the first) carries Vazirmatn AFTER Inter and BEFORE
+         Segoe UI — Latin unchanged, every Farsi rune Vazirmatn. */
+      const root = ui[0];
+      expect(root).toContain('"Inter Variable", "Inter", "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable"');
+      /* The fa locale keeps its own Vazirmatn-FIRST chain (the html[lang=fa]
+         override) — unchanged. */
+      expect(s).toMatch(/html\[lang="fa"\]\s*\{[^}]*--font-ui:\s*"Vazirmatn Variable", "Vazirmatn"/);
+    }
+  });
+
+  it("the mono chain: Vazirmatn after the mono families, before the generic", async () => {
+    const src = await read("src/design-tokens.css");
+    for (const s of [src, crlfProof(src)]) {
+      expect(s).toMatch(
+        /--font-mono:\s*"JetBrains Mono", "Cascadia Mono", Consolas, "Vazirmatn Variable", "Vazirmatn", monospace;/,
+      );
+    }
+  });
+});
+
+describe("U13 — the app-level update progress modal", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    progressHandlers.length = 0;
+  });
+
+  it("renders NOTHING until a progress event arrives", () => {
+    render(<UpdateProgressModal />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a downloading event opens the modal: title, stage line, determinate bar at the pct", () => {
+    render(<UpdateProgressModal />);
+    emitProgress({ stage: "downloading", pct: 42 });
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("Updating Clavis");
+    expect(dialog.textContent).toContain("Downloading — 42%");
+    const bar = screen.getByRole("progressbar", { name: "Update progress" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("42");
+    expect(bar.getAttribute("aria-valuemin")).toBe("0");
+    expect(bar.getAttribute("aria-valuemax")).toBe("100");
+  });
+
+  it("the starting/downloaded stages read as Preparing (the card's own mapping)", () => {
+    render(<UpdateProgressModal />);
+    emitProgress({ stage: "starting", pct: 0 });
+    expect(screen.getByRole("dialog").textContent).toContain("Preparing the update…");
+  });
+
+  it("the installing beat: the restart line shows and the modal refuses to close (the app exits)", async () => {
+    render(<UpdateProgressModal />);
+    emitProgress({ stage: "downloading", pct: 80 });
+    emitProgress({ stage: "installing", pct: 100 });
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("Installing — Clavis will restart…");
+    expect(dialog.textContent).toContain("Clavis restarts automatically — this takes a moment.");
+    /* Esc and the X button are both refused during the exit beat. */
+    const user = userEvent.setup();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Close dialog" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("closable while downloading (the card keeps the inline status); a later failure RE-OPENS it", async () => {
+    render(<UpdateProgressModal />);
+    emitProgress({ stage: "downloading", pct: 10 });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Close dialog" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    /* The download fails after the user closed the modal — the failure
+       still gets its report. */
+    emitProgress({ stage: "failed", pct: 0 });
+    expect(screen.getByRole("dialog").textContent).toContain("The update did not finish. Nothing was changed.");
+  });
+
+  it("the failure panel: Retry calls installUpdate; the Release page opens through the open-URL seam", async () => {
+    render(<UpdateProgressModal />);
+    emitProgress({ stage: "failed", pct: 0 });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(fakeInstall).toHaveBeenCalledTimes(1);
+    /* The footer's release-page button's accessible name is its label
+       (the title is a tooltip, not the name). */
+    await user.click(screen.getByRole("button", { name: "Release page" }));
+    const { platform } = await import("@/desktop/platform");
+    expect(platform.openUrl).toHaveBeenCalledWith("https://github.com/assadigit/Clavis/releases");
+  });
+
+  it("an immediate retry refusal (no events) returns to the failure panel", async () => {
+    fakeInstall.mockResolvedValueOnce({ ok: false, error: "An update is already in progress." });
+    render(<UpdateProgressModal />);
+    emitProgress({ stage: "failed", pct: 0 });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.getByRole("dialog").textContent).toContain("The update did not finish. Nothing was changed.");
+  });
+
+  it("a retry that succeeds rides the fresh event stream (starting → downloading)", async () => {
+    render(<UpdateProgressModal />);
+    emitProgress({ stage: "failed", pct: 0 });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    emitProgress({ stage: "starting", pct: 0 });
+    emitProgress({ stage: "downloading", pct: 7 });
+    expect(screen.getByRole("dialog").textContent).toContain("Downloading — 7%");
   });
 });
