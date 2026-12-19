@@ -134,7 +134,14 @@ export function Modal({
           outline: "none",
         }}
       >
-        <header
+        {/* UX Round 3 S1 (a11y, DECISIONS §149): the dialog's title row is a
+            DIV, not a header ELEMENT — a header element whose ancestors are
+            only div/body maps to an implicit BANNER landmark, so any modal
+            opened inside the manager (which owns the app's real banner,
+            the title bar) produced a duplicate-banner + landmark-unique
+            axe violation. A dialog's title bar is not a page banner; the
+            dialog itself is the landmark (role=dialog, aria-modal). */}
+        <div
           className="flex items-center justify-between"
           style={{ padding: "var(--space-4) var(--space-5)", gap: "var(--space-3)" }}
         >
@@ -148,7 +155,7 @@ export function Modal({
           >
             <Ix icon={X} size="sm" />
           </button>
-        </header>
+        </div>
         <div className="clavis-scroll" style={{ padding: "0 var(--space-5) var(--space-5)", overflowY: "auto" }}>
           {children}
         </div>

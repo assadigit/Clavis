@@ -12,7 +12,8 @@
  * not a bare test render.
  */
 import { describe, it, vi, expect, beforeEach, afterEach } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("@wailsio/runtime", () => ({
   Call: { ByName: vi.fn(async () => ({})) },
@@ -179,6 +180,65 @@ describe("a11y: every major screen passes axe (color-contrast disabled — owned
         onClose={vi.fn()}
       />,
     );
+    await expectNoViolations(document.body);
+  });
+
+  /* UX Round 3 S1 (U23): the discrete-change save-confirm — the gate covers
+     the open dialog (labels, the two-button footer, the scrim layering). */
+  it("ItemEditor with the U23 save-confirm open passes axe", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <aside aria-label="Details">
+        <ItemEditor
+          mode="edit"
+          state={state()}
+          call={call}
+          readOnly={false}
+          item={state().data.items[0]}
+          onDone={vi.fn()}
+          onSelectEntry={vi.fn()}
+          deleteEntry={vi.fn()}
+          onCancelCreate={vi.fn()}
+        />
+      </aside>,
+    );
+    await waitFor(() => expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy());
+    /* A discrete change fires the confirm (the Shared/Pinned toggles are
+       the cheapest triggers — no panel to open). */
+    await user.click(screen.getByRole("switch", { name: /Add to favorites/ }));
+    await screen.findByRole("dialog", { name: "Save changes?" });
+    await expectNoViolations(document.body);
+  });
+
+  /* UX Round 3 S1 (U23): the inline dirty-leave guard — the gate covers the
+     manager with the open guard (three-button footer, the body sentence). */
+  it("Manager with the U23 leave-guard open passes axe", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const setSelection = vi.fn();
+    render(
+      <Manager
+        state={state()}
+        call={call}
+        readOnly={false}
+        filter={{ view: "all" } as ListFilter}
+        setFilter={vi.fn()}
+        query=""
+        setQuery={vi.fn()}
+        selection={{ kind: "item", id: "fake-item-1" } as Selection}
+        setSelection={setSelection}
+        creating={null}
+        setCreating={vi.fn()}
+        onHide={vi.fn()}
+        deleteEntry={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy());
+    const note = screen.getByRole("textbox", { name: "Note" });
+    note.innerHTML = "FAKE unsaved note";
+    fireEvent.input(note);
+    const rows = screen.getAllByRole("treeitem").filter((el) => (el.textContent ?? "").includes("FAKE Grafana token"));
+    await user.click(rows[0]!);
+    await screen.findByRole("dialog", { name: "Unsaved changes" });
     await expectNoViolations(document.body);
   });
 

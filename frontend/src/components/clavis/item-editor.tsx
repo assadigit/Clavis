@@ -58,6 +58,7 @@ import { ValueField } from "./editors/value-field";
 import { EmojiPanel } from "./editors/emoji-picker";
 import { IconPicker } from "./editors/icon-picker";
 import { InlineTitle } from "./editors/inline-title";
+import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
 import { RichTextEditor } from "./editors/rich-text-editor";
 import { htmlFromRichDoc, noteFromEditorHtml, noteToEditorHtml, richPlainText, richToPlain } from "./editors/rich-text";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextInput, Toggle } from "./ui-bits";
@@ -108,6 +109,11 @@ export interface ItemEditorProps {
   /** v1.12.0 (DECISIONS §53): the presentation — the inline detail-column
    *  editor (default) or the full-modal editor. */
   variant?: "inline" | "modal";
+  /** UX Round 3 S1 (U23, DECISIONS §149): the manager's dirty-leave guard
+   *  seam — the inline EDIT editor publishes {dirty, name, save} through
+   *  this ref so a selection change asks instead of silently discarding
+   *  (the remount key makes lifting the draft impractical). */
+  leaveGuardRef?: React.RefObject<InlineEditGuard | null>;
   /** Inline, edit mode: opens the full-modal editor for this item. */
   onOpenFullEditor?: () => void;
   /** Modal variant: close — guarded when the draft is dirty. */
@@ -132,8 +138,31 @@ function draftFromItem(item: Item, value: string, fields: CustomField[]): ItemDr
   };
 }
 
+/* U23 (UX Round 3 S1): did a discrete control change anything? The gate
+   fires only when the pick/toggle/select actually moved a field — picking
+   the SAME emoji again or clicking the already-active folder/radio asks
+   nothing (there is no change to confirm). String equality is cheap;
+   fields join as today's memo does. */
+function itemDraftChanged(a: ItemDraft, b: ItemDraft): boolean {
+  return (
+    a.name !== b.name ||
+    a.key !== b.key ||
+    a.value !== b.value ||
+    a.note !== b.note ||
+    a.categoryId !== b.categoryId ||
+    a.isSecret !== b.isSecret ||
+    a.shared !== b.shared ||
+    a.pinned !== b.pinned ||
+    a.tags.join("\u0000") !== b.tags.join("\u0000") ||
+    a.visibility !== b.visibility ||
+    a.icon !== b.icon ||
+    a.iconName !== b.iconName ||
+    JSON.stringify(a.fields) !== JSON.stringify(b.fields)
+  );
+}
+
 export function ItemEditor(props: ItemEditorProps) {
-  const { mode, state, call, readOnly, item, prefillName, forGroupId, groupContextId, onDone, onSelectEntry, deleteEntry, onCancelCreate, variant = "inline", onOpenFullEditor, onClose } = props;
+  const { mode, state, call, readOnly, item, prefillName, forGroupId, groupContextId, onDone, onSelectEntry, deleteEntry, onCancelCreate, variant = "inline", onOpenFullEditor, onClose, leaveGuardRef } = props;
 
   const t = useStrings();
 
@@ -193,6 +222,11 @@ export function ItemEditor(props: ItemEditorProps) {
   /* U1 (UX Round 2, S1): the value field's rich→plain strip guard — the
      document panel's own confirm shape (a lossy flip is never silent). */
   const [valueStripConfirm, setValueStripConfirm] = useState(false);
+  /* U23 (UX Round 3 S1): the discrete-change save-confirm — the snapshot
+     holds the draft EXACTLY as it was before the discrete change, so
+     Cancel reverts exactly that change (never the whole draft). Null =
+     no confirm open. */
+  const [confirmSave, setConfirmSave] = useState<ItemDraft | null>(null);
 
   /* The manager remounts this editor with a fresh key whenever the item or
      its updatedAt changes, so the draft/reveal state resets by remounting
@@ -206,28 +240,36 @@ export function ItemEditor(props: ItemEditorProps) {
     (state.data.categories.find((c) => c.id === draft.categoryId)?.name ?? "") === "Credentials";
   const effectiveSecret = draft.isSecret ?? inCredentials;
 
-  const dirty = useMemo(() => {
-    if (!item) return true;
-    if (loadedValue === null || loadedFields === null) return false; // still loading: never offer Save
-    const o = draftFromItem({ ...item, value: loadedValue }, loadedValue, loadedFields);
-    return (
-      o.name !== draft.name ||
-      o.key !== draft.key ||
-      o.value !== draft.value ||
-      o.note !== draft.note ||
-      o.categoryId !== draft.categoryId ||
-      o.isSecret !== draft.isSecret ||
-      o.shared !== draft.shared ||
-      o.pinned !== draft.pinned ||
-      o.tags.join("\u0000") !== draft.tags.join("\u0000") ||
-      /* v1.17.0 §59: fields compare by sequence equality (order matters);
-         visibility by level. */
-      JSON.stringify(o.fields) !== JSON.stringify(draft.fields) ||
-      o.visibility !== draft.visibility ||
-      o.icon !== draft.icon ||
-      o.iconName !== (draft.iconName ?? "")
-    );
-  }, [item, draft, loadedValue, loadedFields]);
+  /* U23 (UX Round 3 S1): the draft-vs-stored comparison, extracted from
+     today's byte-exact dirty memo so the discrete-change gate can ask it
+     about a PROPOSED draft before the confirm fires. */
+  const draftIsDirty = useCallback(
+    (d: ItemDraft): boolean => {
+      if (!item) return true;
+      if (loadedValue === null || loadedFields === null) return false; // still loading: never offer Save
+      const o = draftFromItem({ ...item, value: loadedValue }, loadedValue, loadedFields);
+      return (
+        o.name !== d.name ||
+        o.key !== d.key ||
+        o.value !== d.value ||
+        o.note !== d.note ||
+        o.categoryId !== d.categoryId ||
+        o.isSecret !== d.isSecret ||
+        o.shared !== d.shared ||
+        o.pinned !== d.pinned ||
+        o.tags.join("\u0000") !== d.tags.join("\u0000") ||
+        /* v1.17.0 §59: fields compare by sequence equality (order matters);
+           visibility by level. */
+        JSON.stringify(o.fields) !== JSON.stringify(d.fields) ||
+        o.visibility !== d.visibility ||
+        o.icon !== d.icon ||
+        o.iconName !== (d.iconName ?? "")
+      );
+    },
+    [item, loadedValue, loadedFields],
+  );
+
+  const dirty = useMemo(() => draftIsDirty(draft), [draftIsDirty, draft]);
 
   /* v1.12.0 (DECISIONS §53): every close path of the full editor (Esc,
    *  scrim, ×) funnels here — a dirty draft asks first, everything else
@@ -248,6 +290,40 @@ export function ItemEditor(props: ItemEditorProps) {
     else onClose?.();
   }, [variant, mode, dirty, onClose]);
   const cancelDiscard = useCallback(() => setConfirmDiscard(false), []);
+
+  /* U23 (UX Round 3 S1): the DISCRETE-change save-confirm gate. Every
+     non-typing control that edits the draft routes through this ONE gate
+     (the trigger map: the emoji pick/clear, the icon pick/clear, the
+     Secret/Shared/Pinned toggles, the folder select, the visibility
+     radios, tag add/remove). Text typing NEVER passes through it — Enter
+     and the pinned lg Save own that path. The confirm fires only in the
+     INLINE + EDIT presentation (the modal's shell footer already pins
+     Save; a create form is one deliberate Save action) and only when
+     the change actually moved a field AND the resulting draft is dirty
+     (reverting a toggle back to the stored state asks nothing — there is
+     nothing to save). Cancel reverts EXACTLY the discrete change (the
+     snapshot, keeping any earlier typing); Save runs the same save()
+     path — the shared-item modal chain still stacks on top of it. */
+  function applyDiscrete(apply: (d: ItemDraft) => ItemDraft) {
+    const prev = draft;
+    const next = apply(prev);
+    setDraft(next);
+    if (variant !== "inline" || mode !== "edit" || readOnly) return;
+    if (draftIsDirty(next) && itemDraftChanged(prev, next)) setConfirmSave(prev);
+  }
+  function cancelDiscrete() {
+    if (confirmSave) setDraft(confirmSave);
+    setConfirmSave(null);
+  }
+
+  /* U23: the manager's dirty-leave guard reads this editor through the
+     shared ref — fresh after every render, nulled on unmount; edit-mode
+     inline only (create forms and the modal presentation never register). */
+  useInlineEditGuard(leaveGuardRef, variant === "inline" && mode === "edit", {
+    dirty,
+    name: draft.name.trim() !== "" ? draft.name : (item?.name ?? draft.name),
+    save: () => save(),
+  });
 
   function insertNewline(ta: HTMLTextAreaElement) {
     const start = ta.selectionStart ?? ta.value.length;
@@ -275,12 +351,17 @@ export function ItemEditor(props: ItemEditorProps) {
     void save();
   }
 
-  async function save() {
-    if (readOnly || saving) return;
+  /* U23 (UX Round 3 S1): save() now reports whether the change LANDED —
+   *  the manager's dirty-leave guard needs to know (true = the pending
+   *  selection switch may proceed; false = the shared-item modal opened
+   *  (the user must finish the chain), the name was empty, or the call
+   *  failed — stay put, the draft is intact). */
+  async function save(): Promise<boolean> {
+    if (readOnly || saving) return false;
     const name = draft.name.trim();
     if (name === "") {
       toast.error(t.editorFields.nameRequired);
-      return;
+      return false;
     }
     const base = {
       name,
@@ -309,33 +390,38 @@ export function ItemEditor(props: ItemEditorProps) {
       setSaving(true);
       const input = { ...base, isSecret: draft.isSecret };
       const res = await call("createItem", { input });
+      let landed = false;
       if (res.ok && res.id) {
         if (forGroupId) {
           const r2 = await call("addItemsToGroup", { groupId: forGroupId, itemIds: [res.id] });
           if (r2.ok) {
             toast.success(t.editorToasts.added(name));
             onDone({ kind: "item", id: res.id, groupContextId: forGroupId });
+            landed = true;
           }
         } else {
           toast.success(t.editorToasts.added(name));
           onDone({ kind: "item", id: res.id });
+          landed = true;
         }
       }
       setSaving(false);
-      return;
+      return landed;
     }
 
-    if (!item) return;
+    if (!item) return false;
     const patch = { ...base, isSecret: draft.isSecret ?? false };
     if (usedIn.length >= 2) {
-      /* Shared item: the modal decides where the edit lands (SPEC §5.6). */
+      /* Shared item: the modal decides where the edit lands (SPEC §5.6) —
+         the chain needs the user, so the leave guard must NOT switch yet. */
       setPendingSave({ patch, groups: usedIn });
-      return;
+      return false;
     }
     setSaving(true);
     const res = await call("updateItem", { id: item.id, patch });
     if (res.ok) toast.success(t.editorToasts.saved(patch.name));
     setSaving(false);
+    return res.ok;
   }
 
   async function updateEverywhere() {
@@ -484,7 +570,7 @@ export function ItemEditor(props: ItemEditorProps) {
         <FieldLabel>{t.editorFields.category}</FieldLabel>
         <CategorySelect
           categoryId={draft.categoryId}
-          onChange={(id) => setDraft((d) => ({ ...d, categoryId: id }))}
+          onChange={(id) => applyDiscrete((d) => ({ ...d, categoryId: id }))}
           categories={state.data.categories}
           call={call}
           disabled={readOnly}
@@ -495,7 +581,7 @@ export function ItemEditor(props: ItemEditorProps) {
         <FieldLabel>{t.editorFields.tags}</FieldLabel>
         <TagInput
           value={draft.tags}
-          onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
+          onChange={(tags) => applyDiscrete((d) => ({ ...d, tags }))}
           suggestions={allTags(state.data)}
           disabled={readOnly}
           id={`clavis-item-tags${idSuffix}`}
@@ -652,21 +738,21 @@ export function ItemEditor(props: ItemEditorProps) {
       >
         <Toggle
           checked={effectiveSecret}
-          onChange={(v) => setDraft((d) => ({ ...d, isSecret: v }))}
+          onChange={(v) => applyDiscrete((d) => ({ ...d, isSecret: v }))}
           label={t.editorFields.secret}
           note={t.editorFields.secretNote}
           disabled={readOnly}
         />
         <Toggle
           checked={draft.shared}
-          onChange={(v) => setDraft((d) => ({ ...d, shared: v }))}
+          onChange={(v) => applyDiscrete((d) => ({ ...d, shared: v }))}
           label={t.editorFields.shared}
           note={t.editorFields.sharedNote}
           disabled={readOnly}
         />
         <Toggle
           checked={draft.pinned}
-          onChange={(v) => setDraft((d) => ({ ...d, pinned: v }))}
+          onChange={(v) => applyDiscrete((d) => ({ ...d, pinned: v }))}
           label={t.editorFields.pinned}
           note={t.editorFields.pinnedNote}
           disabled={readOnly}
@@ -735,7 +821,9 @@ export function ItemEditor(props: ItemEditorProps) {
                     justifyContent: "center",
                     minWidth: "calc(var(--space-6) * 4)",
                   }}
-                  onClick={() => setDraft((d) => ({ ...d, visibility: opt.level }))}
+                  onClick={() => {
+                    if (draft.visibility !== opt.level) applyDiscrete((d) => ({ ...d, visibility: opt.level }));
+                  }}
                 >
                   {opt.label}
                 </button>
@@ -927,6 +1015,36 @@ export function ItemEditor(props: ItemEditorProps) {
           {t.valueField.stripBody(draft.name)}
         </p>
       </Modal>
+      {/* U23 (UX Round 3 S1): the DISCRETE-change save-confirm — compact,
+          Save primary / Cancel ghost. Cancel (and Esc, and the scrim — the
+          modal's own close paths land here too) reverts EXACTLY the
+          discrete change the snapshot holds; Save closes the confirm and
+          runs the same save() path — the shared-item modal chain (above)
+          still stacks on top when the item is used in 2+ groups. */}
+      <Modal
+        open={confirmSave !== null}
+        onClose={cancelDiscrete}
+        title={t.saveConfirm.title}
+        width="min(400px, calc(100vw - var(--space-6)))"
+        footer={
+          <>
+            <Btn variant="ghost" label={t.common.cancel} onClick={cancelDiscrete} />
+            <Btn
+              variant="primary"
+              label={t.common.save}
+              disabled={saving}
+              onClick={() => {
+                setConfirmSave(null);
+                void save();
+              }}
+            />
+          </>
+        }
+      >
+        <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
+          {t.saveConfirm.body(draft.name.trim() !== "" ? draft.name : (item?.name ?? draft.name))}
+        </p>
+      </Modal>
     </>
   );
 
@@ -989,7 +1107,7 @@ export function ItemEditor(props: ItemEditorProps) {
               {iconPickerOpen ? (
                 <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
                   <EmojiPanel
-                    onInsert={(emoji) => setDraft((d) => ({ ...d, icon: emoji }))}
+                    onInsert={(emoji) => applyDiscrete((d) => ({ ...d, icon: emoji }))}
                     onClose={() => setIconPickerOpen(false)}
                     embed
                   />
@@ -997,7 +1115,7 @@ export function ItemEditor(props: ItemEditorProps) {
                     type="button"
                     className="clavis-btn clavis-btn-ghost clavis-focusable"
                     onClick={() => {
-                      setDraft((d) => ({ ...d, icon: "" }));
+                      applyDiscrete((d) => ({ ...d, icon: "" }));
                       setIconPickerOpen(false);
                     }}
                     style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
@@ -1009,12 +1127,12 @@ export function ItemEditor(props: ItemEditorProps) {
               ) : null}
               {iconPackOpen ? (
                 <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
-                  <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} embed />
+                  <IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />
                   <button
                     type="button"
                     className="clavis-btn clavis-btn-ghost clavis-focusable"
                     onClick={() => {
-                      setDraft((d) => ({ ...d, iconName: "" }));
+                      applyDiscrete((d) => ({ ...d, iconName: "" }));
                       setIconPackOpen(false);
                     }}
                     style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
@@ -1147,7 +1265,7 @@ export function ItemEditor(props: ItemEditorProps) {
       {iconPickerOpen ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
           <EmojiPanel
-            onInsert={(emoji) => setDraft((d) => ({ ...d, icon: emoji }))}
+            onInsert={(emoji) => applyDiscrete((d) => ({ ...d, icon: emoji }))}
             onClose={() => setIconPickerOpen(false)}
             embed
           />
@@ -1155,7 +1273,7 @@ export function ItemEditor(props: ItemEditorProps) {
             type="button"
             className="clavis-btn clavis-btn-ghost clavis-focusable"
             onClick={() => {
-              setDraft((d) => ({ ...d, icon: "" }));
+              applyDiscrete((d) => ({ ...d, icon: "" }));
               setIconPickerOpen(false);
             }}
             style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
@@ -1167,12 +1285,12 @@ export function ItemEditor(props: ItemEditorProps) {
       ) : null}
       {iconPackOpen ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} embed />
+          <IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />
           <button
             type="button"
             className="clavis-btn clavis-btn-ghost clavis-focusable"
             onClick={() => {
-              setDraft((d) => ({ ...d, iconName: "" }));
+              applyDiscrete((d) => ({ ...d, iconName: "" }));
               setIconPackOpen(false);
             }}
             style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}

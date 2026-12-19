@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Key, Maximize2, Minimize2, Minus, Plus, Lock, X } from "lucide-react";
 import { platform } from "@/desktop/platform";
@@ -15,6 +15,7 @@ import { GroupEditor } from "./group-editor";
 import { DocumentFullEditor } from "./group-editor/document-full-editor";
 import { Ix, ShortcutKeycaps } from "./icons";
 import { ItemEditor } from "./item-editor";
+import type { InlineEditGuard } from "./editors/inline-guard";
 import { ManageItemsModal } from "./manage-items-modal";
 import { VaultManageModal, toastVaultCreated, toastVaultRefused, toastVaultRemoved, toastVaultRenamed } from "./vault-manage-modal";
 import { toastVaultSwitched } from "./vault-switcher";
@@ -68,6 +69,55 @@ export function Manager(props: ManagerProps) {
    *  managingGroupId, so a save inside it (which re-keys the inline editor
    *  behind) never closes the modal mid-edit. */
   const [fullEditId, setFullEditId] = useState<string | null>(null);
+  /* U23 (UX Round 3 S1, DECISIONS §149): the inline dirty-leave guard —
+   *  the audit's §2 find: this component re-keys the inline editor on
+   *  every selection change (key={id-updatedAt}), so a dirty draft
+   *  silently vanished on any list click, row-expand or New-item click.
+   *  The editors publish their edit-draft state through inlineGuardRef
+   *  (fresh per render, nulled on unmount); requestLeave asks before any
+   *  switch that would discard — Save / Discard / Stay, the §53
+   *  dirty-guard family's inline member. Only the EDIT-mode inline
+   *  editors register; a create form keeps today's deliberate flow. */
+  const inlineGuardRef = useRef<InlineEditGuard | null>(null);
+  /* The pending switch lives in a REF + a boolean flag, never in state
+   *  itself: React treats a function passed to a state setter as an
+   * UPDATER and would call it mid-render (the first draft's bug — the
+   * switch fired immediately and the ask appeared after). The ref carries
+   * the closure; the flag opens the modal. */
+  const pendingLeaveRef = useRef<(() => void) | null>(null);
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  const requestLeave = useCallback((apply: () => void) => {
+    const guard = inlineGuardRef.current;
+    if (guard && guard.dirty) {
+      pendingLeaveRef.current = apply;
+      setLeaveAsk(true);
+    } else apply();
+  }, []);
+  const stayLeave = useCallback(() => {
+    pendingLeaveRef.current = null;
+    setLeaveAsk(false);
+  }, []);
+  const discardLeave = useCallback(() => {
+    const apply = pendingLeaveRef.current;
+    pendingLeaveRef.current = null;
+    setLeaveAsk(false);
+    apply?.();
+  }, []);
+  const saveLeave = useCallback(async () => {
+    const guard = inlineGuardRef.current;
+    const apply = pendingLeaveRef.current;
+    pendingLeaveRef.current = null;
+    setLeaveAsk(false);
+    if (!guard) {
+      apply?.();
+      return;
+    }
+    const landed = await guard.save();
+    if (landed) apply?.();
+    /* false = the shared-item modal opened (the user finishes the chain),
+     *  the name was empty, or the call failed — STAY: the draft is intact
+     *  and the next click asks again. */
+  }, []);
   const closeFullEditor = useCallback(() => setFullEditId(null), []);
   /* v1.13.0 (DECISIONS §55): one open-handler for every full-editor launch
    *  point outside the modal itself — entry-list rows (manager list column)
@@ -94,11 +144,14 @@ export function Manager(props: ManagerProps) {
 
   /* v1.23.0 (the vault round): the switch choreography's frontend half.
    *  The §53 guard first: a full editor, a document editor or a create
-   *  form holds a draft a switch would silently discard — ask. */
+   *  form holds a draft a switch would silently discard — ask. U23 (UX
+   *  Round 3 S1): a dirty INLINE edit draft joins the guarded set (the
+   *  same silent-discard hole — the ref read is always fresh, so the
+   *  callback needs no extra dep). */
   const editingSession = creating !== null || fullEditId !== null || docEdit !== null;
   const requestVaultSwitch = useCallback(
     async (id: string, name: string) => {
-      if (editingSession) setPendingVaultSwitch({ id, name });
+      if (editingSession || inlineGuardRef.current?.dirty) setPendingVaultSwitch({ id, name });
       else await doVaultSwitch(id, name);
     },
     [creating, fullEditId, docEdit, editingSession],
@@ -167,8 +220,12 @@ export function Manager(props: ManagerProps) {
     selItem || selGroup ? (selection as Selection) : null;
 
   function startCreating(kind: "item" | "group") {
-    setSelection(null);
-    setCreating({ kind });
+    /* U23: a dirty inline edit draft asks before the create form replaces
+       it (the same silent-discard hole as a list click). */
+    requestLeave(() => {
+      setSelection(null);
+      setCreating({ kind });
+    });
   }
 
   /* v1.12.0: Duplicate or "Only for this group" inside the full editor —
@@ -288,9 +345,10 @@ export function Manager(props: ManagerProps) {
           readOnly={readOnly}
           item={selItem}
           groupContextId={selection.groupContextId}
+          leaveGuardRef={inlineGuardRef}
           onOpenFullEditor={() => setFullEditId(selItem.id)}
           onDone={(sel) => setSelection(sel)}
-          onSelectEntry={(sel) => setSelection(sel)}
+          onSelectEntry={(sel) => requestLeave(() => setSelection(sel))}
           deleteEntry={deleteEntry}
           onCancelCreate={() => setCreating(null)}
         />
@@ -305,8 +363,9 @@ export function Manager(props: ManagerProps) {
           call={call}
           readOnly={readOnly}
           group={selGroup}
+          leaveGuardRef={inlineGuardRef}
           onDone={(sel) => setSelection(sel)}
-          onSelectEntry={(sel) => setSelection(sel)}
+          onSelectEntry={(sel) => requestLeave(() => setSelection(sel))}
           deleteEntry={deleteEntry}
           onManageItems={() => setManagingGroupId(selGroup.id)}
           onOpenFullEditor={openFullEditor}
@@ -468,15 +527,19 @@ export function Manager(props: ManagerProps) {
                 filter={filter}
                 selection={activeSelection}
                 onSelect={(sel) => {
-                  setSelection(sel);
-                  setCreating(null);
+                  /* U23: a dirty inline edit draft asks before the switch
+                     (Save / Discard / Stay) — the silent discard dies. */
+                  requestLeave(() => {
+                    setSelection(sel);
+                    setCreating(null);
+                  });
                 }}
                 onCreate={startCreating}
                 onOpenSettings={() => setFilter({ view: "settings" })}
                 readOnly={readOnly}
                 copyEntry={copyEntry}
                 togglePin={togglePin}
-                onOpenEditor={openFullEditor}
+                onOpenEditor={(sel) => requestLeave(() => openFullEditor(sel))}
                 call={call}
               />
               <aside
@@ -532,6 +595,29 @@ export function Manager(props: ManagerProps) {
       >
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
           {t.editorDirty.body(currentStrings().vault.label)}
+        </p>
+      </Modal>
+
+      {/* U23 (UX Round 3 S1): the inline dirty-leave guard — Save runs the
+          editor's own save() and completes the pending switch only when it
+          landed; Discard drops the draft and switches; Stay (and Esc, and
+          the scrim) keeps the editor exactly as it was. The §53 family's
+          inline member (DECISIONS §149). */}
+      <Modal
+        open={leaveAsk}
+        onClose={stayLeave}
+        title={t.saveConfirm.leaveTitle}
+        width="min(440px, calc(100vw - var(--space-6)))"
+        footer={
+          <>
+            <Btn variant="ghost" label={t.editorDirty.keepEditing} onClick={stayLeave} />
+            <Btn variant="danger" label={t.editorDirty.discard} onClick={discardLeave} />
+            <Btn variant="primary" label={t.common.save} onClick={() => void saveLeave()} />
+          </>
+        }
+      >
+        <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
+          {t.saveConfirm.leaveBody(inlineGuardRef.current?.name ?? "")}
         </p>
       </Modal>
 

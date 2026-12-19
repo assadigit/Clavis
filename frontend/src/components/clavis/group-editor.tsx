@@ -16,7 +16,7 @@
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, Layers, MoreHorizontal, Plus, Shapes, Smile, Trash2 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
@@ -30,12 +30,13 @@ import { allTags, formatDateTime, groupMemberKeys, sharedCountMap } from "./deri
 import { DocumentPanel } from "./group-editor/document-panel";
 import { EmojiPanel } from "./editors/emoji-picker";
 import { IconPicker } from "./editors/icon-picker";
+import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
 import { InlineTitle } from "./editors/inline-title";
 import { GroupMemberRow } from "./group-editor/group-member-row";
 import { QuickAddForm } from "./group-editor/quick-add-form";
 import { ManualCopyModal } from "./manual-copy-modal";
 import { EntryTile, Ix } from "./icons";
-import { Btn, CategorySelect, FieldHint, FieldLabel, Menu, MenuItem, TagInput, TextArea, TextInput, Toggle } from "./ui-bits";
+import { Btn, CategorySelect, FieldHint, FieldLabel, Menu, MenuItem, Modal, TagInput, TextArea, TextInput, Toggle } from "./ui-bits";
 
 export interface GroupEditorProps {
   mode: "create" | "edit";
@@ -55,6 +56,11 @@ export interface GroupEditorProps {
    *  document panel is holding (null = fetch the stored document). */
   onOpenDocumentEditor?: (groupId: string, initialText: string | null) => void;
   onCancelCreate: () => void;
+  /** UX Round 3 S1 (U23, DECISIONS §149): the manager's dirty-leave guard
+   *  seam — the EDIT-mode editor publishes {dirty, name, save} through
+   *  this ref so a selection change asks instead of silently discarding
+   *  (the item editor's own rule, mirrored). */
+  leaveGuardRef?: React.RefObject<InlineEditGuard | null>;
 }
 
 interface GroupDraft {
@@ -73,7 +79,7 @@ function draftFromGroup(group: Group): GroupDraft {
 }
 
 export function GroupEditor(props: GroupEditorProps) {
-  const { mode, state, call, readOnly, group, onDone, onSelectEntry, deleteEntry, onManageItems, onOpenFullEditor, onOpenDocumentEditor, onCancelCreate } = props;
+  const { mode, state, call, readOnly, group, onDone, onSelectEntry, deleteEntry, onManageItems, onOpenFullEditor, onOpenDocumentEditor, onCancelCreate, leaveGuardRef } = props;
 
   const t = useStrings();
 
@@ -101,18 +107,26 @@ export function GroupEditor(props: GroupEditorProps) {
   const members = useMemo(() => (group ? groupMemberKeys(group, state.data) : []), [group, state.data]);
   const shared = useMemo(() => sharedCountMap(state.data), [state.data]);
 
-  const dirty = useMemo(() => {
-    if (!group) return true;
-    const o = draftFromGroup(group);
-    return (
-      o.name !== draft.name ||
-      o.categoryId !== draft.categoryId ||
-      o.pinned !== draft.pinned ||
-      o.icon !== draft.icon ||
-      o.iconName !== draft.iconName ||
-      o.tags.join("\u0000") !== draft.tags.join("\u0000")
-    );
-  }, [group, draft]);
+  /* U23 (UX Round 3 S1): the draft-vs-stored comparison, extracted from
+     today's dirty memo so the discrete-change gate can ask it about a
+     PROPOSED draft before the confirm fires. */
+  const draftIsDirty = useCallback(
+    (d: GroupDraft): boolean => {
+      if (!group) return true;
+      const o = draftFromGroup(group);
+      return (
+        o.name !== d.name ||
+        o.categoryId !== d.categoryId ||
+        o.pinned !== d.pinned ||
+        o.icon !== d.icon ||
+        o.iconName !== d.iconName ||
+        o.tags.join("\u0000") !== d.tags.join("\u0000")
+      );
+    },
+    [group],
+  );
+
+  const dirty = useMemo(() => draftIsDirty(draft), [draftIsDirty, draft]);
 
   /* Live parse of the pasted block (v1.6.0 §45): the TOLERANT parser —
      exactly what the store will create (classic KEY=value, spaced KEY = value,
@@ -142,6 +156,50 @@ export function GroupEditor(props: GroupEditorProps) {
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   /* U21: the curated icon pack's panel — one picker open at a time. */
   const [iconPackOpen, setIconPackOpen] = useState(false);
+  /* U23 (UX Round 3 S1): the discrete-change save-confirm — the snapshot
+     holds the draft EXACTLY as it was before the discrete change, so
+     Cancel reverts exactly that change (never the whole draft). */
+  const [confirmSave, setConfirmSave] = useState<GroupDraft | null>(null);
+
+  /* U23 (UX Round 3 S1): the DISCRETE-change save-confirm gate — the
+     group editor's own trigger map (the emoji pick/clear, the icon
+     pick/clear, the folder select, tag add/remove, the pin toggle); text
+     typing NEVER passes through it (Enter + the pinned lg Save own that
+     path). EDIT mode only (a create form is one deliberate Save action)
+     and only when the change actually moved a field AND the resulting
+     draft is dirty. Cancel reverts EXACTLY the discrete change; Save
+     runs the same save() path. */
+  function applyDiscrete(apply: (d: GroupDraft) => GroupDraft) {
+    const prev = draft;
+    const next = apply(prev);
+    setDraft(next);
+    if (mode !== "edit" || readOnly) return;
+    /* "The control changed something" is prev vs next — picking the SAME
+       emoji again or clicking the already-active folder asks nothing —
+       and "worth asking" is next vs stored (the draft memo's own rule,
+       draftIsDirty). Both cheap; tags join as the memo does. */
+    const changed =
+      prev.name !== next.name ||
+      prev.categoryId !== next.categoryId ||
+      prev.pinned !== next.pinned ||
+      prev.icon !== next.icon ||
+      prev.iconName !== next.iconName ||
+      prev.tags.join("\u0000") !== next.tags.join("\u0000");
+    if (changed && draftIsDirty(next)) setConfirmSave(prev);
+  }
+  function cancelDiscrete() {
+    if (confirmSave) setDraft(confirmSave);
+    setConfirmSave(null);
+  }
+
+  /* U23: the manager's dirty-leave guard reads this editor through the
+     shared ref — fresh after every render, nulled on unmount; edit mode
+     only (the group editor is always the inline presentation). */
+  useInlineEditGuard(leaveGuardRef, mode === "edit", {
+    dirty,
+    name: draft.name.trim() !== "" ? draft.name : (group?.name ?? draft.name),
+    save: () => save(),
+  });
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key !== "Enter") return;
@@ -152,12 +210,17 @@ export function GroupEditor(props: GroupEditorProps) {
     void save();
   }
 
-  async function save() {
-    if (readOnly || saving) return;
+  /* U23 (UX Round 3 S1): save() reports whether the change LANDED — the
+     manager's dirty-leave guard switches the pending selection only on
+     true (the item editor's own contract, mirrored; the group editor has
+     no shared-item chain, so the edit path lands or fails, nothing in
+     between). */
+  async function save(): Promise<boolean> {
+    if (readOnly || saving) return false;
     const name = draft.name.trim();
     if (name === "") {
       toast.error(t.groupEditor.nameRequired);
-      return;
+      return false;
     }
     setSaving(true);
     if (mode === "create") {
@@ -167,7 +230,7 @@ export function GroupEditor(props: GroupEditorProps) {
         if (docText === "") {
           setSaving(false);
           toast.error(t.doc.emptyWarning);
-          return;
+          return false;
         }
         const res = await call("createGroupFromDoc", {
           input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName, isSecret: docSecret, text: docText },
@@ -176,8 +239,9 @@ export function GroupEditor(props: GroupEditorProps) {
         if (res.ok && res.id) {
           toast.success(t.doc.created(name));
           onDone({ kind: "group", id: res.id });
+          return true;
         }
-        return;
+        return false;
       }
       /* MODE 2 — items: with a pasted credentials block, group + all member
          items in one shot; otherwise an empty group to fill one-by-one. The
@@ -191,8 +255,9 @@ export function GroupEditor(props: GroupEditorProps) {
            discarded into an empty group — make the user fix or clear it. */
         setSaving(false);
         toast.error(t.groupEditor.envNoCredsBlocked);
-        return;
+        return false;
       }
+      let landed = false;
       if (text !== "" && credsFound > 0) {
         const res = await call("createGroupFromEnv", {
           input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName, text },
@@ -200,19 +265,27 @@ export function GroupEditor(props: GroupEditorProps) {
         if (res.ok && res.id) {
           toast.success(t.groupEditor.groupAddedWithCreds(name, credsFound));
           onDone({ kind: "group", id: res.id });
+          landed = true;
         }
       } else {
         const res = await call("createGroup", { input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName } });
         if (res.ok && res.id) {
           toast.success(t.groupEditor.groupAdded(name));
           onDone({ kind: "group", id: res.id });
+          landed = true;
         }
       }
-    } else if (group) {
+      setSaving(false);
+      return landed;
+    }
+    if (group) {
       const res = await call("updateGroup", { id: group.id, patch: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName } });
       if (res.ok) toast.success(t.editorToasts.saved(name));
+      setSaving(false);
+      return res.ok;
     }
     setSaving(false);
+    return false;
   }
 
   async function copyGroup() {
@@ -328,7 +401,7 @@ export function GroupEditor(props: GroupEditorProps) {
       {iconPickerOpen ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
           <EmojiPanel
-            onInsert={(emoji) => setDraft((d) => ({ ...d, icon: emoji }))}
+            onInsert={(emoji) => applyDiscrete((d) => ({ ...d, icon: emoji }))}
             onClose={() => setIconPickerOpen(false)}
             embed
           />
@@ -336,7 +409,7 @@ export function GroupEditor(props: GroupEditorProps) {
             type="button"
             className="clavis-btn clavis-btn-ghost clavis-focusable"
             onClick={() => {
-              setDraft((d) => ({ ...d, icon: "" }));
+              applyDiscrete((d) => ({ ...d, icon: "" }));
               setIconPickerOpen(false);
             }}
             style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
@@ -348,12 +421,12 @@ export function GroupEditor(props: GroupEditorProps) {
       ) : null}
       {iconPackOpen ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          <IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} embed />
+          <IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />
           <button
             type="button"
             className="clavis-btn clavis-btn-ghost clavis-focusable"
             onClick={() => {
-              setDraft((d) => ({ ...d, iconName: "" }));
+              applyDiscrete((d) => ({ ...d, iconName: "" }));
               setIconPackOpen(false);
             }}
             style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
@@ -386,7 +459,7 @@ export function GroupEditor(props: GroupEditorProps) {
         <FieldLabel>{t.editorFields.category}</FieldLabel>
         <CategorySelect
           categoryId={draft.categoryId}
-          onChange={(id) => setDraft((d) => ({ ...d, categoryId: id }))}
+          onChange={(id) => applyDiscrete((d) => ({ ...d, categoryId: id }))}
           categories={state.data.categories}
           call={call}
           disabled={readOnly}
@@ -397,7 +470,7 @@ export function GroupEditor(props: GroupEditorProps) {
         <FieldLabel>{t.editorFields.tags}</FieldLabel>
         <TagInput
           value={draft.tags}
-          onChange={(tags) => setDraft((d) => ({ ...d, tags }))}
+          onChange={(tags) => applyDiscrete((d) => ({ ...d, tags }))}
           suggestions={allTags(state.data)}
           disabled={readOnly}
           id="clavis-group-tags"
@@ -406,7 +479,7 @@ export function GroupEditor(props: GroupEditorProps) {
 
       <Toggle
         checked={draft.pinned}
-        onChange={(v) => setDraft((d) => ({ ...d, pinned: v }))}
+        onChange={(v) => applyDiscrete((d) => ({ ...d, pinned: v }))}
         label={t.editorFields.pinned}
         note={t.editorFields.pinnedNote}
         disabled={readOnly}
@@ -722,6 +795,35 @@ export function GroupEditor(props: GroupEditorProps) {
         text={manualText ?? ""}
         onClose={() => setManualText(null)}
       />
+      {/* U23 (UX Round 3 S1): the DISCRETE-change save-confirm — compact,
+          Save primary / Cancel ghost. Cancel (and Esc, and the scrim — the
+          modal's own close paths land here too) reverts EXACTLY the
+          discrete change the snapshot holds; Save closes the confirm and
+          runs the same save() path. The item editor's own shape, mirrored. */}
+      <Modal
+        open={confirmSave !== null}
+        onClose={cancelDiscrete}
+        title={t.saveConfirm.title}
+        width="min(400px, calc(100vw - var(--space-6)))"
+        footer={
+          <>
+            <Btn variant="ghost" label={t.common.cancel} onClick={cancelDiscrete} />
+            <Btn
+              variant="primary"
+              label={t.common.save}
+              disabled={saving}
+              onClick={() => {
+                setConfirmSave(null);
+                void save();
+              }}
+            />
+          </>
+        }
+      >
+        <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
+          {t.saveConfirm.body(draft.name.trim() !== "" ? draft.name : (group?.name ?? draft.name))}
+        </p>
+      </Modal>
     </div>
   );
 }

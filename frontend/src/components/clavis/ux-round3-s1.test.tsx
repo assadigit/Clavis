@@ -13,11 +13,12 @@
  * components against the mocked Wails seam (FAKE data only).
  */
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Btn } from "./ui-bits";
 import { GroupEditor } from "./group-editor";
 import { ItemEditor } from "./item-editor";
+import { Manager } from "./manager";
 import type { ClavisState, Group, Item } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 
@@ -287,5 +288,405 @@ describe("U30 — the pinned footer rows (both editors, the sticky shape)", () =
         expect(src).toMatch(/background:\s*"var\(--glass-bg\)"/);
       }
     }
+  });
+});
+
+/* ================================================================
+ * U23 — the discrete-change save-confirm + the inline dirty-leave guard
+ * (spec §3.2; the reworked flows in icon-thread/s6/s5 pin the radio and
+ * the two picks end-to-end — this block pins the rest of the trigger map,
+ * the revert contract, the modal-variant exemption, the shared chain, the
+ * group editor, and the manager's leave guard).
+ * ================================================================ */
+
+describe("U23 — the save-confirm trigger map (item editor, inline edit)", () => {
+  function setupInline(overrides?: { groups?: Group[] }) {
+    const it = item();
+    const st = state(overrides?.groups ? { groups: overrides.groups } : undefined);
+    render(
+      <ItemEditor
+        mode="edit"
+        state={st}
+        call={call}
+        readOnly={false}
+        item={it}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    return { it, st };
+  }
+
+  it("the emoji pick fires the compact confirm; its Save runs the same save() path", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupInline();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    await user.click(screen.getByRole("button", { name: "Icon" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
+    await user.click(screen.getByRole("option", { name: "grinning face emoji" }));
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    /* The body names the item. */
+    expect(within(confirm).getByText("Save changes to “FAKE GitHub token”?")).toBeTruthy();
+    await user.click(within(confirm).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateItem", {
+        id: "fake-item-1",
+        patch: expect.objectContaining({ icon: "😀" }),
+      }),
+    );
+  });
+
+  it("the icon pick fires it too (the curated lucide pack)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupInline();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    await user.click(screen.getByRole("button", { name: "Pick an icon" }));
+    await user.click(screen.getByRole("option", { name: "Carrot icon" }));
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    /* Cancel reverts exactly the pick: no updateItem, the confirm closes,
+       and the tile's icon name is empty again (the snapshot restored). */
+    expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
+    expect(screen.queryByRole("dialog", { name: "Save changes?" })).toBeNull();
+  });
+
+  it("the Secret/Shared/Pinned toggles fire it; Cancel reverts each exactly", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupInline();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    for (const label of [/Shared/, /Add to favorites/]) {
+      const sw = screen.getByRole("switch", { name: label }) as HTMLElement;
+      const before = sw.getAttribute("aria-checked");
+      await user.click(sw);
+      const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+      await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+      expect(sw.getAttribute("aria-checked")).toBe(before);
+    }
+    /* The Secret toggle fires as well (the fixture item is secret — the
+       flip goes secret→plain, a real change). */
+    const secret = screen.getByRole("switch", { name: /Secret/ }) as HTMLElement;
+    await user.click(secret);
+    expect(await screen.findByRole("dialog", { name: "Save changes?" })).toBeTruthy();
+    expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
+  });
+
+  it("the folder select and a tag add fire it", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupInline();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    /* The folder select: picking "No folder" (the fixture sits in
+       Credentials) is a discrete change. */
+    await user.click(screen.getByRole("button", { name: /Credentials/ }));
+    await user.click(screen.getByRole("option", { name: "No folder" }));
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: /Credentials/ })).toBeTruthy();
+    /* A tag add: type + Enter commits through TagInput's onChange. */
+    const tagInput = screen.getByLabelText("Add tag");
+    await user.type(tagInput, "faketag");
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Save changes?" })).toBeTruthy();
+    expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
+  });
+
+  it("TEXT TYPING never fires it — the note, the tag input's own typing, the name title", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupInline();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    /* Typing in the tag input (before the Enter that commits). */
+    await user.type(screen.getByLabelText("Add tag"), "faketag");
+    /* Typing into the note's prose surface. */
+    const note = screen.getByRole("textbox", { name: "Note" });
+    note.innerHTML = "FAKE typed note";
+    fireEvent.input(note);
+    /* The draft is dirty (typing only) and NO confirm ever appeared. */
+    expect(screen.queryByRole("dialog", { name: "Save changes?" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("Cancel reverts EXACTLY the discrete change — typing made earlier survives", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    setupInline();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    /* Dirty the draft with typing first. */
+    const note = screen.getByRole("textbox", { name: "Note" });
+    note.innerHTML = "FAKE typed note";
+    fireEvent.input(note);
+    /* Then the discrete change: the Pinned toggle. */
+    const pin = screen.getByRole("switch", { name: /Add to favorites/ }) as HTMLElement;
+    await user.click(pin);
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    /* The toggle is back OFF (exactly the discrete change reverted)… */
+    expect(pin.getAttribute("aria-checked")).toBe("false");
+    /* …the typed note SURVIVES (still dirty — the footer Save stays up). */
+    expect(screen.getByRole("textbox", { name: "Note" }).textContent).toContain("FAKE typed note");
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("the MODAL variant never fires it (the shell footer pins Save) — the pick just lands in the draft", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <ItemEditor
+        mode="edit"
+        variant="modal"
+        state={state()}
+        call={call}
+        readOnly={false}
+        item={item()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Icon" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
+    await user.click(screen.getByRole("option", { name: "grinning face emoji" }));
+    /* No confirm in the modal presentation — the draft carries the pick,
+       the shell's own Save (pinned by the Modal footer) owns persistence. */
+    expect(screen.queryByRole("dialog", { name: "Save changes?" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateItem", {
+        id: "fake-item-1",
+        patch: expect.objectContaining({ icon: "😀" }),
+      }),
+    );
+  });
+
+  it("the shared-item chain still STACKS: the confirm's Save on a 2-group item opens the §5.6 modal, updateItem waits", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const g1: Group = { ...group(), id: "fake-group-1", name: "FAKE Deploy set", itemIds: ["fake-item-1"] };
+    const g2: Group = { ...group(), id: "fake-group-2", name: "FAKE Ops set", itemIds: ["fake-item-1"] };
+    setupInline({ groups: [g1, g2] });
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    await user.click(screen.getByRole("button", { name: "Icon" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
+    await user.click(screen.getByRole("option", { name: "grinning face emoji" }));
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Save" }));
+    /* The shared-item decision stacks on top (SPEC §5.6) — nothing landed
+       yet; the chain needs the user's everywhere/only-here answer. */
+    const shared = await screen.findByRole("dialog", { name: "This item is used in 2 groups" });
+    await user.click(within(shared).getByRole("button", { name: "Update everywhere (2 groups)" }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateItem", {
+        id: "fake-item-1",
+        patch: expect.objectContaining({ icon: "😀" }),
+      }),
+    );
+  });
+});
+
+describe("U23 — the group editor's confirm (its discrete controls)", () => {
+  it("the pin toggle fires the confirm; its Save lands updateGroup — and Cancel reverts exactly the toggle", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <GroupEditor
+        mode="edit"
+        state={state({ groups: [group()] })}
+        call={call}
+        readOnly={false}
+        group={group()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    await screen.findByRole("textbox", { name: "Name" });
+    const pin = screen.getByRole("switch", { name: /Add to favorites/ }) as HTMLElement;
+    expect(pin.getAttribute("aria-checked")).toBe("false");
+    await user.click(pin);
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    expect(within(confirm).getByText("Save changes to “FAKE Deploy set”?")).toBeTruthy();
+    await user.click(within(confirm).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateGroup", {
+        id: "fake-group-1",
+        patch: expect.objectContaining({ pinned: true }),
+      }),
+    );
+  });
+
+  it("the folder select fires it; Cancel reverts (the spec's icon pick + folder select + pin toggle map, plus the emoji pick pinned in the item suite)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <GroupEditor
+        mode="edit"
+        state={state({ groups: [group()] })}
+        call={call}
+        readOnly={false}
+        group={group()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    await screen.findByRole("textbox", { name: "Name" });
+    await user.click(screen.getByRole("button", { name: /Credentials/ }));
+    await user.click(screen.getByRole("option", { name: "No folder" }));
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    /* Reverted exactly: the select still reads the stored folder, no
+       updateGroup fired. */
+    expect(screen.getByRole("button", { name: /Credentials/ })).toBeTruthy();
+    expect(call).not.toHaveBeenCalledWith("updateGroup", expect.anything());
+  });
+
+  it("text typing in the group's Name never fires it (Enter + the pinned Save own that path)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <GroupEditor
+        mode="edit"
+        state={state({ groups: [group()] })}
+        call={call}
+        readOnly={false}
+        group={group()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    await user.type(name, "X");
+    expect(screen.queryByRole("dialog", { name: "Save changes?" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+});
+
+describe("U23 — the inline dirty-leave guard (manager)", () => {
+  function setupManager(sel: { kind: "item" | "group"; id: string }) {
+    const setSelection = vi.fn();
+    const setCreating = vi.fn();
+    /* The manager needs a second reachable entry for the switch tests. */
+    const grafana: Item = { ...item(), id: "fake-item-2", name: "FAKE Grafana token", key: "", valueLast4: "", note: "", tags: [], useCount: 0 };
+    render(
+      <Manager
+        state={state({ items: [item(), grafana], groups: [group()] })}
+        call={call}
+        readOnly={false}
+        filter={{ view: "all" } as never}
+        setFilter={vi.fn()}
+        query=""
+        setQuery={vi.fn()}
+        selection={sel as never}
+        setSelection={setSelection as never}
+        creating={null}
+        setCreating={setCreating}
+        onHide={vi.fn()}
+        deleteEntry={vi.fn()}
+      />,
+    );
+    return { setSelection };
+  }
+
+  /** The treeitem rows for an entry name (the tree renders an item once
+   *  per context — under its folder and again as a group member). */
+  function entryRows(name: string) {
+    return screen.getAllByRole("treeitem").filter((el) => (el.textContent ?? "").includes(name));
+  }
+
+  async function dirtyTheInlineNote() {
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const note = screen.getByRole("textbox", { name: "Note" });
+    note.innerHTML = "FAKE unsaved note";
+    fireEvent.input(note);
+  }
+
+  it("a dirty inline draft + another row's click ASKS (Save / Discard / Stay) instead of silently discarding", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { setSelection } = setupManager({ kind: "item", id: "fake-item-1" });
+    await dirtyTheInlineNote();
+    await user.click(entryRows("FAKE Grafana token")[0]!);
+    /* The audit §2 find's heal: the guard appears; the switch has NOT
+       happened (the dirty draft survives behind the modal). */
+    const guard = await screen.findByRole("dialog", { name: "Unsaved changes" });
+    expect(within(guard).getByText(/FAKE GitHub token/)).toBeTruthy();
+    expect(within(guard).getByRole("button", { name: "Save" })).toBeTruthy();
+    expect(within(guard).getByRole("button", { name: "Discard changes" })).toBeTruthy();
+    expect(within(guard).getByRole("button", { name: "Keep editing" })).toBeTruthy();
+    expect(setSelection).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
+  });
+
+  it("the guard's Save runs the editor's own save() and THEN completes the switch", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { setSelection } = setupManager({ kind: "item", id: "fake-item-1" });
+    await dirtyTheInlineNote();
+    await user.click(entryRows("FAKE Grafana token")[0]!);
+    const guard = await screen.findByRole("dialog", { name: "Unsaved changes" });
+    await user.click(within(guard).getByRole("button", { name: "Save" }));
+    /* The note landed through updateItem, and the pending switch went
+       through to the clicked row. */
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateItem", {
+        id: "fake-item-1",
+        patch: expect.objectContaining({ note: "FAKE unsaved note" }),
+      }),
+    );
+    await waitFor(() =>
+      expect(setSelection).toHaveBeenCalledWith({ kind: "item", id: "fake-item-2" }),
+    );
+  });
+
+  it("Discard switches without saving; Stay keeps the editor exactly as it was", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    /* Stay. */
+    {
+      const { setSelection } = setupManager({ kind: "item", id: "fake-item-1" });
+      await dirtyTheInlineNote();
+      await user.click(entryRows("FAKE Grafana token")[0]!);
+      const guard = await screen.findByRole("dialog", { name: "Unsaved changes" });
+      await user.click(within(guard).getByRole("button", { name: "Keep editing" }));
+      expect(screen.queryByRole("dialog", { name: "Unsaved changes" })).toBeNull();
+      expect(setSelection).not.toHaveBeenCalled();
+      expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
+      /* The draft is still there. */
+      expect(screen.getByRole("textbox", { name: "Note" }).textContent).toContain("FAKE unsaved note");
+    }
+    cleanup();
+    /* Discard. */
+    {
+      const { setSelection } = setupManager({ kind: "item", id: "fake-item-1" });
+      await dirtyTheInlineNote();
+      await user.click(entryRows("FAKE Grafana token")[0]!);
+      const guard = await screen.findByRole("dialog", { name: "Unsaved changes" });
+      await user.click(within(guard).getByRole("button", { name: "Discard changes" }));
+      await waitFor(() =>
+        expect(setSelection).toHaveBeenCalledWith({ kind: "item", id: "fake-item-2" }),
+      );
+      expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
+    }
+  });
+
+  it("a CLEAN inline draft switches silently (no guard) — today's flow where nothing is at stake", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { setSelection } = setupManager({ kind: "item", id: "fake-item-1" });
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    await user.click(entryRows("FAKE Grafana token")[0]!);
+    await waitFor(() =>
+      expect(setSelection).toHaveBeenCalledWith({ kind: "item", id: "fake-item-2" }),
+    );
+    expect(screen.queryByRole("dialog", { name: "Unsaved changes" })).toBeNull();
+  });
+
+  it("a dirty GROUP editor draft asks too (the guard names the group)", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { setSelection } = setupManager({ kind: "group", id: "fake-group-1" });
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    await user.type(name, "X");
+    await user.click(entryRows("FAKE Grafana token")[0]!);
+    const guard = await screen.findByRole("dialog", { name: "Unsaved changes" });
+    expect(within(guard).getByText(/FAKE Deploy set/)).toBeTruthy();
+    await user.click(within(guard).getByRole("button", { name: "Keep editing" }));
+    expect(setSelection).not.toHaveBeenCalled();
   });
 });

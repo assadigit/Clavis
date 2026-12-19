@@ -7,7 +7,7 @@
  * Wails runtime mocked (the icon-thread.test.tsx pattern).
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryTile, resolveIconGlyph } from "./icons";
 import { EntryListRow } from "./entry-list/entry-list-row";
@@ -306,7 +306,10 @@ describe("U21 the editors' icon pack pickers", () => {
     });
     await user.click(screen.getByRole("button", { name: "Pick an icon" }));
     await user.click(screen.getByRole("option", { name: "Carrot icon" }));
-    await user.click(screen.getByRole("button", { name: /Save/i }));
+    /* U23 (UX Round 3 S1): the icon pick is a DISCRETE control — the
+       compact save-confirm fires; its Save runs the same save() path. */
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       const update = callMock.mock.calls.find((c) => c[0] === "updateItem");
@@ -445,7 +448,9 @@ describe("U21 source pins", () => {
     expect(itemSrc.match(/onClose=\{\(\) => setIconPickerOpen\(false\)\}\n\s+embed/g)?.length).toBe(2);
     const groupSrc = read("./group-editor.tsx");
     expect(groupSrc).toContain("onClose={() => setIconPickerOpen(false)}\n            embed");
-    expect(groupSrc).toContain("<IconPicker onPick={(name) => setDraft((d) => ({ ...d, iconName: name }))} embed />");
+    /* U23 (UX Round 3 S1): the onPick wiring routes through the discrete
+       gate now (applyDiscrete); the in-flow embed contract is unchanged. */
+    expect(groupSrc).toContain("<IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />");
   });
 
   it("the generators' curation table matches the spec's categories", () => {

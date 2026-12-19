@@ -8,7 +8,7 @@
  * their LEAD RENDER is the same conditional the flat rows pin here.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryTile } from "./icons";
 import { EntryListRow } from "./entry-list/entry-list-row";
@@ -333,8 +333,11 @@ describe("§128 W5 save payloads carry the icon", () => {
     await user.click(screen.getByRole("button", { name: "Icon" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
     await user.click(screen.getByRole("option", { name: "grinning face emoji" }));
+    /* U23 (UX Round 3 S1): the emoji pick is a DISCRETE control — the
+       compact save-confirm fires; its Save runs the same save() path. */
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Save" }));
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
       const update = vi.mocked(call).mock.calls.find((c) => (c[0] as string) === "updateItem");
       expect(update).toBeTruthy();

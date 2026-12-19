@@ -327,7 +327,7 @@ describe("S6 — the visibility disclosure (three states behind a compact row)",
     expect(screen.getByRole("button", { name: /Value visibility in the app/ }).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("selecting a mode updates the SAME draft setting in place — no auto-save, Secret and clipboard untouched", async () => {
+  it("selecting a mode updates the SAME draft setting in place — U23's confirm asks (never auto-saves); Cancel reverts exactly the pick; Secret and clipboard untouched", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
@@ -335,28 +335,38 @@ describe("S6 — the visibility disclosure (three states behind a compact row)",
     await user.click(screen.getByRole("button", { name: /Value visibility in the app/ }));
     const group = screen.getByRole("radiogroup", { name: "Value visibility in the app" });
     await user.click(within(group).getByRole("radio", { name: "Full" }));
-    /* In-place: the row's mode value flips while open; the form is dirty;
-       nothing saved yet; Secret never moved; no clipboard verb fired. */
+    /* U23 (UX Round 3 S1): the radio is a DISCRETE trigger — the compact
+       save-confirm appears right where the change happened; the draft
+       behind it carries the flip (in-place, same setting), but nothing
+       has saved (an ask, never an auto-save); Secret never moved; no
+        clipboard verb fired. */
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
     expect(screen.getByRole("button", { name: /Value visibility in the app/ }).textContent).toContain("Full");
-    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
     expect(call).not.toHaveBeenCalledWith("copy", expect.anything());
     expect((screen.getByRole("switch", { name: /Secret/ }) as HTMLInputElement).getAttribute("aria-checked")).toBe(secretBefore);
-    /* Collapse + re-expand: the selection persists within the draft. */
+    /* Cancel reverts EXACTLY the discrete change — the row reads Masked
+       again (the three-state setting never left the draft's own field). */
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: /Value visibility in the app/ }).textContent).toContain("Masked");
+    expect(screen.queryByRole("dialog", { name: "Save changes?" })).toBeNull();
+    /* Collapse + re-expand: the reverted setting reads Masked throughout. */
     await user.click(screen.getByRole("button", { name: /Value visibility in the app/ }));
     await user.click(screen.getByRole("button", { name: /Value visibility in the app/ }));
     const reopened = screen.getByRole("radiogroup", { name: "Value visibility in the app" });
-    expect(within(reopened).getByRole("radio", { name: "Full" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(reopened).getByRole("radio", { name: "Masked" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("the persistence path is untouched: the level rides the save patch exactly as before", async () => {
+  it("the persistence path is untouched: the confirm's Save lands the level in the save patch exactly as before", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     await user.click(screen.getByRole("button", { name: /Value visibility in the app/ }));
     const group = screen.getByRole("radiogroup", { name: "Value visibility in the app" });
     await user.click(within(group).getByRole("radio", { name: "Partial" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    /* U23: the confirm's Save runs the SAME save() path. */
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Save" }));
     await waitFor(() => {
       expect(call).toHaveBeenCalledWith("updateItem", {
         id: "fake-item-1",

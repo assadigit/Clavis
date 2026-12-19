@@ -486,7 +486,7 @@ describe("ItemEditor custom fields (v1.17.0 §59)", () => {
 });
 
 describe("ItemEditor visibility control (v1.17.0 §59; behind the S6 disclosure)", () => {
-  it("switches the level and carries it in the save patch", async () => {
+  it("switches the level and carries it in the save patch — the radio is a U23 trigger, the confirm's Save runs the same path", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setupWithFields([]);
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
@@ -498,11 +498,17 @@ describe("ItemEditor visibility control (v1.17.0 §59; behind the S6 disclosure)
     const group = screen.getByRole("radiogroup", { name: "Value visibility in the app" });
     expect(within(group).getByRole("radio", { name: "Masked" }).getAttribute("aria-checked")).toBe("true");
     await user.click(within(group).getByRole("radio", { name: "Partial" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(call).toHaveBeenCalledWith("updateItem", {
-      id: "fake-item-1",
-      patch: expect.objectContaining({ visibility: "partial" }),
-    });
+    /* U23 (UX Round 3 S1): the radio is a DISCRETE control — the compact
+       save-confirm fires right where the change happened; its Save runs
+       the same save() path the footer's Save owns. */
+    const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("updateItem", {
+        id: "fake-item-1",
+        patch: expect.objectContaining({ visibility: "partial" }),
+      }),
+    );
   });
 
   it("partial/full relax the editor's masked+reveal default for secrets (one rule with mobile §96)", async () => {

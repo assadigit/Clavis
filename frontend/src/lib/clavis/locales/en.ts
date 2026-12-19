@@ -951,6 +951,18 @@ export const en = {
     body: (name: string) => `“${name}” has unsaved changes. Closing the editor discards them.`,
   },
 
+  /* ---- UX Round 3 S1 (U23): the save-confirm modal + the inline leave guard ---- */
+  saveConfirm: {
+    /* The discrete-change confirm (inline editor): compact — Save runs the
+     * same save() path, Cancel reverts exactly that discrete change. */
+    title: "Save changes?",
+    body: (name: string) => `Save changes to “${name}”?`,
+    /* The dirty-leave guard (a selection change would discard a dirty
+     * inline draft): Save / Discard / Keep editing. */
+    leaveTitle: "Unsaved changes",
+    leaveBody: (name: string) => `“${name}” has unsaved changes. What should happen to them?`,
+  },
+
   /* ---- the editor result toasts (mobile: editorToasts.*) ---- */
   editorToasts: {
     added: (name: string) => `Added “${name}”.`,
