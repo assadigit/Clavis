@@ -255,11 +255,14 @@ func (s *Service) GetState() StateEnvelope {
 }
 
 // ContentMatches — §71 W2 (v1.26.0, the §59 amendment) + UX Round 2 S3
-// (U18/U19, spec §3.15): the full-content scope over the store's
+// (U18/U19, spec §3.15) + UX Round 3 S4 (U33, spec §3.12, the
+// owner-ordered widening): the full-content scope over the store's
 // DECRYPTED vault, read in-process. The answer is the id list (unchanged,
-// the search.ContentMatches rules) plus — for NON-SECRET, displayable
-// items only — the bounded, server-derived snippet (search/snippet.go
-// documents and snippet_test.go pins the envelope). The exported
+// the search.ContentMatches rules) plus — since S4, for EVERY content
+// hit (secret values, masked items and group document bodies included) —
+// the bounded, server-derived snippet (search/snippet.go documents and
+// snippet_s4_test.go pins the widened envelope; the state snapshot stays
+// redacted — only this per-query answer widens). The exported
 // Clavis.ContentMatches binding delegates here, and the "contentMatches"
 // dispatch action wraps ids + snippets for the frontend's call() seam.
 //
@@ -808,20 +811,23 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 	case "contentMatches":
 		{
 			/* §71 W2 (v1.26.0, the §59 amendment — SEARCH-ONLY) + UX
-			   Round 2 S3 (U18/U19): the full-content scope's read
-			   action. The Go side matches the query's words against
-			   the DECRYPTED vault's content (item values, custom-
-			   field values, group documents) in process and returns
-			   the MATCH IDS — plus, for NON-SECRET, displayable
-			   items only, the bounded, server-derived SNIPPET
-			   (search/snippet.go): never the raw value, never
-			   anything for secret/masked items or groups (the
-			   snippet_test.go envelope). With the "Redact content
-			   from search" toggle ON the frontend never calls this
-			   — and the service answers nothing anyway (the S3
-			   server-side gate). The frontend's instant engine
-			   merges the ids into its candidate pool at the note
-			   tier. */
+			   Round 2 S3 (U18/U19) + UX Round 3 S4 (U33, spec §3.12,
+			   the owner-ordered widening): the full-content scope's
+			   read action. The Go side matches the query's words
+			   against the DECRYPTED vault's content (item values,
+			   custom-field values, group documents) in process and
+			   returns the MATCH IDS — plus, since S4, for EVERY
+			   content hit (secret values, masked items and group
+			   document bodies included), the bounded, server-derived
+			   SNIPPET (search/snippet.go; snippet_s4_test.go pins the
+			   widened envelope — never the raw value, never a byte
+			   beyond the ±32-rune window, and the state snapshot
+			   stays redacted: only this per-query answer widens).
+			   With the "Redact content from search" toggle ON the
+			   frontend never calls this — and the service answers
+			   nothing anyway (the S3 server-side gate). The
+			   frontend's instant engine merges the ids into its
+			   candidate pool at the note tier. */
 			matches := s.ContentMatches(getStr(p, "query"))
 			ids := make([]string, len(matches))
 			snippets := map[string]search.ContentSnippet{}

@@ -1,24 +1,33 @@
 /**
  * CLAVIS — the content-snippet derivation (UX Round 2 S3, U18/U19, spec
- * §3.15): the bounded, server-derived match window that accompanies a
- * content id for NON-SECRET, displayable items.
+ * §3.15; ELIGIBILITY WIDENED by UX Round 3 S4, U33, spec §3.12): the
+ * bounded, server-derived match window that accompanies a content id.
  *
- * THE ENVELOPE (the §134 rule, extended by S3 and pinned in
- * snippet_test.go):
+ * THE ENVELOPE (the §134 rule; S3 drew the first boundary, S4 widened
+ * WHO gets a window — the construction below never changed):
  *
- *   - the snippet exists ONLY for an item that is NOT secret AND whose
- *     visibility is partial or full (SPEC §5.2: a masked non-secret shows
- *     nothing of its value anywhere — search must not contradict the
- *     item's own display setting). Secret items, masked items and group
- *     documents keep the id with NO snippet — today's neutral label.
+ *   - UX Round 3 S4 (the owner's "I want exactly this", the Obsidian
+ *     reference): EVERY content hit carries a snippet — secret values,
+ *     masked items and GROUP DOCUMENT BODIES included. The S3
+ *     eligibility rule (non-secret + displayable-only) made the feature
+ *     read as broken on the owner's real vault (mostly secrets and
+ *     document groups — a wall of neutral chips). The SAFETY SHAPE that
+ *     SURVIVES the widening, each pinned in snippet_s4_test.go:
+ *       - the window stays HARD-BOUNDED (below) for every hit, a
+ *         secret's window rides the same bound as everything else;
+ *       - the STATE SNAPSHOT stays redacted (only this per-query answer
+ *         widens — the contentMatches ids+snippets seam);
+ *       - `searchRedact` ON still kills the WHOLE content pass (the
+ *         service-side gate, content_test.go);
+ *       - the RANKING NEVER CHANGES (ids + order byte-identical);
+ *       - the derivation input is still the SAME PLAIN TEXT the matcher
+ *         scored (itemContent / DocumentPlainText(g.Document)) — a rich
+ *         value or rich document snippets its words, never its markup.
  *   - the window is HARD-BOUNDED: radius 32 runes of context on each
  *     side of the first match, plus the matched word, plus at most two
  *     ellipses. Unlike the note snippet (search-match.ts), there is NO
  *     word-boundary walking: a space-less 400-rune token must never walk
  *     the whole value into the snippet — the bound is by construction.
- *   - the derivation input is the SAME plain text the matcher sees
- *     (itemContent: DocumentPlainText(value) + custom-field values), so
- *     a rich value snippets its words, never its markup.
  *
  * The ranges are RUNE indices into the snippet text (fa rides runes),
  * they point at the matched word's own runes (case-insensitive), and
@@ -31,13 +40,12 @@ import (
 	"sort"
 	"strings"
 	"unicode"
-
-	"clavis/internal/store"
 )
 
 // ContentMatch is one content hit: the id (always — ids never change
-// with snippet eligibility) plus the bounded snippet when the item
-// qualifies for one (nil for secrets, masked items and groups).
+// with snippet eligibility) plus the bounded snippet when the item or
+// group qualifies for one (S4: every content hit does; the nil case is
+// only the defensive no-anchor shape).
 type ContentMatch struct {
 	ID      string
 	Snippet *ContentSnippet
@@ -60,20 +68,6 @@ type SnippetRange struct {
 // snippetRadius is the context budget on each side of the first match
 // (runes): 32 + 32 ≈ the spec's "~64 runes" of window.
 const snippetRadius = 32
-
-// itemSnippetEligible answers whether the item may carry a content
-// snippet: NOT secret, and its visibility is one of the two displayable
-// levels (partial = the last-4 hint, full = the value in the open — the
-// owner's own "this value is displayable" declaration, DECISIONS §59).
-// The flags are read once for the value AND the custom-field values —
-// field values are secret-class in the state envelope, so they ride the
-// item's own declaration, never a weaker one.
-func itemSnippetEligible(it store.Item) bool {
-	if it.IsSecret {
-		return false
-	}
-	return it.Visibility == store.VisibilityPartial || it.Visibility == store.VisibilityFull
-}
 
 // buildSnippet derives the bounded window around the first match of any
 // query word in content (already the plain text the matcher scored).

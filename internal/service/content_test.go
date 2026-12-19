@@ -1,19 +1,21 @@
 /**
  * CLAVIS — the §71 W2 service-surface tests (v1.26.0), S3-extended
- * (UX Round 2, U18/U19): the "contentMatches" dispatch action (the seam
- * the frontend's instant engine rides) and the "searchRedact" settings
- * patch (the showLast4 updateSettings shape).
+ * (UX Round 2, U18/U19) then S4-WIDENED (UX Round 3, U33, spec §3.12):
+ * the "contentMatches" dispatch action (the seam the frontend's instant
+ * engine rides) and the "searchRedact" settings patch (the showLast4
+ * updateSettings shape).
  *
  * The envelope proof lives here, at the seam: the response map carries
  * EXACTLY {ok, ids, snippets} — the ids stay a plain string list, and
- * the snippets object holds an entry ONLY for a NON-SECRET, displayable
- * (partial/full visibility) item, bounded to the snippet window. A
- * secret item appears in ids and NEVER in snippets; the matched raw
- * value never crosses for it (the neutral label keeps telling that
- * truth). No state embed, no value bytes beyond the bounded window.
- * With "Redact content from search" ON the service answers NOTHING on
- * this seam (the S3 server-side gate — the frontend's never-calls rule
- * was the W2 half; this is the belt to its braces).
+ * (the S4 widening, the owner's "I want exactly this") the snippets
+ * object holds an entry for EVERY content hit — secret values, masked
+ * items and group document bodies included, each bounded to the snippet
+ * window (radius 32, first match, rune ranges). No state embed, no
+ * value bytes BEYOND the bounded window. With "Redact content from
+ * search" ON the service answers NOTHING on this seam (the S3
+ * server-side gate — the frontend's never-calls rule was the W2 half;
+ * this is the belt to its braces; re-pinned below for the widened
+ * answer).
  *
  * The snippet assertions ride a JSON round-trip of the response — the
  * exact shape the webview receives (the tag names "text"/"ranges" are
@@ -70,34 +72,40 @@ func TestContentMatchesDispatchEnvelope(t *testing.T) {
 		t.Fatalf("all three must content-match (ids never change with eligibility): %v", rawIds)
 	}
 
-	// The snippets object: ONLY the displayable non-secret item.
+	// The snippets object (the S4 WIDENING): an entry for EVERY content
+	// hit — the secret item, the masked non-secret item, and the
+	// displayable non-secret item alike, each bounded to the window.
 	snips, ok := res["snippets"].(map[string]any)
 	if !ok {
 		t.Fatalf("snippets must be an object keyed by id: %T", res["snippets"])
 	}
-	if len(snips) != 1 {
-		t.Fatalf("exactly one snippet (the non-secret, displayable item), got %d: %v", len(snips), snips)
+	if len(snips) != 3 {
+		t.Fatalf("exactly three snippets (every content hit carries one — S4), got %d: %v", len(snips), snips)
 	}
-	sn, ok := snips[idOpen].(map[string]any)
-	if !ok {
-		t.Fatalf("the snippet must be an object: %T", snips[idOpen])
-	}
-	text, _ := sn["text"].(string)
-	if !strings.Contains(text, "ninety") {
-		t.Fatalf("the snippet must carry the matched window: %q", text)
-	}
-	ranges, ok := sn["ranges"].([]any)
-	if !ok || len(ranges) == 0 {
-		t.Fatalf("the snippet must carry highlight ranges: %v", sn["ranges"])
-	}
-	first, _ := ranges[0].(map[string]any)
-	if first["start"] == nil || first["end"] == nil {
-		t.Fatalf("a range must carry rune start/end: %v", first)
+	for _, id := range []string{idSecret, idMasked, idOpen} {
+		sn, ok := snips[id].(map[string]any)
+		if !ok {
+			t.Fatalf("the snippet for %s must be an object: %T", id, snips[id])
+		}
+		text, _ := sn["text"].(string)
+		if !strings.Contains(text, "ninety") {
+			t.Fatalf("the snippet for %s must carry the matched window: %q", id, text)
+		}
+		ranges, ok := sn["ranges"].([]any)
+		if !ok || len(ranges) == 0 {
+			t.Fatalf("the snippet for %s must carry highlight ranges: %v", id, sn["ranges"])
+		}
+		first, _ := ranges[0].(map[string]any)
+		if first["start"] == nil || first["end"] == nil {
+			t.Fatalf("a range must carry rune start/end: %v", first)
+		}
 	}
 
-	// The §134/S3 envelope, pinned at the payload shape: EXACTLY
-	// {ok, ids, snippets} — no state, no value bytes for the secret and
-	// masked items (their ids carry no entry to leak through).
+	// The §134/S3 envelope SHAPE, pinned at the payload: EXACTLY
+	// {ok, ids, snippets} — no state, no value bytes BEYOND the bounded
+	// window (every byte of value text that crosses sits inside a
+	// snippet's window, bounded at radius 32 — snippet_s4_test.go pins
+	// the bound itself).
 	keys := make([]string, 0, len(res))
 	for k := range res {
 		keys = append(keys, k)
@@ -106,15 +114,10 @@ func TestContentMatchesDispatchEnvelope(t *testing.T) {
 	if len(keys) != 3 || keys[0] != "ids" || keys[1] != "ok" || keys[2] != "snippets" {
 		t.Fatalf("response keys = %v, want exactly [ids ok snippets]", keys)
 	}
-	if _, has := snips[idSecret]; has {
-		t.Fatalf("a SECRET item must never carry a snippet")
-	}
-	if _, has := snips[idMasked]; has {
-		t.Fatalf("a MASKED non-secret item must never carry a snippet")
-	}
 
 	// A group document matches too (a document group carries the text) —
-	// the id only; groups never snippet (the spec's item-only derivation).
+	// and (the S4 widening) its PLAIN-TEXT body carries the bounded
+	// snippet beside the id.
 	res = dispatchJSON(t, s, "createGroupFromDoc", `{"input":{"name":"Doc group","isSecret":true,"text":"rotate the staging tokens every ninety days"}}`)
 	docID, _ := res["id"].(string)
 	if res["ok"] != true || docID == "" {
@@ -136,10 +139,14 @@ func TestContentMatchesDispatchEnvelope(t *testing.T) {
 	}
 	snips, ok = res["snippets"].(map[string]any)
 	if !ok {
-		t.Fatalf("snippets must be an object: %T", res["snippets"])
+		t.Fatalf("snippets must be an object keyed by id: %T", res["snippets"])
 	}
-	if _, has := snips[docID]; has {
-		t.Fatalf("group documents never carry a snippet")
+	dsn, has := snips[docID].(map[string]any)
+	if !has {
+		t.Fatalf("the doc group's snippet must exist (S4 widening): %v", snips)
+	}
+	if text, _ := dsn["text"].(string); !strings.Contains(text, "staging") {
+		t.Fatalf("the doc-group snippet must carry the matched window: %q", text)
 	}
 
 	// An unknown word matches nothing.

@@ -103,13 +103,15 @@ func (c *Clavis) GetState() service.StateEnvelope {
 }
 
 // ContentMatches — v1.26.0 (§71 W2, the §59 amendment, SEARCH-ONLY) +
-// UX Round 2 S3 (U18/U19, spec §3.15): the full-content scope's Wails
-// binding. The store's decrypted vault is matched IN GO (item values,
-// custom-field values, group documents); the ids cross to the webview,
-// and — for NON-SECRET, displayable items only — a bounded, server-
-// derived snippet with them (search.ContentMatch: ~64 runes around the
-// first match, rune-range highlights; secrets, masked items and groups
-// carry the id with NO snippet — snippet_test.go pins the envelope).
+// UX Round 2 S3 (U18/U19, spec §3.15) + UX Round 3 S4 (U33, spec §3.12,
+// the owner-ordered widening): the full-content scope's Wails binding.
+// The store's decrypted vault is matched IN GO (item values, custom-
+// field values, group documents); the ids cross to the webview, and —
+// since S4, for EVERY content hit (secret values, masked items and
+// group document bodies included) — a bounded, server-derived snippet
+// with them (search.ContentMatch: ~64 runes around the first match,
+// rune-range highlights — snippet_s4_test.go pins the widened envelope;
+// the state snapshot stays redacted, only this per-query answer widens).
 // With "Redact content from search" ON the frontend never calls this,
 // and the service answers nothing on this seam either. The same answer
 // rides the "contentMatches" dispatch action (the call() seam the dev

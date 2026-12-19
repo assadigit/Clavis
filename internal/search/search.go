@@ -170,14 +170,25 @@ reads the content in-process and returns the match ids. The frontend's
 rows reveal names from the redacted snapshot; the ids say WHICH entries
 matched.
 
-UX Round 2 S3 (2026-12-19, U18/U19, spec §3.15) extends the answer for
-NON-SECRET, displayable items only: alongside the id, buildSnippet
-derives a BOUNDED, server-derived snippet (~64 runes of context around
-the first match, the match highlighted by rune ranges) from the same
-plain text the matcher scored. Secrets, masked items and groups keep the
-id with NO snippet (snippet.go documents the envelope; snippet_test.go
-pins it — the §134 envelope extends, never leaks). The ids themselves
-never change with snippet eligibility.
+UX Round 2 S3 (2026-12-19, U18/U19, spec §3.15) extended the answer for
+NON-SECRET, displayable items: alongside the id, buildSnippet derives a
+BOUNDED, server-derived snippet (~64 runes of context around the first
+match, the match highlighted by rune ranges) from the same plain text
+the matcher scored.
+
+UX Round 3 S4 (2026-12-19, U33, spec §3.12) WIDENS the eligibility
+DELIBERATELY (the owner's "I want exactly this" — the Obsidian search):
+EVERY content hit carries a snippet now — secret values, masked items
+and GROUP DOCUMENT BODIES included (a group's derivation input is
+DocumentPlainText(g.Document), the same plain text the matcher scored;
+rich documents snippet their words, never their markup). The safety
+shape that survives, pinned in snippet_s4_test.go: the window stays
+hard-bounded (±32 runes, first match, no word-walking — buildSnippet's
+construction is UNCHANGED), the STATE SNAPSHOT stays redacted (only
+this per-query answer widens), searchRedact still kills the whole
+content pass (the service-side gate), and the ids NEVER change with
+snippet eligibility (ranking untouched — the id list and its order are
+byte-identical to the S3 answer).
 
 S2 (2026-12-17, the semantics repair) TIGHTENS the content rule: a word
 matches the content only as a TOKEN MATCH — a case-insensitive prefix of
@@ -221,23 +232,29 @@ func ContentMatches(data store.VaultData, query string) []ContentMatch {
 		}
 		lower := strings.ToLower(content)
 		if wordsMatchContent(lower, q.Words) {
-			m := ContentMatch{ID: it.ID}
-			if itemSnippetEligible(it) {
-				m.Snippet = buildSnippet(content, q.Words)
-			}
-			matches = append(matches, m)
+			/* S4: every item hit carries the snippet (secret and masked
+			 * included — the widened eligibility; the bound and the
+			 * derivation live in buildSnippet, unchanged). */
+			matches = append(matches, ContentMatch{
+				ID:      it.ID,
+				Snippet: buildSnippet(content, q.Words),
+			})
 		}
 	}
 	for _, g := range data.Groups {
 		if g.DeletedAt != nil || g.Document == "" {
 			continue
 		}
-		lower := strings.ToLower(g.Document)
+		/* S4: the document group's derivation input is the PLAIN text of
+		 * its body — the same text the matcher scored below (a rich
+		 * document's words, never its markup). */
+		plain := store.DocumentPlainText(g.Document)
+		lower := strings.ToLower(plain)
 		if wordsMatchContent(lower, q.Words) {
-			/* Groups never carry a snippet (the spec's item-only
-			 * derivation — a group has no visibility control): the id,
-			 * today's neutral label. */
-			matches = append(matches, ContentMatch{ID: g.ID})
+			matches = append(matches, ContentMatch{
+				ID:      g.ID,
+				Snippet: buildSnippet(plain, q.Words),
+			})
 		}
 	}
 	return matches

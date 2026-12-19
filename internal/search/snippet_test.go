@@ -1,20 +1,18 @@
 /**
  * CLAVIS — the UX Round 2 S3 content-snippet envelope tests (U18/U19,
- * spec §3.15). WRITTEN FIRST, on purpose: these pins are the §134
- * envelope's extension to the snippet era — the implementation under them
- * (snippet.go) must satisfy every one, and no later change may weaken
- * them.
+ * spec §3.15; the eligibility assertions REWORKED by UX Round 3 S4, U33,
+ * spec §3.12 — see the header note below). WRITTEN FIRST, on purpose:
+ * these pins are the §134 envelope's extension to the snippet era — the
+ * implementation under them (snippet.go) must satisfy every one, and no
+ * later change may weaken them.
  *
- * The envelope rules, one pin each:
- *  - a SECRET item never gets a snippet — the isSecret flag wins over any
- *    visibility level (a secret flagged full-visibility still gets the id
- *    with NO snippet: the id keeps today's neutral-label presentation);
- *  - a NON-SECRET item whose visibility is masked (absent "" — the
- *    default) never gets a snippet either: a masked non-secret shows
- *    NOTHING of its value anywhere (SPEC §5.2's visibility table), so a
- *    search snippet would contradict the item's own display setting;
- *  - a NON-SECRET item marked partial or full (the owner's own "this
- *    value is displayable" declaration) gets the bounded snippet;
+ * The envelope rules, one pin each (S4's rework in brackets):
+ *  - [S4-widened] a SECRET item carries the bounded snippet now — the
+ *    owner's "I want exactly this" (the Obsidian reference) widened the
+ *    eligibility to EVERY content hit; the old "secrets never snippet"
+ *    boundary is superseded (snippet_s4_test.go pins the widened shape);
+ *  - [S4-widened] a MASKED non-secret item carries the snippet too —
+ *    the visibility display setting no longer gates the search answer;
  *  - the snippet is BOUNDED: at most ~64 runes of context around the
  *    first match (radius 32 each side) plus the matched word and at most
  *    two ellipses — NEVER the whole value when the value is long, even
@@ -25,9 +23,9 @@
  *  - the IDS never change: snippet eligibility never adds or removes an
  *    id — a vault of eligible items answers the same ids as the same
  *    vault with every item secret;
- *  - group documents NEVER get a snippet (the spec's derivation is
- *    item-shaped; a group has no visibility control) — the id only,
- *    today's neutral label.
+ *  - [S4-widened] GROUP DOCUMENTS snippet their plain-text body (rich
+ *    documents via DocumentPlainText — the same input the matcher
+ *    scored); the old "groups never snippet" boundary is superseded.
  */
 package search
 
@@ -70,11 +68,13 @@ func snippetOf(t *testing.T, ms []ContentMatch, id string) *ContentSnippet {
 	return nil
 }
 
-func TestSnippetEnvelopeSecretNeverGetsSnippet(t *testing.T) {
+func TestSnippetEnvelopeSecretCarriesBoundedSnippetS4(t *testing.T) {
+	/* S4-REWORKED (was: "SecretNeverGetsSnippet"): the widened envelope
+	 * — a SECRET item, both visibility shapes, carries the BOUNDED
+	 * snippet (the owner-ordered widening; snippet_s4_test.go carries
+	 * the full shape pins). This pin keeps the S3 fixture so the
+	 * widened-vs-old boundary is pinned on the SAME content. */
 	v := contentVault(func(v *store.VaultData) {
-		/* A SECRET item — even flagged visibility-full (the envelope
-		 * exception that puts the value in the state snapshot), the
-		 * isSecret flag wins: the id with NO snippet, the neutral label. */
 		snippetItem(v, "s1", "Secret one", "the cinnamon rolls recipe lives here", true, "")
 		snippetItem(v, "s2", "Secret full", "the cinnamon rolls recipe lives here", true, store.VisibilityFull)
 		snippetItem(v, "s3", "Secret partial", "the cinnamon rolls recipe lives here", true, store.VisibilityPartial)
@@ -84,24 +84,30 @@ func TestSnippetEnvelopeSecretNeverGetsSnippet(t *testing.T) {
 		t.Fatalf("ids = %v, want all three (ids never change)", got)
 	}
 	for _, m := range ms {
-		if m.Snippet != nil {
-			t.Fatalf("secret item %s must never carry a snippet: %+v", m.ID, m.Snippet)
+		if m.Snippet == nil {
+			t.Fatalf("secret item %s must carry the bounded snippet (S4 widening)", m.ID)
+		}
+		if !strings.Contains(m.Snippet.Text, "cinnamon") {
+			t.Fatalf("the secret snippet must contain the matched word: %q", m.Snippet.Text)
 		}
 	}
 }
 
-func TestSnippetEnvelopeMaskedNonSecretNeverGetsSnippet(t *testing.T) {
+func TestSnippetEnvelopeMaskedNonSecretCarriesSnippetS4(t *testing.T) {
+	/* S4-REWORKED (was: "MaskedNonSecretNeverGetsSnippet"): the masked
+	 * non-secret item carries the snippet — the visibility display
+	 * setting no longer gates the search answer (the owner's ask: every
+	 * hit shows where the keyword lives). The id still returns for the
+	 * same reason it always did: visibility never gated the INDEX. */
 	v := contentVault(func(v *store.VaultData) {
-		/* NON-secret but MASKED (visibility "" — the default): the UI
-		 * shows nothing of this value anywhere, so neither may search. */
 		snippetItem(v, "m1", "Plain note", "the cinnamon rolls recipe lives here", false, "")
 	})
 	ms := ContentMatches(v, "cinnamon")
 	if got := matchIDs(ms); len(got) != 1 || got[0] != "m1" {
 		t.Fatalf("ids = %v, want [m1] (the id still returns — visibility never gated the index)", got)
 	}
-	if s := snippetOf(t, ms, "m1"); s != nil {
-		t.Fatalf("masked non-secret item must not carry a snippet: %+v", s)
+	if s := snippetOf(t, ms, "m1"); s == nil {
+		t.Fatalf("masked non-secret item must carry the snippet (S4 widening)")
 	}
 }
 
@@ -256,7 +262,12 @@ func TestSnippetIdsNeverChangeWithEligibility(t *testing.T) {
 	}
 }
 
-func TestSnippetGroupDocumentsNeverSnippet(t *testing.T) {
+func TestSnippetGroupDocumentsCarrySnippetS4(t *testing.T) {
+	/* S4-REWORKED (was: "GroupDocumentsNeverSnippet"): a document
+	 * group's PLAIN-TEXT body carries the bounded snippet (the same
+	 * input the matcher scored); the old item-only derivation is
+	 * superseded by the owner's ask. snippet_s4_test.go carries the
+	 * rich-plain-text + bound + fa pins for the document body. */
 	v := contentVault(func(v *store.VaultData) {
 		docGroup(v, "doc1", "Release checklist", "rotate the staging tokens every ninety days")
 	})
@@ -264,8 +275,8 @@ func TestSnippetGroupDocumentsNeverSnippet(t *testing.T) {
 	if got := matchIDs(ms); len(got) != 1 || got[0] != "doc1" {
 		t.Fatalf("ids = %v, want [doc1]", got)
 	}
-	if s := snippetOf(t, ms, "doc1"); s != nil {
-		t.Fatalf("group documents never carry a snippet (the spec's item-only derivation): %+v", s)
+	if s := snippetOf(t, ms, "doc1"); s == nil {
+		t.Fatalf("a document group must carry the snippet (S4 widening)")
 	}
 }
 
