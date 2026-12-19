@@ -218,26 +218,31 @@ The editor has two presentations of one form (v1.12.0, DECISIONS §53): the **in
 
 ### 5.5 Group editor
 - Fields: name, category, tags, pinned.
-- **Members** section: one-row header — the `Members` label left, a **primary blue "Add item"** button right — with the hint `Copied as NAME=value lines, in this order.` under it. Below, the member list lives in a **member well** — one recessed, faintly tinted, bordered container (`--well-bg`/`--well-border`) that reads as a single form control next to the Name/Tags inputs. Each member is a raised card (white on light, panel-tint on dark) with two lines — the item name with a small shared-count badge, then `KEY · masked value` in mono — plus a chevron: clicking a card opens that item's editor. A quiet expand button (v1.13.0 §55) opens the member straight into the full editor with this group's context. The well holds ~6 rows and then scrolls inside itself. The editor's list is a *summary*; all membership management happens in the Manage items modal.
+- **Members** section: one-row header — the `Members` label left, a **primary blue "Add item"** button right — with the hint `Copied as NAME=value lines, in this order.` under it. Below, the member list lives in a **member well** — one recessed, faintly tinted, bordered container (`--well-bg`/`--well-border`) that reads as a single form control next to the Name/Tags inputs. Each member is a raised card (white on light, panel-tint on dark) with two lines — the item name with a small shared-count badge, then `KEY · masked value` in the value font — plus a chevron: clicking a card opens that item's editor. A quiet expand button (v1.13.0 §55) opens the member straight into the full editor with this group's context. The well holds ~6 rows and then scrolls inside itself. The editor's list is a *summary*; all membership management happens in the Manage items modal.
 - **Manage items modal** (the dedicated, bigger screen — 720px): opened by the "Add item" button; the modal is owned by the manager (not the group editor) so it survives the editor remounts that membership changes trigger. Layout: title + group subtitle; **Current items** well with tall drag-reorder cards (grip, move up/down, and × — which **removes the item from this group**, never deletes it — behind a full-height hairline, quiet until hover); **Add items** — search over existing items with multi-select checkbox cards, an `Add N items` primary button (Enter adds), and "Create new item here" (closes the modal and opens the item form bound to the group); footer shows the count and the copy order with a **Done** button. Every action applies immediately through the store API — no draft state. Keys typed in the modal never reach the editor behind it (its Enter-saves handler is isolated).
 - **Copy group** button (copies the `KEY=value` block).
 - Deleting a group never deletes its items; they remain as standalone items.
 - **Whole-document groups (MODE 1, §40)** — the group IS one verbatim pasted
   file: the editor shows one prominent **Copy document** button (backend-side
   copy; the manual-copy fallback opens pre-selected on failure), the size
-  stats (characters · lines), the Secret toggle, and an **Edit document**
-  pencil that opens a re-paste editor saving byte-exact over the stored
-  document (an empty draft is refused). **The full editor (v1.14.0, DECISIONS
+  stats (characters · lines), the Secret toggle, and the re-paste editor
+  VISIBLE BY DEFAULT (UX Round 3 U29 — the document fetch rides the panel's
+  own mount effect; toolbar, editor and save/cancel render immediately; the
+  old "Edit document" reveal pencil is retired; an empty document opens
+  ready to paste) saving byte-exact over the stored document (an empty draft
+  is refused). **The full editor (v1.14.0, DECISIONS
   §56)**: the "Replace document" row carries a **Full editor** button (the
   Maximize2 glyph, right end of the row) that moves the whole editing session
   into a large centered modal — the inline draft, unsaved edits included,
-  carries over and the inline session closes, so a stale draft can never
-  overwrite a save made up there. The modal (manager-owned, ~900px) holds a
+  carries over and the inline panel resets to the stored document, so a
+  stale draft can never overwrite a save made up there (UX Round 3 U29: the
+  inline editor itself stays open). The modal (manager-owned, ~900px) holds a
   24-row mono editor with **live draft stats** (the backend's rune/newline
   rule) under it, a byte-exact **Save document** and Cancel, and the same
   dirty-close guard as the item full editor ("Discard changes?" — Keep
-  editing / Discard). Read-only hides the button (like the pencil); the
-  backend actions and the §40 redaction rules are untouched.
+  editing / Discard). Read-only keeps the launch (it opens the
+  read-only full view) and renders the inline editor disabled with its
+  content; the backend actions and the §40 redaction rules are untouched.
 - **Rich text (v1.15.0, DECISIONS §57)** — both document editors (inline
   and full modal) are dual-mode with a **Plain text / Rich text** switch
   above the editor. The mode lives in the stored string itself: a rich
@@ -366,7 +371,7 @@ All of it lives in **Settings → Data** (and Export/Import also appear in the i
 - **Hierarchy through depth, not decoration:** panel > raised rows. Selected row = `--glass-bg-selected` fill **plus** a 3 px left bar in `--selected-bar`. Never signal state by color alone; always pair with an icon, bar, or label.
 - **Contrast rules (verified in the tokens):** body text `--text`; secondary text `--text-muted`; accent text and icons use `--color-accent-text`. **Never use `--color-primary` blue as text on glass** (it fails contrast); it is for fills, bars and buttons only. Buttons: primary = `--color-primary` fill with `--text-on-primary`; danger = `--color-danger-fill` with white text.
 - **Glows are capped** (`--backdrop-glow-*` caps in the tokens). Do not raise them.
-- **Type:** UI text in `--font-ui` (never lighter than regular weight on glass); all secret values, keys, prompts and notes in `--font-mono`. Auto-detect text direction per item (`dir="auto"`) so Farsi/RTL prompts and notes display correctly.
+- **Type:** UI text in `--font-ui` (never lighter than regular weight on glass); every user-facing VALUE in `--font-value` (the modern chain, UX Round 3 U27 — Vazirmatn appended for fa); the byte-exact document editors, dotenv syntax and key/identifier chips keep `--font-mono`. Auto-detect text direction per item (`dir="auto"`) so Farsi/RTL prompts and notes display correctly.
 - **Motion:** only functional. Popup appears with a ≤100 ms fade (`--motion-popup-in`); toasts ≤150 ms. Respect `prefers-reduced-motion`.
 - **Solid mode:** adding class `solid` on `<html>` swaps glass for the solid surfaces in the tokens (automatic when Windows transparency is off, or when toggled in Settings).
 - **Footer hint bar in the popup:** `↵ Copy   → Open group   Esc Close` (keycap-style hints), always visible. This is recognition over recall.
