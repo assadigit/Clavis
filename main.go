@@ -7,15 +7,18 @@ package main
 
 import (
 	"embed"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 
 	"clavis/internal/service"
 	"clavis/internal/store"
 	"clavis/internal/system"
+	"clavis/internal/traylog"
 	"clavis/internal/updater"
 	"clavis/internal/vaults"
 
@@ -95,6 +98,16 @@ func hasHiddenFlag() bool {
 }
 
 func main() {
+	/* v1.33.0 (UX Round 3 §3.11 U32): the tray-lifecycle log, armed before
+	   anything else so every later line (the relay wait, the boot, every
+	   tray add/remove, the broadcasts, the hand-over) lands in ONE file,
+	   %APPDATA%\Clavis\Clavis.log — privacy-safe (event names, handles,
+	   sequence numbers and reasons only; item values never pass through
+	   it), best-effort (a logging failure never blocks the app). */
+	if err := traylog.Init(dataDir()); err != nil {
+		log.Printf("tray log disabled: %v", err)
+	}
+
 	/* v1.30.3 (§132): the build hand-over's relay leg. A takeover spawn
 	   (a running instance that met a newer/different build and quit in its
 	   favor) arrives here carrying the takeover flag; it waits out the
@@ -104,13 +117,17 @@ func main() {
 	   relay would die as a second copy, resurrecting the persistence loop.
 	   A timeout degrades to today's behavior (the plain second-instance
 	   path); a flagless launch never waits at all. */
-	if system.HasTakeoverFlag(os.Args[1:]) {
+	takeover := system.HasTakeoverFlag(os.Args[1:])
+	if takeover {
+		traylog.Event("takeover: relay", "uniqueID", singleInstanceID)
 		if err := system.WaitForInstanceExit(singleInstanceID, 20*time.Second); err != nil {
+			traylog.Event("takeover: relay-timeout", "error", err.Error())
 			log.Printf("takeover wait: %v", err)
 		}
 	}
 
 	hidden := hasHiddenFlag()
+	traylog.Event("boot", "version", AppVersion, "hidden", strconv.FormatBool(hidden), "takeover", strconv.FormatBool(takeover))
 
 	/* v1.4.1 (DECISIONS.md §42): the single-instance check runs BEFORE
 	   the data folder is opened. A second copy used to open the store
@@ -250,11 +267,11 @@ func main() {
 
 	svc.SetRuntime(app, popup, manager, tray)
 
-	/* v1.30.2 (§131, the boot round): the tray health watch — every
-	   TaskbarCreated broadcast rebuilds the icon (the framework's own
-	   handler debounces and can orphan it as the fading ghost the
-	   owner saw after a reboot), and a --hidden boot adds one blind
-	   heal 30 s in as the backstop. */
+	/* v1.30.2 (§131, the boot round): the tray health watch — v1.33.0
+	   (UX Round 3 §3.11 U32) rebuilt its answer: broadcasts still
+	   deliver (logged), but the rebuild rides the ~5 s coalescer and
+	   probes the icon's health first; the --hidden boot keeps its one
+	   blind heal 30 s in as the backstop (§131's layer 2). */
 	svc.WatchTrayHealth(hidden, func() *application.SystemTray {
 		return wireTray(app, svc)
 	})
@@ -303,11 +320,13 @@ func main() {
 // live (not the boot-time snapshot) so a rebuilt tray always advertises
 // the current shortcut.
 func wireTray(app *application.App, svc *Clavis) *application.SystemTray {
+	seq := svc.nextTraySeq()
 	tray := app.SystemTray.New()
 	tray.SetIcon(trayIcon)
 	tray.SetTooltip("Clavis — press " + svc.core.Store.State().Data.Settings.Shortcut + " for quick search")
 	tray.OnClick(func() { svc.togglePopup() })
 	tray.SetMenu(buildTrayMenu(app, svc))
+	traylog.Event("tray: add", "handle", fmt.Sprintf("%p", tray), "seq", strconv.FormatUint(uint64(seq), 10))
 	return tray
 }
 

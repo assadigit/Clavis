@@ -23,6 +23,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -33,6 +34,7 @@ import (
 	"clavis/internal/service"
 	"clavis/internal/store"
 	"clavis/internal/system"
+	"clavis/internal/traylog"
 	"clavis/internal/updater"
 	"clavis/internal/vaults"
 
@@ -82,8 +84,19 @@ type Clavis struct {
 
 	/* v1.30.2 (§131, the boot round): the tray health seam — rebuilds
 	   are serialized here, and the shell's tray reference is swapped
-	   (never touched unlocked beyond the pre-existing read paths). */
+	   (never touched unlocked beyond the pre-existing read paths).
+	   v1.33.0 (UX Round 3 §3.11 U32): the seam grew the tray's sequence
+	   counter (the Nth wireTray — the probe's uid), the tray factory
+	   (the hand-over's restore path), and the broadcast coalescer. */
 	trayMu sync.Mutex
+	/* seqMu is deliberately NOT trayMu: RebuildTray holds trayMu
+	   across the newTray() call, and wireTray (the factory) takes a
+	   sequence number inside it — a nested trayMu.Lock would
+	   deadlock every rebuild. The counter owns its own lock. */
+	seqMu       sync.Mutex
+	traySeq     uint32
+	trayFactory func() *application.SystemTray
+	coalescer   *system.Coalescer
 }
 
 // SetRuntime wires the Wails objects (called from main before Run).
@@ -207,6 +220,7 @@ func (c *Clavis) ShowManager() {
 		c.manager.Show()
 		c.manager.Focus()
 	}
+	traylog.Event("manager: show")
 	/* Mirrors clavis:popup-shown (v1.3.2): the Manager webview re-fetches
 	   its snapshot when it comes back, so changes made through the popup
 	   while it was hidden (copies → Recent/use counters) are visible. */
@@ -221,6 +235,7 @@ func (c *Clavis) HideManager() {
 	if c.manager != nil {
 		c.manager.Hide()
 	}
+	traylog.Event("manager: hide")
 }
 
 // MinimiseManager minimizes the Manager.
@@ -314,7 +329,7 @@ func (c *Clavis) ResumeShortcut() {
 	defer c.hkMu.Unlock()
 	c.hkPaused = false
 	if c.currentCombo != "" && c.app != nil {
-		_ = c.app.GlobalShortcut.Register(c.currentCombo, c.onHotkey)
+		c.app.GlobalShortcut.Register(c.currentCombo, c.onHotkey)
 	}
 }
 
@@ -435,7 +450,7 @@ func (c *Clavis) refreshTrayTooltip() {
 	c.tray.SetTooltip("Clavis — press " + shortcut + " for quick search")
 }
 
-/* ------------------- tray health (v1.30.2, §131, the boot round) ------------------- */
+/* ------------------- tray health (v1.30.2 §131; v1.33.0 U32) ------------------- */
 
 // setTray swaps the shell's tray reference (the health rebuild). The
 // pre-existing read paths (refreshTrayTooltip, the pause/resume menu
@@ -445,35 +460,80 @@ func (c *Clavis) setTray(t *application.SystemTray) {
 	c.tray = t
 }
 
+// nextTraySeq hands out the tray's 1-based sequence number — wireTray
+// calls it once per tray it builds. The framework mirrors this counter
+// in the notification icon's uid (see internal/system/trayprobe_windows.go
+// for the derivation), so the probe can ask about tray N by number.
+func (c *Clavis) nextTraySeq() uint32 {
+	c.seqMu.Lock()
+	defer c.seqMu.Unlock()
+	c.traySeq++
+	return c.traySeq
+}
+
+// currentTraySeq reports the wired tray's sequence number (0 before the
+// first wireTray).
+func (c *Clavis) currentTraySeq() uint32 {
+	c.seqMu.Lock()
+	defer c.seqMu.Unlock()
+	return c.traySeq
+}
+
+// destroyTrayLocked tears the current tray's registration down — the
+// caller holds trayMu. The destroy rides the MAIN thread (§132's
+// InvokeSync rule: DestroyWindow fails from any thread but the creator)
+// and its NIM_DELETE also clears whatever Explorer is still drawing of
+// the icon — including a ghost. Every lifecycle step lands in the log
+// (UX Round 3 §3.11 U32) with the tray object's handle, so the owner's
+// machine can tell add/remove pairs apart after the fact.
+func (c *Clavis) destroyTrayLocked(reason string) {
+	old := c.tray
+	c.tray = nil // tray-addressing paths pause for the swap
+	if old != nil {
+		traylog.Event("tray: remove", "handle", fmt.Sprintf("%p", old), "reason", reason)
+		application.InvokeSync(old.Destroy)
+	}
+}
+
+// destroyTray is the single-step form (the hand-over's first move): tear
+// the tray down without wiring a replacement.
+func (c *Clavis) destroyTray(reason string) {
+	c.trayMu.Lock()
+	defer c.trayMu.Unlock()
+	if c.app == nil {
+		return
+	}
+	c.destroyTrayLocked(reason)
+}
+
 // RebuildTray replaces the tray icon end to end: the old registration is
-// torn down first (its NIM_DELETE also clears whatever Explorer is still
-// drawing of it — including a ghost), then newTray — main.go's wiring
-// factory, the exact same code path that built the boot tray — builds the
-// replacement. Rebuilds are serialized (trayMu): a TaskbarCreated burst
-// must never interleave Destroy/New pairs.
+// torn down first (destroyTrayLocked — its NIM_DELETE also clears
+// whatever Explorer is still drawing of it, including a ghost), then
+// newTray — main.go's wiring factory, the exact same code path that
+// built the boot tray — builds the replacement. Rebuilds are serialized
+// (trayMu): a TaskbarCreated burst must never interleave Destroy/New
+// pairs.
 //
-// §132: the destroy is dispatched to the MAIN thread (InvokeSync). The
-// §131 shape called old.Destroy() on the timer goroutine — its
-// DestroyWindow targeted a window the main thread had created, and
-// DestroyWindow fails (silently, ERROR_ACCESS_DENIED) from any thread but
-// the creating one, so every rebuild leaked the old tray's message
-// window. On the main thread the window is properly destroyed; the
-// newTray construction was already main-thread (its own InvokeSync), so
-// the whole rebuild now lives on one thread.
-func (c *Clavis) RebuildTray(newTray func() *application.SystemTray) {
+// §132: the destroy is dispatched to the MAIN thread (InvokeSync) — the
+// §131 shape leaked every old tray's message window by destroying it
+// from the timer goroutine. v1.33.0 (U32): every rebuild carries its
+// REASON into the lifecycle log ("broadcast" the coalesced broadcast
+// path, "blind-hidden-boot" §131's layer 2, "handover-restore" the
+// failed-spawn recovery).
+func (c *Clavis) RebuildTray(newTray func() *application.SystemTray, reason string) {
 	c.trayMu.Lock()
 	defer c.trayMu.Unlock()
 	if c.app == nil || newTray == nil {
 		return
 	}
-	old := c.tray
-	c.tray = nil // tray-addressing paths pause for the swap
-	if old != nil {
-		application.InvokeSync(old.Destroy)
-	}
+	oldHandle := fmt.Sprintf("%p", c.tray)
+	c.destroyTrayLocked(reason)
+	newHandle := ""
 	if t := newTray(); t != nil {
 		c.tray = t
+		newHandle = fmt.Sprintf("%p", t)
 	}
+	traylog.Event("tray: rebuild", "reason", reason, "from", oldHandle, "to", newHandle)
 }
 
 /* WatchTrayHealth arms the §131 boot heal, the answer to the owner's
@@ -496,21 +556,52 @@ func (c *Clavis) RebuildTray(newTray func() *application.SystemTray) {
  * The watch is installed 15 s after ApplicationStarted — never before the
  * app loop has pumped the boot tray's deferred creation, so a
  * broadcast-triggered rebuild can never race a second tray into existence
- * (two icons). Broadcasts from those first seconds are not lost in
- * practice: the boot tray's own framework handler answers the first of
- * them, and layer 2 backstops the rest. */
+ * (two icons).
+ *
+ * v1.33.0 (U32) refines the two §131 layers with the audit's findings:
+ *   1. the broadcast path no longer rebuilds per broadcast — every
+ *      TaskbarCreated still DELIVERS (the no-debounce watch stands, and
+ *      now LOGS), but the rebuild itself rides the coalescer: one
+ *      rebuild per ~5 s window, fired after the burst settles. The §131
+ *      shape's N destroy+create pairs per logon burst were themselves an
+ *      orphan factory (the audit's mechanism 1 — destroy/create pairs
+ *      interleaving Explorer's own re-add leave fading ghosts behind).
+ *   2. the coalesced rebuild probes the icon first: a PRESENT icon skips
+ *      the rebuild entirely; a missing or UNKNOWN one rebuilds (the safe
+ *      direction — a probe that cannot answer must never disable the
+ *      heal). See internal/system/trayprobe_windows.go.
+ *   3. the --hidden boot's blind 30 s rebuild stays exactly as it was
+ *      (§131's layer 2): blind BY DESIGN — belt-and-suspenders that
+ *      trusts no probe. */
 func (c *Clavis) WatchTrayHealth(bootHidden bool, newTray func() *application.SystemTray) {
 	if c.app == nil {
 		return
 	}
+	c.trayFactory = newTray // the hand-over's restore path re-wires through it
+	c.coalescer = system.NewCoalescer(func() {
+		seq := c.currentTraySeq()
+		probe := system.ProbeTrayIcon(seq)
+		traylog.Event("probe", "answer", probe.String(), "seq", strconv.FormatUint(uint64(seq), 10))
+		if probe.ShouldRebuild() {
+			c.RebuildTray(c.trayFactory, "broadcast")
+		} else {
+			traylog.Event("tray: keep", "reason", "probe-present")
+		}
+	})
 	c.app.Event.OnApplicationEvent(events.Windows.ApplicationStarted, func(*application.ApplicationEvent) {
 		time.AfterFunc(15*time.Second, func() {
-			if err := system.WatchTaskbarCreated(func() { c.RebuildTray(newTray) }); err != nil {
+			if err := system.WatchTaskbarCreated(func() {
+				traylog.Event("taskbar: broadcast")
+				c.coalescer.Request()
+			}); err != nil {
+				traylog.Event("watch: failed", "error", err.Error())
 				log.Printf("taskbar watch: %v", err)
+			} else {
+				traylog.Event("watch: armed", "seq", strconv.FormatUint(uint64(c.currentTraySeq()), 10))
 			}
 		})
 		if bootHidden {
-			time.AfterFunc(30*time.Second, func() { c.RebuildTray(newTray) })
+			time.AfterFunc(30*time.Second, func() { c.RebuildTray(c.trayFactory, "blind-hidden-boot") })
 		}
 	})
 }
@@ -561,16 +652,31 @@ func (c *Clavis) takeoverLaunch(data application.SecondInstanceData) bool {
 	if fi, err := os.Stat(incoming); err != nil || fi.IsDir() || fi.Size() == 0 {
 		return false // not a real executable — never hand over to it
 	}
-	// The hand-over: the incoming build is spawned with the takeover flag
-	// (it waits out this process's exit), and this instance quits. The
-	// spawned copy runs without --hidden, so the new build's Manager shows
-	// — the owner sees the build they launched, not a zombie summons.
-	if err := updater.SpawnDetached(incoming, system.TakeoverFlag); err != nil {
+	// The hand-over, in U32's ORDER (internal/system/handover.go, pinned):
+	// this instance's tray dies FIRST — its NIM_DELETE clears whatever
+	// Explorer still draws of the old icon — so the survivor's first icon
+	// add is the only live one (the §132 two-icon window closed). A
+	// failed spawn RESTORES the tray before the summon-path fallback: the
+	// dying instance must never be left iconless. The spawned copy runs
+	// without --hidden, so the new build's Manager shows — the owner sees
+	// the build they launched, not a zombie summons.
+	if err := system.Handover(
+		func() { c.destroyTray("handover") },
+		func() error {
+			traylog.Event("handover: spawn", "incoming", incoming)
+			return updater.SpawnDetached(incoming, system.TakeoverFlag)
+		},
+		func() { c.RebuildTray(c.trayFactory, "handover-restore") },
+		func() {
+			traylog.Event("handover: quit", "incoming", incoming)
+			log.Printf("hand-over: %s takes over; this instance quits", incoming)
+			c.QuitApp()
+		},
+	); err != nil {
+		traylog.Event("handover: spawn-failed", "error", err.Error())
 		log.Printf("hand-over spawn failed (%v) — falling back to the summon path", err)
 		return false
 	}
-	log.Printf("hand-over: %s takes over; this instance quits", incoming)
-	c.QuitApp()
 	return true
 }
 
