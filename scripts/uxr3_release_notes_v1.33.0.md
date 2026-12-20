@@ -1,21 +1,40 @@
-# v1.33.0 release notes — DRAFT (prepared in the S5 session)
+# v1.33.0 release notes — FLOWN (the S5 flight record, 2026-12-20)
 
-> **FLIGHT STATUS (2026-12-20, the S5 session's honest record, read me first):**
+> **FLIGHT STATUS (2026-12-20, the flight record — FLOWN, read me first):**
+> **v1.33.0 IS LIVE** (Release 489764444, releases/latest → v1.33.0). The resume
+> record below is kept as history; everything it listed as TO FLY was flown, in
+> order, on the fresh credential: M1 had landed green (9075574 + 7af8d55); the
+> stamp was applied FRESH via `scripts/uxr3_version_stamp.py` (the held stamp
+> reverted unlanded per the five-places-in-sync rule) with the FULL gate set
+> green on the re-stamped tree (tsc+vite, vitest 597/597, token lint, contrast
+> 51/51, string lint 100/0, gofmt, go vet host + GOOS=windows, go test
+> ./internal/... 10/10, the PE32+ cross-build) → the stamp commit dd6eda3 pushed,
+> CI GREEN (run 50590371562) → the annotated tag v1.33.0 at dd6eda3 (doubled-word
+> check clean — the v1.25.0 «توکن توکن» lesson held) pushed → the Release workflow
+> GREEN (run 50590796713) → both artifacts re-downloaded and byte-verified against
+> GitHub's own digests (Clavis-Portable-1.33.0.exe 14,573,568 bytes sha256
+> 906c6b89…f542; Clavis-Setup-1.33.0.exe 8,037,158 bytes sha256 cfd09729…f456) →
+> the release title + the body below patched via the API → releases/latest →
+> v1.33.0. The ledgers (CHANGELOG S5, DECISIONS §153, the HANDOFF session block)
+> landed on the same window. The round is CLOSED; the two owner-verify items ride
+> the device checklist in the notes below.
+>
+> *Previous status (the resume record this flight executed, kept for the history):*
 > The session's GitHub token died mid-flight (401 Bad credentials from ~05:45 UTC
 > — it authenticated earlier in the same session, then GitHub refused it; most
 > likely revoked on GitHub's side). M1 (the taskbar heal) LANDED on main green:
 > 9075574 (the four modules) + 7af8d55 (the shell wiring), CI green on both
-> pushes. M2 is PREPARED but NOT flown: the five-place stamp to 1.33.0 was
+> pushes. M2 was PREPARED but NOT flown: the five-place stamp to 1.33.0 was
 > applied with `scripts/uxr3_version_stamp.py` and the FULL gate set ran green
 > on the stamped tree (tsc+vite, vitest 597/597, token lint, contrast 51/51,
 > string lint 100/0, gofmt, go vet host + GOOS=windows, go test ./internal/...
 > 10/10, the PE32+ cross-build) — then the stamp was REVERTED and held UNLANDED
 > per the five-places-in-sync rule (a stamped main without its tag is a 4/5
-> mismatch). The tag → Release workflow → byte-verify → releases/latest needs a
+> mismatch). The tag → Release workflow → byte-verify → releases/latest needed a
 > working push credential (the MCP plugin can commit file contents but cannot
 > push tag refs or create releases). The three big ledgers (CHANGELOG entry,
-> DECISIONS §153, the HANDOFF session block) are likewise held for the same
-> git push — their content is drafted in the S5 session record. TO FLY: fresh
+> DECISIONS §153, the HANDOFF session block) were likewise held for the same
+> git push — their content was drafted in the S5 session record. TO FLY: fresh
 > PAT → run the stamp script → re-run the gates → commit + push the stamp →
 > annotated tag v1.33.0 (doubled-word check) → push the tag → Release workflow
 > green → byte-verify both artifacts against GitHub's digests → patch the
