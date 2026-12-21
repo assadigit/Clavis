@@ -71,7 +71,7 @@ export function Btn({
       style={style}
     >
       {icon ? <Ix icon={icon} size="sm" /> : null}
-      {label !== undefined ? <span>{label}</span> : null}
+      {label !== undefined ? <span className="clavis-btn-label">{label}</span> : null}
     </button>
   );
 }

@@ -29,6 +29,7 @@ const ALLOWED_PATTERNS = [
   /width: 8px/, // globals.css scrollbar width (UA quirk)
   /min-width: 20px/, // globals.css scrollbar thumb
   /min\(\d+px/, // modal & popup width caps (440/560/640/720px) — window geometry
+  /max-width: 600px/, // sonner's own mobile breakpoint mirrored (the popup's narrow webview — the U34 toast center companion's scoping; window geometry, never a theme value)
   /minmax\(170px, 1fr\)/, // the editor's Secret/Pinned responsive grid floor
   /calc\(440px/, // the popup window's compact design width (matches Go popupWidth, v1.9.0)
 ];

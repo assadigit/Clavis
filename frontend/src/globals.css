@@ -377,6 +377,13 @@ html.clavis-root body {
      centered on one line — the editors' non-wrapping footer rows depend
      on it (small ghost icon buttons grow to the rhythm, not past it). */
   min-height: var(--btn-min-h);
+  /* UX Round 4 S1 (U36): a button label is ONE line everywhere — the
+     §129 R2 "one label per row" rule completed at the button's own
+     boundary (the audit's wrap site was the footer's "Full editor"
+     splitting as "Full / editor" in a narrow detail column). The label
+     span (".clavis-btn-label") rides this and owns the ellipsis guard
+     for rows that cannot spare the width. */
+  white-space: nowrap;
   border-radius: var(--radius-row);
   padding: var(--space-2) var(--space-4);
   font-family: var(--font-ui);
@@ -385,6 +392,21 @@ html.clavis-root body {
   cursor: pointer;
   border: 1px solid transparent;
   transition: background var(--motion-toast) var(--ease), border-color var(--motion-toast) var(--ease), color var(--motion-toast) var(--ease);
+}
+/* UX Round 4 S1 (U35/U36): the button label's own line box — line-height 1
+   so a LABELED button sits at the shared --btn-min-h floor exactly like
+   its icon-only neighbors (the +New trigger's 13px label at the browser's
+   ~1.5 default line-height pushed it ~1.5px past 36px; the label span,
+   not the base class, owns the fix — the base gains nothing global beyond
+   U36's nowrap); and the flex-context guard: min-width 0 + ellipsis so a
+   row that cannot spare the width shrinks the label to "Full edi…"
+   instead of overflowing or wrapping (overflow hidden makes the flex
+   item's automatic minimum size zero, so the button CAN shrink). */
+.clavis-btn-label {
+  line-height: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .clavis-btn:focus-visible {
   outline: none;
@@ -771,6 +793,45 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
 }
 
 /* ---- Sonner toasts, restyled with tokens (flat white cards) ---- */
+/* UX Round 4 S1 (U34): the toaster sits at the CENTER of the screen, not
+   the bottom edge — the owner's "it must be center and middle aligned".
+   Sonner has no native screen-center position (corners/edges only), so
+   the restyle pattern grows a viewport override: the [data-sonner-toaster]
+   viewport is pinned on BOTH axes (top/left 50% + translate(-50%,-50%)),
+   and the toast — whose anchor is the viewport's bottom edge (bottom:0),
+   which after the pin IS the screen's center line — gets a composed
+   transform carrying sonner's own --y animation var plus a half-height
+   downward shift, so the CARD's own box lands visually centered while
+   the entry/exit slides keep working (they ride the same --y chain).
+   !important beats sonner's own stylesheet (bottom-center pins
+   bottom/offset + translateX(-50%)); the popup's dismiss-on-hide behavior
+   is untouched (popup-root.tsx's toaster.dismiss()). All three entry
+   points mount the same Toaster, so one rule moves every toast; both
+   themes ride the same override. */
+[data-sonner-toaster] {
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+}
+[data-sonner-toast] {
+  transform: translateY(50%) var(--y) !important;
+}
+/* The narrow companion (the popup's ~440px webview): sonner's own mobile
+   media query pins the full-width toast to its viewport's LEFT edge
+   (left:0 + width — over-constrained, right ignored), which reads ~16px
+   off-center once the viewport is centered by the override above. The
+   companion re-pins the toast symmetrically (left/right insets, width
+   auto) so the card is exactly centered in the narrow window too; the
+   desktop Manager (>600px) never enters this query. */
+@media (max-width: 600px) {
+  [data-sonner-toaster] [data-sonner-toast] {
+    left: var(--space-4) !important;
+    right: var(--space-4) !important;
+    width: auto !important;
+  }
+}
 [data-sonner-toast] {
   background: var(--glass-bg) !important;
   border: 1px solid var(--glass-border) !important;

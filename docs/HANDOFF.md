@@ -1,3 +1,9 @@
+## Session 2026-12-22 — UX Round 4 BUILD "the round's six sessions in order" (S1→S6, closing in v1.34.0; then the phone's own round in its repo)
+
+**Goal (written before coding, AGENTS §2.6):** run UX Round 4's six build sessions per `docs/specs/ux-round-4.md` §4 — **S1** the chrome polish (U34 the centered toast, U35 the equal header buttons, U36 the one-line Full editor), **S2** the rows + strings (U37 the row alignment + the 11px meta tier, U43 used N times, U44 the favorites empty state), **S3** the editor cluster (U38 the mode switch on the label line, U40 the plain-default note, U41 the optional labels, U47 the Folder+Tags one row), **S4** the affordances (U45 the green/light-red toggles, U46 the per-field CopyText verb + buttons, U48 the heading copy), **S5** the two behaviors (U39 the double-click folder rename, U42 the popup's bounded results — the kkk.png state REPRODUCED before any fix), **S6** the v1.34.0 release (the five-place stamp applied FRESH, the FULL gate set on the stamped tree, CI green, the annotated tag, the Release workflow, both artifacts byte-verified, releases/latest, the ledgers closed). Rules carried from the spec: commit + push every verified sub-milestone; every new/changed string lands en+fa; the contrast gate's pairs only GROW; the capture discipline (§146 zoom, both themes, fa where relevant); the honesty red line — nothing claimed unverified. The phone's round (M1–M4, v0.33.0/vc39) follows in ITS repo after S6.
+
+**Status: IN PROGRESS.**
+
 ## Session 2026-12-21 — UX Round 4 OPENS "the polish pass, the editor's quiet, and the popup's manners" (the audit + the spec; no code, by design)
 
 **Goal:** open the round for the owner's 2026-12-21 fifteen desktop asks (U34–U48) — audit + spec first per AGENTS §3; the build sessions follow.

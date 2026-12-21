@@ -155,7 +155,9 @@ export function Menu({
         style={triggerStyle}
       >
         {triggerIcon ? <Ix icon={triggerIcon} size="sm" /> : null}
-        {triggerLabel !== undefined ? <span>{triggerLabel}</span> : null}
+        {triggerLabel !== undefined ? (
+          <span className="clavis-btn-label">{triggerLabel}</span>
+        ) : null}
       </button>
       {/* zIndex 100: above the modal layer (80), so the menu also overlays
           correctly from the full editors' pinned footers. */}
