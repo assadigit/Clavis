@@ -1,16 +1,29 @@
-# v1.34.0 release notes — TO FLY (the S6 flight draft, 2026-12-22)
+# v1.34.0 release notes — FLOWN (the S6 flight record, 2026-12-22)
 
-> **FLIGHT STATUS (2026-12-22, the S6 flight prep — TO FLY, read me first):**
-> The stamp script (`scripts/uxr4_version_stamp.py`, the §125 byte-safe
-> pattern) is ready; this notes draft is paste-ready. TO FLY: run the stamp
-> script on a clean tree → the FULL gate set on the stamped tree → commit +
-> push the stamp (CI green) → the annotated tag v1.34.0 (the doubled-word
-> check clean) → push the tag → the Release workflow green → byte-verify both
-> artifacts against GitHub's own digests → patch the release title + the body
-> below via the API → `releases/latest` → v1.34.0 → flip this block to the
-> flight record → the ledgers (CHANGELOG S6, DECISIONS, the HANDOFF block).
-> The round's working credential is live this window; the standing
-> owner-verify items from v1.33.0 ride the device checklist below.
+> **FLIGHT STATUS (2026-12-22, the flight record — FLOWN, read me first):**
+> **v1.34.0 IS LIVE** (Release 491833841, releases/latest → v1.34.0). The
+> flight, in order: the five-place stamp applied FRESH via
+> `scripts/uxr4_version_stamp.py` on a clean tree with the FULL gate set
+> green on the stamped tree (tsc+vite, vitest 651/651, token lint, contrast
+> 55/55, string lint 104/0, gofmt, go vet host + GOOS=windows, go test
+> ./internal/... 10/10, the PE32+ GUI cross-build) → the stamp commit
+> c1281a8 pushed, CI GREEN (the run's Go + Frontend jobs both success) →
+> the annotated tag v1.34.0 at c1281a8 (the doubled-word check clean — the
+> v1.25.0 «توکن توکن» lesson held) pushed → the Release workflow GREEN
+> (run 50894507845) → both artifacts re-downloaded and byte-verified against
+> GitHub's own digests (Clavis-Portable-1.34.0.exe 14,583,808 bytes sha256
+> aee3a99c…620d0; Clavis-Setup-1.34.0.exe 8,041,145 bytes sha256
+> 1956b45d…32b60) → the release title + the body below patched via the API
+> → releases/latest → v1.34.0. The ledgers (CHANGELOG S6, DECISIONS §157,
+> the HANDOFF round-close block) landed on the same window. The round is
+> CLOSED: all fifteen asks (U34–U48) live in v1.34.0.
+>
+> *One CI note for the record:* the S5 push (783357c) hit a FLAKY updater
+> test on the Windows runner (`TestDownloadWithRetriesStopsOnOverallDeadline`
+> — "server saw 0 requests, want 1", a backoff/deadline race under runner
+> load; S5 carried zero Go changes) and the very next run (the stamp push)
+> ran the same suite green. The flake is recorded in §157 as a known
+> timing-sensitive test; nothing in the shipped tree relates to it.
 
 ---
 
