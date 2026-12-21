@@ -7,7 +7,10 @@
  *   GetState()                         → full snapshot (+ osTransparency)
  *   Dispatch(action, payloadJSON)      → the action dispatcher (mirrors the
  *                                         reference API one-to-one)
- *   WriteClipboard(text, secret)       → clipboard with privacy formats
+ *   CopyText(text, secret)             → clipboard with privacy formats (U46;
+ *                                         the header's old WriteClipboard line,
+ *                                         which never had code behind it, is
+ *                                         folded into this real binding)
  *   ExportSave/ExportAllMarkdown/
  *   PickImportFolder/OpenDataFolder    → dialogs (app_exports.go)
  *   HidePopup/ShowManager/…            → window controls
@@ -143,6 +146,20 @@ func (c *Clavis) ContentMatches(query string) []search.ContentMatch {
 func (c *Clavis) BackupNow() []store.BackupInfo {
 	backups, _ := c.core.Store.BackupNow()
 	return backups
+}
+
+// CopyText — UX Round 4 S4 (U46/U48, spec §3.13/§3.15): the editor's
+// draft-string copy verb's Wails binding, the ContentMatches/BackupNow
+// one-line-over-the-core shape. The frontend speaks the "copyText"
+// dispatch action through its call() seam (Dispatch below); this binding
+// exists for the same seam-shape. The write routes through the service's
+// writeToClipboard — the SAME §5.2 privacy formats + 60 s auto-clear the
+// entry copy applies (internal/clipboard) — never a raw webview clipboard
+// write; the secret verdict is the caller's (the item's IsSecret for a
+// field value; a name is never secret-class).
+func (c *Clavis) CopyText(text string, secret bool) map[string]any {
+	payload, _ := json.Marshal(map[string]any{"text": text, "secret": secret})
+	return c.core.Dispatch("copyText", string(payload))
 }
 
 // Dispatch is the single frontend entry point: action + JSON payload.

@@ -795,6 +795,30 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				"containsSecret": result.ContainsSecret,
 			})
 		}
+	case "copyText":
+		{
+			/* UX Round 4 S4 (U46/U48, spec §3.13/§3.15, DECISIONS
+			   §154): the editor's DRAFT-string copy verb — a custom
+			   field's value or an item's name — written through the
+			   SAME privacy seam the entry copy uses (writeToClipboard
+			   → internal/clipboard's §5.2 formats + the 60 s
+			   auto-clear; never a raw webview clipboard write). The
+			   caller carries the verdict the entry copy itself derives
+			   from the stored entry (the item's IsSecret for a field
+			   value; a name is never secret-class), so the privacy
+			   formatting matches the entry copy exactly — the
+			   one-voice rule. Read-only: no store mutation and no
+			   useCount bump (a DRAFT copy is not the entry's use),
+			   so the plain envelope answers, like getGroupCopyText. */
+			text := getStr(p, "text")
+			if text == "" {
+				return Fail("There is nothing to copy.", 400)
+			}
+			secretVal := getBool(p, "secret")
+			secret := secretVal != nil && *secretVal
+			copied := s.writeToClipboard(text, secret)
+			return map[string]any{"ok": true, "copied": copied}
+		}
 	case "getValue":
 		{
 			// One-item value fetch for the edit form (the state snapshot is

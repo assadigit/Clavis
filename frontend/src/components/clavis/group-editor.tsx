@@ -666,6 +666,8 @@ export function GroupEditor(props: GroupEditorProps) {
                 label={t.editorFields.secret}
                 note={t.groupEditor.docSecretNote}
                 disabled={readOnly}
+                /* UX Round 4 S4 (U45): the secret family's light-red on-fill. */
+                variant="secret"
               />
             </>
           )}

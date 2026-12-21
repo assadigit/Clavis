@@ -190,6 +190,13 @@ export const fa: Strings = {
     removeThisField: "برداشتن این فیلد",
     fieldAriaName: (i) => `نام فیلد سفارشی ${i.toLocaleString("fa-IR")}`,
     fieldAriaValue: (name) => `مقدار فیلد سفارشی ${name}`,
+    /* UX Round 4 S4 (U46): دکمهٔ کپیِ هر فیلد سفارشی — ضربهٔ ✓ ردیف‌ها. */
+    copyFieldValueAria: (name) => `کپی مقدار ${name}`,
+    copiedFieldValueAria: (name) => `مقدار ${name} کپی شد`,
+    /* UX Round 4 S4 (U48): دکمهٔ کپی کنار عنوان آیتم، در هر دو ویرایشگر. */
+    copyNameTitle: "کپی نام",
+    copyNameAria: (name) => `کپی ${name}`,
+    copiedNameAria: (name) => `${name} کپی شد`,
     visibility: "دید مقدار در برنامه",
     visibilityMasked: "پوشانده",
     visibilityMaskedNote: "قوانین امروز (نقطه‌ها)",

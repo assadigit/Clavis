@@ -61,8 +61,18 @@ export function InlineTitle({
   if (!editable) {
     return (
       <h2
-        className="flex-1 truncate"
-        style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}
+        className="truncate min-w-0"
+        /* UX Round 4 S4 (U48): flex "1 1 auto" — a CONTENT basis, not
+           the old flex-1's zero basis (grow-into-leftover only). The
+           inline header row at the default 360px detail column was
+           ALREADY degenerate (the title ~25px, the audit's recorded
+           pre-existing condition); U48's heading-copy button joins the
+           row, and a zero-basis title collapses to nothing beside it.
+           With a content basis the title takes its real width when the
+           row has room and SHRINKS (ellipsis) only alongside the
+           Fullscreen button's own label yield — both stay visible. The
+           display/edit states keep identical metrics (the no-shift rule). */
+        style={{ margin: 0, flex: "1 1 auto", fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}
         dir="auto"
       >
         {value}
@@ -91,8 +101,9 @@ export function InlineTitle({
 
   return (
     <h2
-      className="flex-1 min-w-0"
-      style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}
+      className="min-w-0"
+      /* U48's budget rule — same shape as the idle branch above. */
+      style={{ margin: 0, flex: "1 1 auto", fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}
       dir="auto"
     >
       {editing ? (

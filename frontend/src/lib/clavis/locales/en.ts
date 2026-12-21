@@ -230,6 +230,17 @@ export const en = {
     removeThisField: "Remove this field",
     fieldAriaName: (i: number) => `Custom field ${i} name`,
     fieldAriaValue: (name: string) => `Custom field ${name} value`,
+    /* UX Round 4 S4 (U46): the custom-field rows' own copy button — the
+     * row-copy ✓ beat; the aria key serves the title too, and the name
+     * falls back to the row number (removeField's own convention). */
+    copyFieldValueAria: (name: string) => `Copy ${name} value`,
+    copiedFieldValueAria: (name: string) => `Copied ${name} value`,
+    /* UX Round 4 S4 (U48): the heading's copy affordance — beside the
+     * click-to-edit title in both editor variants, copying the draft
+     * name (a name is never secret-class). */
+    copyNameTitle: "Copy name",
+    copyNameAria: (name: string) => `Copy ${name}`,
+    copiedNameAria: (name: string) => `Copied ${name}`,
     visibility: "Value visibility in the app",
     visibilityMasked: "Masked",
     visibilityMaskedNote: "Today's rules (dots)",

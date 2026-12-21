@@ -242,6 +242,8 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         label={t.editorFields.secret}
         note={t.groupEditor.docSecretNote}
         disabled={readOnly}
+        /* UX Round 4 S4 (U45): the secret family's light-red on-fill. */
+        variant="secret"
       />
 
       {/* U29: the editor renders immediately — the mount fetch seeds it.

@@ -59,6 +59,7 @@ import { NoteField } from "./editors/note-field";
 import { EmojiPanel } from "./editors/emoji-picker";
 import { IconPicker } from "./editors/icon-picker";
 import { InlineTitle } from "./editors/inline-title";
+import { CopyTextButton } from "./editors/copy-text-button";
 import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
 import { htmlFromRichDoc, richToPlain } from "./editors/rich-text";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextInput, Toggle } from "./ui-bits";
@@ -614,12 +615,17 @@ export function ItemEditor(props: ItemEditorProps) {
           never disappear. The toggle stays ENABLED in read-only (it reveals
           content — the editor inside is disabled exactly as today); the
           INLINE variant keeps its compact 4-row editor unchanged. */}
-      /* UX Round 4 S3 (U40): the note rides its own NoteField now —
+      {/* UX Round 4 S3 (U40): the note rides its own NoteField now —
           plain by default (a bare TextArea, NO toolbar) with the compact
           mode switch on the label line ("Note · Optional" in the modal
           variant); engaging Rich swaps in the RichTextEditor WITH its
           toolbar; an existing rich note opens rich (the S57 sentinel).
-          The strip guard rides the caller's confirm modal below. */
+          The strip guard rides the caller's confirm modal below. (S4's
+          brace fix: this comment shipped UNBRACED in S3 — a bare
+          slash-star comment at JSX child position renders as literal
+          TEXT, and the S4 capture's VLM read caught the source comment
+          painting in the editor; braced now, the way every sibling
+          comment here already was.) */}
       <NoteField
         value={draft.note}
         onChange={(next) => setDraft((d) => ({ ...d, note: next }))}
@@ -690,6 +696,22 @@ export function ItemEditor(props: ItemEditorProps) {
                   })
                 }
               />
+              {/* UX Round 4 S4 (U46): the field's OWN copy button — the
+                  owner's use case exactly: ten postal codes as ten fields
+                  copy INDIVIDUALLY from the editor. It copies the CURRENT
+                  DRAFT value through the Go CopyText verb (the §5.2 privacy
+                  formats apply when the item is secret — the entry copy's own
+                  verdict), the row-copy ✓ beat answers, and an empty field
+                  disables the button (muted, titled). */}
+              <CopyTextButton
+                call={call}
+                text={f.value}
+                secret={effectiveSecret}
+                label={t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)}
+                copiedLabel={t.editorFields.copiedFieldValueAria(f.name || `#${i + 1}`)}
+                title={t.editorFields.copyFieldValueAria(f.name || `#${i + 1}`)}
+                disabled={readOnly}
+              />
               <button
                 type="button"
                 className="clavis-btn clavis-btn-ghost clavis-focusable"
@@ -718,6 +740,9 @@ export function ItemEditor(props: ItemEditorProps) {
           label={t.editorFields.secret}
           note={t.editorFields.secretNote}
           disabled={readOnly}
+          /* UX Round 4 S4 (U45): the SECRET family's on-fill is the light
+             red; Shared/Pinned below keep the conventional green. */
+          variant="secret"
         />
         <Toggle
           checked={draft.shared}
@@ -1069,6 +1094,20 @@ export function ItemEditor(props: ItemEditorProps) {
               <span className="truncate" dir="auto">
                 {mode === "create" ? (draft.name.trim() === "" ? t.editorFields.newItem : draft.name) : draft.name}
               </span>
+              {/* UX Round 4 S4 (U48): the modal header's own copy button —
+                  the same affordance the inline header carries, copying the
+                  draft name through the one verb. */}
+              {mode === "edit" ? (
+                <CopyTextButton
+                  call={call}
+                  text={draft.name}
+                  secret={false}
+                  label={t.editorFields.copyNameAria(draft.name)}
+                  copiedLabel={t.editorFields.copiedNameAria(draft.name)}
+                  title={t.editorFields.copyNameTitle}
+                  disabled={readOnly}
+                />
+              ) : null}
             </span>
           }
           footer={footerActions}
@@ -1240,6 +1279,25 @@ export function ItemEditor(props: ItemEditorProps) {
             renameHint={t.common.rename}
             requiredError={t.editorFields.nameRequired}
           />
+          {/* UX Round 4 S4 (U48): the heading's copy button — directly after
+              the title, in BOTH editor variants (the modal's header below
+              carries its own). It copies the item's NAME via the U46 verb
+              (a name is never secret-class) with the row-copy ✓ beat; the
+              footer's value Copy and the row copy keep their own homes —
+              three affordances, three labels. Edit mode only: a create
+              form's heading is the static "New item", not an item's name
+              (DECISIONS §155). */}
+          {mode === "edit" ? (
+            <CopyTextButton
+              call={call}
+              text={draft.name}
+              secret={false}
+              label={t.editorFields.copyNameAria(draft.name)}
+              copiedLabel={t.editorFields.copiedNameAria(draft.name)}
+              title={t.editorFields.copyNameTitle}
+              disabled={readOnly}
+            />
+          ) : null}
           {/* v1.12.0 (§53): the always-visible launch affordance — long
               values push the footer's "Full editor" button below the fold,
               so the header carries one too. v1.30.1 (§130): the create form
@@ -1256,8 +1314,17 @@ export function ItemEditor(props: ItemEditorProps) {
               title={t.editorFields.fullEditorTitle}
               /* S8: the ring-clearance margin — the title input's 3px focus
                  halo was 9px from this button (the S6 VLM's "tight, not
-                 overlapping" note); +4px makes 13px. */
-              style={{ flexShrink: 0, marginInlineStart: "var(--space-1)" }}
+                 overlapping" note); +4px makes 13px.
+                 UX Round 4 S4 (U48): flexShrink 0 is RETIRED — the U46
+                 copy button joined the row and the header's own budget
+                 must yield somewhere; this button is the row's only
+                 proportional shrinker beside the title now (minWidth 0 +
+                 the .clavis-btn-label ellipsis guard = the U36 spec's own
+                 narrow-row fallback shape: the label ellipsizes, the
+                 glyph keeps its box). The default 360px detail column
+                 shows "Fullscreen…" + a real title; wide columns read the
+                 full label byte-identically. */
+              style={{ minWidth: 0, marginInlineStart: "var(--space-1)" }}
             />
           ) : null}
         </div>

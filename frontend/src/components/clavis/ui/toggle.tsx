@@ -14,12 +14,17 @@ export function Toggle({
   label,
   note,
   disabled,
+  variant = "default",
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: ReactNode;
   note?: ReactNode;
   disabled?: boolean;
+  /** UX Round 4 S4 (U45, DECISIONS §154): "secret" rides the LIGHT-red
+   * on-fill for the secret/private family; the default turns the
+   * conventional green. Off-states keep the neutral --control-track. */
+  variant?: "default" | "secret";
 }) {
   return (
     <button
@@ -46,7 +51,15 @@ export function Toggle({
           height: "calc(var(--space-4) + var(--space-1))",
           borderRadius: "var(--radius-chip)",
           border: "1px solid var(--glass-border)",
-          background: checked ? "var(--color-primary)" : "var(--control-track)",
+          /* UX Round 4 S4 (U45): the ON track speaks the switch family's
+             own fills — green by default, light red for the secret
+             family — never the CTA primary blue (the harsh blue the
+             owner named dies here). */
+          background: checked
+            ? variant === "secret"
+              ? "var(--color-switch-secret)"
+              : "var(--color-switch-on)"
+            : "var(--control-track)",
           display: "inline-flex",
           alignItems: "center",
           padding: "calc(var(--space-1) / 2)",
@@ -59,7 +72,7 @@ export function Toggle({
             width: "var(--space-4)",
             height: "var(--space-4)",
             borderRadius: "var(--radius-chip)",
-            background: "var(--text-on-primary)",
+            background: "var(--color-switch-knob)",
             transform: checked ? "translateX(calc(var(--space-4) + var(--space-1)))" : "translateX(0)",
             transition: `transform var(--motion-toast) var(--ease)`,
           }}

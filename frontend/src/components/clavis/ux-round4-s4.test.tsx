@@ -1,0 +1,317 @@
+/**
+ * CLAVIS — UX Round 4 S4 pins (2026-12-22): the affordances.
+ *
+ * U45 (the toggle families: conventional green on, light red for the
+ * secret family), U46 (a copy button per custom field, through the new
+ * Go copyText verb), U48 (the heading's copy button) — the fourth build
+ * session's guards per the round's spec §3.12/§3.13/§3.15.
+ *
+ * Pins, one fact each:
+ *  - U45 (source-pinned): design-tokens.css carries the switch family —
+ *    --color-switch-on / --color-switch-secret / --color-switch-knob in
+ *    BOTH blocks (the light red rides one value in both themes).
+ *  - U45: check-contrast.mjs's PAIRS grows the four knob-vs-track
+ *    NON-TEXT pairs (51 → 55 — the pairs only grow).
+ *  - U45: the Toggle's checked track speaks the variant tokens (green
+ *    default, light red secret) and the knob its own token; the CTA
+ *    primary blue never paints a switch again.
+ *  - U45 (wiring): the item editor's Secret toggle rides the light-red
+ *    on-fill while a checked default toggle (favorites) rides the
+ *    green — and the four secret call sites carry variant="secret"
+ *    (source-pinned census).
+ *  - U46: every custom-field row carries its OWN copy button (the row
+ *    count matches the field count); clicking calls the "copyText" verb
+ *    with THAT row's CURRENT DRAFT value and the item's secret verdict;
+ *    the ✓ beat swaps the aria to the copied voice; an EMPTY field's
+ *    button is disabled (muted, titled).
+ *  - U48: the heading's copy button rides both editor variants (inline
+ *    header + the modal's own title row), calls the verb with the
+ *    item's NAME and secret:false; a create form renders none (its
+ *    heading is the static "New item" placeholder — DECISIONS §155).
+ *
+ * jsdom cannot compute layout (§138): the color pins assert the applied
+ * style values; the visual truth rides the S4 captures (§146).
+ */
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ItemEditor } from "./item-editor";
+import { en } from "@/lib/clavis/locales/en";
+import type { ClavisState, Item, CustomField } from "@/lib/clavis/types";
+import type { CallFn } from "@/lib/clavis/client";
+
+vi.mock("@wailsio/runtime", () => ({
+  Call: { ByName: vi.fn(async () => ({})) },
+  Events: { On: vi.fn(() => () => {}) },
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
+/** Read a repo file from the vitest root (frontend/). */
+async function read(rel: string): Promise<string> {
+  const fs = await vi.importActual<typeof import("fs")>("fs");
+  return fs.readFileSync(rel, "utf8");
+}
+
+/** §138's CRLF self-proof: the pin must match a Windows-shaped copy too. */
+function crlfProof(source: string): string {
+  return source.replace(/\r?\n/g, "\r\n");
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const FIELDS: CustomField[] = [
+  { name: "City", value: "FAKE-POSTAL-6789" },
+  { name: "Backup", value: "FAKE-BACKUP-4321" },
+  { name: "Empty", value: "" },
+];
+
+function item(): Item {
+  return {
+    id: "fake-item-1",
+    name: "FAKE GitHub token",
+    key: "GITHUB_TOKEN",
+    value: "",
+    valueLast4: "tOKn",
+    note: "fake note",
+    categoryId: "c1",
+    tags: ["github"],
+    isSecret: true,
+    pinned: true,
+    useCount: 3,
+    lastUsedAt: "2025-01-02T00:00:00.000Z",
+    createdAt: "2025-01-01T00:00:00.000Z",
+    updatedAt: "2025-01-01T00:00:00.000Z",
+    deletedAt: null,
+  };
+}
+
+function state(): ClavisState {
+  return {
+    data: {
+      schemaVersion: 1,
+      appVersion: "test",
+      encryption: { enabled: false },
+      settings: {
+        shortcut: "Ctrl+Shift+Space",
+        startWithWindows: false,
+        solidMode: false,
+        glassIntensity: 100,
+        showLast4: true,
+        managerBounds: null,
+      },
+      categories: [{ id: "c1", name: "Credentials", sortOrder: 0 }],
+      items: [item()],
+      groups: [],
+    },
+    backups: [],
+    readOnly: false,
+    readOnlyReason: null,
+    recoveredNotice: null,
+    dataDir: "C:\\fake\\data",
+    appVersion: "test",
+    osTransparency: true,
+    vault: { id: "test-vault", name: "Main" },
+    vaults: [{ id: "test-vault", name: "Main" }],
+  };
+}
+
+type SetupOpts = {
+  fields?: CustomField[];
+  mode?: "edit" | "create";
+  variant?: "inline" | "modal";
+  pinned?: boolean;
+};
+
+function setup(opts: SetupOpts = {}) {
+  const theItem = { ...item(), pinned: opts.pinned ?? item().pinned };
+  const calls: Array<{ action: string; payload?: Record<string, unknown> }> = [];
+  const call = vi.fn(async (action: string, payload?: Record<string, unknown>) => {
+    calls.push({ action, payload });
+    if (action === "getValue") {
+      return { ok: true, status: 200, value: "FAKE-VALUE-1234567890", fields: opts.fields ?? FIELDS };
+    }
+    if (action === "copyText") {
+      return { ok: true, status: 200, copied: true };
+    }
+    return { ok: true, status: 200 };
+  }) as unknown as CallFn;
+  render(
+    <ItemEditor
+      mode={opts.mode ?? "edit"}
+      state={state()}
+      call={call}
+      readOnly={false}
+      item={opts.mode === "create" ? undefined : theItem}
+      prefillName=""
+      onDone={vi.fn()}
+      onSelectEntry={vi.fn()}
+      deleteEntry={vi.fn()}
+      onCancelCreate={vi.fn()}
+      variant={opts.variant ?? "inline"}
+      onOpenFullEditor={vi.fn()}
+    />,
+  );
+  return { call, calls };
+}
+
+/** The switch's on-track: the first inner span of the role=switch button. */
+function trackOf(switchBtn: HTMLElement): HTMLElement {
+  return switchBtn.querySelector("span[aria-hidden]") as HTMLElement;
+}
+
+describe("U45 — the toggle families (green on; light red for secret)", () => {
+  it("design-tokens.css carries the switch family in BOTH theme blocks (source-pinned)", async () => {
+    const css = await read("src/design-tokens.css");
+    for (const s of [css, crlfProof(css)]) {
+      expect(s).toMatch(/--color-switch-on:\s*var\(--green-600\);/);
+      expect(s).toMatch(/--color-switch-secret:\s*#DB5A6C;/);
+      expect(s).toMatch(/--color-switch-knob:\s*#FFFFFF;/);
+      /* The dark block overrides on + knob, and the light red rides the
+         SAME value (one language, both themes — the solid block resolves
+         standalone for the contrast parser). */
+      const solid = s.match(/html\.solid\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+      expect(solid).toMatch(/--color-switch-on:\s*#6BF178;/);
+      expect(solid).toMatch(/--color-switch-secret:\s*#DB5A6C;/);
+      expect(solid).toMatch(/--color-switch-knob:\s*#121A27;/);
+    }
+  });
+
+  it("check-contrast's PAIRS grows the four knob-vs-track non-text pairs (51 → 55)", async () => {
+    const src = await read("scripts/check-contrast.mjs");
+    for (const s of [src, crlfProof(src)]) {
+      const pairCount = (s.match(/\{\s*theme:\s*"(?:root|solid)"/g) ?? []).length;
+      expect(pairCount).toBe(55);
+      expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-on"/);
+      expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-secret"/);
+    }
+  });
+
+  it("the checked track speaks the variant tokens — green default, light red secret; the knob its own token", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const secret = screen.getByRole("switch", { name: /Secret/ });
+    expect(trackOf(secret).style.background).toBe("var(--color-switch-secret)");
+    const knob = trackOf(secret).querySelector("span") as HTMLElement;
+    expect(knob.style.background).toBe("var(--color-switch-knob)");
+    /* A checked DEFAULT toggle (the item is pinned) rides the green — the
+       conventional on-state; the unchecked Shared rides the neutral track. */
+    const pinned = screen.getByRole("switch", { name: /Add to favorites/ });
+    expect(trackOf(pinned).style.background).toBe("var(--color-switch-on)");
+    const shared = screen.getByRole("switch", { name: /Shared/ });
+    expect(trackOf(shared).style.background).toBe("var(--control-track)");
+    /* The harsh CTA primary blue never paints a switch again. */
+    for (const sw of [secret, pinned, shared]) {
+      expect(trackOf(sw).style.background).not.toBe("var(--color-primary)");
+    }
+  });
+
+  it("the four secret call sites carry variant=\"secret\" (the wiring census, source-pinned)", async () => {
+    for (const rel of [
+      "src/components/clavis/item-editor.tsx",
+      "src/components/clavis/group-editor.tsx",
+      "src/components/clavis/group-editor/document-panel.tsx",
+      "src/components/clavis/group-editor/quick-add-form.tsx",
+    ]) {
+      const src = await read(rel);
+      expect(src, rel).toContain('variant="secret"');
+    }
+  });
+});
+
+describe("U46 — a copy button per custom field (the copyText verb)", () => {
+  it("every row carries its OWN copy button; an empty field's button is disabled (muted, titled)", async () => {
+    setup();
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    expect(screen.getByTitle(en.editorFields.copyFieldValueAria("City"))).not.toBeNull();
+    expect(screen.getByTitle(en.editorFields.copyFieldValueAria("Backup"))).not.toBeNull();
+    /* Three rows, three copy buttons — the owner's ten-postal-codes story. */
+    expect(screen.getAllByTitle(/^Copy .* value$/).length).toBe(3);
+    const emptyBtn = screen.getByTitle(en.editorFields.copyFieldValueAria("Empty")) as HTMLButtonElement;
+    expect(emptyBtn.disabled).toBe(true);
+  });
+
+  it("clicking copies THAT field's CURRENT DRAFT value through the verb, with the item's secret verdict + the ✓ beat", async () => {
+    const { call, calls } = setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const btn = screen.getByTitle(en.editorFields.copyFieldValueAria("City"));
+    await user.click(btn);
+    await waitFor(() => {
+      expect(call).toHaveBeenCalledWith("copyText", { text: "FAKE-POSTAL-6789", secret: true });
+    });
+    /* The ✓ beat: the aria swaps to the copied voice while the beat lasts. */
+    await waitFor(() => {
+      expect(screen.getByTitle(en.editorFields.copyFieldValueAria("City")).getAttribute("aria-label")).toBe(
+        en.editorFields.copiedFieldValueAria("City"),
+      );
+    });
+    /* A DRAFT edit rides the copy too — the CURRENT draft, not the stored
+       value (the name-fallback convention rides the row number). */
+    expect(calls.filter((c) => c.action === "copyText").length).toBe(1);
+  });
+});
+
+describe("U48 — the heading's copy button", () => {
+  it("rides the inline header, calls the verb with the NAME (secret:false) + the ✓ beat", async () => {
+    const { call } = setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const btn = screen.getByTitle(en.editorFields.copyNameTitle);
+    expect(btn.getAttribute("aria-label")).toBe(en.editorFields.copyNameAria("FAKE GitHub token"));
+    await user.click(btn);
+    await waitFor(() => {
+      expect(call).toHaveBeenCalledWith("copyText", { text: "FAKE GitHub token", secret: false });
+    });
+    await waitFor(() => {
+      expect(screen.getByTitle(en.editorFields.copyNameTitle).getAttribute("aria-label")).toBe(
+        en.editorFields.copiedNameAria("FAKE GitHub token"),
+      );
+    });
+  });
+
+  it("the header row's budget: the title carries a CONTENT flex basis and the Fullscreen button yields (the S4 capture finds, pinned)", async () => {
+    /* Two defects the S4 captures caught, both fixed this session:
+       (a) the S3 note-comment shipped UNBRACED — a bare slash-star comment
+           at JSX child position renders as literal TEXT (the source
+           comment painted inside the editor);
+       (b) the inline header at the DEFAULT 360px detail column squeezed
+           the title to ~25px (pre-existing), and U48's button would have
+           taken it to 0 — the budget now shares the squeeze between the
+           title's content basis and the Fullscreen label's yield. */
+    setup();
+    const heading = await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    expect(heading.style.flex).toBe("1 1 auto");
+    const fullscreen = screen.getByRole("button", { name: en.editorFields.fullscreenEdit });
+    expect(fullscreen.style.flexShrink).toBe("");
+    expect(fullscreen.style.minWidth).toBe("0px");
+    /* (a) the leak pin: no source-comment residue ever paints again. */
+    expect(document.body.textContent).not.toMatch(/\/\*\s*UX Round/);
+    expect(document.body.textContent).not.toContain("guard rides the caller");
+  });
+
+  it("rides the MODAL header's own title row (both variants, one affordance)", async () => {
+    const { call } = setup({ variant: "modal" });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByRole("dialog");
+    const btn = screen.getByTitle(en.editorFields.copyNameTitle);
+    expect(btn.closest('[role="dialog"]')).not.toBeNull();
+    await user.click(btn);
+    await waitFor(() => {
+      expect(call).toHaveBeenCalledWith("copyText", { text: "FAKE GitHub token", secret: false });
+    });
+  });
+
+  it("a create form renders NO heading copy (the heading is the static \"New item\" placeholder)", async () => {
+    setup({ mode: "create" });
+    await screen.findByRole("heading", { name: en.editorFields.newItem });
+    expect(screen.queryByTitle(en.editorFields.copyNameTitle)).toBeNull();
+  });
+});

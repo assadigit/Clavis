@@ -661,6 +661,16 @@ function HarnessRoot() {
         if (!group) return { ok: false, status: 404, error: "not found" };
         return { ok: true, status: 200, copied: true, lineCount: group.itemIds.length };
       }
+      case "copyText": {
+        /* UX Round 4 S4 (U46/U48): the editor's draft-string verb — the
+           harness fakes a successful write (the real §5.2 privacy formats
+           live Windows-side); an empty text is refused exactly like the
+           service. The wiring + the ✓ beat are what the harness proves. */
+        if (typeof p.text !== "string" || p.text === "") {
+          return { ok: false, status: 400, error: "There is nothing to copy." };
+        }
+        return { ok: true, status: 200, copied: true };
+      }
       case "addItemsToGroup": {
         const group = vault.state.data.groups.find((g) => g.id === p.groupId);
         if (!group) return { ok: false, status: 404, error: "not found" };
