@@ -231,9 +231,27 @@ html.clavis-root body {
   border-inline-start: 1px solid var(--glass-border);   /* logical (§120): mirrors in RTL */
   margin: var(--space-1) 0;
 }
+/* UX Round 4 S3 (U38): the compact mode pair — the switch joins the
+   FieldLabel's line (label left, switch right), so it drops the toolbar's
+   boxed chrome (the clavis-tool-bar surface) for a quiet segmented pair
+   at the 11px tier with the halved padding. The radiogroup semantics and
+   the §57 rich-sentinel contract are untouched — this is presentation. */
+.clavis-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* The narrow-column guards (the floor capture's find): the pair must
+     shrink and ellipsize inside a narrow label line instead of
+     overflowing the detail column's floor — min-width 0 releases the
+     automatic minimum, max-width caps at the containing line. */
+  min-width: 0;
+  max-width: 100%;
+}
 .clavis-mode {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-xs);
+  padding: calc(var(--space-1) / 2) var(--space-1);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-2xs);
+  min-width: 0;
 }
 .clavis-mode[aria-checked="true"] {
   /* UX Round 3 S3 (U26): the pressed document mode rides the pastel

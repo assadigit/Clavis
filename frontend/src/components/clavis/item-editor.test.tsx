@@ -348,13 +348,17 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
        plain text (the fixture item carries note "fake note"). */
     expect(within(dialog).queryByRole("textbox", { name: currentStrings().editorFields.note })).toBeNull();
     expect(within(dialog).getByText("fake note")).toBeTruthy();
-    /* Expanding reveals the full 10-row editor (unchanged inside) with the
-       draft riding the same field — the preview was never a second source. */
+    /* Expanding reveals the full 10-row editor with the draft riding the
+       same field — the preview was never a second source. UX Round 4 S3
+       (U40): the expanded note opens the BARE PLAIN TextArea (no toolbar
+       until Rich is engaged); the mode switch rides the disclosure row. */
     await user.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("true");
-    const note = within(dialog).getByRole("textbox", { name: currentStrings().editorFields.note });
-    expect(note.className).toContain("clavis-rich-area");
-    expect(note.textContent).toContain("fake note");
+    const note = within(dialog).getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLTextAreaElement;
+    expect(note.tagName).toBe("TEXTAREA");
+    expect(note.value).toBe("fake note");
+    expect(within(dialog).queryByRole("toolbar", { name: currentStrings().richText.toolbarAria })).toBeNull();
+    expect(within(dialog).getByRole("radiogroup", { name: currentStrings().docMode.aria })).toBeTruthy();
     expect(within(dialog).queryByText("fake note", { selector: "span.t-muted" })).toBeNull();
     /* The collapsed preview is gone while open (one readout at a time). */
   });
@@ -392,14 +396,21 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     expect((row as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("U31: the INLINE variant keeps today's always-on compact note editor — no disclosure, the FieldLabel stays", async () => {
+  it("U31: the INLINE variant keeps the always-on compact note — no disclosure, the FieldLabel stays, the note opens PLAIN (U40)", async () => {
     const { currentStrings } = await import("@/lib/clavis/i18n");
     setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     /* No disclosure row in the inline form; the note renders directly. */
     expect(screen.queryByRole("button", { name: /Note · Optional/ })).toBeNull();
-    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note });
-    expect(note.className).toContain("clavis-rich-area");
+    /* UX Round 4 S3 (U40): the note opens the bare plain TextArea with
+       the compact mode switch on the label line — no toolbar, the
+       FieldLabel stays. */
+    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLTextAreaElement;
+    expect(note.tagName).toBe("TEXTAREA");
+    expect(note.className).not.toContain("clavis-rich-area");
+    expect(screen.queryByRole("toolbar", { name: currentStrings().richText.toolbarAria })).toBeNull();
+    const group = screen.getByRole("radiogroup", { name: currentStrings().docMode.aria });
+    expect(group.className).toContain("clavis-mode-group");
   });
 });
 
@@ -576,19 +587,27 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
     expect(toast.success).not.toHaveBeenCalledWith(currentStrings().copy.copied);
   });
 
-  it("the NOTE field rides the rich editor's prose surface — values, keys and fields keep the security mono (R3 + §130)", async () => {
+  it("the NOTE field opens PLAIN by default — the bare TextArea, no toolbar, until Rich is engaged (U40; R3 + §130's prose surface kept)", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { currentStrings } = await import("@/lib/clavis/i18n");
     setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    /* §130: the note is the rich editor's contentEditable — the
-       .clavis-rich-area surface, whose stylesheet speaks the prose font
-       (--font-ui, globals.css). The value stays masked in this state
-       (a secret with no reveal); keys and fields keep mono inline. */
+    /* UX Round 4 S3 (U40): a plain note ("fake note" in the fixture) opens
+       the BARE TextArea — no toolbar, no clavis-rich-area — with the
+       compact mode switch riding the label line. The prose surface (R3 +
+       §130: --font-ui, never mono) rides the plain editor's ui font; the
+       rich surface + its toolbar are what ENGAGING Rich swaps in (the
+       stored-rich pin below). */
     const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note });
-    expect(note.className).toContain("clavis-rich-area");
-    expect(note.getAttribute("contenteditable")).toBe("true");
+    expect(note.tagName).toBe("TEXTAREA");
+    expect(note.className).not.toContain("clavis-rich-area");
     expect(note.className).not.toContain("t-mono");
+    expect((note as HTMLTextAreaElement).value).toBe("fake note");
+    /* The U40 ask, verbatim: no toolbar until the user engages rich. */
+    expect(screen.queryByRole("toolbar", { name: currentStrings().richText.toolbarAria })).toBeNull();
+    /* The compact mode switch rides the note's label line (U38's shape). */
+    const group = screen.getByRole("radiogroup", { name: currentStrings().docMode.aria });
+    expect(group.className).toContain("clavis-mode-group");
   });
 
   it("the footer rides ONE non-wrapping row — the right actions are icon-only, \"Full editor\" keeps its label (R2; S6 moved Duplicate into ⋯)", async () => {
@@ -657,24 +676,25 @@ describe("Item editor — §130 (the owner's two-bug round)", () => {
       />,
     );
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    const { noteToEditorHtml } = await import("./editors/rich-text");
-
-    /* A plain stored note loads as its editor HTML (one div per line). */
-    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLDivElement;
-    expect(note.innerHTML).toBe(noteToEditorHtml("fake note"));
-    expect(note.innerHTML).toBe("<div>fake note</div>");
+    /* UX Round 4 S3 (U40): a plain stored note opens the BARE TextArea —
+       the value is the note's own plain text (byte-exact, no editor HTML
+       wrapper anymore — the old always-on rich editor rendered one div
+       per line). */
+    const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLTextAreaElement;
+    expect(note.tagName).toBe("TEXTAREA");
+    expect(note.value).toBe("fake note");
 
     /* Typing unformatted lines keeps the stored form byte-exact plain — no
-       sentinel. The editor's input event is the onChange seam. */
-    note.innerHTML = "<div>plain line one</div><div>plain line two</div>";
-    note.dispatchEvent(new Event("input", { bubbles: true }));
+       sentinel. The textarea's change event is the onChange seam. */
+    fireEvent.change(note, { target: { value: "plain line one\nplain line two" } });
     const save1 = await screen.findByRole("button", { name: currentStrings().common.save });
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(save1);
     const update = calls.find((c) => c.action === "updateItem");
     expect(update).toBeTruthy();
     expect((update!.payload as { patch: { note: string } }).patch.note).toBe("plain line one\nplain line two");
 
-    /* Formatting opts into the sentinel + sanitized HTML. */
+    /* Engaging RICH swaps in the RichTextEditor WITH its toolbar (U40);
+       formatting opts into the sentinel + sanitized HTML. */
     cleanup();
     calls.length = 0;
     render(
@@ -691,7 +711,13 @@ describe("Item editor — §130 (the owner's two-bug round)", () => {
       />,
     );
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
+    const { currentStrings: cs2 } = await import("@/lib/clavis/i18n");
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    /* Engage Rich through the note's own mode switch. */
+    await user.click(screen.getByRole("radio", { name: cs2().docMode.rich }));
     const note2 = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLDivElement;
+    expect(note2.className).toContain("clavis-rich-area");
+    expect(screen.getByRole("toolbar", { name: cs2().richText.toolbarAria })).toBeTruthy();
     note2.innerHTML = "<div><b>bold</b> and a <span style=\"font-weight: 700\">styled</span> line<script>evil()</script></div>";
     note2.dispatchEvent(new Event("input", { bubbles: true }));
     const save2 = await screen.findByRole("button", { name: currentStrings().common.save });
@@ -705,6 +731,7 @@ describe("Item editor — §130 (the owner's two-bug round)", () => {
     expect(stored).toContain("font-weight: 700");
     expect(stored).not.toContain("script");
     /* The round-trip: the stored form loads back as its HTML. */
+    const { noteToEditorHtml } = await import("./editors/rich-text");
     expect(noteToEditorHtml(stored)).toContain("<b>bold</b>");
   });
 

@@ -200,8 +200,10 @@ export const en = {
      * empty keys from the item's name — store.go:2068/2223). Swept from fa
      * too (the string gate's parity-on-removals rule). */
     value: "Value",
-    category: "Folder",
-    tags: "Tags",
+    /* UX Round 4 S3 (U41): the two optional fields say so — the owner's
+       ask; the label stays first so sorting/scan order is unchanged. */
+    category: "Folder (optional)",
+    tags: "Tags (optional)",
     note: "Note",
     notePlaceholder: "Optional note…",
     /* U31 (UX Round 3 S1): the full editor's collapsed note disclosure —

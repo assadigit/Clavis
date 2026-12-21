@@ -55,12 +55,12 @@ import { allTags, formatDateTime, groupsContaining } from "./derive";
 import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
+import { NoteField } from "./editors/note-field";
 import { EmojiPanel } from "./editors/emoji-picker";
 import { IconPicker } from "./editors/icon-picker";
 import { InlineTitle } from "./editors/inline-title";
 import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
-import { RichTextEditor } from "./editors/rich-text-editor";
-import { htmlFromRichDoc, noteFromEditorHtml, noteToEditorHtml, richPlainText, richToPlain } from "./editors/rich-text";
+import { htmlFromRichDoc, richToPlain } from "./editors/rich-text";
 import { Btn, CategorySelect, FieldLabel, Menu, MenuItem, Modal, TagInput, TextInput, Toggle } from "./ui-bits";
 
 /** The three-way per-item visibility control's levels (v1.17.0 §59):
@@ -218,10 +218,12 @@ export function ItemEditor(props: ItemEditorProps) {
      own collapsed disclosure (the S6 pattern) — collapsed by default on
      every mount, remembering nothing across opens; the inline variant
      keeps its compact always-on editor and never reads this state. */
-  const [noteOpen, setNoteOpen] = useState(false);
   /* U1 (UX Round 2, S1): the value field's rich→plain strip guard — the
      document panel's own confirm shape (a lossy flip is never silent). */
   const [valueStripConfirm, setValueStripConfirm] = useState(false);
+  /* UX Round 4 S3 (U40): the note's rich-plain strip guard — the value
+     field's own confirm shape, for the note's editor. */
+  const [noteStripConfirm, setNoteStripConfirm] = useState(false);
   /* U23 (UX Round 3 S1): the discrete-change save-confirm — the snapshot
      holds the draft EXACTLY as it was before the discrete change, so
      Cancel reverts exactly that change (never the whole draft). Null =
@@ -566,26 +568,35 @@ export function ItemEditor(props: ItemEditorProps) {
         visibility={draft.visibility === "masked" ? undefined : draft.visibility}
       />
 
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>{t.editorFields.category}</FieldLabel>
-        <CategorySelect
-          categoryId={draft.categoryId}
-          onChange={(id) => applyDiscrete((d) => ({ ...d, categoryId: id }))}
-          categories={state.data.categories}
-          call={call}
-          disabled={readOnly}
-        />
-      </div>
-
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>{t.editorFields.tags}</FieldLabel>
-        <TagInput
-          value={draft.tags}
-          onChange={(tags) => applyDiscrete((d) => ({ ...d, tags }))}
-          suggestions={allTags(state.data)}
-          disabled={readOnly}
-          id={`clavis-item-tags${idSuffix}`}
-        />
+      {/* UX Round 4 S3 (U47): Folder and Tags share ONE row — the Folder
+          cell (38%) beside the Tags cell (62%), each cell stacking its own
+          label above its control ("same row" = the two CONTROLS on one
+          line). The cells carry token-based min-widths and the row WRAPS
+          to stacked below the floor (the detail column is user-resizable,
+          U25). The discrete-save triggers (category select, tag
+          add/remove) are unchanged — the U23 confirm modal still guards
+          them. */}
+      <div className="flex flex-wrap" style={{ gap: "var(--space-2)" }}>
+        <div className="flex flex-col" style={{ gap: "var(--space-1)", flex: "0 1 calc(var(--space-6) * 3.5)", minWidth: "calc(var(--space-6) * 3)" }}>
+          <FieldLabel>{t.editorFields.category}</FieldLabel>
+          <CategorySelect
+            categoryId={draft.categoryId}
+            onChange={(id) => applyDiscrete((d) => ({ ...d, categoryId: id }))}
+            categories={state.data.categories}
+            call={call}
+            disabled={readOnly}
+          />
+        </div>
+        <div className="flex flex-col" style={{ gap: "var(--space-1)", flex: "1 1 0%", minWidth: "calc(var(--space-6) * 4)" }}>
+          <FieldLabel>{t.editorFields.tags}</FieldLabel>
+          <TagInput
+            value={draft.tags}
+            onChange={(tags) => applyDiscrete((d) => ({ ...d, tags }))}
+            suggestions={allTags(state.data)}
+            disabled={readOnly}
+            id={`clavis-item-tags${idSuffix}`}
+          />
+        </div>
       </div>
 
       {/* v1.30.1 (§130): the NOTE rides the rich-text editor (the document
@@ -603,55 +614,20 @@ export function ItemEditor(props: ItemEditorProps) {
           never disappear. The toggle stays ENABLED in read-only (it reveals
           content — the editor inside is disabled exactly as today); the
           INLINE variant keeps its compact 4-row editor unchanged. */}
-      {variant === "modal" ? (
-        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-          <div className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
-            <button
-              type="button"
-              className="clavis-btn clavis-btn-ghost clavis-focusable"
-              onClick={() => setNoteOpen((v) => !v)}
-              aria-expanded={noteOpen}
-              style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", flexShrink: 0 }}
-            >
-              <Ix icon={noteOpen ? ChevronDown : ChevronRight} size="sm" />
-              {t.editorFields.noteOptional}
-            </button>
-            {!noteOpen && draft.note !== "" ? (
-              <span
-                className="t-muted truncate"
-                dir="auto"
-                style={{ fontSize: "var(--text-sm)", flex: "1 1 auto", minWidth: 0 }}
-              >
-                {richPlainText(draft.note)}
-              </span>
-            ) : null}
-          </div>
-          {noteOpen ? (
-            <RichTextEditor
-              id={`clavis-item-note${idSuffix}`}
-              value={noteToEditorHtml(draft.note)}
-              onChange={(html) => setDraft((d) => ({ ...d, note: noteFromEditorHtml(html) }))}
-              disabled={readOnly}
-              ariaLabel={t.editorFields.note}
-              placeholder={t.editorFields.notePlaceholder}
-              rows={10}
-            />
-          ) : null}
-        </div>
-      ) : (
-        <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-          <FieldLabel>{t.editorFields.note}</FieldLabel>
-          <RichTextEditor
-            id={`clavis-item-note${idSuffix}`}
-            value={noteToEditorHtml(draft.note)}
-            onChange={(html) => setDraft((d) => ({ ...d, note: noteFromEditorHtml(html) }))}
-            disabled={readOnly}
-            ariaLabel={t.editorFields.note}
-            placeholder={t.editorFields.notePlaceholder}
-            rows={4}
-          />
-        </div>
-      )}
+      /* UX Round 4 S3 (U40): the note rides its own NoteField now —
+          plain by default (a bare TextArea, NO toolbar) with the compact
+          mode switch on the label line ("Note · Optional" in the modal
+          variant); engaging Rich swaps in the RichTextEditor WITH its
+          toolbar; an existing rich note opens rich (the S57 sentinel).
+          The strip guard rides the caller's confirm modal below. */
+      <NoteField
+        value={draft.note}
+        onChange={(next) => setDraft((d) => ({ ...d, note: next }))}
+        onStripRequest={() => setNoteStripConfirm(true)}
+        disabled={readOnly}
+        variant={variant === "modal" ? "modal" : "inline"}
+        id={`clavis-item-note${idSuffix}`}
+      />
 
       {/* v1.17.0 (§59): the Custom fields section — name/value/remove rows
           (order = array order; drag-to-reorder later). The VALUES arrive
@@ -1006,6 +982,31 @@ export function ItemEditor(props: ItemEditorProps) {
               onClick={() => {
                 setDraft((d) => ({ ...d, value: richToPlain(htmlFromRichDoc(d.value)) }));
                 setValueStripConfirm(false);
+              }}
+            />
+          </>
+        }
+      >
+        <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)" }}>
+          {t.valueField.stripBody(draft.name)}
+        </p>
+      </Modal>
+      {/* UX Round 4 S3 (U40): the NOTE's rich-plain strip guard — the
+          value field's own confirm shape (U1): the note's only lossy path
+          asks, exactly like the value's. */}
+      <Modal
+        open={noteStripConfirm}
+        onClose={() => setNoteStripConfirm(false)}
+        title={t.valueField.stripTitle}
+        footer={
+          <>
+            <Btn variant="ghost" label={t.valueField.stripKeep} onClick={() => setNoteStripConfirm(false)} />
+            <Btn
+              variant="danger"
+              label={t.valueField.stripConfirm}
+              onClick={() => {
+                setDraft((d) => ({ ...d, note: richToPlain(htmlFromRichDoc(d.note)) }));
+                setNoteStripConfirm(false);
               }}
             />
           </>

@@ -219,11 +219,21 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         </FieldHint>
       ) : null}
 
-      <div className="glass-row flex flex-wrap items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
-        <Ix icon={FileText} size="sm" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
-        <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
-          {t.doc.stats(docChars, docLines)}
+      <div className="glass-row flex flex-wrap items-center justify-between" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
+        <span className="flex flex-wrap items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
+          <Ix icon={FileText} size="sm" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
+          <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
+            {t.doc.stats(docChars, docLines)}
+          </span>
         </span>
+        {/* UX Round 4 S3 (U38): the document panel's own mode switch joins
+            the stats row's right end — the same label-line re-home the
+            value and note fields got; the editor follows directly under.
+            Only while the editor area renders (a failed fetch keeps the
+            closed panel — a dead switch never shows). */}
+        {!loading && draft !== null ? (
+          <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
+        ) : null}
       </div>
 
       <Toggle
@@ -266,7 +276,6 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
               />
             </div>
           ) : null}
-          <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
           {mode === "plain" ? (
             <TextArea
               font="mono"

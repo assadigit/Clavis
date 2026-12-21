@@ -114,16 +114,21 @@ export function ValueField({
   }
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-      <FieldLabel htmlFor={id}>{t.editorFields.value}</FieldLabel>
-      <div className="flex flex-col" style={{ gap: "var(--space-1)", width: "100%" }}>
-        {isEdit && secret && !visibility ? (
-          <div className="flex justify-end">
+      {/* UX Round 4 S3 (U38): the label's OWN line — the FieldLabel sits
+          left and the mode switch (plus the optional Hide control) rides
+          the same line's right end, vertically centered: ONE line of
+          chrome above the box, the fff.png wasted row gone. The box
+          follows directly under it. */}
+      <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
+        <FieldLabel htmlFor={id}>{t.editorFields.value}</FieldLabel>
+        <span className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
+          {isEdit && secret && !visibility ? (
             <Btn variant="ghost" icon={EyeOff} label={t.valueField.hide} onClick={() => setRevealed(false)} ariaLabel={t.valueField.hideAria} />
-          </div>
-        ) : null}
-        <div className="flex items-center justify-end" style={{ gap: "var(--space-2)" }}>
+          ) : null}
           <DocModeToggle mode={mode} onChange={switchMode} disabled={disabled} />
-        </div>
+        </span>
+      </div>
+      <div className="flex flex-col" style={{ gap: "var(--space-1)", width: "100%" }}>
         {mode === "plain" ? (
           <TextArea
             id={id}

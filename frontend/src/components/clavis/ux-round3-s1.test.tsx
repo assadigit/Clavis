@@ -397,10 +397,9 @@ describe("U23 — the save-confirm trigger map (item editor, inline edit)", () =
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     /* Typing in the tag input (before the Enter that commits). */
     await user.type(screen.getByLabelText("Add tag"), "faketag");
-    /* Typing into the note's prose surface. */
-    const note = screen.getByRole("textbox", { name: "Note" });
-    note.innerHTML = "FAKE typed note";
-    fireEvent.input(note);
+    /* Typing into the note's plain surface (U40: the bare TextArea). */
+    const note = screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement;
+    fireEvent.change(note, { target: { value: "FAKE typed note" } });
     /* The draft is dirty (typing only) and NO confirm ever appeared. */
     expect(screen.queryByRole("dialog", { name: "Save changes?" })).toBeNull();
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
@@ -411,9 +410,8 @@ describe("U23 — the save-confirm trigger map (item editor, inline edit)", () =
     setupInline();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     /* Dirty the draft with typing first. */
-    const note = screen.getByRole("textbox", { name: "Note" });
-    note.innerHTML = "FAKE typed note";
-    fireEvent.input(note);
+    const note = screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement;
+    fireEvent.change(note, { target: { value: "FAKE typed note" } });
     /* Then the discrete change: the Pinned toggle. */
     const pin = screen.getByRole("switch", { name: /Add to favorites/ }) as HTMLElement;
     await user.click(pin);
@@ -596,9 +594,11 @@ describe("U23 — the inline dirty-leave guard (manager)", () => {
 
   async function dirtyTheInlineNote() {
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    const note = screen.getByRole("textbox", { name: "Note" });
-    note.innerHTML = "FAKE unsaved note";
-    fireEvent.input(note);
+    /* UX Round 4 S3 (U40): the note opens as the bare PLAIN TextArea —
+       the typing idiom is the textarea's change event (the old
+       innerHTML/input idiom rode the always-on rich editor). */
+    const note = screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement;
+    fireEvent.change(note, { target: { value: "FAKE unsaved note" } });
   }
 
   it("a dirty inline draft + another row's click ASKS (Save / Discard / Stay) instead of silently discarding", async () => {
@@ -650,7 +650,7 @@ describe("U23 — the inline dirty-leave guard (manager)", () => {
       expect(setSelection).not.toHaveBeenCalled();
       expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
       /* The draft is still there. */
-      expect(screen.getByRole("textbox", { name: "Note" }).textContent).toContain("FAKE unsaved note");
+      expect((screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value).toContain("FAKE unsaved note");
     }
     cleanup();
     /* Discard. */
