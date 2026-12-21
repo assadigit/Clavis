@@ -114,7 +114,7 @@ describe("ItemEditor smoke", () => {
        still displays through the masked preview. */
     expect(screen.queryByLabelText("Name")).toBeNull();
     expect(screen.getByRole("button", { name: "FAKE GitHub token" })).toBeTruthy();
-    expect(screen.getByText(/Secret · used 3×/)).toBeTruthy();
+    expect(screen.getByText(/Secret · used 3 times/)).toBeTruthy();
     expect(call).toHaveBeenCalledWith("getValue", { id: "fake-item-1" });
   });
 
@@ -249,7 +249,7 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     /* The full editor lands the focus on the first field, not the close
        button. */
     expect(document.activeElement).toBe(name);
-    expect(within(dialog).getByText(/Secret · used 3×/)).toBeTruthy();
+    expect(within(dialog).getByText(/Secret · used 3 times/)).toBeTruthy();
   });
 
   it("saving inside the modal calls updateItem with the patch and keeps the modal open", async () => {

@@ -295,8 +295,12 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
        (the label wrapper's 100-weight shrink absorbs the whole deficit —
        a distributed 0.3px loss trips the ellipsis on a hair, the re-VLM's
        "FAKE GitHub tok…" at the default width, pixel-verified at 6x) plus
-       max-width 100% (an over-long name still truncates WITH "…"). */
-    expect(entrySrc).toMatch(/flex:\s*row\.match\s*\?\s*"1 0 auto"\s*:\s*"1 1 auto"/);
+       max-width 100% (an over-long name still truncates WITH "…").
+       UX Round 4 S2 (U37) reworked the ternary's third arm — the flat
+       BROWSE rows' name goes "0 1 auto" (no growth; the inline meta
+       trails it), tree rows keep "1 1 auto" — the QUERY arm "1 0 auto"
+       is byte-identical (this pin's own subject). */
+    expect(entrySrc).toMatch(/flex:\s*row\.match\s*\?\s*"1 0 auto"\s*:\s*tree\s*\?\s*"1 1 auto"\s*:\s*"0 1 auto"/);
     expect(entrySrc).toMatch(/maxWidth:\s*"100%"/);
     /* The popup's doc-count: FIXED meta on the snippet line's end (the
        re-VLM caught the shrink+cap truncating "document · 416 chars" to

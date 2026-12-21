@@ -213,7 +213,7 @@ const { digits } = useLocale();
                  shrink absorbs the deficit), and max-width 100% keeps the
                  pathological over-long name truncating WITH the ellipsis
                  (the box caps at the line, the content overflows it). */
-              flex: row.match ? "1 0 auto" : "1 1 auto",
+              flex: row.match ? "1 0 auto" : tree ? "1 1 auto" : "0 1 auto",
               minWidth: 0,
               maxWidth: "100%",
             }}
@@ -240,6 +240,32 @@ const { digits } = useLocale();
               the chip moves below the snippet/meta line). */}
           {row.isShared && !tree && !row.match ? (
             <SharedChip t={t} />
+          ) : null}
+          {/* UX Round 4 S2 (U37): the browse rows' second line moves
+              INLINE with the name — the meta (folder · tags) trails the
+              name (and the shared chip when present) on ONE line at the
+              11px muted tier, marginInlineStart space-2 (literally
+              "closer to the heading"), truncating FIRST via the high
+              shrink weight — so the single line centers on the icon's
+              midline BY CONSTRUCTION (the gg.png find: the two-line
+              stack centered as a block and rode the title ~7px high).
+              Flat BROWSE rows only — tree rows keep the U7/§129 R5
+              demotion second line, query rows keep U33's two-line shape
+              (the snippet line is content). */}
+          {!tree && !row.match && row.meta !== "" ? (
+            <span
+              className="truncate t-muted"
+              dir="auto"
+              style={{
+                fontSize: "var(--text-2xs)",
+                lineHeight: "var(--leading-2xs)",
+                marginInlineStart: "var(--space-2)",
+                flex: "0 100 auto",
+                minWidth: 0,
+              }}
+            >
+              {row.meta}
+            </span>
           ) : null}
           {/* S3: the match-type chip. UX Round 3 S4 (U33): the label
               rides the END of line 1, quiet and SHRINKING FIRST (margin-
@@ -282,7 +308,7 @@ const { digits } = useLocale();
               style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}
             />
             {row.kind === "group" ? (
-              <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
+              <span className="t-muted" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)", flexShrink: 0 }}>
                 {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
               </span>
             ) : null}
@@ -301,7 +327,7 @@ const { digits } = useLocale();
              byte-identical (the branches below). */
           <span
             className="flex min-w-0 items-center"
-            style={{ gap: "var(--space-2)", fontSize: "var(--text-xs)" }}
+            style={{ gap: "var(--space-2)", fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)" }}
           >
             {row.meta !== "" ? (
               <span className="truncate t-muted">{row.meta}</span>
@@ -328,7 +354,7 @@ const { digits } = useLocale();
                 {row.meta}
               </span>
             ) : null}
-            <span className="t-muted" style={{ fontSize: "var(--text-xs)", flexShrink: 0 }}>
+            <span className="t-muted" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)", flexShrink: 0 }}>
               {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
             </span>
           </span>
@@ -348,8 +374,13 @@ const { digits } = useLocale();
             ) : null}
             <SharedChip t={t} />
           </span>
-        ) : row.meta !== "" ? (
-          <span className="truncate t-muted" style={{ fontSize: "var(--text-xs)" }}>
+        ) : row.meta !== "" && tree ? (
+          /* UX Round 4 S2 (U37): the plain second-line meta is the TREE
+              rows' home now — the flat browse rows' meta moved INLINE with
+              the name (the branch above), so a flat row never renders a
+              second line for its meta; the tree rows keep the demotion
+              shape at the 11px tier. */
+          <span className="truncate t-muted" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)" }}>
             {row.meta}
           </span>
         ) : null}
@@ -369,11 +400,15 @@ const { digits } = useLocale();
             on the NAME's line only in the plain flat rows — tree rows
             demote it to the second line, and (UX Round 3 S4) QUERY rows
             re-home it to the snippet line's end (the §144 squeeze: the
-            count never eats the name's width beside the match label). */
+            count never eats the name's width beside the match label).
+            UX Round 4 S2 (U37): the flat row is ONE line now (the meta
+            inline beside the name) — the trailing count rides that same
+            line at the 11px tier, vertically centered with it. */
         <span
           className="t-muted"
           style={{
-            fontSize: "var(--text-xs)",
+            fontSize: "var(--text-2xs)",
+            lineHeight: "var(--leading-2xs)",
             flexShrink: 0,
             /* §129 R5: the trailing gap — meta/counts never touch the
                row-action icons (logical, so it trails in RTL too). */

@@ -41,7 +41,15 @@ export function MemberRowBody({
           </span>
         ) : null}
       </span>
-      <span className="t-value t-muted truncate w-full" dir="auto" style={{ fontSize: "var(--text-xs)", maxWidth: "100%" }}>
+      <span
+        className="t-value t-muted truncate w-full"
+        dir="auto"
+        /* UX Round 4 S2 (U37): the member row's key · preview line drops
+           to the 11px tier — the row's second-line home, one tier with
+           the entry rows' meta (the member row's own shown-value line
+           below it rides the same tier, group-member-row.tsx). */
+        style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)", maxWidth: "100%" }}
+      >
         {valueKey}
         {preview ? <span aria-hidden>{" · "}</span> : null}
         {preview}

@@ -89,6 +89,12 @@ export const en = {
     foundCreate: (query: string) => `Nothing found. Press Enter to create “${query}”.`,
     nothingYet: "Nothing here yet.",
     emptyPopup: "Nothing here yet. Press Ctrl+N to add your first item.",
+    /* UX Round 4 S2 (U44): the Favorites view's own zero-rows words — the
+     * generic "Nothing found — try another word." was the wrong voice for
+     * a view that is simply empty because nothing was starred yet (the
+     * owner's ask; the hint says the one gesture that fills it). */
+    favorites: "You don't have any favorites yet.",
+    favoritesHint: "Star an entry from its row and it collects here.",
   },
   search: {
     placeholder: "Search Clavis…",
@@ -247,8 +253,11 @@ export const en = {
     deleteItem: "Delete item",
     editingWithin: (name: string) => `editing within “${name}”`,
     willBeAdded: "will be added to the group",
+    /* UX Round 4 S2 (U43): "used 247×" reads as a symbol to the owner —
+       "used 247 times" with the singular handled (the phone's own
+       idiom, the one-voice rule). */
     metaLine: (secret: boolean, used: number, updated: string) =>
-      `${secret ? "Secret" : "Not secret"} · used ${used}× · updated ${updated}`,
+      `${secret ? "Secret" : "Not secret"} · used ${used} ${used === 1 ? "time" : "times"} · updated ${updated}`,
     usedIn: (n: number) => `Used in ${n} ${n === 1 ? "group" : "groups"}`,
     memberItems: (n: number) => `${n} items`,
     duplicatedAs: (name: string) => `Duplicated as “${name} (copy)”.`,
@@ -307,7 +316,7 @@ export const en = {
     groupAdded: (name: string) => `Group “${name}” added.`,
     groupAddedWithCreds: (name: string, n: number) => `Group “${name}” added with ${n} credential${n === 1 ? "" : "s"}.`,
     metaLine: (items: number, used: number, updated: string) =>
-      `${items} ${items === 1 ? "item" : "items"} · used ${used}× · updated ${updated}`,
+      `${items} ${items === 1 ? "item" : "items"} · used ${used} ${used === 1 ? "time" : "times"} · updated ${updated}`,
     deleteGroup: "Delete group",
   },
 

@@ -156,7 +156,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
             nameSize="var(--text-sm)"
           />
           {shownValue !== null ? (
-            <span className="t-value flex w-full min-w-0 items-center" dir="auto" style={{ fontSize: "var(--text-xs)", gap: "var(--space-2)" }}>
+            <span className="t-value flex w-full min-w-0 items-center" dir="auto" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)", gap: "var(--space-2)" }}>
               <span className="truncate" style={{ maxWidth: "100%" }}>
                 {shownValue.split("\n")[0]}
                 {shownValue.includes("\n") ? "…" : ""}

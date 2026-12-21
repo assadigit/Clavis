@@ -13,7 +13,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, MoreHorizontal, Plus, Search, Upload } from "lucide-react";
+import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, MoreHorizontal, Plus, Search, Star, Upload } from "lucide-react";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
 import {
@@ -607,26 +607,52 @@ export function EntryList({
             />
           ))}
           {results.length === 0 ? (
-            <div
-              className="flex items-center"
-              style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
-              data-clavis-search-state={query.trim() !== "" ? "no-results" : undefined}
-            >
-              <Ix icon={Search} size="sm" />
-              <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
-                {/* S3: a queried list with zero rows is the EXPLICIT
-                    no-results state (the query, quoted, plus what to do
-                    next) — not the old bare "Nothing found" line. The
-                    non-query empties keep their own words. */}
-                {query.trim() !== ""
-                  ? t.search.noResultsFor(query.trim())
-                  : filter.view === "recent" && query.trim() === ""
-                    ? t.entryList.nothingUsed
-                    : filter.view === "shared" && query.trim() === ""
-                      ? t.entryList.noShared
-                      : t.nothing.found}
-              </span>
-            </div>
+            filter.view === "pinned" && query.trim() === "" ? (
+              /* UX Round 4 S2 (U44): the Favorites view's own zero-rows
+                  state — the title plus the muted hint naming the one
+                  gesture that fills the view (the star). The generic
+                  "Nothing found — try another word." stays home at the
+                  trash-with-query, the popup drill-down and the add-picker;
+                  the queried no-results state (search.noResultsFor) is
+                  untouched. Icon-led like the other empties, Star instead
+                  of Search — the view's own glyph. */
+              <div
+                className="flex items-center"
+                style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
+                data-clavis-empty-state="favorites"
+              >
+                <Ix icon={Star} size="sm" />
+                <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
+                  <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
+                    {t.nothing.favorites}
+                  </span>
+                  <span className="t-muted" style={{ fontSize: "var(--text-2xs)" }}>
+                    {t.nothing.favoritesHint}
+                  </span>
+                </span>
+              </div>
+            ) : (
+              <div
+                className="flex items-center"
+                style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
+                data-clavis-search-state={query.trim() !== "" ? "no-results" : undefined}
+              >
+                <Ix icon={Search} size="sm" />
+                <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
+                  {/* S3: a queried list with zero rows is the EXPLICIT
+                      no-results state (the query, quoted, plus what to do
+                      next) — not the old bare "Nothing found" line. The
+                      non-query empties keep their own words. */}
+                  {query.trim() !== ""
+                    ? t.search.noResultsFor(query.trim())
+                    : filter.view === "recent" && query.trim() === ""
+                      ? t.entryList.nothingUsed
+                      : filter.view === "shared" && query.trim() === ""
+                        ? t.entryList.noShared
+                        : t.nothing.found}
+                </span>
+              </div>
+            )
           ) : null}
         </div>
       )}
