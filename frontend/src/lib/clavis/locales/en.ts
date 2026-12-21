@@ -494,6 +494,9 @@ export const en = {
     deletedCategoryWithSubs: (name: string) => `Deleted folder “${name}” — its subfolders moved up one level; its entries are now unfiled.`,
     deletedCategory: (name: string) => `Deleted folder “${name}” — its entries are now unfiled.`,
     renamedToast: (name: string) => `Folder renamed to “${name}”.`,
+    /* UX Round 4 S5 (U39): the inline rename's empty-name refusal — the
+     * item/group nameRequired family, folder-voiced. */
+    folderNameRequired: "Give the folder a name first.",
     subcategoryAdded: (name: string, parent: string) => `Subfolder “${name}” added inside “${parent}”.`,
     categoryAdded: (name: string) => `Folder “${name}” added.`,
     optionsAria: (name: string) => `Folder options for ${name}`,
@@ -601,6 +604,10 @@ export const en = {
      * desktop's star surfaces; the mobile's quick sheet says the same
      * words). */
     pinnedFrequent: "Favorites & frequent",
+    /* UX Round 4 S5 (U42): the capped worded-query footer — the honest
+     * count of what the 10-row budget hid. */
+    moreMatches: (n: number) =>
+      n === 1 ? "1 more match — keep typing to narrow" : `${n.toLocaleString()} more matches — keep typing to narrow`,
     footerCopy: "Copy",
     footerOpen: "Open",
     footerClose: "Close",

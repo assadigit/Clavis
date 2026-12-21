@@ -128,6 +128,11 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
   const [busy, setBusy] = useState(false);
   /* Collapsed category ids — the tree starts fully expanded. */
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  /* UX Round 4 S5 (U39): the inline rename state — which folder's NAME is
+   * being edited in place (null = none). The dblclick swaps the NavRow for
+   * a same-row input (the inline-title pattern); Enter/blur commits through
+   * the existing renameCategory verb + its toast, Escape cancels. */
+  const [inlineRename, setInlineRename] = useState<{ id: string; draft: string } | null>(null);
 
   const data = state.data;
   const liveCount = liveItems(data).length + liveGroups(data).length;
@@ -190,6 +195,23 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
     setBusy(false);
   }
 
+  /* UX Round 4 S5 (U39): the inline rename's commit — the modal path's own
+   * verb + toast, driven from the row itself. An empty name is refused
+   * (the input stays until the blur reverts — the inline-title rule: an
+   * empty name is not an edit anyone can keep); an UNCHANGED name asks
+   * nothing. Escape reverts without a verb. */
+  async function commitInlineRename(id: string, next: string) {
+    const name = next.trim();
+    setInlineRename(null);
+    if (name === "") {
+      toast.error(t.sidebar.folderNameRequired);
+      return;
+    }
+    if (name === catNameOf(id)) return;
+    const res = await call("renameCategory", { id, name });
+    if (res.ok) toast.success(t.sidebar.renamedToast(name));
+  }
+
   const renderCatNode = (node: CatNode): React.ReactNode => {
     const c = node.cat;
     const active = filter.view === "category" && filter.categoryId === c.id;
@@ -197,6 +219,8 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
     const hasChildren = node.children.length > 0;
     /* v1.11.0 (DECISIONS §51): pinned folders ride the mini palette. */
     const isPinned = c.pinned === true;
+    /* U39: THIS folder's name is being renamed in place. */
+    const renaming = inlineRename?.id === c.id ? inlineRename : null;
     return (
       <div key={c.id}>
         <div
@@ -222,14 +246,47 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
           ) : (
             <span aria-hidden style={{ width: CHEVRON_SLOT, flexShrink: 0 }} />
           )}
-          <div className="min-w-0 flex-1">
-            <NavRow
-              icon={Folder}
-              label={c.name}
-              count={sCounts.get(c.id) ?? 0}
-              active={active}
-              onClick={() => pick({ view: "category", categoryId: c.id })}
-            />
+          <div
+            className="min-w-0 flex-1"
+            /* UX Round 4 S5 (U39): double-click the NAME area (this wrapper,
+               the NavRow's own box — never the chevron/pin/⋯ controls
+               flanking it) to rename in place. Single-click keeps picking:
+               a double-click's two singles select the folder first —
+               harmless; the dblclick then swaps the row for the input. */
+            onDoubleClick={() => {
+              if (!readOnly) setInlineRename({ id: c.id, draft: c.name });
+            }}
+          >
+            {renaming ? (
+              <TextInput
+                autoFocus
+                value={renaming.draft}
+                dir="auto"
+                spellCheck={false}
+                aria-label={t.common.rename}
+                title={t.common.rename}
+                style={{ width: "100%", fontSize: "var(--text-sm)" }}
+                onChange={(e) => setInlineRename({ id: c.id, draft: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void commitInlineRename(c.id, renaming.draft);
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    setInlineRename(null); /* the explicit cancel — pre-edit name stays */
+                  }
+                }}
+                onBlur={() => void commitInlineRename(c.id, renaming.draft)}
+              />
+            ) : (
+              <NavRow
+                icon={Folder}
+                label={c.name}
+                count={sCounts.get(c.id) ?? 0}
+                active={active}
+                onClick={() => pick({ view: "category", categoryId: c.id })}
+              />
+            )}
           </div>
           {/* v1.11.0 (DECISIONS.md §51): pin a folder — it rides the mini
               palette's top list and drills into its whole subtree. */}

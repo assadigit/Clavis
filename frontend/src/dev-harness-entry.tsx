@@ -448,8 +448,45 @@ function fakeGroup(id: string, name: string, itemIds: string[], categoryId: stri
 
 
 
+/** UX Round 4 S5 (U42): the REPRODUCTION seed — `?seed=github` adds 22 FAKE
+ * items whose VALUES carry "github" (content hits, the kkk.png scenario's
+ * trigger: a common keyword matching many entries' content at once). The
+ * default dataset stays untouched; the seed only rides this param (the
+ * reproduce-first mandate, DECISIONS §154). */
+function seedGithubHits(v: HarnessVault) {
+  for (let i = 0; i < 22; i++) {
+    const id = `fake-gh-${i}`;
+    /* 14 content-only hits (names carry NO "github" — the value does: the
+       two-line snippet rows the kkk.png wall showed) + 8 name matches
+       (single-line rows) — the owner's real mix. */
+    const nameMatch = i >= 14;
+    v.state.data.items.push(
+      fakeItem({
+        id,
+        name: nameMatch ? `FAKE GitHub service ${i - 13}` : `FAKE Service ${i + 1}`,
+        key: nameMatch ? `GITHUB_SVC_${i + 1}` : "",
+        valueLast4: `svc${i + 1}`,
+        categoryId: "c1",
+        tags: [],
+        isSecret: false,
+        visibility: "full",
+        useCount: 0,
+      }),
+    );
+    v.values.set(id, `FAKE-github-token-svc-${101 + i}`);
+  }
+}
+
 function HarnessRoot() {
-  const vaultRef = useRef<HarnessVault>(makeVault());
+  const vaultRef = useRef<HarnessVault>(
+    (() => {
+      const v = makeVault();
+      if (new URLSearchParams(window.location.search).get("seed") === "github") {
+        seedGithubHits(v);
+      }
+      return v;
+    })(),
+  );
   const [state, setState] = useState<ClavisState>(() => vaultRef.current.state);
   const [filter, setFilter] = useState<ListFilter>({ view: "all" });
   const [query, setQuery] = useState("");

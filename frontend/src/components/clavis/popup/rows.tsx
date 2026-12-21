@@ -58,6 +58,22 @@ import { AnchoredSnippet, HighlightText, MatchChip } from "../entry-list/search-
 export const RECENT_LIMIT = 10;
 
 /**
+ * UX Round 4 S5 (U42, spec §3.9, DECISIONS §154/§156): how many rows a
+ * WORDED query renders — the palette's own design budget (the §49 10-row
+ * comment, made real). The uncapped list was defect #1 of the kkk.png
+ * wall by construction: a common keyword ("github" hitting many names AND
+ * content at once) painted every hit, and the two-line rows compressed
+ * into single-line boxes collided (the S5 reproduction measured 24 rows
+ * squeezed into 28px boxes in a 328px budget). The footer row says the
+ * honest count of what the cap hid ("N more matches — keep typing to
+ * narrow"). The empty-query list is UNTOUCHED (RECENT_LIMIT's own shape,
+ * the M1 red line). The drill-down views (buildLocationRows) keep their
+ * own bounding — the ask's surface was the top worded query; the
+ * boundary is recorded in DECISIONS §156.
+ */
+export const POPUP_RESULTS_LIMIT = 10;
+
+/**
  * S4: the compact match context for one entry under one query — computed
  * ONLY when the query carries a word (an empty query answers undefined, so
  * the default list's rows render byte-for-byte as before, and a
@@ -109,12 +125,13 @@ export function buildTopRows(
   groupMap: Map<string, Group>,
   catCounts: Map<string, number>,
   content?: ContentMatchesState | null
-): PopupRow[] {
+): { rows: PopupRow[]; more: number } {
   /* v1.11.0 §51: the default list carries pinned folders; typing finds
    * every folder by name (unpinned folders stay out of the home pool). */
   const pool = query.trim() === "" ? homeEntries(entries) : entries;
   const results = searchEntries(query, pool, content?.ids ?? null);
   let list: SearchEntry[];
+  let more = 0;
   if (query.trim() === "") {
     /* §5.1: the 10 most recently used/copied entries (items AND groups),
      * then pinned/most-used fill so the palette is never sparse. */
@@ -129,9 +146,14 @@ export function buildTopRows(
       .slice(0, Math.max(0, RECENT_LIMIT - recent.length));
     list = [...recent, ...fill];
   } else {
-    list = results;
+    /* UX Round 4 S5 (U42): the worded query renders the top
+       POPUP_RESULTS_LIMIT rows; `more` carries the honest count the cap
+       hid (the footer row's words) — zero when everything fit. */
+    list = results.slice(0, POPUP_RESULTS_LIMIT);
+    more = Math.max(0, results.length - list.length);
   }
-  return list.map((e) => entryToRow(e, itemMap, groupMap, catCounts, compactMatch(query, e, content)));
+  const rows = list.map((e) => entryToRow(e, itemMap, groupMap, catCounts, compactMatch(query, e, content)));
+  return { rows, more };
 }
 
 /** Map one search entry to its palette row (shared by the home list and the
@@ -249,7 +271,7 @@ export function useTopRows(
   groupMap: Map<string, Group>,
   catCounts: Map<string, number>,
   content?: ContentMatchesState | null
-): PopupRow[] {
+): { rows: PopupRow[]; more: number } {
   return useMemo(
     () => buildTopRows(query, entries, itemMap, groupMap, catCounts, content),
     [query, entries, itemMap, groupMap, catCounts, content]
@@ -304,6 +326,7 @@ export function PopupRows({
   noData,
   drilling,
   query,
+  moreCount = 0,
   onHover,
   onActivate,
   onCreateItem,
@@ -317,6 +340,10 @@ export function PopupRows({
    *  says "Nothing found." instead of offering to create. */
   drilling: boolean;
   query: string;
+  /** UX Round 4 S5 (U42): how many matches the POPUP_RESULTS_LIMIT cap hid
+   *  (the top worded query only) — the quiet footer row says the honest
+   *  count; zero renders nothing. */
+  moreCount?: number;
   onHover: (i: number) => void;
   onActivate: (i: number) => void;
   /** Open the Manager's new-item form (optionally prefilled with the query). */
@@ -507,6 +534,14 @@ export function PopupRows({
           {renderRow(row, i)}
         </Fragment>
       ))}
+      {/* UX Round 4 S5 (U42): the honest footer — the cap hid `more`
+          matches and this line says so (presentation-only: never an
+          option, never selectable, never in the keyboard's wrap). */}
+      {moreCount > 0 ? (
+        <div className="clavis-pop-more" role="presentation">
+          {t.quick.moreMatches(moreCount)}
+        </div>
+      ) : null}
       {rows.length === 0 ? (
         noData ? (
           <button

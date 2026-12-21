@@ -122,7 +122,12 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
      the folder rows' "N entries" preview and the header count. */
   const catCounts = useMemo(() => subtreeCounts(state.data), [state.data]);
 
-  const topRows = useTopRows(query, entries, itemMap, groupMap, catCounts, content);
+  const top = useTopRows(query, entries, itemMap, groupMap, catCounts, content);
+  const topRows = top.rows;
+  /* UX Round 4 S5 (U42): the top worded query's cap report — how many
+   * matches the 10-row budget hid (0 for the default list and every
+   * drill-down view). */
+  const topMore = top.more;
 
   /* Section labels for the default list: "Recent" over the recent block,
      "Favorites & frequent" over the fill. Headers are presentation-only —
@@ -154,6 +159,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
 
   const rows = drilling ? locRows : topRows;
   const headers = drilling ? NO_HEADERS : topHeaders;
+  const moreCount = drilling ? 0 : topMore;
 
   /* A data-changed refetch (v1.3.2 sync) can delete the drilled folder or
      group out from under the palette — prune dead levels off the stack
@@ -270,7 +276,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     const parent = rest.length > 0 ? rest[rest.length - 1] : null;
     const parentRows = parent
       ? buildLocationRows(parent, "", entries, itemMap, groupMap, state.data)
-      : buildTopRows("", entries, itemMap, groupMap, catCounts);
+      : buildTopRows("", entries, itemMap, groupMap, catCounts).rows;
     const row = parentRows.find((r) => r.kind === popped.kind && r.id === popped.id);
     setSelKey(row ? rowKeyOf(row) : null);
   }
@@ -476,6 +482,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
               noData={noData}
               drilling={drilling}
               query={query}
+              moreCount={moreCount}
               onHover={selectRow}
               onActivate={activate}
               onCreateItem={onOpenManagerNewItem}

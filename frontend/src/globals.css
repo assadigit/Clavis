@@ -758,9 +758,30 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
      additionally caps by viewport height). ---- */
 .clavis-popup-rows {
   --clavis-row-h: calc(var(--space-3) + var(--space-3) + var(--space-1)); /* 28px, token math */
-  max-height: calc(var(--clavis-row-h) * 10 + var(--space-6) + var(--space-4)); /* 10 rows + both section labels */
+  /* UX Round 4 S5 (U42): the honest budget — a queried row can be TWO
+     lines (name + snippet, ~48-50px), so a 10-row bound must derive from
+     the TALLER shape + the footer row's own line, never the old 28px
+     single-line math (328px for a list whose real height was ~700px).
+     --clavis-row-h-2 = 28 + the inter-line gap + one text-xs line-height. */
+  --clavis-row-h-2: calc(var(--clavis-row-h) + var(--space-1) + var(--text-xs) * 1.5); /* 50px, token math */
+  max-height: calc(var(--clavis-row-h-2) * 10 + var(--clavis-row-h) + var(--space-6) + var(--space-4)); /* 10 two-line rows + the more-matches footer + both section labels */
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+/* U42: the listbox's children NEVER shrink — the flex-column's default
+   flex-shrink:1 compressed 24 two-line rows into their 28px min-height
+   boxes and the second lines OVERFLOWED onto the following rows (the
+   kkk.png collision, root-caused live in the S5 reproduction). */
+.clavis-popup-rows > * {
+  flex-shrink: 0;
+}
+/* U42: ONE painted row — the popup's options never carry the hover tint:
+   the hover already MOVES the selection (onHover → selectRow), so the
+   selected tint is the single paint; the :hover background used to
+   double-paint beside a keyboard-moved selection while the mouse rested
+   on another row (kkk.png's "two rows selected at once"). */
+.clavis-popup-rows [role="option"].glass-row:hover {
+  background: transparent;
 }
 
 /* ---- Popup section labels ("Recent" / "Pinned & frequent", §5.1) ---- */
@@ -770,6 +791,15 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
   font-weight: var(--weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: var(--text-muted);
+  user-select: none;
+}
+/* UX Round 4 S5 (U42): the more-matches footer — a quiet sentence (never
+   a section label's uppercase shout), presentation-only, riding the
+   listbox's end. */
+.clavis-pop-more {
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  font-size: var(--text-xs);
   color: var(--text-muted);
   user-select: none;
 }

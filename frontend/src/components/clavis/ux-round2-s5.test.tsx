@@ -384,7 +384,9 @@ describe("U21 the row sites render the pack glyph", () => {
     const st = state([it]);
     const itemMap = new Map(st.data.items.map((x) => [x.id, x]));
     const groupMap = new Map<string, Group>();
-    const rows = buildTopRows("FAKE", buildSearchEntries(st.data), itemMap, groupMap, new Map());
+    /* UX Round 4 S5 (U42): buildTopRows answers {rows, more} — the cap's
+       own report; this fixture fits under the limit, more = 0. */
+    const { rows } = buildTopRows("FAKE", buildSearchEntries(st.data), itemMap, groupMap, new Map());
     const row = rows.find((r) => r.id === it.id);
     expect(row?.iconName).toBe("Utensils");
 

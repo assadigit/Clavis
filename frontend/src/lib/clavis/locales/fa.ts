@@ -439,6 +439,8 @@ export const fa: Strings = {
     deletedCategoryWithSubs: (name) => `پوشهٔ «${name}» حذف شد — زیرپوشه‌هایش یک سطح بالا رفتند؛ ورودی‌هایش حالا بدون پوشه‌اند.`,
     deletedCategory: (name) => `پوشهٔ «${name}» حذف شد — ورودی‌هایش حالا بدون پوشه‌اند.`,
     renamedToast: (name) => `نام پوشه به «${name}» تغییر کرد.`,
+    /* UX Round 4 S5 (U39): پیام نام‌گذاری خالی برای تغییر نام درجا. */
+    folderNameRequired: "نخست به پوشه یک نام بدهید.",
     subcategoryAdded: (name, parent) => `زیرپوشهٔ «${name}» درون «${parent}» افزوده شد.`,
     categoryAdded: (name) => `پوشهٔ «${name}» افزوده شد.`,
     optionsAria: (name) => `گزینه‌های پوشه برای ${name}`,
@@ -541,6 +543,9 @@ export const fa: Strings = {
     /* §126 W1: مفهوم ستاره اینجا هم «علاقه‌مندی» می‌گوید — آخرین جای‌ماندهٔ
      * «سنجاق‌شده» در سطوحِ ستارهٔ دسکتاپ. */
     pinnedFrequent: "علاقه‌مندی‌ها و پرکاربرد",
+    /* UX Round 4 S5 (U42): پانوشتِ نتیجه‌های بیشتر پس از سقف ۱۰ ردیف. */
+    moreMatches: (n: number) =>
+      `${n.toLocaleString("fa-IR")} نتیجهٔ دیگر — برای محدود کردن، تایپ را ادامه دهید`,
     footerCopy: "کپی",
     footerOpen: "باز کردن",
     footerClose: "بستن",
