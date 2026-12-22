@@ -411,6 +411,23 @@ export function GroupEditor(props: GroupEditorProps) {
           renameHint={t.common.rename}
           requiredError={t.groupEditor.nameRequired}
         />
+        {/* UX Round 6 (A4, the owner's ask): the document panel's stats
+            ride the HEADING line as dim trailing metadata — smaller than
+            the title (--text-xs), lighter weight, reduced opacity (the
+            U49 whisper family), ONE line with ellipsis, never a wrap.
+            The span sits OUTSIDE the title's accessible name (no aria
+            linkage to the h2 — the axe gate's own rule) and yields its
+            width before the title truncates. The stats glass-row in the
+            document panel dies with this re-home. */}
+        {mode === "edit" && group && isDocumentGroup(group) ? (
+          <span
+            className="clavis-title-meta"
+            dir="auto"
+            title={t.doc.stats(group.docChars ?? 0, group.docLines ?? 0)}
+          >
+            {t.doc.stats(group.docChars ?? 0, group.docLines ?? 0)}
+          </span>
+        ) : null}
         {/* UX Round 5 (U52 + U56, the owner's asks): the header's RIGHT
             corner carries the document copy — relocated from the panel's
             middle, a compact glass shape (the retired panel button was the
@@ -533,8 +550,6 @@ export function GroupEditor(props: GroupEditorProps) {
           group={group}
           call={call}
           readOnly={readOnly}
-          docChars={group.docChars ?? 0}
-          docLines={group.docLines ?? 0}
           onOpenFullEditor={
             onOpenDocumentEditor ? (text) => onOpenDocumentEditor(group.id, text) : undefined
           }

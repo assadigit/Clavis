@@ -365,7 +365,10 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     .join(" › ");
   const countLabel = locGroup
     ? locGroup.mode === "document"
-      ? t.common.docCount(locGroup.docChars ?? 0)
+      ? /* UX Round 6 (A2): the doc group's char meta dies here too — the
+            drill-down header shows the path alone for a document group
+            (the stats live in the manager's heading meta, A4). */
+        ""
       : t.common.itemsCount(locGroup.itemIds.filter((id) => itemMap.has(id)).length)
     : locCat
       ? t.common.entriesCount(catCounts.get(locCat.id) ?? 0)

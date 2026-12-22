@@ -18,7 +18,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardCopy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { Ix } from "../icons";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { CallFn } from "@/lib/clavis/client";
@@ -81,7 +81,10 @@ export function CopyTextButton({
         void copy();
       }}
     >
-      <Ix icon={copied ? Check : ClipboardCopy} size="sm" />
+      {/* UX Round 6 (A1): the conventional copy glyph at the smPlus step —
+          one family, one swap, all three copy surfaces (the row, this
+          detail-bar Copy, the popup rows). */}
+      <Ix icon={copied ? Check : Copy} size="smPlus" />
     </button>
   );
 }

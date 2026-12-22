@@ -188,6 +188,10 @@ describe("U40 — the note starts plain; the toolbar appears only when rich is e
     setup({ note: "" });
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     expect(screen.queryByRole("toolbar", { name: en.richText.toolbarAria })).toBeNull();
+    /* UX Round 6 (A7, reworked per §138): an empty note renders the
+       collapsed "Note · Optional" disclosure — expand it to reach the
+       editor (the old always-open container is the superseded shape). */
+    await userEvent.click(screen.getByRole("button", { name: /Note · Optional/i }));
     const note = screen.getByRole("textbox", { name: en.editorFields.note }) as HTMLTextAreaElement;
     expect(note.tagName).toBe("TEXTAREA");
     /* Engaging Rich swaps in the RichTextEditor WITH its toolbar — the

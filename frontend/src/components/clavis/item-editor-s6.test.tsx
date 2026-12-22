@@ -314,7 +314,7 @@ describe("S6 — the visibility disclosure (three states behind a compact row)",
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     expect(screen.getByRole("button", { name: /Value visibility in the app/ }).textContent).toContain("Partial");
     /* The editor's own rendering follows the level (the §59 rule, untouched). */
-    const ta = await screen.findByLabelText("Value");
+    const ta = await screen.findByLabelText("Content");
     expect((ta as HTMLTextAreaElement).value).toBe("FAKE-VALUE-1234567890");
     expect(screen.queryByRole("button", { name: "Reveal value" })).toBeNull();
   });

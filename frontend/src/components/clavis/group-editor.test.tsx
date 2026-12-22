@@ -468,7 +468,9 @@ describe("GroupEditor document panel — dual mode", () => {
     const ed = await screen.findByRole("textbox", { name: "Document content" });
     expect(ed.textContent).toContain("FAKE launch brief 🚀");
     expect(screen.getByRole("button", { name: "Bold" })).toBeTruthy();
-    expect(screen.getByText(/Rich text — formatting is kept in Clavis/i)).toBeTruthy();
+    /* UX Round 6 (A5, reworked per §138): the richHint sentence DIES —
+       the panel asserts its ABSENCE now (both render spots). */
+    expect(screen.queryByText(/Rich text — formatting is kept in Clavis/i)).toBeNull();
   });
 
   it("flips a plain inline draft to rich and carries the mode up to the full editor", async () => {

@@ -35,30 +35,26 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText, Maximize2, Save, X } from "lucide-react";
+import { Maximize2, Save, X } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { Group } from "@/lib/clavis/types";
-import { Ix } from "../icons";
 import { Btn, FieldHint, Modal, TextArea, Toggle } from "../ui-bits";
 import { DocModeToggle, type DocMode } from "../editors/doc-mode-toggle";
 import { RichTextEditor } from "../editors/rich-text-editor";
-import { htmlFromRichDoc, isRichDoc, plainToRich, richDocFromHtml, richHasFormatting, richToPlain, sanitizeRich } from "../editors/rich-text";
+import { htmlFromRichDoc, isRichDoc, plainToRich, richDocFromHtml, richHasFormatting, richPlainText, richToPlain, sanitizeRich } from "../editors/rich-text";
 
 export interface DocumentPanelProps {
   group: Group;
   call: CallFn;
   readOnly: boolean;
-  /** Live doc stats from the redacted state (no text travels in state). */
-  docChars: number;
-  docLines: number;
   /** v1.14.0 (DECISIONS §56): opens the whole document in the full-modal
    *  editor. Receives the current inline draft so the session — including
    *  unsaved edits — continues in the bigger editor. */
   onOpenFullEditor?: (initialText: string | null) => void;
 }
 
-export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpenFullEditor }: DocumentPanelProps) {
+export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: DocumentPanelProps) {
   const t = useStrings();
   /* The document text lives in the backend only; both the copy fallback and
      the editor fetch it on demand ("getGroupDocument"), mirroring how the
@@ -77,6 +73,15 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
   const editRequestId = useRef(0);
 
   const dirty = draft !== null && baseline !== null && draft !== baseline;
+
+  /* UX Round 6 (A8, the owner's ask): a stored document whose PLAIN text
+     exceeds 300 characters renders a capped read-only preview inline —
+     no editing, no toolbar, no mode pair, no Save/Cancel for the long
+     doc; the Full editor carries the whole document. The threshold is
+     measured on the PLAIN text (the rich doc's richPlainText, the plain
+     string itself) — never the HTML, never the sentinel. */
+  const plainText = draft === null ? "" : isRichDoc(draft) ? richPlainText(draft) : draft;
+  const capped = [...plainText].length > 300;
 
   /* U29: the mount fetch — the request-id guard kills a response that
      lands after an unmount or a re-run (the group editor remounts on every
@@ -170,62 +175,51 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
   return (
     <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.docPanel.storedAria}>
       {/* S7 + U29: the panel-level hint row renders only while the editor
-          area does NOT (a failed fetch) — the editor carries its own mode
-          hint directly under the text area, and for a rich document the
-          SAME sentence rendered twice (panel row + editor row). One hint
-          stays visible at all times; the words are untouched. */}
+          area does NOT (a failed fetch). UX Round 6 (A5, the owner's ask):
+          the richHint sentence DIES — the failed-fetch row speaks the
+          stored-verbatim note alone (still honest for both doc kinds). */}
       {!loading && draft === null ? (
         <FieldHint>
-          {group.docRich
-            ? t.doc.richHint
-            : t.docPanel.storedVerbatim}
+          {t.docPanel.storedVerbatim}
         </FieldHint>
       ) : null}
 
-      <div className="glass-row flex flex-wrap items-center justify-between" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
-        <span className="flex flex-wrap items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
-          <Ix icon={FileText} size="sm" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
-          <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
-            {t.doc.stats(docChars, docLines)}
-          </span>
-        </span>
-        {/* UX Round 4 S3 (U38): the document panel's own mode switch joins
-            the stats row's right end — the same label-line re-home the
-            value and note fields got; the editor follows directly under.
-            Only while the editor area renders (a failed fetch keeps the
-            closed panel — a dead switch never shows). */}
-        {!loading && draft !== null ? (
-          <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
-        ) : null}
-      </div>
-
-      <Toggle
-        checked={group.isSecret ?? true}
-        onChange={(v) => void call("updateGroup", { id: group.id, patch: { isSecret: v } })}
-        label={t.editorFields.secret}
-        note={t.groupEditor.docSecretNote}
-        disabled={readOnly}
-      />
+      {/* UX Round 6 (A4, the owner's rework): the stats glass-row DIES —
+          the "N characters · M lines" meta rides the group editor's
+          HEADING line as dim trailing metadata (group-editor.tsx's
+          .clavis-title-meta, grafted this round); the panel leads with
+          the options row instead. */}
 
       {/* U29: the editor renders immediately — the mount fetch seeds it.
-          While loading the panel speaks the status line; the toolbar +
-          editor + save/cancel land right under the options above. */}
+          While loading the panel speaks the status line; the options row
+          + toolbar + editor + Secret + save/cancel land under. */}
       {loading ? (
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }} role="status">
           {t.common.loading}
         </p>
       ) : draft !== null ? (
         <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          {/* v1.14.0 (§56): the launch button at the owner's marked spot —
-              moves this editing session (draft included) into the
-              full-modal editor; the inline session resets to the stored
-              baseline so no stale draft can overwrite a save made up there.
-              The mode travels inside the draft string itself (§57).
-              Not disabled in read-only: it opens the read-only full view. */}
-          {onOpenFullEditor ? (
-            <div className="flex items-center justify-end" style={{ gap: "var(--space-1)", flexShrink: 0 }}>
+          {/* UX Round 6 (A4): ONE options row — the Plain/Rich pair joins
+              the Full editor button (both editor-scoped controls; the row
+              reads [Plain text | Rich text] [⤢ Full editor]). A4's third
+              move: the Full editor leaves ghost for the GLASS family — a
+              visible hairline border in both themes (the v1.36.0 outlined
+              Copy's own treatment). A8: a capped (read-only) doc hides
+              the mode pair — there is no mode to switch in a preview; the
+              bordered Full editor stays (it IS the way to the document).
+              v1.14.0 (§56): the button moves this editing session (draft
+              included) into the full-modal editor; the inline session
+              resets to the stored baseline so no stale draft can
+              overwrite a save made up there. The mode travels inside the
+              draft string itself (§57). Not disabled in read-only: it
+              opens the read-only full view. */}
+          <div className="flex flex-wrap items-center justify-end" style={{ gap: "var(--space-2)", flexShrink: 0 }}>
+            {!capped ? (
+              <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
+            ) : null}
+            {onOpenFullEditor ? (
               <Btn
-                variant="ghost"
+                variant="glass"
                 icon={Maximize2}
                 label={t.docPanel.fullEditor}
                 onClick={() => {
@@ -237,8 +231,23 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
                 ariaLabel={t.docPanel.openFullEditor}
                 title={t.docPanel.fullEditorTitle}
               />
-            </div>
-          ) : null}
+            ) : null}
+          </div>
+          {capped ? (
+            /* UX Round 6 (A8): the read-only capped preview — the first 300
+               plain-text characters + an ellipsis. No inline editing, no
+               toolbar, no Save/Cancel for the long doc; the Full editor
+               above carries the whole document. The heading's stats (A4)
+               still report the true full size. */
+            <p
+              className="glass-row"
+              dir="auto"
+              style={{ margin: 0, padding: "var(--space-3)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowY: "auto", maxHeight: "calc(var(--text-sm) * var(--leading-normal) * 12)" }}
+            >
+              {[...plainText].slice(0, 300).join("")}…
+            </p>
+          ) : (
+            <>
           {mode === "plain" ? (
             <TextArea
               font="mono"
@@ -266,12 +275,29 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
               rows={12}
             />
           )}
-          <FieldHint>
-            {mode === "rich"
-              ? t.doc.richHint
-              : t.docPanel.overwriteNote}
-          </FieldHint>
-          {!readOnly ? (
+          {/* UX Round 6 (A5): the rich mode's helper sentence DIES here —
+              the plain mode keeps its overwrite note (the round's scope
+              default: ONLY the richHint sentence). */}
+          {mode === "plain" ? (
+            <FieldHint>
+              {t.docPanel.overwriteNote}
+            </FieldHint>
+          ) : null}
+            </>
+          )}
+          {/* UX Round 6 (A4, move 4): the Secret toggle renders UNDER the
+              editor (between it and the Save/Cancel row) — was above the
+              editor. Label + docSecretNote caption + updateGroup verb
+              unchanged; rendered for capped docs too (a group setting,
+              not doc editing). */}
+          <Toggle
+            checked={group.isSecret ?? true}
+            onChange={(v) => void call("updateGroup", { id: group.id, patch: { isSecret: v } })}
+            label={t.editorFields.secret}
+            note={t.groupEditor.docSecretNote}
+            disabled={readOnly}
+          />
+          {!readOnly && !capped ? (
             <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
               <Btn
                 variant="success"

@@ -69,7 +69,10 @@ export const en = {
     applyToAll: "Apply to all",
     selectAll: "Select all",
     /* Row count labels (the popup header and the list rows share them). */
-    docCount: (chars: number) => `document · ${chars.toLocaleString()} chars`,
+    /* UX Round 6 (A2): docCount retired — the "document · N chars" meta
+     * dies everywhere (the tree row, the query rows, the popup preview,
+     * the drill-down header); the stats live in the manager's document
+     * panel heading (A4). Parity removal: fa sweeps the same key. */
     itemsCount: (n: number) => `${n} items`,
     entriesCount: (n: number) => `${n} entries`,
   },
@@ -105,7 +108,11 @@ export const en = {
     placeholder: "Search Clavis…",
     ariaLabel: "Search Clavis",
     entries: "Search entries",
-    placeholderTags: "Search… (try #tag or @folder)",
+    /* UX Round 6 (A10): placeholderTags retired — the manager's box
+     * renders the plain "Search" (the @/# semantics untouched; the
+     * aria keeps its descriptive sentence; the popup's placeholder and
+     * the scoped siblings keep their own words — default #5). */
+    managerPlaceholder: "Search",
     trash: "Search trash…",
     /* §71 W2 (v1.26.0): the live scope hint under the search box (the
      * popup's and the Manager's) — the words move the moment the Settings
@@ -169,7 +176,10 @@ export const en = {
     created: (name: string) => `Group “${name}” added with the whole document.`,
     saved: (name: string) => `Document updated — “${name}”.`,
     emptyWarning: "The document is empty — paste the whole file first.",
-    richHint: "Rich text — formatting is kept in Clavis. “Copy document” pastes plain text; “Copy formatted” keeps the styling.",
+    /* UX Round 6 (A5): richHint retired — the helper sentence dies at
+     * both render spots (panel-level row + the editor's FieldHint); the
+     * plain-mode notes and the VALUE field's own caption stay (the
+     * round's scope default #1). fa sweeps the same key. */
     stripTitle: "Remove formatting?",
     stripBody: (name: string) =>
       `Switching “${name}” to plain text removes bold, italic, lists and alignment. The words stay.`,
@@ -212,7 +222,7 @@ export const en = {
      * (the vault keeps the key field; group copies and exports auto-derive
      * empty keys from the item's name — store.go:2068/2223). Swept from fa
      * too (the string gate's parity-on-removals rule). */
-    value: "Value",
+    value: "Content",
     /* UX Round 4 S3 (U41): the two optional fields say so — the owner's
        ask; the label stays first so sorting/scan order is unchanged. */
     category: "Folder (optional)",
@@ -237,7 +247,7 @@ export const en = {
        (their keys removed by S10's sweep). */
     customFieldsNone: "No custom fields",
     fieldNamePlaceholder: "Name — e.g. City",
-    fieldValuePlaceholder: "Value",
+    fieldValuePlaceholder: "Content",
     addField: "Add field",
     removeField: (name: string) => `Remove custom field ${name}`,
     removeThisField: "Remove this field",
@@ -475,7 +485,7 @@ export const en = {
     revealAria: "Reveal value",
     hide: "Hide",
     hideAria: "Hide value",
-    ariaLabel: "Value",
+    ariaLabel: "Content",
     placeholder: "The token, prompt or note…",
     hint: "Enter saves · Ctrl+Enter adds a line",
     /* U1 (UX Round 2 S1): the value's rich mode — the note/document

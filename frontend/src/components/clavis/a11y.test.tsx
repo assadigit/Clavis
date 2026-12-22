@@ -234,6 +234,9 @@ describe("a11y: every major screen passes axe (color-contrast disabled — owned
       />,
     );
     await waitFor(() => expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy());
+    /* UX Round 6 (A7, reworked per §138): the empty note renders the
+       "Note · Optional" disclosure — expand it before the textarea query. */
+    await userEvent.click(screen.getByRole("button", { name: /Note · Optional/i }));
     const note = screen.getByRole("textbox", { name: "Note" });
     note.innerHTML = "FAKE unsaved note";
     fireEvent.input(note);

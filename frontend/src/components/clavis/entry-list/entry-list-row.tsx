@@ -48,7 +48,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, ClipboardCopy, Link2, Maximize2, Star } from "lucide-react";
+import { Check, Copy, Link2, Maximize2, Star } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
 import { AnchoredSnippet, HighlightText, MatchChip } from "./search-row-bits";
 import { useLocale, useStrings } from "@/lib/clavis/i18n";
@@ -267,8 +267,12 @@ const { digits } = useLocale();
               whisper (U49's hover-only semantics byte-identical; the
               reveal paints in place, no layout shift). The count never
               yields (shrink 0, nowrap) — the name truncates around it,
-              exactly like the folder rows above. */}
-          {tree && row.kind === "group" ? (
+              exactly like the folder rows above.
+              UX Round 6 (A2, the owner's ask): the DOCUMENT group's
+              character meta DIES — no "document · N chars" in any tree
+              row, any state (idle, hover, selected); a member group
+              keeps its "N items" count, a folder keeps its entries. */}
+          {tree && row.kind === "group" && !row.isDocument ? (
             <span
               className="t-muted clavis-row-meta"
               dir="auto"
@@ -280,7 +284,7 @@ const { digits } = useLocale();
               }}
             >
               <span aria-hidden>·</span>{" "}
-              {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+              {t.common.itemsCount(row.memberCount ?? 0)}
             </span>
           ) : null}
           {/* UX Round 4 S2 (U37): the browse rows' meta rides INLINE with
@@ -350,9 +354,11 @@ const { digits } = useLocale();
               className="t-muted"
               style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}
             />
-            {row.kind === "group" ? (
+            {row.kind === "group" && !row.isDocument ? (
+              /* UX Round 6 (A2): the doc group's character meta dies in
+                 query rows too — a member group keeps its item count. */
               <span className="t-muted" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)", flexShrink: 0 }}>
-                {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+                {t.common.itemsCount(row.memberCount ?? 0)}
               </span>
             ) : null}
             {/* S4 M3: the flat query row's shared chip demotes to the
@@ -376,7 +382,7 @@ const { digits } = useLocale();
               </span>
             ) : null}
             <span className="t-muted" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)", flexShrink: 0 }}>
-              {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+              {t.common.itemsCount(row.memberCount ?? 0)}
             </span>
           </span>
         ) : row.match && row.isShared && !tree ? (
@@ -427,7 +433,7 @@ const { digits } = useLocale();
             marginInlineEnd: "var(--space-2)",
           }}
         >
-          {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+          {t.common.itemsCount(row.memberCount ?? 0)}
         </span>
       ) : null}
       {/* v1.13.0 (§55): open the full editor straight from the row — the
@@ -474,7 +480,11 @@ const { digits } = useLocale();
           });
         }}
       >
-        <Ix icon={copied ? Check : ClipboardCopy} size="sm" />
+        {/* UX Round 6 (A1, the owner's ask): the conventional copy glyph —
+            lucide Copy (the two overlapping squares) replaces the clipboard
+            family, rendered at the smPlus step (~20 % larger than the old
+            sm box). The ✓ beat and the accent-blue reading are unchanged. */}
+        <Ix icon={copied ? Check : Copy} size="smPlus" />
       </button>
       {/* Favorite toggle (the pinned flag — SPEC §5.1 ranking + the
           Favorites view). S5: a RARE action — clavis-row-rare reveals on

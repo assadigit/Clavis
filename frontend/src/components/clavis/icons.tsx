@@ -10,10 +10,14 @@ import { Folder, Key, Layers, Type } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ICON_NAME_SET, ICON_LOOKUP } from "./editors/icon-pack";
 
-export type IconSize = "sm" | "md" | "lg" | "xl";
+export type IconSize = "sm" | "smPlus" | "md" | "lg" | "xl";
 
 const SIZES: Record<IconSize, string> = {
   sm: "var(--text-md)",
+  /* UX Round 6 (A1, the owner's ask): the copy affordance's glyph renders
+     ~20 % larger than the old sm box (16px → 19.2px) — a token-derived
+     step, never a hard-coded px (the token lint's own rule). */
+  smPlus: "calc(var(--text-md) * 1.2)",
   md: "var(--text-lg)",
   lg: "var(--text-xl)",
   xl: "calc(var(--text-xl) * 3)",

@@ -532,7 +532,7 @@ describe("ItemEditor visibility control (v1.17.0 §59; behind the S6 disclosure)
   it("partial/full relax the editor's masked+reveal default for secrets (one rule with mobile §96)", async () => {
     setupWithFields([], "partial");
     // No Reveal button: the secret's value sits in the open textarea.
-    const ta = await screen.findByLabelText("Value");
+    const ta = await screen.findByLabelText("Content");
     expect((ta as HTMLTextAreaElement).value).toBe("FAKE-VALUE-1234567890");
     expect(screen.queryByRole("button", { name: "Reveal value" })).toBeNull();
     expect(screen.queryByText("••••••••7890")).toBeNull();

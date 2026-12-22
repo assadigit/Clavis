@@ -138,7 +138,10 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
     const mark = row!.querySelector("mark.clavis-hl");
     expect(mark?.textContent).toBe("cinnamon");
     const snippetLine = (mark!.parentElement as HTMLElement).parentElement as HTMLElement;
-    expect(snippetLine.textContent).toContain("document · 416 chars");
+    /* UX Round 6 (A2, superseded in place per §138): the "document ·
+       N chars" count no longer renders ANYWHERE in the row — the
+       snippet line carries the anchored snippet alone. */
+    expect(snippetLine.textContent).not.toContain("document ·");
     expect((mark!.parentElement as HTMLElement).querySelectorAll("span.truncate").length).toBe(2);
     /* The NAME's line (the column's FIRST line): the name alone — no
        count (the §144 squeeze), no chip (the snippet is the story). */
@@ -147,13 +150,10 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
     );
     expect(nameSpan).toBeTruthy();
     const nameLine = nameSpan!.parentElement as HTMLElement;
-    expect(nameLine.textContent).not.toContain("document · 416 chars");
+    expect(nameLine.textContent).not.toContain("document ·");
     expect(nameLine.querySelector("[data-match-kind]")).toBeNull();
-    /* The count is NOT a direct child of the row (its old flat home). */
-    const count = row!.querySelectorAll("span");
-    const countEl = [...count].find((c) => c.textContent === "document · 416 chars");
-    expect(countEl).toBeTruthy();
-    expect(countEl!.parentElement).not.toBe(row);
+    /* The count is gone from the whole row (A2's everywhere-kill). */
+    expect(row!.textContent).not.toContain("chars");
   });
 
   it("MANAGER: a pure name match stays ONE line — no empty second line renders", async () => {
@@ -337,13 +337,16 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
     const mark = row!.querySelector("mark.clavis-hl");
     expect(mark?.textContent).toBe("cinnamon");
     const snippetLine = (mark!.parentElement as HTMLElement).parentElement as HTMLElement;
-    expect(snippetLine.textContent).toContain("document · 416 chars");
+    /* UX Round 6 (A2, superseded in place per §138): the preview no
+       longer renders on the snippet line — no chars text anywhere. */
+    expect(snippetLine.textContent).not.toContain("document ·");
+    expect(row!.textContent).not.toContain("chars");
     /* The NAME's line does not carry the preview. */
     const nameSpan = [...row!.querySelectorAll("span.truncate")].find((sp) =>
       sp.textContent === "Vault doc"
     );
     const nameLine = nameSpan!.parentElement as HTMLElement;
-    expect(nameLine.textContent).not.toContain("document · 416 chars");
+    expect(nameLine.textContent).not.toContain("document ·");
   });
 
   it("POPUP: the empty-query row keeps today's SINGLE-LINE name+meta shape (the two-line shape is query-only)", () => {

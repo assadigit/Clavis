@@ -47,7 +47,7 @@ export const fa: Strings = {
     applyToAll: "اعمال روی همه",
     selectAll: "انتخاب همه",
     /* برچسب‌های شمارش ردیف (سرصفحهٔ پاپ‌آپ و ردیف‌های فهرست یکسان‌اند). */
-    docCount: (chars) => `سند · ${chars.toLocaleString("fa-IR")} نویسه`,
+    /* UX Round 6 (A2): docCount بازنشسته — «سند · N نویسه» همه‌جا می‌میرد. */
     itemsCount: (n) => `${n.toLocaleString("fa-IR")} آیتم`,
     entriesCount: (n) => `${n.toLocaleString("fa-IR")} ورودی`,
   },
@@ -78,7 +78,7 @@ export const fa: Strings = {
     placeholder: "جستجوی Clavis…",
     ariaLabel: "جستجوی Clavis",
     entries: "جستجوی ورودی‌ها",
-    placeholderTags: "جستجو… (با #برچسب یا @پوشه امتحان کنید)",
+    managerPlaceholder: "جستجو",
     trash: "جستجوی سطل زباله…",
     /* §71 W2 (v1.26.0): راهنمای دامنهٔ زندهٔ جستجو زیر جعبهٔ جستجو — واژه‌ها
      * با چرخاندن کلید تنظیمات جابه‌جا می‌شوند. */
@@ -137,7 +137,7 @@ export const fa: Strings = {
     created: (name) => `گروه «${name}» با کل سند افزوده شد.`,
     saved: (name) => `سند به‌روزرسانی شد — «${name}».`,
     emptyWarning: "سند خالی است — نخست کل پرونده را بچسبانید.",
-    richHint: "متن غنی — قالب‌بندی در Clavis نگه داشته می‌شود. «کپی سند» متن ساده می‌چسباند؛ «کپی قالب‌بندی‌شده» قالب‌بندی را نگه می‌دارد.",
+    /* UX Round 6 (A5): richHint بازنشسته — همین جمله در هر دو نقطهٔ نمایش می‌میرد. */
     stripTitle: "قالب‌بندی برداشته شود؟",
     stripBody: (name) => `تبدیل «${name}» به متن ساده، پررنگ، مورب، فهرست‌ها و تراز را برمی‌دارد. کلمات می‌مانند.`,
     stripKeep: "نگه‌داشتن متن غنی",
@@ -172,7 +172,7 @@ export const fa: Strings = {
      * «پیشرفته» و فیلد کلید از ویرایشگر آیتم برداشته شده‌اند (گاوصندوق
      * فیلد کلید را نگه می‌دارد؛ کپی و خروجی گروه‌ها کلید خالی را از نام
      * آیتم می‌سازند — store.go:2068/2223). */
-    value: "مقدار",
+    value: "محتوا",
     /* UX Round 4 S3 (U41): دو فیلدِ اختیاری همین را می‌گویند (هم‌قفل با en). */
     category: "پوشه (اختیاری)",
     tags: "برچسب‌ها (اختیاری)",
@@ -191,7 +191,7 @@ export const fa: Strings = {
     /* S7: خط فشردهٔ حالت خالی — راهنمای بلند و بند «جفت‌هایی مانند…» بازنشسته شده‌اند. */
     customFieldsNone: "بدون فیلد سفارشی",
     fieldNamePlaceholder: "نام — مثلاً City",
-    fieldValuePlaceholder: "مقدار",
+    fieldValuePlaceholder: "محتوا",
     addField: "افزودن فیلد",
     removeField: (name) => `برداشتن فیلد سفارشی ${name}`,
     removeThisField: "برداشتن این فیلد",

@@ -43,7 +43,7 @@
 "use client";
 
 import { Fragment, useMemo } from "react";
-import { Check, ChevronRight, ClipboardCopy, Search } from "lucide-react";
+import { Check, ChevronRight, Copy, Search } from "lucide-react";
 import { compareEntries, compareRecent, homeEntries, searchEntries } from "@/lib/clavis/search";
 import { useStrings } from "@/lib/clavis/i18n";
 import { matchInfo, type MatchInfo } from "@/lib/clavis/search-match";
@@ -181,9 +181,12 @@ function entryToRow(
   if (e.kind === "group") {
     const g = groupMap.get(e.id);
     if (g && g.mode === "document") {
-      /* Whole-document groups carry a file, not members (§40). */
-      const stats = `document · ${(g.docChars ?? 0).toLocaleString()} chars`;
-      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, icon: g.icon, iconName: g.iconName, preview: stats, match };
+      /* Whole-document groups carry a file, not members (§40).
+         UX Round 6 (A2): the "document · N chars" preview dies everywhere
+         the wording lived (the tree row's meta AND this popup preview) —
+         no character-count text in any row, any state. The preview falls
+         back to the document kind marker the locale already owns. */
+      return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: g.isSecret ?? false, icon: g.icon, iconName: g.iconName, preview: "", match };
     }
     const count = g ? g.itemIds.filter((id) => itemMap.has(id)).length : 0;
     return { kind: "group" as const, id: e.id, name: e.name, meta: metaLine(e.categoryName, e.tags), isSecret: false, icon: g?.icon, iconName: g?.iconName, preview: `${count} items`, match };
@@ -501,9 +504,11 @@ export function PopupRows({
         {row.kind === "category" ? (
           <Ix icon={ChevronRight} size="sm" style={{ color: i === selIdx ? "var(--color-accent-text)" : "var(--text-muted)" }} />
         ) : (
+          /* UX Round 6 (A1): the conventional copy glyph (the overlapping
+             squares) at the smPlus step — the glyph swap's third surface. */
           <Ix
-            icon={ClipboardCopy}
-            size="sm"
+            icon={Copy}
+            size="smPlus"
             style={{ color: i === selIdx ? "var(--color-accent-text)" : "var(--text-muted)" }}
           />
         )}

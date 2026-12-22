@@ -385,7 +385,7 @@ export function EntryList({
         <SearchField
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={isTrash ? t.search.trash : t.search.placeholderTags}
+          placeholder={isTrash ? t.search.trash : t.search.managerPlaceholder}
           ariaLabel={t.entryList.searchAria}
         >
           {!isTrash ? (

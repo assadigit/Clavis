@@ -17,7 +17,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import {
   Check,
-  ClipboardCopy,
+  Copy,
   Eye,
   EyeOff,
   ExternalLink,
@@ -212,7 +212,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         style={{ padding: "var(--space-1)", flexShrink: 0, color: copied ? "var(--color-success-text)" : "var(--color-accent-text)" }}
         onClick={() => void copyValue()}
       >
-        <Ix icon={copied ? Check : ClipboardCopy} size="sm" />
+        <Ix icon={copied ? Check : Copy} size="smPlus" />
       </button>
 
       {/* Reveal / hide — fetches the value once, on demand. Hidden for

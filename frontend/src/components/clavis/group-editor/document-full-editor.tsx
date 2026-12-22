@@ -256,11 +256,13 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
                 rows={24}
               />
             )}
-            <FieldHint>
-              {mode === "rich"
-                ? t.doc.richHint
-                : t.docPanel.overwriteNote}
-            </FieldHint>
+            {/* UX Round 6 (A5): the richHint sentence dies here too — the
+                plain mode keeps its overwrite note (scope default #1). */}
+            {mode === "plain" ? (
+              <FieldHint>
+                {t.docPanel.overwriteNote}
+              </FieldHint>
+            ) : null}
           </div>
         )}
       </Modal>

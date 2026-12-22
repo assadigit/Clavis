@@ -158,9 +158,31 @@ export function NoteField({
     );
   }
 
-  /* The inline variant: the label line carries the mode switch on its
-     right end (U38's shape), the editor directly under — a NEW note
-     opens the bare plain TextArea (no toolbar until Rich is engaged). */
+  /* The inline variant. UX Round 6 (A7, the owner's ask): an EMPTY note
+     (no stored note, no draft) renders the collapsed disclosure row — the
+     modal's own U31 shape ("Note · Optional" + chevron) — instead of the
+     always-open container; tapping it reveals the editor to write one.
+     Once the note carries content (stored or in-draft), the container
+     renders expanded as today (the label line + the mode switch + the
+     editor). Collapsing never discards an in-flight draft: a non-empty
+     value keeps the section open until saved or cleared. */
+  const empty = value === "";
+  if (empty && !open) {
+    return (
+      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+        <button
+          type="button"
+          className="clavis-btn clavis-btn-ghost clavis-focusable"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", alignSelf: "flex-start", flexShrink: 0 }}
+        >
+          <Ix icon={ChevronRight} size="sm" />
+          {t.editorFields.noteOptional}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
       <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>

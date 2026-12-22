@@ -101,7 +101,7 @@ describe("U58 — every tree row is ONE line (the name centers on the icon's mid
     expect(nameLine.textContent).toContain("3 items");
   });
 
-  it("a DOCUMENT group row: 'document · N chars' rides the ONE line the same inline way", () => {
+  it("a DOCUMENT group row rides the ONE line with NO character meta (UX Round 6 A2 — the 'document · N chars' text dies everywhere)", () => {
     const row = mountTreeRow({
       kind: "group",
       id: "fake-doc-1",
@@ -116,7 +116,8 @@ describe("U58 — every tree row is ONE line (the name centers on the icon's mid
     });
     const column = within(row).getByText("FAKE Second Brain").closest("span.flex.flex-col") as HTMLElement;
     expect(column.children.length).toBe(1);
-    expect(column.firstElementChild?.textContent).toContain("document · 533 chars");
+    expect(column.firstElementChild?.textContent).not.toContain("document ·");
+    expect(column.firstElementChild?.textContent).not.toContain("chars");
   });
 
   it("an ITEM row with meta: the meta rides the ONE line inline, whispered (the flat rows' meta stays bare)", () => {

@@ -294,12 +294,13 @@ describe("U58 — the tree rows are ONE line (the count/chip/meta ride the name 
     expect(nameLine).toBe(column.firstElementChild);
   });
 
-  it("a tree document group carries its 'document · N chars' size the same inline way", () => {
+  it("a tree document group carries NO character meta anymore (UX Round 6 A2 — superseded in place per §138)", () => {
     setupList();
-    /* The doc size rides the name line beside the name, same whisper. */
+    /* The doc size rides nowhere: no "document ·", no "chars", any state. */
     const docRow = screen.getByRole("treeitem", { name: /FAKE Doc group/ });
     const nameLine = within(docRow).getByText("FAKE Doc group").parentElement as HTMLElement;
-    expect(nameLine.textContent).toContain("document · 120 chars");
+    expect(nameLine.textContent).not.toContain("document ·");
+    expect(nameLine.textContent).not.toContain("chars");
     const column = nameLine.parentElement as HTMLElement;
     expect(column.children.length).toBe(1);
   });
