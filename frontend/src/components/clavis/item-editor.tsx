@@ -463,7 +463,10 @@ export function ItemEditor(props: ItemEditorProps) {
     const res = await call("copy", { kind: "item", id: item.id });
     if (res.ok) {
       if (res.copied) {
-        toast.success(res.containsSecret ? t.copy.copiedSecretNote : t.copy.copied);
+        /* HOTFIX U59 (2026-12-22, DECISIONS §160): 1600ms — the
+           copied-feedback rhythm (the popup's beat), not the 4000ms
+           manager default. */
+        toast.success(res.containsSecret ? t.copy.copiedSecretNote : t.copy.copied, { duration: 1600 });
       } else {
         toast.error(t.copy.failed);
       }

@@ -4,6 +4,12 @@
  * U7 (the tree row budget: the indent step, the leaf leading cluster,
  * the meta demotion). Fake data only (the FAKE-* convention) — the Wails
  * runtime is mocked like every suite in this tree.
+ *
+ * HOTFIX U58 (2026-12-22, DECISIONS §160) REWORKED the demotion pins in
+ * place (the §138 convention): U7's second-line demotion is RETIRED —
+ * every tree row is ONE line now (the reserved second line pushed the
+ * name ~8px off the icon's midline, the owner's 447.png find), so the
+ * counts/chips/meta pins below assert the INLINE shape instead.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -267,52 +273,54 @@ describe("U4 — the sidebar's counts line retired", () => {
   });
 });
 
-describe("U7 — the tree rows demote counts and chips off the name's line", () => {
+describe("U58 — the tree rows are ONE line (the count/chip/meta ride the name line)", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it("a tree group row's member count leaves the name line: '2 items' rides the second line under the name", () => {
+  it("a tree group row's member count rides the NAME line inline: '· 2 items' beside the name, no second line (HOTFIX U58)", () => {
     setupList();
-    /* The owner's U7 lever (c): the group's trailing count ("2 items")
-       leaves the NAME's line — the name line reads the name alone and
-       the count rides the demoted second line inside the row's column. */
+    /* U7's demotion second line is retired (the reserved space below the
+       name pushed it ~8px off the icon's midline — the owner's 447.png).
+       The count rides INLINE after the name (the folder rows' own idiom),
+       whispered: the span carries clavis-row-meta (U49 semantics). */
     const groupRow = screen.getByRole("treeitem", { name: /FAKE Sedanama credentials/ });
     const nameLine = within(groupRow).getByText("FAKE Sedanama credentials").parentElement as HTMLElement;
-    expect(nameLine.textContent).toBe("FAKE Sedanama credentials");
-    expect(nameLine.textContent).not.toContain("2 items");
-    const secondLine = nameLine.nextElementSibling as HTMLElement;
-    expect(secondLine.textContent).toContain("2 items");
-    /* The count is inside the row (the treeitem owns both lines). */
-    expect(groupRow.contains(secondLine)).toBe(true);
+    expect(nameLine.textContent).toContain("2 items");
+    const countSpan = within(groupRow).getByText("2 items");
+    expect(countSpan.className).toContain("clavis-row-meta");
+    /* The column owns exactly ONE line span — no second line exists. */
+    const column = nameLine.parentElement as HTMLElement;
+    expect(column.children.length).toBe(1);
+    expect(nameLine).toBe(column.firstElementChild);
   });
 
-  it("a tree document group demotes its 'document · N chars' size the same way", () => {
+  it("a tree document group carries its 'document · N chars' size the same inline way", () => {
     setupList();
-    /* The audit's own example text — the doc size line leaves the name's
-       width budget at every depth. */
+    /* The doc size rides the name line beside the name, same whisper. */
     const docRow = screen.getByRole("treeitem", { name: /FAKE Doc group/ });
     const nameLine = within(docRow).getByText("FAKE Doc group").parentElement as HTMLElement;
-    expect(nameLine.textContent).toBe("FAKE Doc group");
-    expect(nameLine.nextElementSibling?.textContent ?? "").toContain("document · 120 chars");
+    expect(nameLine.textContent).toContain("document · 120 chars");
+    const column = nameLine.parentElement as HTMLElement;
+    expect(column.children.length).toBe(1);
   });
 
-  it("a tree shared item demotes its chip: the name line is the name alone in BOTH tree contexts", () => {
+  it("a tree shared item rides its chip ON the name line in BOTH tree contexts (an active state is information)", () => {
     setupList();
     /* The shared item renders twice in the tree (the loose row under its
-       folder + the member row under the group) — every context demotes
-       the chip to the second line, one rule for every tree row. */
+       folder + the member row under the group) — every context carries
+       the chip on the name line now (HOTFIX U58; the flat rows' own
+       shape since S2, the pinned star's always-visible rule). */
     const rows = screen.getAllByRole("treeitem", { name: /FAKE GitHub token/ });
     expect(rows.length).toBe(2);
     for (const row of rows) {
       const nameLine = within(row).getByText("FAKE GitHub token").parentElement as HTMLElement;
-      expect(nameLine.textContent).toBe("FAKE GitHub token");
-      expect(nameLine.textContent).not.toContain("shared");
-      expect(nameLine.nextElementSibling?.textContent ?? "").toContain("shared");
+      expect(nameLine.textContent).toContain("shared");
+      expect(nameLine.className).toContain("items-center");
     }
   });
 });
 
-describe("U7 — the flat rows keep today's shapes (the demotion is tree-only)", () => {
+describe("U7 — the flat rows keep today's shapes (the inline idiom is browse-wide)", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
@@ -340,21 +348,23 @@ describe("U7 — the flat rows keep today's shapes (the demotion is tree-only)",
     expect(chipLine.parentElement).toBe(nameLine.parentElement);
   });
 
-  it("a browse group row carries its count on the row's second line (the flat QUERY shape is S4's, pinned separately)", () => {
+  it("a browse group row carries its count on the NAME's line (the flat QUERY shape is S4's, pinned separately)", () => {
     /* Today's flat shape: the group's count trails on the row's main
        line — a DIRECT child of the row div, outside the name column.
        UX Round 3 S4 (U33) SUPERSEDED this for QUERY rows (a match
        context present): the count re-homes to the second line's end,
        never beside the match label (the §144 squeeze) — pinned in
-       ux-round3-s4.test.tsx. This pin guards the residual: the
-       browse-mode flat row (query EMPTY) keeps the trailing count. */
+       ux-round3-s4.test.tsx. This pin guards the residual: the browse
+       All view renders the tree (§61) and the tree row's INLINE count
+       rides the name's line (HOTFIX U58's middot idiom). */
     setupList();
     const count = screen.getByText("2 items");
     const row = count.closest('[role="treeitem"]') ?? count.closest('[role="listitem"]');
     expect(row).toBeTruthy();
-    /* The browse All view renders the tree (§61) — the tree row's
-       demoted second line carries the count (U7's own shape). */
-    expect(count.textContent).toBe("2 items");
+    /* The tree row's inline count speaks the folder rows' own voice:
+       "· 2 items" (the middot is aria-hidden punctuation beside it). */
+    expect(count.closest("span")?.textContent).toContain("2 items");
+    expect(count.closest("span")?.className).toContain("clavis-row-meta");
   });
 });
 
@@ -404,15 +414,19 @@ describe("U7 — the row-budget levers (source-pinned, jsdom-safe the §138 way)
     }
   });
 
-  it("the demotion branches guard `tree`: the flat rows' shapes stay byte-identical", async () => {
+  it("the inline branches guard `tree` correctly; the demotion branch is GONE (HOTFIX U58)", async () => {
     const entrySrc = await read("src/components/clavis/entry-list/entry-list-row.tsx");
-    /* The three guards: the shared chip rides the name line only in
-       flat rows; the demoted second line exists only for tree rows; the
-       group's trailing count stays on the flat row line only. */
+    /* The reworked guards: the shared chip rides the name line in every
+       BROWSE home (flat + tree — only the QUERY rows demote, via
+       !row.match); the tree group's INLINE count whispers beside the
+       name; the flat row's trailing count stays flat-only; and U7's
+       demotion second-line branch (tree && group/isShared) must not
+       return — the tree is ONE line. */
     for (const src of [entrySrc, crlfProof(entrySrc)]) {
-      expect(src).toMatch(/row\.isShared && !tree/);
-      expect(src).toMatch(/tree && \(row\.kind === "group" \|\| row\.isShared\)/);
+      expect(src).toMatch(/row\.isShared && !row\.match/);
+      expect(src).toMatch(/tree && row\.kind === "group"/);
       expect(src).toMatch(/row\.kind === "group" && !tree/);
+      expect(src).not.toMatch(/tree && \(row\.kind === "group" \|\| row\.isShared\)/);
     }
   });
 });

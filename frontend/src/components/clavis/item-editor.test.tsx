@@ -590,8 +590,8 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledTimes(1);
     });
-    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
-    expect(toast.success).not.toHaveBeenCalledWith(currentStrings().copy.copied);
+    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote, { duration: 1600 });
+    expect(toast.success).not.toHaveBeenCalledWith(currentStrings().copy.copied, { duration: 1600 });
   });
 
   it("the NOTE field opens PLAIN by default — the bare TextArea, no toolbar, until Rich is engaged (U40; R3 + §130's prose surface kept)", async () => {

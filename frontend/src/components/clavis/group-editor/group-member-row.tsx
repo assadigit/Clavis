@@ -77,7 +77,10 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
       if (res.containsSecret) {
-        toast(t.copy.copiedSecretNote);
+        /* HOTFIX U59 (2026-12-22, DECISIONS §160): 1600ms — the
+           copied-feedback rhythm (the popup's beat), not the 4000ms
+           manager default. */
+        toast(t.copy.copiedSecretNote, { duration: 1600 });
       }
       return;
     }

@@ -546,7 +546,7 @@ describe("Group editor — §129 R1b copy voice", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledTimes(1);
     });
-    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
+    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote, { duration: 1600 });
   });
 
   it("\"Copy all as markdown\" toasts the note alone — markdown exports always carry real values", async () => {
@@ -576,7 +576,7 @@ describe("Group editor — §129 R1b copy voice", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledTimes(1);
     });
-    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
+    expect(toast.success).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote, { duration: 1600 });
   });
 });
 

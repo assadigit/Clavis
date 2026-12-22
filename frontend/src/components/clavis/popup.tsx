@@ -223,7 +223,9 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
           kind === "group" && res.lineCount != null ? m.copy.labelLines(res.lineCount) : m.copy.label;
         setCopied({ rowKey, label });
         if (res.containsSecret) {
-          toast(currentStrings().copy.copiedSecretNote);
+          /* HOTFIX U59 (2026-12-22, DECISIONS §160): 1600ms — the
+             copied-feedback rhythm, the popup's own copied-state beat. */
+          toast(currentStrings().copy.copiedSecretNote, { duration: 1600 });
         }
         window.setTimeout(() => onHide(), 500);
       } else {

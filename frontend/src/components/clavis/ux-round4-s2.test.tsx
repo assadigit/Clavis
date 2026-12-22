@@ -13,8 +13,10 @@
  *    the shared chip) at the 11px tier with marginInlineStart space-2
  *    and the high-shrink truncate guard; the row's column never carries
  *    a second line span in browse mode.
- *  - U37: the TREE row KEEPS the demotion second line (U7/§129 R5) —
- *    two line spans — with the whole second line at the 11px tier.
+ *  - U37 (+ HOTFIX U58, 2026-12-22): the TREE row is ONE line TOO — the
+ *    demotion second line is retired (it pushed the name ~8px off the
+ *    icon's midline); the tag/meta rides INLINE inside the name's line
+ *    span at the 11px tier, whispered (clavis-row-meta, U49).
  *  - U37: the QUERY row keeps U33's two-line shape (the snippet is
  *    content, 12px) while its trailing count drops to the 11px tier.
  *  - U37: the member row's key · preview line renders at the 11px tier
@@ -189,8 +191,8 @@ describe("U37 — the FLAT BROWSE row is ONE line (the meta inline with the name
   });
 });
 
-describe("U37 — the TREE row KEEPS the demotion second line (at the tier)", () => {
-  it("the tree row renders two line spans; the second carries the meta at 11px", () => {
+describe("U37 (+U58) — the TREE row is ONE line (the meta rides inline, whispered)", () => {
+  it("the tree row renders ONE line span; the meta rides it at 11px with the whisper class", () => {
     setupList({ view: "all" });
     /* The item appears once as itself and once inside the Deploy set's
        member rows — the role query must pick the LOOSE row (the item's
@@ -198,17 +200,21 @@ describe("U37 — the TREE row KEEPS the demotion second line (at the tier)", ()
     const rows = screen.getAllByRole("treeitem", { name: /FAKE Backup codes/ });
     /* The loose item row sits at level 2; its member twin inside the
        Deploy set rides at level 3 (the member rows carry a different
-       shape — MemberRowBody, no second meta line). */
+       shape — MemberRowBody, no inline meta). */
     const row = rows.find((r) => r.getAttribute("aria-level") === "2") as HTMLElement;
     expect(row).toBeTruthy();
     const column = within(row).getAllByText(/FAKE Backup codes/)[0].closest("span.flex.flex-col");
     expect(column).toBeTruthy();
-    /* The demotion line survives (U7/§129 R5) — the tree rows keep the
-       second line, now at the 11px tier. Under-folder rows suppress the
-       folder name in meta (§129 R5) — the tag rides the line. */
-    const second = within(row).getByText("backup");
-    expect(second.style.fontSize).toBe("var(--text-2xs)");
-    expect(second.style.lineHeight).toBe("var(--leading-2xs)");
+    /* HOTFIX U58 (2026-12-22): the demotion line is RETIRED (U7/§129 R5
+       superseded — the reserved second line pushed the name ~8px above
+       the icon's midline). The tree row is ONE line: the meta (the tag,
+       the folder suppressed under its own folder §129 R5) rides INLINE
+       beside the name at the 11px tier, whispered per U49. */
+    const meta = within(column as HTMLElement).getByText("backup");
+    expect(meta.style.fontSize).toBe("var(--text-2xs)");
+    expect(meta.style.lineHeight).toBe("var(--leading-2xs)");
+    expect(meta.className).toContain("clavis-row-meta");
+    expect((column as HTMLElement).children.length).toBe(1);
   });
 });
 

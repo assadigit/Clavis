@@ -305,7 +305,7 @@ describe("Popup toast residue (§129 R1a)", () => {
     // palette stays up (the mobile's in-sheet note, mirrored).
     await user.type(screen.getByLabelText("Search Clavis"), "{Enter}");
     await waitFor(() => {
-      expect(toast).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote);
+      expect(toast).toHaveBeenCalledWith(currentStrings().copy.copiedSecretNote, { duration: 1600 });
     });
     // The 500 ms hide beat lands → the window closes → the residue fix:
     // everything still on the Toaster is dismissed.

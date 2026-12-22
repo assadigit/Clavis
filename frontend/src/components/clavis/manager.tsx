@@ -308,12 +308,17 @@ export function Manager(props: ManagerProps) {
             : data.groups.find((g) => g.id === id)?.name;
         /* F-012 (UI-audit round 1 Phase 7): one voice — messages.ts, now
            retired into the dictionary's copy.* section. Item copies are one
-           value (lineCount means nothing); groups report their block size. */
+           value (lineCount means nothing); groups report their block size.
+           HOTFIX U59 (2026-12-22, DECISIONS §160): the confirmation's own
+           duration — 1600ms, the app's copied-feedback rhythm (the popup's
+           copied-state beat + the row buttons' 1400ms ✓ beat) — so "Copied
+           Clavis." stops hanging at the manager's 4000ms default. */
         const m = currentStrings();
         toast.success(
           kind === "group" && res.lineCount != null && name
             ? m.copy.copiedEntryLines(name, res.lineCount)
-            : m.copy.copiedEntry(name ?? "entry")
+            : m.copy.copiedEntry(name ?? "entry"),
+          { duration: 1600 }
         );
         return true;
       }

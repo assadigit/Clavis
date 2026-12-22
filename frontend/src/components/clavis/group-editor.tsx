@@ -297,13 +297,15 @@ export function GroupEditor(props: GroupEditorProps) {
       if (res.copied) {
         /* §129 R1b: one voice — the note replaces the label on a secret
            copy (the mobile QuickSheet's pattern); a plain copy keeps its
-           line-counted label. */
+           line-counted label. HOTFIX U59 (2026-12-22): 1600ms — the
+           copied-feedback rhythm, not the 4000ms default. */
         toast.success(
           res.containsSecret
             ? t.copy.copiedSecretNote
             : res.lineCount != null
               ? t.copy.copiedLines(res.lineCount)
-              : t.copy.copied
+              : t.copy.copied,
+          { duration: 1600 }
         );
       } else {
         /* Fallback: the platform blocked the copy — fetch the exact payload
@@ -327,13 +329,15 @@ export function GroupEditor(props: GroupEditorProps) {
     const res = await call("copy", { kind: "group", id: group.id });
     if (res.ok && res.copied) {
       /* §129 R1b: one voice — the note replaces the label on a secret
-         copy; a plain copy keeps its entry label (the panel's shape). */
+         copy; a plain copy keeps its entry label (the panel's shape).
+         HOTFIX U59 (2026-12-22): 1600ms — the copied-feedback rhythm. */
       toast.success(
         res.containsSecret
           ? t.copy.copiedSecretNote
           : res.lineCount != null
             ? t.copy.copiedEntryLines(group.name, res.lineCount)
-            : t.copy.copiedEntry(group.name)
+            : t.copy.copiedEntry(group.name),
+        { duration: 1600 }
       );
       return;
     }
@@ -354,8 +358,9 @@ export function GroupEditor(props: GroupEditorProps) {
     if (res.ok) {
       if (res.copied) {
         /* §129 R1b: markdown exports always carry real values (the
-           backend's own verdict), so the voice is always the note. */
-        toast.success(t.copy.copiedSecretNote);
+           backend's own verdict), so the voice is always the note.
+           HOTFIX U59 (2026-12-22): 1600ms — the copied-feedback rhythm. */
+        toast.success(t.copy.copiedSecretNote, { duration: 1600 });
       } else {
         const fb = await call("getGroupCopyText", { id: group.id });
         if (fb.ok && typeof fb.text === "string") setManualText(fb.text);

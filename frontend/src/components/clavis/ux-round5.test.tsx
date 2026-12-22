@@ -15,11 +15,12 @@
  * footer-line pins ride the reworked item-editor/group-editor suites.
  *
  * Pins, one fact each:
- *  - U49 (source): entry-list-row's tree meta branches carry clavis-row-meta
- *    and the tree inner gap halves; globals.css owns the reveal (opacity 0
- *    idle → 0.85 on hover/focus-within/selection — the S5 space-reserved
+ *  - U49 (source): entry-list-row's tree meta rides the INLINE span
+ *    (HOTFIX U58 reworked the second line into the name's line) with
+ *    clavis-row-meta; globals.css owns the reveal (opacity 0 idle →
+ *    0.85 on hover/focus-within/selection — the S5 space-reserved
  *    shape, no layout shift).
- *  - U49 (DOM): a TREE row's second line carries the whisper class; the
+ *  - U49 (DOM): a TREE row's INLINE meta carries the whisper class; the
  *    flat browse row's INLINE meta never does.
  *  - U51: the footer's "Edit in Clavis" button opens the SELECTED entry
  *    (the {kind, id} handoff + the hide); a FOLDER selection disables it.
@@ -160,7 +161,7 @@ function state(items: Item[] = [fakeItem()], groups: Group[] = []): ClavisState 
 /* ---- U49 — the tree rows' meta whisper ---- */
 
 describe("U49 — the tree rows' meta line (hover-only, closer, lighter)", () => {
-  it("the TREE row's second line carries the whisper class; the flat inline meta never does", () => {
+  it("the TREE row's INLINE meta carries the whisper class; the flat inline meta never does", () => {
     const row = {
       kind: "item" as const,
       id: "fake-item-1",
@@ -211,7 +212,7 @@ describe("U49 — the tree rows' meta line (hover-only, closer, lighter)", () =>
     }
   });
 
-  it("the name-to-meta gap halves — the tree row's inner column speaks one 2px rhythm (source-pinned)", async () => {
+  it("the column's 2px rhythm rides the QUERY rows' two lines now (source-pinned, HOTFIX U58)", async () => {
     const src = await read("src/components/clavis/entry-list/entry-list-row.tsx");
     for (const s of [src, crlfProof(src)]) {
       expect(s).toContain('gap: "calc(var(--space-1) / 2)"');

@@ -162,11 +162,16 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         "text/html": new Blob([html], { type: "text/html" }),
       });
       await navigator.clipboard.write([item]);
-      toast.success(t.copy.formatted);
+      /* HOTFIX U59 (2026-12-22, DECISIONS §160): 1600ms — the
+         copied-feedback rhythm (the popup's beat), not the 4000ms
+         manager default. */
+      toast.success(t.copy.formatted, { duration: 1600 });
     } catch {
       try {
         await navigator.clipboard.writeText(plain);
-        toast(t.copy.formattedFallback);
+        /* HOTFIX U59 (2026-12-22): the fallback rides the same 1600ms
+           copied-feedback rhythm. */
+        toast(t.copy.formattedFallback, { duration: 1600 });
       } catch {
         toast.error(t.copy.failed);
       }

@@ -28,6 +28,22 @@
  * chars" count at the END (the §144 squeeze dies — the count and the
  * label never eat the name's width). A pure name match stays ONE line.
  * The plain flat rows (no query) and the tree rows stay byte-identical.
+ *
+ * HOTFIX U58 (2026-12-22, the owner's 447.png — DECISIONS §160): the
+ * TREE rows join the ONE-LINE shape. The old demotion second line (U7's
+ * count/chip home, U49's whisper home) RESERVED its space below the
+ * name, so the two-line block centered on the row's cross axis and the
+ * NAME rode ~8px ABOVE the icon tile's midline (measured live: −7.88px
+ * on every group row, −11.19px on a shared item; folder rows and
+ * tag-less item rows measured 0) — the owner's "project headings are
+ * top aligned" find. One line everywhere in the tree: the group count
+ * rides INLINE after the name (the folder rows' own "· N entries"
+ * idiom), the item meta rides inline (the flat U37 idiom), and the
+ * shared chip rides the name line like the flat rows — every heading
+ * centers on its icon's midline BY CONSTRUCTION. The U49 whisper
+ * semantics survive byte-identically (hover-only, 0.85 reveal, space
+ * reserved inline — no layout shift); the QUERY rows keep their
+ * two-line shape (the snippet line is content, U33's own rule).
  */
 "use client";
 
@@ -191,10 +207,10 @@ const { digits } = useLocale();
       <span
         className="flex min-w-0 flex-1 flex-col"
         style={{
-          /* §129 R5: the tree's taller rows carried a 4px inner gap; UX
-             Round 5 (U49, the owner's "bring them closer") halves it to
-             2px so the hover-revealed meta line hugs the name line (the
-             flat row keeps its tighter 2px rhythm — one rule now). */
+          /* The column's 2px inner rhythm — the FLAT QUERY rows' two
+             lines (U33's name + snippet) own it now; the tree rows are
+             ONE line since HOTFIX U58 (the demotion second line that
+             pushed the name off the icon's midline is retired). */
           gap: "calc(var(--space-1) / 2)",
           minWidth: 0,
         }}
@@ -232,31 +248,56 @@ const { digits } = useLocale();
               row.name
             )}
           </span>
-          {/* U7 (UX Round 2, S2): the shared chip rides the NAME line
-              only in the flat BROWSE rows (byte-identical today's shape);
-              tree rows demote it to the second line below — and UX Round
-              3 S4 M3 demotes it in the flat QUERY rows too (the VLM re-
-              check at the DEFAULT list width caught the live squeeze: a
-              name + shared chip + match label over the line's budget
-              truncated the name to "FAKE GI…" — the name owns line 1,
-              the chip moves below the snippet/meta line). */}
-          {row.isShared && !tree && !row.match ? (
+          {/* U7 (UX Round 2, S2) demoted the chip to a second line on
+              tree rows; HOTFIX U58 (2026-12-22) SUPERSEDED that — the
+              reserved second line pushed the name ~8px off the icon's
+              midline, so the chip rides the name line in BOTH browse
+              homes (flat + tree, the flat row's own shape since S2).
+              An active state is information, not noise (the pinned
+              star's own rule) — always visible, never whispered. The
+              QUERY rows keep the UX Round 3 S4 M3 demotion below (the
+              §144 squeeze). */}
+          {row.isShared && !row.match ? (
             <SharedChip t={t} />
           ) : null}
-          {/* UX Round 4 S2 (U37): the browse rows' second line moves
-              INLINE with the name — the meta (folder · tags) trails the
-              name (and the shared chip when present) on ONE line at the
-              11px muted tier, marginInlineStart space-2 (literally
-              "closer to the heading"), truncating FIRST via the high
-              shrink weight — so the single line centers on the icon's
-              midline BY CONSTRUCTION (the gg.png find: the two-line
-              stack centered as a block and rode the title ~7px high).
-              Flat BROWSE rows only — tree rows keep the U7/§129 R5
-              demotion second line, query rows keep U33's two-line shape
-              (the snippet line is content). */}
-          {!tree && !row.match && row.meta !== "" ? (
+          {/* HOTFIX U58: the tree group's count rides INLINE after the
+              name — the folder rows' own "· N entries" idiom, mirrored
+              (the middot is punctuation only, aria-hidden like the
+              folder row's own) — as a reserved-width clavis-row-meta
+              whisper (U49's hover-only semantics byte-identical; the
+              reveal paints in place, no layout shift). The count never
+              yields (shrink 0, nowrap) — the name truncates around it,
+              exactly like the folder rows above. */}
+          {tree && row.kind === "group" ? (
             <span
-              className="truncate t-muted"
+              className="t-muted clavis-row-meta"
+              dir="auto"
+              style={{
+                fontSize: "var(--text-2xs)",
+                lineHeight: "var(--leading-2xs)",
+                flexShrink: 0,
+                whiteSpace: "nowrap",
+              }}
+            >
+              <span aria-hidden>·</span>{" "}
+              {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
+            </span>
+          ) : null}
+          {/* UX Round 4 S2 (U37): the browse rows' meta rides INLINE with
+              the name — the meta (folder · tags) trails the name (and the
+              shared chip when present) on ONE line at the 11px muted
+              tier, marginInlineStart space-2 (literally "closer to the
+              heading"), truncating FIRST via the high shrink weight — so
+              the single line centers on the icon's midline BY
+              CONSTRUCTION (the gg.png find: the two-line stack centered
+              as a block and rode the title ~7px high). HOTFIX U58: the
+              TREE rows join this inline shape — their meta keeps U49's
+              hover whisper (clavis-row-meta; the flat rows' inline meta
+              stays always-visible, byte-identical); the QUERY rows keep
+              U33's two-line shape (the snippet line is content). */}
+          {!row.match && row.meta !== "" ? (
+            <span
+              className={`truncate t-muted${tree ? " clavis-row-meta" : ""}`}
               dir="auto"
               style={{
                 fontSize: "var(--text-2xs)",
@@ -321,32 +362,6 @@ const { digits } = useLocale();
               <SharedChip t={t} />
             ) : null}
           </span>
-        ) : tree && (row.kind === "group" || row.isShared) ? (
-          /* U7 (UX Round 2, S2): the tree row's demoted second line — the
-             group's count ("2 items" / "document · 120 chars") and the
-             shared item's chip move OFF the name's line so a two-word
-             name owns it at every depth. Flat rows keep today's shapes
-             byte-identical (the branches below).
-             UX Round 5 (U49): the whole second line is a HOVER WHISPER —
-             clavis-row-meta (globals.css) keeps it transparent at idle
-             (space reserved, no layout shift) and reveals it at a
-             lighter 0.85 on row hover/focus-within/selection. */
-          <span
-            className="flex min-w-0 items-center clavis-row-meta"
-            style={{ gap: "var(--space-2)", fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)" }}
-          >
-            {row.meta !== "" ? (
-              <span className="truncate t-muted">{row.meta}</span>
-            ) : null}
-            {row.kind === "group" ? (
-              <span className="t-muted" style={{ flexShrink: 0 }}>
-                {row.isDocument ? t.common.docCount(row.docChars ?? 0) : t.common.itemsCount(row.memberCount ?? 0)}
-              </span>
-            ) : null}
-            {row.isShared ? (
-              <SharedChip t={t} />
-            ) : null}
-          </span>
         ) : row.kind === "group" && !tree && row.match ? (
           /* UX Round 3 S4: a QUERY group row with NO snippet (a pure name
              match) still re-homes its count to the second line's end —
@@ -379,17 +394,6 @@ const { digits } = useLocale();
               </span>
             ) : null}
             <SharedChip t={t} />
-          </span>
-        ) : row.meta !== "" && tree ? (
-          /* UX Round 4 S2 (U37): the plain second-line meta is the TREE
-              rows' home now — the flat browse rows' meta moved INLINE with
-              the name (the branch above), so a flat row never renders a
-              second line for its meta; the tree rows keep the demotion
-              shape at the 11px tier. UX Round 5 (U49): the line rides the
-              same clavis-row-meta hover whisper as the group count line
-              above — hidden at idle, revealed lighter on engagement. */
-          <span className="truncate t-muted clavis-row-meta" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)" }}>
-            {row.meta}
           </span>
         ) : null}
       </span>
