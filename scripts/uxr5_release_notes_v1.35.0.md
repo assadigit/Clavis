@@ -1,17 +1,25 @@
-# v1.35.0 release notes — TO FLY (the S6 flight draft, 2026-12-22)
+# v1.35.0 release notes — FLOWN (the S6 flight record, 2026-12-22)
 
-> **FLIGHT STATUS (2026-12-22, the S6 flight prep — TO FLY, read me first):**
-> The stamp script (`scripts/uxr5_version_stamp.py`, the §125 byte-safe
-> pattern) is ready; this notes draft is paste-ready, carrying the owner's
-> (A) answer (the 0.85 whisper stays). TO FLY: run the stamp script on a
-> clean tree → the FULL gate set on the stamped tree → commit + push the
-> stamp (CI green) → the annotated tag v1.35.0 (the doubled-word check
-> clean) → push the tag → the Release workflow green → byte-verify both
-> artifacts against GitHub's own digests → patch the release title + the
-> body below via the API → `releases/latest` → v1.35.0 → flip this block
-> to the flight record → the ledgers (CHANGELOG S6, DECISIONS §159, the
-> HANDOFF round-close block). The standing owner-verify items from
-> v1.33.0/v1.32.0 ride the device checklist below.
+> **FLIGHT STATUS (2026-12-22, the flight record — FLOWN, read me first):**
+> **v1.35.0 IS LIVE** (Release 492678913, releases/latest → v1.35.0). The
+> flight, in order: the five-place stamp applied FRESH via
+> `scripts/uxr5_version_stamp.py` on a clean tree with the FULL gate set
+> green on the stamped tree (tsc+vite, vitest 671/671, token lint, contrast
+> 53/53, string lint 106/0, gofmt, go vet host + GOOS=windows, go test
+> ./internal/... 10/10, the PE32+ GUI cross-build — go 1.27.5 re-fetched
+> per §143) → the stamp commit 94db535 pushed, CI GREEN (the run's Go +
+> Frontend jobs both success) → the annotated tag v1.35.0 at 94db535 (the
+> doubled-word check clean) pushed → the Release workflow GREEN (run
+> 51041368140) → both artifacts re-downloaded and byte-verified against
+> GitHub's own digests (Clavis-Portable-1.35.0.exe 14,584,832 bytes sha256
+> b5b4be22…d5caa7, PE32+ GUI x86-64 verified on the re-downloaded file;
+> Clavis-Setup-1.35.0.exe 8,041,371 bytes sha256 609e2c48…cb113b) → the
+> release title + the body below patched via the API → releases/latest →
+> v1.35.0. The ledgers (CHANGELOG S6, DECISIONS §159, the HANDOFF
+> round-close block) landed on the same window. The round is CLOSED: all
+> nine asks (U49–U57) live in v1.35.0. The owner's A/B answers are on
+> record: (A) "it's okay" — the 0.85 whisper keeps its lightness (the AA
+> lever stays one line in globals.css); (B) "release" — this flight.
 
 ---
 
