@@ -18,7 +18,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, Layers, MoreHorizontal, Plus, Shapes, Smile, Trash2 } from "lucide-react";
+import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, Layers, MoreHorizontal, Plus, Star, Sticker, Trash2 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
 import { parseCredentialBlock } from "@/lib/clavis/dotenv";
@@ -26,10 +26,9 @@ import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, Group } from "@/lib/clavis/types";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
-import { allTags, formatDateTime, groupMemberKeys, sharedCountMap } from "./derive";
+import { allTags, formatDateTime, formatSavedStamp, groupMemberKeys, sharedCountMap } from "./derive";
 import { DocumentPanel } from "./group-editor/document-panel";
-import { EmojiPanel } from "./editors/emoji-picker";
-import { IconPicker } from "./editors/icon-picker";
+import { EntryIconPicker, EntryIconPickerTrigger } from "./editors/entry-icon-picker";
 import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
 import { InlineTitle } from "./editors/inline-title";
 import { GroupMemberRow } from "./group-editor/group-member-row";
@@ -151,11 +150,10 @@ export function GroupEditor(props: GroupEditorProps) {
   /* Payload for the manual-copy fallback dialog (only set when the platform
      copy failed and the exact text has been fetched). */
   const [manualText, setManualText] = useState<string | null>(null);
-  /* §128 W5: the header tile's emoji picker (the rich-text editor's panel,
-     reused at the entry level — pick sets the draft, None clears it). */
+  /* §128 W5 planted the emoji panel's open state; UX Round 5 (U53)
+     collapsed the two pickers into ONE unified panel — this is its open
+     state (the Emoji|Icon choice lives inside the panel itself). */
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
-  /* U21: the curated icon pack's panel — one picker open at a time. */
-  const [iconPackOpen, setIconPackOpen] = useState(false);
   /* U23 (UX Round 3 S1): the discrete-change save-confirm — the snapshot
      holds the draft EXACTLY as it was before the discrete change, so
      Cancel reverts exactly that change (never the whole draft). */
@@ -317,6 +315,36 @@ export function GroupEditor(props: GroupEditorProps) {
     }
   }
 
+  /* UX Round 5 (U52, the owner's ask): the document copy, lifted out of
+     the document panel — the HEADER's corner button calls it now. The
+     verb, the privacy seam and the fallback are the panel's retired big
+     button's own bytes: backend-side copy (the §5.2 privacy formats when
+     the document is secret; rich documents are stripped to plain text),
+     and a failed platform copy falls back to the fetched document in the
+     manual-copy modal (this editor's own manualText seam). */
+  async function copyDocument() {
+    if (!group) return;
+    const res = await call("copy", { kind: "group", id: group.id });
+    if (res.ok && res.copied) {
+      /* §129 R1b: one voice — the note replaces the label on a secret
+         copy; a plain copy keeps its entry label (the panel's shape). */
+      toast.success(
+        res.containsSecret
+          ? t.copy.copiedSecretNote
+          : res.lineCount != null
+            ? t.copy.copiedEntryLines(group.name, res.lineCount)
+            : t.copy.copiedEntry(group.name)
+      );
+      return;
+    }
+    const doc = await call("getGroupDocument", { id: group.id });
+    if (doc.ok && typeof doc.document === "string") {
+      setManualText(doc.document);
+    } else {
+      toast.error(t.copy.failed);
+    }
+  }
+
   async function copyGroupMarkdown() {
     if (!group) return;
     /* "Copy all as markdown" (§40 nice-to-have): the Clavis-markdown export
@@ -347,36 +375,17 @@ export function GroupEditor(props: GroupEditorProps) {
     >
       <header className="flex items-center" style={{ gap: "var(--space-3)" }}>
         <EntryTile kind="group" isSecret={false} icon={draft.icon} iconName={draft.iconName} lg />
-        <button
-          type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable"
-          onClick={() => {
-            setIconPickerOpen((v) => !v);
-            if (iconPackOpen) setIconPackOpen(false);
-          }}
-          aria-label={t.editorFields.icon}
-          title={draft.icon === "" ? t.editorFields.iconChangeHint : `${t.editorFields.iconChangeHint} — ${t.editorFields.icon}: ${draft.icon}`}
+        {/* UX Round 5 (U53): the ONE icon trigger — the retired Smile +
+            Shapes pair collapsed into it; the panel below carries the
+            Emoji|Icon choice first, then the chosen grid. */}
+        <EntryIconPickerTrigger
+          onClick={() => setIconPickerOpen((v) => !v)}
+          ariaLabel={t.editorFields.icon}
+          title={t.editorFields.iconPickHint}
           disabled={readOnly}
-          style={{ padding: "var(--space-1)", flexShrink: 0 }}
         >
-          <Ix icon={Smile} size="sm" />
-        </button>
-        {/* U21: the curated icon pack's trigger (Shapes) — mutually
-            exclusive with the emoji panel. */}
-        <button
-          type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable"
-          onClick={() => {
-            setIconPackOpen((v) => !v);
-            if (iconPickerOpen) setIconPickerOpen(false);
-          }}
-          aria-label={t.iconPicker.pickTitle}
-          title={draft.iconName === "" ? t.iconPicker.pickTitle : `${t.iconPicker.pickTitle}: ${draft.iconName}`}
-          disabled={readOnly}
-          style={{ padding: "var(--space-1)", flexShrink: 0 }}
-        >
-          <Ix icon={Shapes} size="sm" />
-        </button>
+          <Ix icon={Sticker} size="sm" />
+        </EntryIconPickerTrigger>
         {/* S7 (the S6-scoped decision the last session left here): the
             group/document sidebar title adopts editors/inline-title.tsx —
             the SAME click-to-edit affordance the item sidebar has (one
@@ -397,44 +406,70 @@ export function GroupEditor(props: GroupEditorProps) {
           renameHint={t.common.rename}
           requiredError={t.groupEditor.nameRequired}
         />
-      </header>
-      {iconPickerOpen ? (
-        <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          <EmojiPanel
-            onInsert={(emoji) => applyDiscrete((d) => ({ ...d, icon: emoji }))}
-            onClose={() => setIconPickerOpen(false)}
-            embed
+        {/* UX Round 5 (U52 + U56, the owner's asks): the header's RIGHT
+            corner carries the document copy — relocated from the panel's
+            middle, a compact glass shape (the retired panel button was the
+            big primary CTA) — with the Favorites star beside it (the
+            retired "Add to favorites" toggle's verb as one glyph, the
+            row-list star's own shape). The title's content basis pushes
+            this cluster to the row's end ("Item heading [buttons]"). */}
+        {mode === "edit" && group && isDocumentGroup(group) ? (
+          <Btn
+            variant="glass"
+            icon={Copy}
+            onClick={() => void copyDocument()}
+            disabled={readOnly}
+            title={t.docPanel.copyPlainTitle}
+            ariaLabel={t.docPanel.copyEntire}
+            style={{
+              padding: "var(--space-1) var(--space-2)",
+              minHeight: 0,
+              fontSize: "var(--text-xs)",
+              flexShrink: 0,
+              marginInlineStart: "var(--space-1)",
+              color: "var(--color-accent-text)",
+            }}
           />
-          <button
-            type="button"
-            className="clavis-btn clavis-btn-ghost clavis-focusable"
-            onClick={() => {
-              applyDiscrete((d) => ({ ...d, icon: "" }));
-              setIconPickerOpen(false);
-            }}
-            style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
-          >
-            <span aria-hidden>✕</span>
-            {t.editorFields.iconNone}
-          </button>
-        </div>
-      ) : null}
-      {iconPackOpen ? (
-        <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          <IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />
-          <button
-            type="button"
-            className="clavis-btn clavis-btn-ghost clavis-focusable"
-            onClick={() => {
-              applyDiscrete((d) => ({ ...d, iconName: "" }));
-              setIconPackOpen(false);
-            }}
-            style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
-          >
-            <span aria-hidden>✕</span>
-            {t.iconPicker.clear}
-          </button>
-        </div>
+        ) : null}
+        <button
+          type="button"
+          className="clavis-btn clavis-btn-ghost clavis-focusable"
+          role="switch"
+          aria-checked={draft.pinned}
+          aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}
+          title={draft.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
+          disabled={readOnly}
+          onClick={() => applyDiscrete((d) => ({ ...d, pinned: !d.pinned }))}
+          style={{
+            padding: "var(--space-1)",
+            flexShrink: 0,
+            color: draft.pinned ? "var(--color-active-icon)" : "var(--text-muted)",
+          }}
+        >
+          <Ix icon={Star} size="sm" fill={draft.pinned ? "var(--color-active-icon)" : undefined} />
+        </button>
+      </header>
+      {/* UX Round 5 (U53): the ONE picker panel in flow under the header —
+          the Emoji|Icon choice rides its top; a pick (or the clear) commits
+          through the same applyDiscrete gate and closes it. The pick is
+          EXCLUSIVE: an emoji retires the icon name and vice versa (the
+          entry carries ONE lead glyph — EntryTile's order). */}
+      {iconPickerOpen ? (
+        <EntryIconPicker
+          initialKind={draft.iconName !== "" ? "icon" : "emoji"}
+          onPickEmoji={(emoji) => {
+            applyDiscrete((d) => ({ ...d, icon: emoji, iconName: "" }));
+            setIconPickerOpen(false);
+          }}
+          onPickIcon={(name) => {
+            applyDiscrete((d) => ({ ...d, iconName: name, icon: "" }));
+            setIconPickerOpen(false);
+          }}
+          onClear={() => {
+            applyDiscrete((d) => ({ ...d, icon: "", iconName: "" }));
+            setIconPickerOpen(false);
+          }}
+        />
       ) : null}
       {mode === "edit" && group ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
@@ -455,35 +490,36 @@ export function GroupEditor(props: GroupEditorProps) {
         />
       </div>
 
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>{t.editorFields.category}</FieldLabel>
-        <CategorySelect
-          categoryId={draft.categoryId}
-          onChange={(id) => applyDiscrete((d) => ({ ...d, categoryId: id }))}
-          categories={state.data.categories}
-          call={call}
-          disabled={readOnly}
-        />
+      {/* UX Round 5 (U54, the owner's ask — "[folders] [tags] same row"):
+          the Folder and Tags cells share ONE flex-wrap row, exactly the
+          item editor's own U47 shape (its 44.png find: this editor kept
+          the stacked two-row layout). Each cell stacks its own label above
+          its control; the cells carry the U47 token min-widths and the row
+          WRAPS to stacked below the floor (the detail column is
+          user-resizable). The discrete-save triggers (category select, tag
+          add/remove) are unchanged. */}
+      <div className="flex flex-wrap" style={{ gap: "var(--space-2)" }}>
+        <div className="flex flex-col" style={{ gap: "var(--space-1)", flex: "0 1 calc(var(--space-6) * 3.5)", minWidth: "calc(var(--space-6) * 3)" }}>
+          <FieldLabel>{t.editorFields.category}</FieldLabel>
+          <CategorySelect
+            categoryId={draft.categoryId}
+            onChange={(id) => applyDiscrete((d) => ({ ...d, categoryId: id }))}
+            categories={state.data.categories}
+            call={call}
+            disabled={readOnly}
+          />
+        </div>
+        <div className="flex flex-col" style={{ gap: "var(--space-1)", flex: "1 1 0%", minWidth: "calc(var(--space-6) * 4)" }}>
+          <FieldLabel>{t.editorFields.tags}</FieldLabel>
+          <TagInput
+            value={draft.tags}
+            onChange={(tags) => applyDiscrete((d) => ({ ...d, tags }))}
+            suggestions={allTags(state.data)}
+            disabled={readOnly}
+            id="clavis-group-tags"
+          />
+        </div>
       </div>
-
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <FieldLabel>{t.editorFields.tags}</FieldLabel>
-        <TagInput
-          value={draft.tags}
-          onChange={(tags) => applyDiscrete((d) => ({ ...d, tags }))}
-          suggestions={allTags(state.data)}
-          disabled={readOnly}
-          id="clavis-group-tags"
-        />
-      </div>
-
-      <Toggle
-        checked={draft.pinned}
-        onChange={(v) => applyDiscrete((d) => ({ ...d, pinned: v }))}
-        label={t.editorFields.pinned}
-        note={t.editorFields.pinnedNote}
-        disabled={readOnly}
-      />
 
       {mode === "edit" && group && isDocumentGroup(group) ? (
         /* MODE 1 — whole-document group: one prominent Copy button, stats,
@@ -666,8 +702,6 @@ export function GroupEditor(props: GroupEditorProps) {
                 label={t.editorFields.secret}
                 note={t.groupEditor.docSecretNote}
                 disabled={readOnly}
-                /* UX Round 4 S4 (U45): the secret family's light-red on-fill. */
-                variant="secret"
               />
             </>
           )}
@@ -736,7 +770,10 @@ export function GroupEditor(props: GroupEditorProps) {
                 style={{ gap: "var(--space-1)", fontSize: "var(--text-sm)" }}
               >
                 <Ix icon={Check} size="sm" style={{ width: "var(--text-sm)", height: "var(--text-sm)" }} />
-                {t.common.saved}
+                {/* UX Round 5 (U57): the group editor's quiet Saved line
+                    carries the same stamp — the group's own updatedAt, the
+                    item editor's new shape. */}
+                {t.common.savedAt(formatSavedStamp(group?.updatedAt ?? ""))}
               </span>
             )
           ) : null}

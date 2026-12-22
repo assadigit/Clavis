@@ -261,6 +261,21 @@ export function formatDateTime(iso: string): string {
   });
 }
 
+/** UX Round 5 (U57, the owner's ask — "Saved 4:02 AM, Thu, Aug 2026"):
+ * the stamp the editors' quiet Saved line carries. formatDateTime's shape
+ * ("Aug 22, 2026, 04:02 AM") gains the weekday and drops the leading zero
+ * clock; the exact order follows the user's own example — time first,
+ * weekday, month, year. Locale-aware like its sibling (the fa locale's
+ * stamp renders its own calendar words through the same Intl path). */
+export function formatSavedStamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const time = d.toLocaleString(undefined, { hour: "numeric", minute: "2-digit" });
+  const day = d.toLocaleString(undefined, { weekday: "short" });
+  const date = d.toLocaleString(undefined, { month: "short", year: "numeric" });
+  return `${time}, ${day}, ${date}`;
+}
+
 /** True when a value is a plain http(s) URL (one token, no whitespace) —
  *  revealed values that match render as clickable links (§40 nice-to-have).
  *  Everything else (ftp:, javascript:, multi-line text) is deliberately NOT

@@ -3,11 +3,12 @@
  * DECISIONS.md §40; dual-mode since v1.15.0, §57).
  *
  * MODE 1 "Paste whole document": the group IS one verbatim pasted file.
- * This panel shows the ONE prominent Copy button that hands back the
- * document as clean PLAIN text (backend-side copy with the §5.2 privacy
- * formats; rich documents are stripped to their words by the backend), the
- * size stats, the Secret toggle (clipboard-history exclusion) and the
- * editor that saves over the stored document byte-exact.
+ * This panel shows the size stats, the Secret toggle (clipboard-history
+ * exclusion) and the editor that saves over the stored document
+ * byte-exact. UX Round 5 (U52, the owner's ask): the ONE prominent Copy
+ * button RELOCATED to the group editor header's right corner (a compact
+ * glass shape) — its verb, the §5.2 privacy seam and its manual-copy
+ * fallback now live in the group editor's own copyDocument.
  *
  * v1.15.0: the editor is dual-mode — the plain byte-exact TextArea, or the
  * rich WYSIWYG editor (Bold/Italic/Emoji/Alignment…). The mode lives in the
@@ -28,18 +29,16 @@
  * is gone. An EMPTY document group opens ready to receive the paste — the
  * caret waits in the empty plain editor, the placeholder visible. The §57
  * mode toggle and the byte-exact save contract are untouched; a failed
- * fetch degrades to the reveal-era closed panel (Copy/stats/toggle + the
- * stored hint), never a dead editor.
+ * fetch degrades to the reveal-era closed panel (stats/toggle + the stored hint), never a dead editor (U52: the Copy now lives in the editor header).
  */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Copy, FileText, Maximize2, Save, X } from "lucide-react";
+import { FileText, Maximize2, Save, X } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { Group } from "@/lib/clavis/types";
-import { ManualCopyModal } from "../manual-copy-modal";
 import { Ix } from "../icons";
 import { Btn, FieldHint, Modal, TextArea, Toggle } from "../ui-bits";
 import { DocModeToggle, type DocMode } from "../editors/doc-mode-toggle";
@@ -73,7 +72,6 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
      paint already speaks it. */
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [manual, setManual] = useState<string | null>(null);
   /* v1.15.0 (§57): the rich → plain formatting-loss guard. */
   const [confirmStrip, setConfirmStrip] = useState(false);
   const editRequestId = useRef(0);
@@ -103,30 +101,6 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
       }
     })();
   }, [group.id, call]);
-
-  async function copyDocument() {
-    /* Backend-side copy: the document's bytes never enter the webview on
-       the success path; the §5.2 privacy formats apply when Secret is on.
-       Rich documents are stripped to plain text by the backend (§57).
-       §129 R1b: one voice — the note replaces the label on a secret
-       copy; a plain copy keeps its entry label. */
-    const res = await call("copy", { kind: "group", id: group.id });
-    if (res.ok && res.copied) {
-      toast.success(
-        res.containsSecret
-          ? t.copy.copiedSecretNote
-          : res.lineCount != null
-            ? t.copy.copiedEntryLines(group.name, res.lineCount)
-            : t.copy.copiedEntry(group.name)
-      );
-      return;
-    }
-    /* Fallback: fetch the exact payload and hand it over pre-selected. */
-    const doc = await call("getGroupDocument", { id: group.id });
-    if (doc.ok && typeof doc.document === "string") {
-      setManual(doc.document);
-    }
-  }
 
   /* U29: the editor stays open — Cancel resets the draft to the stored
      baseline (the mode rides the draft string, so it resets with it);
@@ -195,17 +169,6 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
 
   return (
     <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.docPanel.storedAria}>
-      {/* THE copy button — one prominent affordance for the whole payload. */}
-      <Btn
-        variant="primary"
-        icon={Copy}
-        label={t.docPanel.copyDocument}
-        onClick={() => void copyDocument()}
-        disabled={readOnly}
-        title={t.docPanel.copyPlainTitle}
-        ariaLabel={t.docPanel.copyEntire}
-        style={{ alignSelf: "flex-start", minWidth: "calc(var(--space-6) * 8)" }}
-      />
       {/* S7 + U29: the panel-level hint row renders only while the editor
           area does NOT (a failed fetch) — the editor carries its own mode
           hint directly under the text area, and for a rich document the
@@ -242,8 +205,6 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         label={t.editorFields.secret}
         note={t.groupEditor.docSecretNote}
         disabled={readOnly}
-        /* UX Round 4 S4 (U45): the secret family's light-red on-fill. */
-        variant="secret"
       />
 
       {/* U29: the editor renders immediately — the mount fetch seeds it.
@@ -325,12 +286,6 @@ export function DocumentPanel({ group, call, readOnly, docChars, docLines, onOpe
         </div>
       ) : null}
 
-      <ManualCopyModal
-        open={manual !== null}
-        title={t.manualCopy.withName(group.name)}
-        text={manual ?? ""}
-        onClose={() => setManual(null)}
-      />
       <Modal
         open={confirmStrip}
         onClose={() => setConfirmStrip(false)}

@@ -233,21 +233,25 @@ describe("U21 the editors' icon pack pickers", () => {
       expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
     });
 
-    /* The pack's own trigger — "Pick an icon", distinct from the emoji
-       trigger's "Icon" (the two icon-only buttons never collide). */
-    await user.click(screen.getByRole("button", { name: "Pick an icon" }));
+    /* UX Round 5 (U53): the ONE trigger ("Icon") opens the unified panel;
+       the Emoji|Icon choice rides its top — switch to the icon kind, then
+       the pack's own tabs appear. */
+    await user.click(screen.getByRole("button", { name: "Icon" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
+    await user.click(screen.getByRole("radio", { name: "Icon" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: "Food & drink" })).toBeTruthy());
     await user.click(screen.getByRole("option", { name: "Carrot icon" }));
 
     /* The pick lands in the draft — the header tile swaps to the lucide
-       glyph (the tile chain renders svg, not the emoji span). The panel
-       STAYS OPEN on a pick (live preview while browsing — unlike the
-       emoji panel's close-on-insert), so the Remove affordance is already
-       in the DOM: clear straight from the open panel. */
+       glyph (the tile chain renders svg, not the emoji span). A pick
+       CLOSES the unified panel (the emoji beat, now the icon's too — one
+       consistent behavior), so the clear reopens first. */
     await waitFor(() => {
       expect(container.querySelector(".clavis-icon-tile[data-lg='true'] svg.lucide-carrot")).toBeTruthy();
     });
+    expect(screen.queryByRole("tab", { name: "Food & drink" })).toBeNull();
 
+    await user.click(screen.getByRole("button", { name: "Icon" }));
     await user.click(screen.getByRole("button", { name: "Remove icon" }));
     await waitFor(() => {
       expect(container.querySelector(".clavis-icon-tile[data-lg='true'] .clavis-icon-emoji")).toBeNull();
@@ -272,7 +276,9 @@ describe("U21 the editors' icon pack pickers", () => {
         onCancelCreate={vi.fn()}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Pick an icon" }));
+    /* UX Round 5 (U53): the unified panel — trigger, then the icon kind. */
+    await user.click(screen.getByRole("button", { name: "Icon" }));
+    await user.click(screen.getByRole("radio", { name: "Icon" }));
     await user.type(screen.getByLabelText("Search icons by name"), "Rocket");
     await user.click(screen.getByRole("option", { name: "Rocket icon" }));
     await waitFor(() => {
@@ -304,7 +310,8 @@ describe("U21 the editors' icon pack pickers", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
     });
-    await user.click(screen.getByRole("button", { name: "Pick an icon" }));
+    await user.click(screen.getByRole("button", { name: "Icon" }));
+    await user.click(screen.getByRole("radio", { name: "Icon" }));
     await user.click(screen.getByRole("option", { name: "Carrot icon" }));
     /* U23 (UX Round 3 S1): the icon pick is a DISCRETE control — the
        compact save-confirm fires; its Save runs the same save() path. */
@@ -445,14 +452,21 @@ describe("U21 source pins", () => {
 
     const css = read("../../../src/globals.css");
     expect(css).toContain('.clavis-emoji-panel[data-embed="true"]');
+    /* UX Round 5 (U53): the embed wiring lives in ONE place now — the
+       unified panel renders BOTH pickers with embed (the heal's contract,
+       kept), and both editors render the unified panel in flow (the item
+       editor twice: inline + modal). */
+    const pickerSrc = read("./editors/entry-icon-picker.tsx");
+    expect(pickerSrc).toContain("<EmojiPanel onInsert={onPickEmoji} onClose={() => undefined} embed />");
+    expect(pickerSrc).toContain("<IconPicker onPick={onPickIcon} embed />");
     const itemSrc = read("./item-editor.tsx");
-    expect(itemSrc.match(/<EmojiPanel\n/g)?.length).toBe(2);
-    expect(itemSrc.match(/onClose=\{\(\) => setIconPickerOpen\(false\)\}\n\s+embed/g)?.length).toBe(2);
+    expect(itemSrc.match(/<EntryIconPicker\n/g)?.length).toBe(2);
     const groupSrc = read("./group-editor.tsx");
-    expect(groupSrc).toContain("onClose={() => setIconPickerOpen(false)}\n            embed");
+    expect(groupSrc.match(/<EntryIconPicker\n/g)?.length).toBe(1);
     /* U23 (UX Round 3 S1): the onPick wiring routes through the discrete
        gate now (applyDiscrete); the in-flow embed contract is unchanged. */
-    expect(groupSrc).toContain("<IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />");
+    expect(itemSrc).toContain("onPickIcon={(name) => {");
+    expect(groupSrc).toContain("onPickIcon={(name) => {");
   });
 
   it("the generators' curation table matches the spec's categories", () => {

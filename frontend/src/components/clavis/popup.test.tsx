@@ -83,6 +83,7 @@ function setup(overrides: Partial<Parameters<typeof Popup>[0]> = {}) {
   const onHide = vi.fn();
   const onOpenManagerNewItem = vi.fn();
   const onOpenManager = vi.fn();
+  const onOpenEntry = vi.fn();
   const onReportSelection = vi.fn();
   const view = render(
     <Popup
@@ -92,13 +93,14 @@ function setup(overrides: Partial<Parameters<typeof Popup>[0]> = {}) {
       call={call}
       onOpenManagerNewItem={onOpenManagerNewItem}
       onOpenManager={onOpenManager}
+      onOpenEntry={onOpenEntry}
       onReportSelection={onReportSelection}
       fill
       {...overrides}
     />,
   );
   const input = screen.getByLabelText("Search Clavis");
-  return { call, onHide, onOpenManagerNewItem, onOpenManager, onReportSelection, input, container: view.container };
+  return { call, onHide, onOpenManagerNewItem, onOpenManager, onOpenEntry, onReportSelection, input, container: view.container };
 }
 
 beforeEach(() => {

@@ -264,7 +264,7 @@ describe("§128 W5 editors' icon pickers", () => {
     });
   });
 
-  it("the None affordance clears a picked icon back to the type glyph", async () => {
+  it("the clear affordance (UX Round 5 U53's unified panel) removes a picked icon back to the type glyph", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const it = fakeItem({ icon: "🔑" });
     const st = state([it]);
@@ -291,7 +291,9 @@ describe("§128 W5 editors' icon pickers", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Icon" }));
-    await user.click(screen.getByRole("button", { name: "None" }));
+    /* UX Round 5 (U53): the unified panel's one clear — "Remove icon"
+       (the retired "None" was the emoji panel's own label). */
+    await user.click(screen.getByRole("button", { name: "Remove icon" }));
     await waitFor(() => {
       /* Cleared: no emoji span, the type glyph is back. */
       expect(container.querySelector(".clavis-icon-tile[data-lg='true'] .clavis-icon-emoji")).toBeNull();

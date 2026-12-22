@@ -253,6 +253,17 @@ html.clavis-root body {
   line-height: var(--leading-2xs);
   min-width: 0;
 }
+/* UX Round 5 (U55, the owner's ask): the pair's unfilled side is a button
+   you cannot SEE — plain text on the panel with no chrome. Both halves
+   carry the active family's light-blue hairline border so the segmented
+   control reads as two buttons on every surface (the active half keeps
+   its --color-active-soft fill; the quiet half is now bounded). The
+   compound selector out-ranks the base .clavis-btn's transparent border
+   shorthand later in this file. The pastel border is the mode-state
+   family's own strong tint — the same step the active chip's hover rides. */
+.clavis-btn.clavis-mode {
+  border-color: var(--color-active-soft-strong);
+}
 .clavis-mode[aria-checked="true"] {
   /* UX Round 3 S3 (U26): the pressed document mode rides the pastel
      active family (a mode is ON), not the selected-row fill. */
@@ -579,6 +590,24 @@ html.solid .clavis-btn-glass:hover {
 .clavis-row-rare[aria-checked="true"] {
   opacity: 1; /* the favorited state — visible always */
   pointer-events: auto;
+}
+
+/* ---- UX Round 5 (U49): the tree rows' META line — the owner's ask: ----
+   ---- the "document · N chars" / folder·tags counts must whisper. The ----
+   ---- line stays in the row's box (space reserved — the S5 no-layout-
+   ---- shift mandate) but rides opacity 0 at idle, revealed at a LIGHTER
+   ---- 0.85 muted on the same engagement set the rare actions use (row
+   ---- hover, focus-within so the tree's arrow-key walk paints it too,
+   ---- and selection). The reveal itself carries the owner's "lower
+   ---- opacity" — the text never renders at full muted strength. ---- */
+.clavis-row-meta {
+  opacity: 0;
+  transition: opacity var(--motion-toast) var(--ease);
+}
+.glass-row:hover .clavis-row-meta,
+.glass-row:focus-within .clavis-row-meta,
+.glass-row[data-selected="true"] .clavis-row-meta {
+  opacity: 0.85;
 }
 
 /* ---- Text helpers (tokens only) ---- */

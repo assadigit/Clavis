@@ -128,17 +128,14 @@
 
   /* ---- Controls ---- */
   --control-track: var(--gray-200);              /* unchecked toggle track */
-  /* UX Round 4 S4 (U45, DECISIONS §154): the switch family's own ON
-     fills — a conventional GREEN for every toggle, a LIGHT red for the
-     secret/private family (soft, never the danger red); off-states keep
-     the neutral --control-track above. The knob token re-homes today's
-     knob color (white light / near-black dark) under the family's own
-     name so the knob-vs-track pairs are gated in check-contrast (3:1
-     non-text, WCAG 1.4.11). The VALUES are the phone round's source of
-     truth (the icon-name one-language precedent): the light red rides
-     ONE value in both themes (white knob 3.69:1, dark knob 4.73:1). */
+  /* UX Round 4 S4 (U45, DECISIONS §154) planted the switch family's own
+     tokens; UX Round 5 (U50, DECISIONS §157) RETIRED the secret light-red
+     on-fill at the owner's ask — every ON toggle is the conventional GREEN
+     now, so the family keeps exactly two tokens: the green on-fill and
+     the knob (white light / near-black dark; knob-vs-track pairs are
+     gated in check-contrast at 3:1 non-text, WCAG 1.4.11). Off-states
+     keep the neutral --control-track above. */
   --color-switch-on: var(--green-600);   /* #0C8018 — the success fill's own green; white knob 5.10:1 */
-  --color-switch-secret: #DB5A6C;        /* light red — softer and pinker than the danger solid #CB263A */
   --color-switch-knob: #FFFFFF;
   --divider: var(--gray-100);                    /* hairline between list rows */
   --overlay-scrim: rgba(15, 23, 43, 0.45);       /* behind modals / popup */
@@ -290,13 +287,12 @@ html.solid {
   --solid-border: #3D4756;
 
   --control-track: #3D4756;
-  /* UX Round 4 S4 (U45): the switch family, dark theme — the lightened
-     green fill (the dark success fill's own value; dark knob 12.04:1)
-     and the SAME light red as light (one value both themes — the solid
-     block resolves standalone for check-contrast's parser, the
-     --color-active-icon precedent). */
+  /* UX Round 5 (U50, DECISIONS §157): the dark-theme switch family — the
+     lightened green ON fill alone (the dark success fill's own value;
+     dark knob 12.04:1). The U45 secret light-red died at the owner's ask
+     (green actives everywhere); the block resolves standalone for
+     check-contrast's parser (the --color-active-icon precedent). */
   --color-switch-on: #6BF178;
-  --color-switch-secret: #DB5A6C;
   --color-switch-knob: #121A27;
   --divider: #2C3542;
   --overlay-scrim: rgba(0, 0, 0, 0.55);

@@ -233,6 +233,13 @@ export function PopupRoot() {
             onHide();
             platform.showManager();
           }}
+          onOpenEntry={(sel) => {
+            /* UX Round 5 (U51): the same verb Ctrl+E rides (ManagerOpenEntry
+               emits the selection event AND shows the Manager), reached from
+               the row's own visible affordance. */
+            onHide();
+            platform.managerOpenEntry(sel.kind, sel.id);
+          }}
           onReportSelection={(sel) => {
             selRef.current = sel;
           }}

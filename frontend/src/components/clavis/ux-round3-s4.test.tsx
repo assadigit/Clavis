@@ -320,7 +320,7 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
       <Popup
         open onHide={() => undefined} state={state()}
         call={callWithSnippets(["fake-doc-1"], { "fake-doc-1": DOC_SNIPPET })}
-        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined} onOpenEntry={() => undefined}
         onReportSelection={() => undefined}
         fill
       />,
@@ -351,7 +351,7 @@ describe("UX Round 3 S4 — the Obsidian two-line row (U33)", () => {
       <Popup
         open onHide={() => undefined} state={state()}
         call={callWithSnippets([], {})}
-        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined} onOpenEntry={() => undefined}
         onReportSelection={() => undefined}
         fill
       />,

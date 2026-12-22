@@ -137,11 +137,14 @@ describe("S8 the dark muted lift (the 'dim but legible' note, pinned because AA 
 
 describe("S8 the title ring's clearance (the S6 'tight, not overlapping' note)", () => {
   it("both header buttons flanking the S6 title gain a constant --space-1 margin", async () => {
-    const src = await read("src/components/clavis/item-editor.tsx");
-    /* The icon-picker button (left flank, marginInlineEnd). */
-    expect(src).toMatch(
+    /* UX Round 5 (U53): the left flank is the ONE unified trigger now —
+       the margin rides entry-icon-picker.tsx's trigger (both editors share
+       it, one definition). */
+    const pickerSrc = await read("src/components/clavis/editors/entry-icon-picker.tsx");
+    expect(pickerSrc).toMatch(
       /style=\{\{ padding: "var\(--space-1\)", flexShrink: 0, marginInlineEnd: "var\(--space-1\)" \}\}/,
     );
+    const src = await read("src/components/clavis/item-editor.tsx");
     /* The open-full-editor button (right flank, marginInlineStart). U2
        (UX Round 2 S1) reshaped the button into the labeled glass Btn —
        the ring-clearance INTENT is what is pinned now (the constant
@@ -155,7 +158,7 @@ describe("S8 the title ring's clearance (the S6 'tight, not overlapping' note)",
       /style=\{\{ minWidth: 0, marginInlineStart: "var\(--space-1\)" \}\}/,
     );
     /* CRLF self-proof. */
-    const win = crlfProof(src);
+    const win = crlfProof(pickerSrc + src);
     expect(win).toMatch(/marginInlineEnd: "var\(--space-1\)"/);
     expect(win).toMatch(/marginInlineStart: "var\(--space-1\)"/);
   });

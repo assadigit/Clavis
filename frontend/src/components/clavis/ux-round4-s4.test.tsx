@@ -167,61 +167,60 @@ function trackOf(switchBtn: HTMLElement): HTMLElement {
   return switchBtn.querySelector("span[aria-hidden]") as HTMLElement;
 }
 
-describe("U45 — the toggle families (green on; light red for secret)", () => {
+describe("U45 + U50 — the toggle family (EVERY on-toggle speaks the green)", () => {
   it("design-tokens.css carries the switch family in BOTH theme blocks (source-pinned)", async () => {
     const css = await read("src/design-tokens.css");
     for (const s of [css, crlfProof(css)]) {
       expect(s).toMatch(/--color-switch-on:\s*var\(--green-600\);/);
-      expect(s).toMatch(/--color-switch-secret:\s*#DB5A6C;/);
       expect(s).toMatch(/--color-switch-knob:\s*#FFFFFF;/);
-      /* The dark block overrides on + knob, and the light red rides the
-         SAME value (one language, both themes — the solid block resolves
+      /* UX Round 5 (U50, DECISIONS §157): the secret light-red on-fill is
+         RETIRED at the owner's ask — the family keeps exactly two tokens
+         and NO secret value may creep back. */
+      expect(s).not.toMatch(/--color-switch-secret/);
+      /* The dark block overrides on + knob (the solid block resolves
          standalone for the contrast parser). */
       const solid = s.match(/html\.solid\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
       expect(solid).toMatch(/--color-switch-on:\s*#6BF178;/);
-      expect(solid).toMatch(/--color-switch-secret:\s*#DB5A6C;/);
       expect(solid).toMatch(/--color-switch-knob:\s*#121A27;/);
+      expect(solid).not.toMatch(/--color-switch-secret/);
     }
   });
 
-  it("check-contrast's PAIRS grows the four knob-vs-track non-text pairs (51 → 55)", async () => {
+  it("check-contrast carries the two knob-vs-green non-text pairs, and the dead secret pair is gone (55 → 53)", async () => {
     const src = await read("scripts/check-contrast.mjs");
     for (const s of [src, crlfProof(src)]) {
       const pairCount = (s.match(/\{\s*theme:\s*"(?:root|solid)"/g) ?? []).length;
-      expect(pairCount).toBe(55);
+      expect(pairCount).toBe(53);
       expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-on"/);
-      expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-secret"/);
+      expect(s).not.toMatch(/--color-switch-secret/);
     }
   });
 
-  it("the checked track speaks the variant tokens — green default, light red secret; the knob its own token", async () => {
+  it("every checked track speaks the SAME green — secret included; the knob its own token", async () => {
     setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     const secret = screen.getByRole("switch", { name: /Secret/ });
-    expect(trackOf(secret).style.background).toBe("var(--color-switch-secret)");
+    expect(trackOf(secret).style.background).toBe("var(--color-switch-on)");
     const knob = trackOf(secret).querySelector("span") as HTMLElement;
     expect(knob.style.background).toBe("var(--color-switch-knob)");
-    /* A checked DEFAULT toggle (the item is pinned) rides the green — the
-       conventional on-state; the unchecked Shared rides the neutral track. */
-    const pinned = screen.getByRole("switch", { name: /Add to favorites/ });
-    expect(trackOf(pinned).style.background).toBe("var(--color-switch-on)");
     const shared = screen.getByRole("switch", { name: /Shared/ });
     expect(trackOf(shared).style.background).toBe("var(--control-track)");
-    /* The harsh CTA primary blue never paints a switch again. */
-    for (const sw of [secret, pinned, shared]) {
+    /* The harsh CTA primary blue never paints a switch. */
+    for (const sw of [secret, shared]) {
       expect(trackOf(sw).style.background).not.toBe("var(--color-primary)");
     }
   });
 
-  it("the four secret call sites carry variant=\"secret\" (the wiring census, source-pinned)", async () => {
+  it("NO call site carries variant=\"secret\" — the U50 census (source-pinned)", async () => {
     for (const rel of [
       "src/components/clavis/item-editor.tsx",
       "src/components/clavis/group-editor.tsx",
       "src/components/clavis/group-editor/document-panel.tsx",
       "src/components/clavis/group-editor/quick-add-form.tsx",
+      "src/components/clavis/ui/toggle.tsx",
     ]) {
       const src = await read(rel);
-      expect(src, rel).toContain('variant="secret"');
+      expect(src, rel).not.toContain('variant="secret"');
     }
   });
 });

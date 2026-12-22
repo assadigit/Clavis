@@ -159,6 +159,7 @@ function setup(ids: string[] = [], delayMs = 0) {
       call={callSeam(ids, delayMs)}
       onOpenManagerNewItem={onOpenManagerNewItem}
       onOpenManager={onOpenManager}
+      onOpenEntry={vi.fn()}
       onReportSelection={() => undefined}
       fill
     />,
@@ -355,7 +356,7 @@ describe("Popup secret handling — the red line + one-click copy (S4 M3)", () =
           ["fake-item-3", "fake-item-4"],
           { "fake-item-4": { text: "…two teaspoons of cinnamon and a…", ranges: [{ start: 18, end: 26 }] } }
         )}
-        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined} onOpenEntry={() => undefined}
         onReportSelection={() => undefined}
         fill
       />,
@@ -394,7 +395,7 @@ describe("Popup secret handling — the red line + one-click copy (S4 M3)", () =
       <Popup
         open onHide={() => undefined} state={state()}
         call={spy as unknown as CallFn}
-        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined} onOpenEntry={() => undefined}
         onReportSelection={() => undefined} fill
       />,
     );
@@ -417,7 +418,7 @@ describe("Popup secret handling — the red line + one-click copy (S4 M3)", () =
       <Popup
         open onHide={() => undefined} state={state()}
         call={spy as unknown as CallFn}
-        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined} onOpenEntry={() => undefined}
         onReportSelection={() => undefined} fill
       />,
     );

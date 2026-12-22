@@ -285,6 +285,10 @@ describe("S7 — the helper-text reduction does not obscure meaning", () => {
     expect(screen.getByText("Enter saves · Ctrl+Enter adds a line")).toBeTruthy();
     expect(screen.getByText("Masked everywhere")).toBeTruthy();
     expect(screen.getByText("Define once, add to any project")).toBeTruthy();
-    expect(screen.getByText("Shows first in lists")).toBeTruthy();
+    /* UX Round 5 (U56): the "Add to favorites" toggle is GONE — its note
+       ("Shows first in lists") died with it, and the Favorites verb now
+       rides the header's Star switch (pinned in ux-round5.test.tsx). */
+    expect(screen.queryByText("Shows first in lists")).toBeNull();
+    expect(screen.queryByRole("switch", { name: /Add to favorites/ })).toBeNull();
   });
 });

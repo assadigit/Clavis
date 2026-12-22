@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { ItemEditor } from "./item-editor";
 import type { ClavisState, Item } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
+import { formatSavedStamp } from "./derive";
 
 vi.mock("@wailsio/runtime", () => ({
   Call: { ByName: vi.fn(async () => ({})) },
@@ -120,13 +121,17 @@ describe("ItemEditor smoke", () => {
 
   it("the save affordance exists from the start — a QUIET Saved status when clean (F-020, re-shaped by S6)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { currentStrings } = await import("@/lib/clavis/i18n");
     setup();
     expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
     /* Clean form: the quiet feedback — a muted status line, NOT a button
        (S6 per MASTER-SPEC "Detail sidebar": unobtrusive save feedback;
        the large permanent disabled Saved button is gone). */
     const saved = screen.getByRole("status");
-    expect(saved.textContent).toBe("Saved");
+    /* UX Round 5 (U57): the quiet line carries the WHEN — "Saved 4:02 AM,
+       Thu, Aug 2026" (the item's own updatedAt through formatSavedStamp). */
+    expect(saved.textContent).toBe(currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")));
+    expect(saved.textContent).not.toBe("Saved");
     expect(screen.queryByRole("button", { name: "Saved — no changes yet" })).toBeNull();
     /* S7: the form dirties through the title edit (the name's one
         affordance in the inline form now) — the Save button appears. */
@@ -487,10 +492,12 @@ describe("ItemEditor custom fields (v1.17.0 §59)", () => {
 
   it("changing only a field value marks the form dirty", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { currentStrings } = await import("@/lib/clavis/i18n");
     setupWithFields([{ name: "City", value: "FAKE-Tehran" }]);
     await screen.findByLabelText("Custom field 1 name");
-    /* S6: the clean form's quiet Saved status (the re-shaped F-020 slot). */
-    expect(screen.getByRole("status").textContent).toBe("Saved");
+    /* S6: the clean form's quiet Saved status (the re-shaped F-020 slot);
+       UX Round 5 (U57): the line speaks the stamp. */
+    expect(screen.getByRole("status").textContent).toBe(currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")));
     await user.type(screen.getByLabelText("Custom field City value"), "X");
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   });

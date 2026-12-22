@@ -41,8 +41,8 @@ import {
   Maximize2,
   MoreHorizontal,
   Plus,
-  Shapes,
-  Smile,
+  Star,
+  Sticker,
   Trash2,
   X,
 } from "lucide-react";
@@ -51,13 +51,12 @@ import { downloadExport } from "@/lib/clavis/client";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, CustomField, Group, Item } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
-import { allTags, formatDateTime, groupsContaining } from "./derive";
+import { allTags, formatDateTime, formatSavedStamp, groupsContaining } from "./derive";
 import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
 import { NoteField } from "./editors/note-field";
-import { EmojiPanel } from "./editors/emoji-picker";
-import { IconPicker } from "./editors/icon-picker";
+import { EntryIconPicker, EntryIconPickerTrigger } from "./editors/entry-icon-picker";
 import { InlineTitle } from "./editors/inline-title";
 import { CopyTextButton } from "./editors/copy-text-button";
 import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
@@ -210,7 +209,6 @@ export function ItemEditor(props: ItemEditorProps) {
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   /* U21: the curated icon pack's panel — one picker open at a time (the
      two triggers toggle each other, mirroring the emoji pair's behavior). */
-  const [iconPackOpen, setIconPackOpen] = useState(false);
   /* S6 (MASTER-SPEC "Credential"): the three-way visibility control is
      rarely used — it rides behind a compact disclosure whose collapsed
      row names the current mode. Collapsed by default on every mount. */
@@ -740,22 +738,12 @@ export function ItemEditor(props: ItemEditorProps) {
           label={t.editorFields.secret}
           note={t.editorFields.secretNote}
           disabled={readOnly}
-          /* UX Round 4 S4 (U45): the SECRET family's on-fill is the light
-             red; Shared/Pinned below keep the conventional green. */
-          variant="secret"
         />
         <Toggle
           checked={draft.shared}
           onChange={(v) => applyDiscrete((d) => ({ ...d, shared: v }))}
           label={t.editorFields.shared}
           note={t.editorFields.sharedNote}
-          disabled={readOnly}
-        />
-        <Toggle
-          checked={draft.pinned}
-          onChange={(v) => applyDiscrete((d) => ({ ...d, pinned: v }))}
-          label={t.editorFields.pinned}
-          note={t.editorFields.pinnedNote}
           disabled={readOnly}
         />
       </div>
@@ -941,7 +929,11 @@ export function ItemEditor(props: ItemEditorProps) {
               style={{ gap: "var(--space-1)", fontSize: "var(--text-sm)" }}
             >
               <Ix icon={Check} size="sm" style={{ width: "var(--text-sm)", height: "var(--text-sm)" }} />
-              {t.common.saved}
+              {/* UX Round 5 (U57, the owner's ask): the clean form speaks
+                  WHEN it was last saved — "Saved 4:02 AM, Thu, Aug 2026"
+                  (the item's own updatedAt; a save re-keys this editor so
+                  the stamp is always the fresh one). */}
+              {t.common.savedAt(formatSavedStamp(item?.updatedAt ?? ""))}
             </span>
           )
         ) : null}
@@ -1114,74 +1106,58 @@ export function ItemEditor(props: ItemEditorProps) {
         >
           <div className="flex flex-col" style={{ gap: "var(--space-4)" }} onKeyDown={handleKeyDown}>
             <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
-              <button
-                type="button"
-                className="clavis-btn clavis-btn-ghost clavis-focusable"
-                onClick={() => {
-                  setIconPickerOpen((v) => !v);
-                  if (iconPackOpen) setIconPackOpen(false);
-                }}
-                aria-label={t.editorFields.icon}
-                title={t.editorFields.iconChangeHint}
+              {/* UX Round 5 (U53): the ONE icon trigger — the retired Smile +
+                  Shapes pair collapsed into it; the panel below carries the
+                  Emoji|Icon choice first, then the chosen grid. */}
+              <EntryIconPickerTrigger
+                onClick={() => setIconPickerOpen((v) => !v)}
+                ariaLabel={t.editorFields.icon}
+                title={t.editorFields.iconPickHint}
                 disabled={readOnly}
-                style={{ padding: "var(--space-1)" }}
               >
-                <Ix icon={Smile} size="sm" />
-              </button>
-              {/* U21: the curated icon pack's trigger (Shapes) — the pickers
-                  are mutually exclusive; the tile previews the live order. */}
-              <button
-                type="button"
-                className="clavis-btn clavis-btn-ghost clavis-focusable"
-                onClick={() => {
-                  setIconPackOpen((v) => !v);
-                  if (iconPickerOpen) setIconPickerOpen(false);
-                }}
-                aria-label={t.iconPicker.pickTitle}
-                title={draft.iconName === "" ? t.iconPicker.pickTitle : `${t.iconPicker.pickTitle}: ${draft.iconName}`}
-                disabled={readOnly}
-                style={{ padding: "var(--space-1)" }}
-              >
-                <Ix icon={Shapes} size="sm" />
-              </button>
+                <Ix icon={Sticker} size="sm" />
+              </EntryIconPickerTrigger>
               {iconPickerOpen ? (
                 <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
-                  <EmojiPanel
-                    onInsert={(emoji) => applyDiscrete((d) => ({ ...d, icon: emoji }))}
-                    onClose={() => setIconPickerOpen(false)}
-                    embed
-                  />
-                  <button
-                    type="button"
-                    className="clavis-btn clavis-btn-ghost clavis-focusable"
-                    onClick={() => {
-                      applyDiscrete((d) => ({ ...d, icon: "" }));
+                  <EntryIconPicker
+                    initialKind={draft.iconName !== "" ? "icon" : "emoji"}
+                    onPickEmoji={(emoji) => {
+                      applyDiscrete((d) => ({ ...d, icon: emoji, iconName: "" }));
                       setIconPickerOpen(false);
                     }}
-                    style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
-                  >
-                    <span aria-hidden>✕</span>
-                    {t.editorFields.iconNone}
-                  </button>
-                </div>
-              ) : null}
-              {iconPackOpen ? (
-                <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
-                  <IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />
-                  <button
-                    type="button"
-                    className="clavis-btn clavis-btn-ghost clavis-focusable"
-                    onClick={() => {
-                      applyDiscrete((d) => ({ ...d, iconName: "" }));
-                      setIconPackOpen(false);
+                    onPickIcon={(name) => {
+                      applyDiscrete((d) => ({ ...d, iconName: name, icon: "" }));
+                      setIconPickerOpen(false);
                     }}
-                    style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
-                  >
-                    <span aria-hidden>✕</span>
-                    {t.iconPicker.clear}
-                  </button>
+                    onClear={() => {
+                      applyDiscrete((d) => ({ ...d, icon: "", iconName: "" }));
+                      setIconPickerOpen(false);
+                    }}
+                  />
                 </div>
               ) : null}
+              {/* UX Round 5 (U56, the owner's ask): the Favorites star rides
+                  the header's right corner — the retired "Add to favorites"
+                  toggle's verb, one glyph. The row-list star's own shape:
+                  role=switch, the pastel filled star when pinned, the
+                  outline when not. */}
+              <button
+                type="button"
+                className="clavis-btn clavis-btn-ghost clavis-focusable"
+                role="switch"
+                aria-checked={draft.pinned}
+                aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}
+                title={draft.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
+                disabled={readOnly}
+                onClick={() => applyDiscrete((d) => ({ ...d, pinned: !d.pinned }))}
+                style={{
+                  padding: "var(--space-1)",
+                  flexShrink: 0,
+                  color: draft.pinned ? "var(--color-active-icon)" : "var(--text-muted)",
+                }}
+              >
+                <Ix icon={Star} size="sm" fill={draft.pinned ? "var(--color-active-icon)" : undefined} />
+              </button>
             </div>
             {contextChips}
             {fields}
@@ -1226,43 +1202,19 @@ export function ItemEditor(props: ItemEditorProps) {
       <header className="flex flex-col" style={{ gap: "var(--space-2)" }}>
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
           <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} iconName={draft.iconName} lg />
-          <button
-            type="button"
-            className="clavis-btn clavis-btn-ghost clavis-focusable"
-            onClick={() => {
-              setIconPickerOpen((v) => !v);
-              if (iconPackOpen) setIconPackOpen(false);
-            }}
-            aria-label={t.editorFields.icon}
-            title={draft.icon === "" ? t.editorFields.iconChangeHint : `${t.editorFields.iconChangeHint} — ${t.editorFields.icon}: ${draft.icon}`}
+          {/* UX Round 5 (U53): the ONE icon trigger — the retired Smile +
+              Shapes pair collapsed into it (one trigger, one panel; the
+              Emoji|Icon choice rides the panel's top). The S8 ring-clearance
+              margin rides on (the title's full-width focus ring keeps its
+              3px breathing room). */}
+          <EntryIconPickerTrigger
+            onClick={() => setIconPickerOpen((v) => !v)}
+            ariaLabel={t.editorFields.icon}
+            title={t.editorFields.iconPickHint}
             disabled={readOnly}
-            /* S8 (the visual pass): the flanking buttons give the S6
-               title's full-width focus ring 3px more clearance on each
-               side (the ring is a box-shadow, so this is breathing room,
-               never a shift — the margin is constant across the title's
-               display and edit states, both pinned same-box by S6). */
-            style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
           >
-            <Ix icon={Smile} size="sm" />
-          </button>
-          {/* U21: the curated icon pack's trigger (Shapes), beside the emoji
-              trigger — one picker open at a time; the S8 ring-clearance
-              margin rule rides on the emoji trigger alone (this button keeps
-              the title's breathing room via the row's own gap). */}
-          <button
-            type="button"
-            className="clavis-btn clavis-btn-ghost clavis-focusable"
-            onClick={() => {
-              setIconPackOpen((v) => !v);
-              if (iconPickerOpen) setIconPickerOpen(false);
-            }}
-            aria-label={t.iconPicker.pickTitle}
-            title={draft.iconName === "" ? t.iconPicker.pickTitle : `${t.iconPicker.pickTitle}: ${draft.iconName}`}
-            disabled={readOnly}
-            style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
-          >
-            <Ix icon={Shapes} size="sm" />
-          </button>
+            <Ix icon={Sticker} size="sm" />
+          </EntryIconPickerTrigger>
           {/* S6 (MASTER-SPEC "Detail sidebar: quick-view/quick-edit"): the
               displayed title is click-to-edit — a quiet button in the same
               box (Enter commits into the draft, Escape cancels, an outside
@@ -1327,46 +1279,50 @@ export function ItemEditor(props: ItemEditorProps) {
               style={{ minWidth: 0, marginInlineStart: "var(--space-1)" }}
             />
           ) : null}
+          {/* UX Round 5 (U56, the owner's ask): the Favorites star at the
+              header's RIGHT corner — the retired "Add to favorites" toggle's
+              verb as one glyph (the row-list star's own shape: role=switch,
+              the pastel filled star when pinned). The title's content basis
+              (U48) pushes this cluster to the row's end. */}
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            role="switch"
+            aria-checked={draft.pinned}
+            aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}
+            title={draft.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
+            disabled={readOnly}
+            onClick={() => applyDiscrete((d) => ({ ...d, pinned: !d.pinned }))}
+            style={{
+              padding: "var(--space-1)",
+              flexShrink: 0,
+              color: draft.pinned ? "var(--color-active-icon)" : "var(--text-muted)",
+            }}
+          >
+            <Ix icon={Star} size="sm" fill={draft.pinned ? "var(--color-active-icon)" : undefined} />
+          </button>
         </div>
         {contextChips}
       </header>
+      {/* UX Round 5 (U53): the ONE picker panel in flow under the header —
+          the Emoji|Icon choice rides its top; a pick (or the clear) commits
+          through the same applyDiscrete gate and closes it. */}
       {iconPickerOpen ? (
-        <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          <EmojiPanel
-            onInsert={(emoji) => applyDiscrete((d) => ({ ...d, icon: emoji }))}
-            onClose={() => setIconPickerOpen(false)}
-            embed
-          />
-          <button
-            type="button"
-            className="clavis-btn clavis-btn-ghost clavis-focusable"
-            onClick={() => {
-              applyDiscrete((d) => ({ ...d, icon: "" }));
-              setIconPickerOpen(false);
-            }}
-            style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
-          >
-            <span aria-hidden>✕</span>
-            {t.editorFields.iconNone}
-          </button>
-        </div>
-      ) : null}
-      {iconPackOpen ? (
-        <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-          <IconPicker onPick={(name) => applyDiscrete((d) => ({ ...d, iconName: name }))} embed />
-          <button
-            type="button"
-            className="clavis-btn clavis-btn-ghost clavis-focusable"
-            onClick={() => {
-              applyDiscrete((d) => ({ ...d, iconName: "" }));
-              setIconPackOpen(false);
-            }}
-            style={{ alignSelf: "flex-start", padding: "var(--space-1) var(--space-2)" }}
-          >
-            <span aria-hidden>✕</span>
-            {t.iconPicker.clear}
-          </button>
-        </div>
+        <EntryIconPicker
+          initialKind={draft.iconName !== "" ? "icon" : "emoji"}
+          onPickEmoji={(emoji) => {
+            applyDiscrete((d) => ({ ...d, icon: emoji, iconName: "" }));
+            setIconPickerOpen(false);
+          }}
+          onPickIcon={(name) => {
+            applyDiscrete((d) => ({ ...d, iconName: name, icon: "" }));
+            setIconPickerOpen(false);
+          }}
+          onClear={() => {
+            applyDiscrete((d) => ({ ...d, icon: "", iconName: "" }));
+            setIconPickerOpen(false);
+          }}
+        />
       ) : null}
       {fields}
       {/* §129 R2: the footer rides ONE non-wrapping row — a wrapped second

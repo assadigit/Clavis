@@ -33,7 +33,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AppWindow, ChevronLeft, Folder, Layers } from "lucide-react";
+import { AppWindow, ChevronLeft, Folder, Layers, SquarePen } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { useContentMatches } from "@/lib/clavis/content-search";
 import { buildSearchEntries, compareRecent, homeEntries } from "@/lib/clavis/search";
@@ -66,13 +66,17 @@ export interface PopupProps {
   onOpenManagerNewItem: (prefillName?: string) => void;
   /** Open the full Manager window — the popup's "Open Clavis" button. */
   onOpenManager: () => void;
+  /** UX Round 5 (U51, the owner's ask): open THIS entry's page in the
+   *  Manager (edit it there) — the per-row affordance beside the copy
+   *  glyph, and the popup's own Ctrl+E path made visible. */
+  onOpenEntry: (sel: { kind: "item" | "group"; id: string }) => void;
   /** Reports the currently selected row (used by the global Ctrl+E). */
   onReportSelection: (sel: Selection | null) => void;
   /** Desktop: the window IS the panel — fill it instead of centering. */
   fill?: boolean;
 }
 
-export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenManager, onReportSelection, fill }: PopupProps) {
+export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenManager, onOpenEntry, onReportSelection, fill }: PopupProps) {
   const t = useStrings();
   const [query, setQuery] = useState("");
   /* S2 (2026-12-17): the selection is ROW-KEYED, not index-based — `sel`
@@ -508,6 +512,41 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 <kbd className="clavis-keycap">Esc</kbd>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>{t.quick.footerClose}</span>
               </span>
+              {/* UX Round 5 (U51, the owner's ask — "reach that document's
+                  page so you can edit"): the SELECTED entry's page, opened
+                  in the Manager. The palette's selection follows hover and
+                  arrow keys, so the highlighted row is "that document";
+                  this is the popup's Ctrl+E verb as a visible, labeled
+                  button (the same plumbing the keycap path rides). The
+                  per-row button shape was REJECTED in DECISIONS §157:
+                  axe's aria-required-children + nested-interactive forbid
+                  any interactive control inside a listbox's rows, so the
+                  footer is the affordance's home. A FOLDER selection
+                  disables it (folders have no editor; clicking a folder
+                  row drills). */}
+              {(() => {
+                const selRow = rows[selIdx];
+                const sel = selRow && selRow.kind !== "category" ? { kind: selRow.kind as "item" | "group", id: selRow.id } : null;
+                return (
+                  <button
+                    type="button"
+                    className="clavis-btn clavis-btn-glass clavis-focusable flex items-center"
+                    disabled={!sel}
+                    title={sel ? t.quick.openEntryAria(selRow.name) : t.quick.openEntryTitle}
+                    onClick={() => {
+                      if (!sel) return;
+                      onHide();
+                      onOpenEntry(sel);
+                    }}
+                    style={{ gap: "var(--space-1)", padding: "var(--space-1) var(--space-3)", flexShrink: 0, marginInlineStart: "auto" }}
+                  >
+                    <Ix icon={SquarePen} size="sm" />
+                    <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)" }}>
+                      {t.quick.openEntry}
+                    </span>
+                  </button>
+                );
+              })()}
               {/* v1.9.0 (user request): the popup's one affirmative action is
                   the CTA — Bitwarden brand blue, white text, hover darkens. */}
               <button
@@ -517,7 +556,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                   onOpenManager();
                 }}
                 title={t.quick.openClavisTitle}
-                className="clavis-btn clavis-btn-primary clavis-focusable ml-auto flex items-center"
+                className="clavis-btn clavis-btn-primary clavis-focusable flex items-center"
                 style={{ gap: "var(--space-1)", padding: "var(--space-1) var(--space-3)", flexShrink: 0 }}
               >
                 <Ix icon={AppWindow} size="sm" />

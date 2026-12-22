@@ -27,6 +27,9 @@ export const fa: Strings = {
     save: "ذخیره",
     saving: "در حال ذخیره…",
     saved: "ذخیره شد",
+    /* UX Round 5 (U57): نسخهٔ زمان‌دارِ خطِ «ذخیره شد» — مهر زمان از
+       formatSavedStamp می‌آید و همین ترتیبِ مثالِ خودِ صاحب اپ است. */
+    savedAt: (time: string) => `ذخیره شد ${time}`,
     cancel: "لغو",
     delete: "حذف",
     done: "انجام شد",
@@ -161,6 +164,10 @@ export const fa: Strings = {
     icon: "آیکون",
     iconNone: "بدون آیکون",
     iconChangeHint: "برای انتخاب ایموجی بزنید",
+    /* UX Round 5 (U53): نامِ گروهِ رادیوییِ انتخابِ سبک نشان. */
+    iconKindAria: "سبک نشان — ایموجی یا آیکن",
+    /* UX Round 5 (U53): راهنمایِ همان یک دکمه. */
+    iconPickHint: "انتخاب ایموجی یا آیکن",
     /* UX Round 3 S1 (U22): کلیدهای `key` و `advanced` حذف شدند — دکمهٔ
      * «پیشرفته» و فیلد کلید از ویرایشگر آیتم برداشته شده‌اند (گاوصندوق
      * فیلد کلید را نگه می‌دارد؛ کپی و خروجی گروه‌ها کلید خالی را از نام
@@ -549,6 +556,11 @@ export const fa: Strings = {
     footerCopy: "کپی",
     footerOpen: "باز کردن",
     footerClose: "بستن",
+    /* UX Round 5 (U51): دکمهٔ رفتن به صفحهٔ همان سند در پنجرهٔ مدیر. */
+    openEntryTitle: "بازکردن در Clavis برای ویرایش",
+    openEntryAria: (name: string) => `بازکردن ${name} در Clavis برای ویرایش`,
+    /* برچسب کوتاه دکمهٔ پانوشت. */
+    openEntry: "ویرایش در Clavis",
     openClavis: "باز کردن Clavis",
     openClavisTitle: "باز کردن پنجرهٔ کامل Clavis (Esc پاپ‌آپ را می‌بندد)",
     resultsAria: "نتیجه‌ها",

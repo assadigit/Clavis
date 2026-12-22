@@ -29,6 +29,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { ItemEditor } from "./item-editor";
+import { formatSavedStamp } from "./derive";
 import type { ClavisState, Item, ItemVisibility } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 
@@ -182,12 +183,15 @@ describe("S6 — the inline title edit (click-to-edit, never a permanent input)"
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
     const input = await openTitleEdit(user);
+    const { currentStrings } = await import("@/lib/clavis/i18n");
     await user.clear(input);
     await user.type(input, "FAKE Renamed away");
     await user.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "FAKE GitHub token" })).toBeTruthy();
     /* Not dirty: the quiet Saved status still speaks (never a Save button). */
-    expect(screen.getByRole("status").textContent).toBe("Saved");
+    expect(screen.getByRole("status").textContent).toBe(
+      currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")),
+    );
     expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
   });
 
@@ -409,7 +413,10 @@ describe("S6 — one prominent Copy (the audit: no identical pair, nothing remov
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     /* Clean: a muted status LINE (no button chrome, no disabled control). */
     const status = screen.getByRole("status");
-    expect(status.textContent).toBe(currentStrings().common.saved);
+    /* UX Round 5 (U57): the quiet line carries the save stamp. */
+    expect(status.textContent).toBe(
+      currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")),
+    );
     expect(status.tagName).toBe("SPAN");
     expect(status.className).toContain("t-muted");
     /* Dirty: the Save button takes the slot back. S7: the form dirties

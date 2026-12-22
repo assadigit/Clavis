@@ -14,17 +14,17 @@ export function Toggle({
   label,
   note,
   disabled,
-  variant = "default",
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: ReactNode;
   note?: ReactNode;
   disabled?: boolean;
-  /** UX Round 4 S4 (U45, DECISIONS §154): "secret" rides the LIGHT-red
-   * on-fill for the secret/private family; the default turns the
-   * conventional green. Off-states keep the neutral --control-track. */
-  variant?: "default" | "secret";
+  /* UX Round 5 (U50, the owner's ask — DECISIONS §157): the secret
+   * family's light-red on-fill (U45/§154) is RETIRED — every ON toggle
+   * speaks the conventional green, one switch voice across the app. The
+   * U45 secret variant prop died with it (the round4-s4 census pins its
+   * absence). Off-states keep the neutral --control-track. */
 }) {
   return (
     <button
@@ -51,15 +51,10 @@ export function Toggle({
           height: "calc(var(--space-4) + var(--space-1))",
           borderRadius: "var(--radius-chip)",
           border: "1px solid var(--glass-border)",
-          /* UX Round 4 S4 (U45): the ON track speaks the switch family's
-             own fills — green by default, light red for the secret
-             family — never the CTA primary blue (the harsh blue the
-             owner named dies here). */
-          background: checked
-            ? variant === "secret"
-              ? "var(--color-switch-secret)"
-              : "var(--color-switch-on)"
-            : "var(--control-track)",
+          /* UX Round 5 (U50): the ON track is ALWAYS the switch family's
+             green — never the CTA blue, never the retired U45 light red
+             (the owner asked for green actives, full stop). */
+          background: checked ? "var(--color-switch-on)" : "var(--control-track)",
           display: "inline-flex",
           alignItems: "center",
           padding: "calc(var(--space-1) / 2)",

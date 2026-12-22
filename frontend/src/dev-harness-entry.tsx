@@ -1125,6 +1125,7 @@ function HarnessPopupMount({
       fill
       onOpenManagerNewItem={() => onOpenManager()}
       onOpenManager={onOpenManager}
+      onOpenEntry={() => onOpenManager()}
       onReportSelection={() => undefined}
     />
   );

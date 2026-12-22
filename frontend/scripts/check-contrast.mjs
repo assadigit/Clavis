@@ -185,12 +185,12 @@ const PAIRS = [
   // U24: the pinned star's pastel fill — a NON-TEXT UI pair (WCAG
   // 1.4.11, 3:1) against the row/card surface.
   { theme: "root",  fg: "--color-active-icon",     bg: "--glass-bg",                 label: "pinned star fill on panel (light) — non-text", large: true },
-  // UX Round 4 S4 (U45): the switch family's ON tracks — the knob against
-  // each on-fill, a NON-TEXT UI pair (WCAG 1.4.11, 3:1) like the pinned
-  // star's. The off-state keeps the neutral --control-track (bounded by
-  // the glass border, never a gated pair). 51 → 55 — the pairs only grow.
+  // UX Round 4 S4 (U45) planted the switch pairs; UX Round 5 (U50,
+  // DECISIONS §157) retired the secret-red track at the owner's green
+  // ask — the knob against the one green on-fill, a NON-TEXT UI pair
+  // (WCAG 1.4.11, 3:1) like the pinned star's. The off-state keeps the
+  // neutral --control-track (bounded by the glass border, never gated).
   { theme: "root",  fg: "--color-switch-knob",     bg: "--color-switch-on",          label: "toggle knob on green track (light) — non-text", large: true },
-  { theme: "root",  fg: "--color-switch-knob",     bg: "--color-switch-secret",      label: "toggle knob on secret-red track (light) — non-text", large: true },
   // Dark theme
   { theme: "solid", fg: "--text",                  bg: "--glass-bg",          label: "text on panel (dark)" },
   { theme: "solid", fg: "--text-muted",            bg: "--glass-bg",          label: "muted text on panel (dark)" },
@@ -223,9 +223,9 @@ const PAIRS = [
   { theme: "solid", fg: "--text-on-active-strong", bg: "--color-active-soft-strong",  label: "active chip text, hover (dark)" },
   // U24: the pinned star's pastel fill on the dark panel — non-text 3:1.
   { theme: "solid", fg: "--color-active-icon",     bg: "--glass-bg",                 label: "pinned star fill on panel (dark) — non-text", large: true },
-  // UX Round 4 S4 (U45): the switch family's ON tracks, dark theme.
+  // UX Round 5 (U50): the dark theme's one green on-fill pair (the
+  // secret-red track died with the token — DECISIONS §157).
   { theme: "solid", fg: "--color-switch-knob",     bg: "--color-switch-on",          label: "toggle knob on green track (dark) — non-text", large: true },
-  { theme: "solid", fg: "--color-switch-knob",     bg: "--color-switch-secret",      label: "toggle knob on secret-red track (dark) — non-text", large: true },
 ];
 
 function main() {

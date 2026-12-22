@@ -47,6 +47,11 @@ export const en = {
     save: "Save",
     saving: "Saving…",
     saved: "Saved",
+    /* UX Round 5 (U57, the owner's ask): the editors' quiet Saved line
+       carries the time — "Saved 4:02 AM, Thu, Aug 2026" (derive.ts's
+       formatSavedStamp builds the stamp; an absent/invalid date renders
+       the plain "Saved" sibling above). */
+    savedAt: (time: string) => `Saved ${time}`,
     cancel: "Cancel",
     delete: "Delete",
     done: "Done",
@@ -194,6 +199,14 @@ export const en = {
     icon: "Icon",
     iconNone: "None",
     iconChangeHint: "Tap to pick an emoji",
+    /* UX Round 5 (U53): the unified picker's segmented choice — one
+       trigger now opens one panel; this radiogroup name speaks the two
+       kinds it switches between. */
+    iconKindAria: "Icon style — emoji or icon",
+    /* UX Round 5 (U53): the ONE trigger's hint (the retired pair spoke
+       "Tap to pick an emoji" / "Pick an icon" — the unified trigger opens
+       both kinds). */
+    iconPickHint: "Pick an emoji or icon",
     /* UX Round 3 S1 (U22): the `key` and `advanced` keys are REMOVED — the
      * Advanced disclosure and the Key input are gone from the item editor
      * (the vault keeps the key field; group copies and exports auto-derive
@@ -611,6 +624,13 @@ export const en = {
     footerCopy: "Copy",
     footerOpen: "Open",
     footerClose: "Close",
+    /* UX Round 5 (U51, the owner's ask): the per-row "reach the document's
+       page" affordance — search finds it, this opens it in the Manager
+       window for editing (the popup's Ctrl+E path, made visible). */
+    openEntryTitle: "Open in Clavis to edit",
+    openEntryAria: (name: string) => `Open ${name} in Clavis to edit`,
+    /* The footer button's short label (beside the pencil glyph). */
+    openEntry: "Edit in Clavis",
     openClavis: "Open Clavis",
     openClavisTitle: "Open the full Clavis window (Esc closes the popup)",
     resultsAria: "Results",

@@ -203,9 +203,10 @@ describe("a11y: every major screen passes axe (color-contrast disabled — owned
       </aside>,
     );
     await waitFor(() => expect(screen.getByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy());
-    /* A discrete change fires the confirm (the Shared/Pinned toggles are
-       the cheapest triggers — no panel to open). */
-    await user.click(screen.getByRole("switch", { name: /Add to favorites/ }));
+    /* A discrete change fires the confirm (the Shared toggle is the
+       cheapest trigger — no panel to open; the U56 star beside it works
+       too, but the toggle's accessible name is the stable pin). */
+    await user.click(screen.getByRole("switch", { name: /Shared/ }));
     await screen.findByRole("dialog", { name: "Save changes?" });
     await expectNoViolations(document.body);
   });
@@ -337,6 +338,7 @@ describe("a11y: every major screen passes axe (color-contrast disabled — owned
         call={call}
         onOpenManagerNewItem={vi.fn()}
         onOpenManager={vi.fn()}
+        onOpenEntry={vi.fn()}
         onReportSelection={vi.fn()}
         fill
       />,

@@ -9,6 +9,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GroupEditor } from "./group-editor";
+import { formatSavedStamp } from "./derive";
 import { downloadExport } from "@/lib/clavis/client";
 import type { ClavisState, Group } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
@@ -666,6 +667,7 @@ describe("GroupEditor — S7 the sidebar title's click-to-edit (editors/inline-t
   });
 
   it("Escape CANCELS — the pre-edit name stays and the form is not dirty", async () => {
+    const { currentStrings } = await import("@/lib/clavis/i18n");
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup();
     await screen.findByRole("heading", { name: "FAKE Deploy set" });
@@ -679,7 +681,11 @@ describe("GroupEditor — S7 the sidebar title's click-to-edit (editors/inline-t
        master-spec's "avoid a large permanent Saved button"; the S8 VLM
        sweep's find — the old F-020 disabled button is gone, the Save
        button takes the slot the moment the draft is dirty). */
-    expect(screen.getByRole("status").textContent).toBe("Saved");
+    /* UX Round 5 (U57): the quiet line carries the stamp (the group's own
+       updatedAt — the item editor's new shape). */
+    expect(screen.getByRole("status").textContent).toBe(
+      currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")),
+    );
   });
 
   it("a DOCUMENT group's title carries the same affordance (one model across the detail column)", async () => {

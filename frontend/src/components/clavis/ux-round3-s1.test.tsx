@@ -18,6 +18,8 @@ import userEvent from "@testing-library/user-event";
 import { Btn } from "./ui-bits";
 import { GroupEditor } from "./group-editor";
 import { ItemEditor } from "./item-editor";
+import { formatSavedStamp } from "./derive";
+import { currentStrings } from "@/lib/clavis/i18n";
 import { Manager } from "./manager";
 import type { ClavisState, Group, Item } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
@@ -203,7 +205,10 @@ describe("U30 — the pinned footer rows (both editors, the sticky shape)", () =
     expect(footer.style.background).toBe("var(--glass-bg)");
     expect(footer.style.borderTop).toBe("1px solid var(--glass-border)");
     /* The clean form speaks the quiet Saved line on the SAME pinned row. */
-    expect(within(footer).getByRole("status").textContent).toBe("Saved");
+    /* UX Round 5 (U57): the quiet line carries the stamp. */
+    expect(within(footer).getByRole("status").textContent).toBe(
+      currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")),
+    );
     /* Dirty the draft: the lg Save appears in the pinned row. (The value
        field is masked for this secret fixture — the note's prose surface
        is the always-available textbox; any keystroke dirties the draft.) */
@@ -265,7 +270,10 @@ describe("U30 — the pinned footer rows (both editors, the sticky shape)", () =
     expect(footer.style.bottom).toMatch(/^0(px)?$/); /* jsdom normalizes 0 → 0px */
     expect(footer.style.background).toBe("var(--glass-bg)");
     /* The quiet Saved line rides the pinned row while the draft is clean. */
-    expect(within(footer).getByRole("status").textContent).toBe("Saved");
+    /* UX Round 5 (U57): the quiet line carries the stamp. */
+    expect(within(footer).getByRole("status").textContent).toBe(
+      currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")),
+    );
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.type(screen.getByRole("textbox", { name: "Name" }), "X");
     const save = within(footer).getByRole("button", { name: "Save" });
@@ -342,7 +350,9 @@ describe("U23 — the save-confirm trigger map (item editor, inline edit)", () =
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setupInline();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    await user.click(screen.getByRole("button", { name: "Pick an icon" }));
+    /* UX Round 5 (U53): the unified panel — trigger, then the icon kind. */
+    await user.click(screen.getByRole("button", { name: "Icon" }));
+    await user.click(screen.getByRole("radio", { name: "Icon" }));
     await user.click(screen.getByRole("option", { name: "Carrot icon" }));
     const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
@@ -356,7 +366,9 @@ describe("U23 — the save-confirm trigger map (item editor, inline edit)", () =
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setupInline();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    for (const label of [/Shared/, /Add to favorites/]) {
+    /* UX Round 5 (U56): the favorites TOGGLE is the header STAR now — the
+       same discrete trigger, role=switch, the same revert contract. */
+    for (const label of [/Shared/, /Favorite FAKE GitHub token/]) {
       const sw = screen.getByRole("switch", { name: label }) as HTMLElement;
       const before = sw.getAttribute("aria-checked");
       await user.click(sw);
@@ -412,12 +424,13 @@ describe("U23 — the save-confirm trigger map (item editor, inline edit)", () =
     /* Dirty the draft with typing first. */
     const note = screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: "FAKE typed note" } });
-    /* Then the discrete change: the Pinned toggle. */
-    const pin = screen.getByRole("switch", { name: /Add to favorites/ }) as HTMLElement;
+    /* Then the discrete change: the header's Favorites star (the U56
+       replacement of the retired toggle — same trigger, one glyph). */
+    const pin = screen.getByRole("switch", { name: /Favorite FAKE GitHub token/ }) as HTMLElement;
     await user.click(pin);
     const confirm = await screen.findByRole("dialog", { name: "Save changes?" });
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
-    /* The toggle is back OFF (exactly the discrete change reverted)… */
+    /* The star is back OFF (exactly the discrete change reverted)… */
     expect(pin.getAttribute("aria-checked")).toBe("false");
     /* …the typed note SURVIVES (still dirty — the footer Save stays up). */
     expect(screen.getByRole("textbox", { name: "Note" }).textContent).toContain("FAKE typed note");
@@ -482,7 +495,7 @@ describe("U23 — the save-confirm trigger map (item editor, inline edit)", () =
 });
 
 describe("U23 — the group editor's confirm (its discrete controls)", () => {
-  it("the pin toggle fires the confirm; its Save lands updateGroup — and Cancel reverts exactly the toggle", async () => {
+  it("the favorites star (UX Round 5 U56's toggle replacement) fires the confirm; its Save lands updateGroup — and Cancel reverts exactly the star", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(
       <GroupEditor
@@ -498,7 +511,9 @@ describe("U23 — the group editor's confirm (its discrete controls)", () => {
       />,
     );
     await screen.findByRole("textbox", { name: "Name" });
-    const pin = screen.getByRole("switch", { name: /Add to favorites/ }) as HTMLElement;
+    /* UX Round 5 (U56): the group header's star carries the retired
+       toggle's verb (role=switch + the Favorites aria voice). */
+    const pin = screen.getByRole("switch", { name: /Favorite FAKE Deploy set/ }) as HTMLElement;
     expect(pin.getAttribute("aria-checked")).toBe("false");
     await user.click(pin);
     const confirm = await screen.findByRole("dialog", { name: "Save changes?" });

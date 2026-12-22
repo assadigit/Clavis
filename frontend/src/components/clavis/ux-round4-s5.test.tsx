@@ -262,6 +262,7 @@ function popupSetup() {
       call={call}
       onOpenManagerNewItem={vi.fn()}
       onOpenManager={vi.fn()}
+      onOpenEntry={vi.fn()}
       onReportSelection={vi.fn()}
       fill
     />,

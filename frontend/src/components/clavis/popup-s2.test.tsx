@@ -78,6 +78,7 @@ describe("Popup row-keyed selection (S2)", () => {
         open onHide={() => undefined} state={state()}
         call={lateCall(["i2"], 40)}
         onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onOpenEntry={() => undefined}
         onReportSelection={() => undefined} fill
       />,
     );
@@ -101,6 +102,7 @@ describe("Popup row-keyed selection (S2)", () => {
         open onHide={() => undefined} state={state()}
         call={spy as unknown as CallFn}
         onOpenManagerNewItem={() => undefined} onOpenManager={() => undefined}
+        onOpenEntry={() => undefined}
         onReportSelection={() => undefined} fill
       />,
     );

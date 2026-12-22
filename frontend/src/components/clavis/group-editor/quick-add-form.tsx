@@ -130,8 +130,6 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
           label={t.editorFields.secret}
           note={t.editorFields.secretNote}
           disabled={readOnly || busy}
-          /* UX Round 4 S4 (U45): the secret family's light-red on-fill. */
-          variant="secret"
         />
         {looksLikeUrl ? (
           <span className="flex items-center t-muted" style={{ gap: "calc(var(--space-1) / 2)", fontSize: "var(--text-xs)" }}>

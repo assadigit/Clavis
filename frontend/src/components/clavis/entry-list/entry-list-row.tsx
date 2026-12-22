@@ -191,9 +191,11 @@ const { digits } = useLocale();
       <span
         className="flex min-w-0 flex-1 flex-col"
         style={{
-          /* §129 R5: the tree's taller rows carry a 4px inner gap (the
-             flat row keeps its tighter 2px rhythm — the tree hooks again). */
-          gap: tree ? "var(--space-1)" : "calc(var(--space-1) / 2)",
+          /* §129 R5: the tree's taller rows carried a 4px inner gap; UX
+             Round 5 (U49, the owner's "bring them closer") halves it to
+             2px so the hover-revealed meta line hugs the name line (the
+             flat row keeps its tighter 2px rhythm — one rule now). */
+          gap: "calc(var(--space-1) / 2)",
           minWidth: 0,
         }}
       >
@@ -324,9 +326,13 @@ const { digits } = useLocale();
              group's count ("2 items" / "document · 120 chars") and the
              shared item's chip move OFF the name's line so a two-word
              name owns it at every depth. Flat rows keep today's shapes
-             byte-identical (the branches below). */
+             byte-identical (the branches below).
+             UX Round 5 (U49): the whole second line is a HOVER WHISPER —
+             clavis-row-meta (globals.css) keeps it transparent at idle
+             (space reserved, no layout shift) and reveals it at a
+             lighter 0.85 on row hover/focus-within/selection. */
           <span
-            className="flex min-w-0 items-center"
+            className="flex min-w-0 items-center clavis-row-meta"
             style={{ gap: "var(--space-2)", fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)" }}
           >
             {row.meta !== "" ? (
@@ -379,8 +385,10 @@ const { digits } = useLocale();
               rows' home now — the flat browse rows' meta moved INLINE with
               the name (the branch above), so a flat row never renders a
               second line for its meta; the tree rows keep the demotion
-              shape at the 11px tier. */
-          <span className="truncate t-muted" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)" }}>
+              shape at the 11px tier. UX Round 5 (U49): the line rides the
+              same clavis-row-meta hover whisper as the group count line
+              above — hidden at idle, revealed lighter on engagement. */
+          <span className="truncate t-muted clavis-row-meta" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)" }}>
             {row.meta}
           </span>
         ) : null}
