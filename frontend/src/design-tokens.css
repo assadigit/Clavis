@@ -28,8 +28,8 @@
   --gray-700: #314158;
   --gray-800: #1D293D;
   --gray-900: #0F172B;
-  --green-600: #0C8018;   /* BW success-600 */
-  --green-700: #08510F;
+  --green-600: #00873C;   /* the 2026-12-22 green rebrand (DECISIONS §161) — was BW success-600 #0C8018; white on it 4.64:1 */
+  --green-700: #00732F;   /* the rebrand's darker step — fills' hover/pressed + small green text; white on it 6.01:1 */
   --red-600: #CB263A;     /* BW danger-600 */
   --red-700: #951B2A;     /* BW danger-700 */
   --amber-600: #FFBF00;   /* BW warning-600 */
@@ -50,14 +50,18 @@
   --text-on-accent: #FFFFFF;
 
   /* ---- Status colors (never rely on color alone: pair with icon + label) ---- */
-  --color-success-text: var(--green-600);   /* the "Copied" check */
+  /* §161 (2026-12-22): the "Copied" check and every small green glyph on
+     light surfaces ride green-700 #00732F — the new green-600 #00873C is
+     slightly too light on the grey canvas (4.27:1 on #F3F6F9, below AA;
+     #00732F measures 5.54:1 on the canvas, 5.86:1 on the panel). */
+  --color-success-text: var(--green-700);
   /* UX Round 2 S4 (U6): the success fill family — the Save-family CTAs and
-     the green update verb. Light: BW success-600 fill, white text 5.1:1;
-     hover darkens to success-700 (8.5:1). Mirrors the primary pair's
-     fill/strong/text triple exactly. */
+     the green update verb. §161: the new green-600 fill carries white text
+     4.64:1; hover darkens to green-700 (white on #00732F = 6.01:1).
+     Mirrors the primary pair's fill/strong/text triple exactly. */
   --color-success-fill: var(--green-600);
   --color-success-fill-strong: var(--green-700);
-  --text-on-success: #FFFFFF;               /* on #0C8018 = 5.1:1 */
+  --text-on-success: #FFFFFF;               /* on #00873C = 4.64:1 */
   --color-danger-fill: var(--red-600);      /* delete buttons; white text = 5.4:1 */
   /* U10: the SOLID danger family's hover (the erase trigger's resting
      state is the solid fill; hover deepens to danger-700, white 8.5:1). */
@@ -135,7 +139,7 @@
      the knob (white light / near-black dark; knob-vs-track pairs are
      gated in check-contrast at 3:1 non-text, WCAG 1.4.11). Off-states
      keep the neutral --control-track above. */
-  --color-switch-on: var(--green-600);   /* #0C8018 — the success fill's own green; white knob 5.10:1 */
+  --color-switch-on: var(--green-600);   /* #00873C — the success fill's own green (§161); white knob 4.64:1 */
   --color-switch-knob: #FFFFFF;
   --divider: var(--gray-100);                    /* hairline between list rows */
   --overlay-scrim: rgba(15, 23, 43, 0.45);       /* behind modals / popup */
@@ -187,6 +191,12 @@
      target (~44px min-height, --text-md, semibold, roomier padding via
      .clavis-btn-lg in globals.css). One shared height, like --btn-min-h. */
   --btn-lg-min-h: 44px;
+  /* §161 (2026-12-22, the owner's ask): the item detail panel's Save CTA
+     leaves the lg treatment — it sits at --btn-min-h (36px, level with
+     "Full editor") at a fixed ~140px width, left-aligned and never
+     stretched. The OTHER Save-family CTAs (the group editor, both
+     document editors, the modal editor) keep the lg treatment above. */
+  --btn-save-w: 140px;
   --tree-row-min-h: 36px;
   /* UX Round 3 S3 (U25): the manager's fluid columns — the drag handle's
      hit strip (the spec's ~6px), the entry list's FLOOR (its clamp

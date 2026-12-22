@@ -15,8 +15,9 @@
  *    THREE-state segmented control (never a binary toggle), the same
  *    draft setting updates in place (the persistence path — the save
  *    patch — untouched), and Secret/clipboard behavior is never touched;
- *  - ONE prominent Copy: exactly one clipboard-Copy control (primary),
- *    with the duplicate-item action beside it behind its own glyph;
+ *  - ONE prominent Copy: exactly one clipboard-Copy control — §161
+ *    (2026-12-22) rides the OUTLINE treatment beside Save, with the
+ *    duplicate-item action beside it behind its own glyph;
  *  - the FULL EDITOR's separate Name input stays (the modal keeps its
  *    static shell title — the inline edit supplements, never replaces).
  *
@@ -381,7 +382,7 @@ describe("S6 — the visibility disclosure (three states behind a compact row)",
 });
 
 describe("S6 — one prominent Copy (the audit: no identical pair, nothing removed)", () => {
-  it("exactly ONE clipboard-Copy control, and it is the primary action; Duplicate lives behind the ⋯ overflow", async () => {
+  it("exactly ONE clipboard-Copy control, riding the outline treatment beside Save (§161); Duplicate lives behind the ⋯ overflow", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { currentStrings } = await import("@/lib/clavis/i18n");
     const { call } = setup();
@@ -392,7 +393,10 @@ describe("S6 — one prominent Copy (the audit: no identical pair, nothing remov
        copy glyphs as two Copy controls (DECISIONS §138). */
     const copies = screen.getAllByTitle(currentStrings().editorFields.copyTitle);
     expect(copies).toHaveLength(1);
-    expect(copies[0]!.className).toContain("clavis-btn-primary");
+    /* §161 (2026-12-22): the Copy rides the outline treatment (glass,
+       styled like "Full editor") — Save is the row's ONE filled button. */
+    expect(copies[0]!.className).toContain("clavis-btn-glass");
+    expect(copies[0]!.className).not.toContain("clavis-btn-primary");
     /* The duplicate action survives untouched — inside the overflow menu. */
     expect(screen.queryByTitle(currentStrings().editorFields.duplicateTitle)).toBeNull();
     await user.click(screen.getByTitle(currentStrings().editorFields.moreActions));

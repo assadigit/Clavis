@@ -5,7 +5,10 @@
  * treatment + the sticky footer rows in BOTH editors) and U23's family
  * (the discrete-change save-confirm modal + the inline dirty-leave guard)
  * live here; the U22/U31 structural pins ride their own suites
- * (item-editor.test.tsx / manager.test.tsx).
+ * (item-editor.test.tsx / manager.test.tsx). §161 (2026-12-22) supersedes
+ * U30's INLINE item-editor shape — the detail panel's Save is 36px at the
+ * fixed --btn-save-w width; the lg treatment survives in the modal and
+ * the group editor, pinned below.
  *
  * Source pins follow the §138 convention (CRLF-proof reads of the repo
  * files — jsdom cannot compute CSS or geometry, so the token wiring and
@@ -178,7 +181,7 @@ describe("U30 — the lg size treatment (token + class + Btn plumbing)", () => {
 });
 
 describe("U30 — the pinned footer rows (both editors, the sticky shape)", () => {
-  it("the ITEM editor's inline footer is sticky on the panel surface with the lg Save + the quiet Saved line on the same row", async () => {
+  it("the ITEM editor's inline footer is sticky on the panel surface with the §161 Save (36px, fixed width, unstretched) + the quiet Saved line on the same row", async () => {
     render(
       <ItemEditor
         mode="edit"
@@ -209,18 +212,23 @@ describe("U30 — the pinned footer rows (both editors, the sticky shape)", () =
     expect(within(footer).getByRole("status").textContent).toBe(
       currentStrings().common.savedAt(formatSavedStamp("2025-01-01T00:00:00.000Z")),
     );
-    /* Dirty the draft: the lg Save appears in the pinned row. (The value
-       field is masked for this secret fixture — the note's prose surface
-       is the always-available textbox; any keystroke dirties the draft.) */
+    /* Dirty the draft: the Save appears in the pinned row. §161
+       (2026-12-22, the owner's ask) reworks U30's inline shape — the
+       detail panel's Save sits at the shared 36px button height (NO lg
+       class) at the fixed ~140px width (--btn-save-w), left-aligned and
+       never stretched. (The value field is masked for this secret
+       fixture — the note's prose surface is the always-available
+       textbox; any keystroke dirties the draft.) */
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const note = screen.getByRole("textbox", { name: "Note" });
     await user.click(note);
     await user.type(note, "X");
     const save = within(footer).getByRole("button", { name: "Save" });
-    expect(save.className).toContain("clavis-btn-lg");
-    /* Inline, the big button also stretches into the row (capped). */
-    expect(save.style.flex).toBe("1 1 auto");
-    expect(save.style.maxWidth).toBe("calc(var(--space-6) * 9)");
+    expect(save.className).not.toContain("clavis-btn-lg");
+    /* Inline, the button is a fixed-width non-stretching flex item. */
+    expect(save.style.flex).toBe("");
+    expect(save.style.maxWidth).toBe("");
+    expect(save.style.width).toBe("var(--btn-save-w)");
   });
 
   it("the ITEM editor's MODAL variant: the shell footer keeps its right-aligned shape (no stretched cluster) and the Save gets the lg treatment", async () => {

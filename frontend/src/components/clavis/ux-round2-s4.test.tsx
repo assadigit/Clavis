@@ -176,9 +176,13 @@ describe("U6 — the Save-family sweep (source-pinned)", () => {
         expect(s, rel).toMatch(re);
       }
     }
-    /* The item editor's Copy verb stays primary blue (not a Save verb). */
+    /* §161 (2026-12-22, the owner's ask): the item editor's icon-only Copy
+       verb rides the OUTLINE treatment (glass, styled like "Full editor")
+       so the inline bar's Save is its ONE filled button — U6/S6's
+       primary-blue fill is superseded. */
     const editor = await read("src/components/clavis/item-editor.tsx");
-    expect(editor).toMatch(/variant="primary" icon=\{Copy\}/);
+    expect(editor).toMatch(/variant="glass" icon=\{Copy\}/);
+    expect(editor).not.toMatch(/variant="primary" icon=\{Copy\}/);
   });
 });
 

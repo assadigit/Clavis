@@ -873,10 +873,13 @@ export function ItemEditor(props: ItemEditorProps) {
    *  copy-family glyphs as "two copy buttons", so the duplicate moved
    *  behind the ⋯ overflow (a rare action among rare actions — the S5
    *  philosophy), keeping its behavior and its tooltip words
-   *  (DECISIONS §138). */
+   *  (DECISIONS §138). §161 (2026-12-22, the owner's ask): the icon-only
+   *  copy rides the OUTLINE treatment ("glass", styled like "Full
+   *  editor") so Save is the row's ONE filled button — the S6 primary-blue
+   *  fill is superseded. */
   const editItemActions = mode === "edit" && item ? (
     <>
-      <Btn variant="primary" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
+      <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
       <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
         <MenuItem
           icon={CopyPlus}
@@ -901,16 +904,15 @@ export function ItemEditor(props: ItemEditorProps) {
       </Menu>
     </>
   ) : null;
-  /* U30 (UX Round 3 S1): the big pinned Save — the lg treatment on the
-   *  green CTA (≈44px, --text-md, semibold, roomier padding —
-   *  .clavis-btn-lg) in BOTH presentations, and inline the button also
-   *  grows into the row's spare width (capped, so a wide detail column
-   *  never turns it absurd) — "a Save you cannot miss" even before the
-   *  footer pins (below). The quiet "Saved" line keeps its slot on the
+  /* §161 (2026-12-22, the owner's ask) supersedes U30's INLINE shape: in
+   *  the item detail panel's bottom bar the Save CTA sits at the shared
+   *  button height (36px via --btn-min-h, level with "Full editor"),
+   *  ~140px wide (--btn-save-w), left-aligned and never stretched. The
+   *  MODAL editor's Save keeps the lg treatment (44px), as do the group
+   *  and document editors. The quiet "Saved" line keeps its slot on the
    *  same row. The cluster itself grows only INLINE: the modal shell's
    *  footer is right-aligned and stays byte-today. */
-  const saveLgStyle =
-    variant === "inline" ? { flex: "1 1 auto", maxWidth: "calc(var(--space-6) * 9)" } : undefined;
+  const saveStyle = variant === "inline" ? { width: "var(--btn-save-w)" } : undefined;
   const footerLeftStyle =
     variant === "inline" ? { gap: "var(--space-2)", flex: "1 1 auto", minWidth: 0 } : { gap: "var(--space-2)" };
   const footerActions = (
@@ -918,7 +920,7 @@ export function ItemEditor(props: ItemEditorProps) {
       <div className="flex flex-nowrap items-center" style={footerLeftStyle}>
         {!readOnly ? (
           dirty ? (
-            <Btn variant="success" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} size="lg" style={saveLgStyle} />
+            <Btn variant="success" icon={Check} label={saving ? t.common.saving : t.common.save} onClick={() => void save()} disabled={saving} size={variant === "inline" ? undefined : "lg"} style={saveStyle} />
           ) : (
             /* S6 (MASTER-SPEC "Detail sidebar"): quiet, unobtrusive save
                feedback — the clean form speaks a small muted line instead
