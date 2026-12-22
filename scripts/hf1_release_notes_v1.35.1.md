@@ -1,8 +1,21 @@
-# v1.35.1 release notes — the paste-ready draft (HOTFIX 1, 2026-12-22)
+# v1.35.1 release notes — FLOWN (the HOTFIX 1 flight record, 2026-12-22)
 
-> **FLIGHT STATUS: not yet flown — this draft is written BEFORE the flight
-> and its status block flips to the flight record when the release is
-> live.**
+> **FLIGHT STATUS (2026-12-22, the flight record — FLOWN, read me first):**
+> **v1.35.1 IS LIVE** (Release 492772954, releases/latest → v1.35.1). The
+> flight, in order: the five-place stamp applied FRESH via
+> `scripts/hf1_version_stamp.py` (the §125 byte-safe pattern — the git diff
+> showed exactly the five version lines) on a clean tree with the FULL
+> frontend gate set green (tsc+vite, vitest 678/678, token lint, contrast
+> 53/53, string lint 106/0; zero Go files beyond the version constant —
+> §143) → the stamp commit 992c685 pushed, CI GREEN (run 51051275243) →
+> the annotated tag v1.35.1 at 992c685 (the doubled-word check clean)
+> pushed → the Release workflow GREEN (run 51052834347) → both
+> artifacts re-downloaded and byte-verified against GitHub's own digests
+> (Clavis-Portable-1.35.1.exe 14,584,832 bytes sha256
+> f2986c0f…05fda0, PE32+ magic verified on the re-downloaded file;
+> Clavis-Setup-1.35.1.exe 8,041,437 bytes sha256 087054cb…328558) → the
+> release title + the body below patched via the API → releases/latest →
+> v1.35.1. Both asks (U58+U59) live in v1.35.1.
 
 ---
 
