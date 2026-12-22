@@ -1,10 +1,22 @@
-# v1.36.0 release notes — PASTE-READY (the green-rebrand round §161's release, 2026-12-22)
+# v1.36.0 release notes — FLOWN (the green-rebrand round §161's release, 2026-12-22)
 
-> **FLIGHT STATUS (2026-12-22 — pending):** the five-place stamp is applied
-> and gated; the stamp commit's push, the annotated tag v1.36.0 and the
-> Release workflow flight follow this draft's landing. This block flips to
-> the flight record when the artifacts are byte-verified and the release is
-> live.
+> **FLIGHT STATUS (2026-12-22, the flight record — FLOWN, read me first):**
+> **v1.36.0 IS LIVE** (Release 492867651, releases/latest → v1.36.0). The
+> flight, in order: the five-place stamp applied FRESH via
+> `scripts/gr161_version_stamp.py` (the §125 byte-safe pattern — the git
+> diff showed exactly the five version lines) on a clean tree with the FULL
+> frontend gate set green (tsc+vite, vitest 678/678, token lint, contrast
+> 53/53, string lint 106/0; zero Go files beyond the version constant —
+> §143) → the stamp commit 5141d5d pushed, CI GREEN (run 51065871803) →
+> the annotated tag v1.36.0 at 5141d5d (the doubled-word check clean)
+> pushed → the Release workflow GREEN (run 51065911875) → both artifacts
+> re-downloaded and byte-verified against GitHub's own digests
+> (Clavis-Portable-1.36.0.exe 14,584,832 bytes sha256 62d62ee9…1398d468,
+> PE32+ GUI x86-64 verified on the re-downloaded file;
+> Clavis-Setup-1.36.0.exe 8,041,548 bytes sha256 c729ecea…83236ab) → the
+> release title + the body below patched via the API → releases/latest →
+> v1.36.0. §161's two asks live in v1.36.0; the phone twin's v0.35.0 flew
+> the same window in its repo.
 
 ---
 
