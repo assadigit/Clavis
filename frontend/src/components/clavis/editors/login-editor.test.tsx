@@ -65,7 +65,7 @@ describe("Add Login (the owner's round-7 mode)", () => {
     await user.click(screen.getByRole("button", { name: "Add login" }));
     await waitFor(() => expect(onDone).not.toHaveBeenCalled());
     expect(captured).not.toBeNull();
-    const input = captured as Record<string, unknown>;
+    const input = captured as unknown as Record<string, unknown>;
     expect(input.name).toBe("FAKE Roundtrip login");
     expect(input.value).toBe("secret123");
     expect(input.isSecret).toBe(true);
@@ -91,7 +91,7 @@ describe("Add Login (the owner's round-7 mode)", () => {
     await user.type(screen.getByLabelText("Password"), "pw");
     await user.click(screen.getByRole("button", { name: "Add login" }));
     await waitFor(() => expect(call).toHaveBeenCalled());
-    const fields = (captured as Record<string, unknown>).fields as { name: string }[];
+    const fields = (captured as unknown as Record<string, unknown>).fields as { name: string }[];
     expect(fields).toEqual([]);
   });
 });
