@@ -125,7 +125,9 @@ describe("GroupEditor smoke", () => {
     expect(screen.getByRole("heading", { name: "FAKE Deploy set" })).toBeTruthy();
     expect(screen.getByText("FAKE GitHub token")).toBeTruthy();
     expect(screen.getByText("FAKE Grafana token")).toBeTruthy();
-    expect(screen.getByText(/2 items · used 2 times · updated/)).toBeTruthy();
+    /* UX Round 11 (reworked per §138): the meta line keeps only the
+       "Updated" stamp — the items/used facts retired from the line. */
+    expect(screen.getByText(/^Updated /)).toBeTruthy();
     /* v1.5.0 (§40): every member row is editable by its accessible name and
        carries its own Copy / Reveal / Delete actions as sibling buttons. */
     expect(

@@ -116,7 +116,9 @@ type NewGroup struct {
 	ItemIDs    []string
 	// IsSecret applies to document groups only (v1.5.0 §40): nil → true
 	// (a pasted credentials document is a secret until the user says
-	// otherwise — never under-mask).
+	// otherwise — never under-mask). UX Round 11: the flag is storage-only
+	// now — document copies never read it (they always ride the normal
+	// clipboard, ContainsSecret: false).
 	IsSecret *bool
 }
 
@@ -2114,7 +2116,10 @@ func (s *Store) Copy(kind EntryKind, id string) (CopyResult, error) {
 	// Document groups copy the stored document VERBATIM — the identical
 	// bytes that were pasted, not a summary or a re-formatting (§40). Rich
 	// documents (v1.15.0 §57) copy their plain text: the words without
-	// markup, exactly what the editor's stats count.
+	// markup, exactly what the editor's stats count. UX Round 11 (the
+	// owner's ask): the document Secret verdict is GONE — a document copy
+	// always rides the NORMAL clipboard (no §5.2 exclusion formats), the
+	// stored IsSecret flag is dead weight for documents now.
 	if group.IsDocumentGroup() {
 		doc := group.Document
 		if IsRichDocument(doc) {
@@ -2124,7 +2129,7 @@ func (s *Store) Copy(kind EntryKind, id string) (CopyResult, error) {
 		if doc != "" {
 			lines = strings.Count(doc, "\n") + 1
 		}
-		return CopyResult{Text: doc, LineCount: lines, ContainsSecret: group.IsSecret}, nil
+		return CopyResult{Text: doc, LineCount: lines, ContainsSecret: false}, nil
 	}
 	members, err := s.groupMembersLocked(id)
 	if err != nil {
@@ -2154,12 +2159,14 @@ func (s *Store) GroupCopyText(id string) (string, bool, error) {
 	}
 	if group.IsDocumentGroup() {
 		/* v1.15.0 §57: rich documents hand back their plain text — the same
-		   bytes a successful copy would have written. */
+		   bytes a successful copy would have written. UX Round 11: the
+		   secret verdict is gone — a document is never secret-class on the
+		   clipboard. */
 		doc := group.Document
 		if IsRichDocument(doc) {
 			doc = DocumentPlainText(doc)
 		}
-		return doc, group.IsSecret, nil
+		return doc, false, nil
 	}
 	members, err := s.groupMembersLocked(id)
 	if err != nil {

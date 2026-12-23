@@ -8,7 +8,7 @@
  * execCommand/queryCommandState — both are mocked per test. FAKE data only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RichTextEditor } from "./rich-text-editor";
 
@@ -255,5 +255,67 @@ describe("RichTextEditor emoji picker", () => {
     await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("tab", { name: "Smileys" })).toBeNull();
+  });
+});
+
+/* ---- UX Round 11 (the owner's ask): the highlight family ---- */
+describe("RichTextEditor — the highlight colors", () => {
+  it("renders the Highlight trigger and opens the six-swatch panel with the None verb", async () => {
+    const user = userEvent.setup();
+    render(<RichTextEditor value="<div>t</div>" onChange={() => {}} ariaLabel="Document content" />);
+    const trigger = screen.getByRole("button", { name: "Highlight text" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    await user.click(trigger);
+    const panel = screen.getByRole("dialog", { name: "Highlight colors" });
+    for (const name of ["Yellow", "Green", "Blue", "Pink", "Orange", "Purple"]) {
+      expect(within(panel).getByRole("button", { name })).toBeTruthy();
+    }
+    expect(within(panel).getByRole("button", { name: "No highlight" })).toBeTruthy();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("applies a color through hiliteColor with the TOKEN-RESOLVED value", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const gcs = vi.fn(() => ({ getPropertyValue: (p: string) => (p === "--hl-yellow" ? "#FFEC99" : "") }));
+    vi.stubGlobal("getComputedStyle", gcs as unknown as typeof getComputedStyle);
+    render(<RichTextEditor value="<div>t</div>" onChange={onChange} ariaLabel="Document content" />);
+    await user.click(screen.getByRole("button", { name: "Highlight text" }));
+    await user.click(screen.getByRole("button", { name: "Yellow" }));
+    /* styleWithCSS wraps the pair so Chromium writes a span style. */
+    expect(execMock).toHaveBeenCalledWith("styleWithCSS", false, "true");
+    expect(execMock).toHaveBeenCalledWith("hiliteColor", false, "#FFEC99");
+    expect(execMock).toHaveBeenCalledWith("styleWithCSS", false, "false");
+    /* The panel closes on the pick; the editor emits (jsdom's execCommand
+       mock never mutates the DOM, so the emitted HTML is the untouched
+       body — the emit call itself is the pin). */
+    expect(screen.queryByRole("dialog", { name: "Highlight colors" })).toBeNull();
+    expect(onChange).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("the None verb clears: the transparent pass, then transparent spans leave the DOM", async () => {
+    const user = userEvent.setup();
+    render(<RichTextEditor value="<div>t</div>" onChange={() => {}} ariaLabel="Document content" />);
+    const ed = screen.getByRole("textbox", { name: "Document content" }) as HTMLElement;
+    /* A highlighted run as Chromium would have written it, plus a stray
+       transparent one — the normalization walk strips the transparent. */
+    ed.innerHTML =
+      '<div><span style="background-color: rgb(255, 236, 153)">kept</span> <span style="background-color: transparent">gone</span></div>';
+    await user.click(screen.getByRole("button", { name: "Highlight text" }));
+    await user.click(screen.getByRole("button", { name: "No highlight" }));
+    expect(execMock).toHaveBeenCalledWith("hiliteColor", false, "transparent");
+    expect(ed.querySelector('span[style*="transparent"]')).toBeNull();
+    expect(ed.querySelector('span[style*="rgb(255, 236, 153)"]')).toBeTruthy();
+  });
+
+  it("the two panels share one scope — opening one closes the other", async () => {
+    const user = userEvent.setup();
+    render(<RichTextEditor value="" onChange={() => {}} ariaLabel="Document content" />);
+    await user.click(screen.getByRole("button", { name: "Highlight text" }));
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Highlight colors" })).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "Insert an emoji" }));
+    expect(screen.queryByRole("dialog", { name: "Highlight colors" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
   });
 });

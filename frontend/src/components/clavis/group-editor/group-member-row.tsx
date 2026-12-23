@@ -178,7 +178,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
       {url ? (
         <button
           type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
+          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
           title={t.memberRow.openLink}
           aria-label={t.memberRow.openLinkAria(url)}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
@@ -209,7 +209,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
       {!isFull ? (
         <button
           type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
+          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
           role="switch"
           aria-checked={revealed}
           aria-label={revealed ? t.memberRow.hideAria(item.name) : t.memberRow.revealAria(item.name)}
@@ -225,7 +225,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
       {!readOnly ? (
         <button
           type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
+          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
           aria-label={t.memberRow.deleteAria(item.name)}
           title={t.memberRow.deleteMember}
           style={{ padding: "var(--space-1)", flexShrink: 0 }}

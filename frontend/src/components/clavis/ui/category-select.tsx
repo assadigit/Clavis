@@ -131,13 +131,15 @@ export function CategorySelect({
               }}
               style={{ padding: "var(--space-1) var(--space-2)", fontSize: "var(--text-xs)", fontFamily: "var(--font-ui)", color: "var(--text)", minWidth: 0 }}
             />
+            /* UX Round 11: the bordered icon-only family is the rounded
+               square (clavis-btn-icon + the equal space-2 padding). */
             <button
               type="button"
-              className="clavis-btn clavis-btn-glass"
+              className="clavis-btn clavis-btn-glass clavis-btn-icon"
               disabled={creating || newName.trim() === ""}
               onClick={() => void addCategory()}
               aria-label={t.categorySelect.addAria}
-              style={{ padding: "var(--space-1) var(--space-2)", flexShrink: 0 }}
+              style={{ padding: "var(--space-2)", flexShrink: 0 }}
             >
               <Ix icon={Plus} size="sm" />
             </button>

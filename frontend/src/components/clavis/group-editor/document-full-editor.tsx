@@ -179,15 +179,16 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
   }
 
   /* The backend's stats rule (service.go): rune count, newline+1 lines. */
+  /* UX Round 11: the stats keep ONE number — the character count. */
   const statsText =
     draft === null
       ? ""
       : mode === "rich"
         ? (() => {
             const s = richStats(htmlFromRichDoc(draft));
-            return t.doc.stats(s.chars, s.lines);
+            return t.doc.stats(s.chars);
           })()
-        : t.doc.stats([...draft].length, draft === "" ? 0 : draft.split("\n").length);
+        : t.doc.stats([...draft].length);
 
   return (
     <>
@@ -245,6 +246,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
                 aria-label={t.docPanel.contentAria}
                 placeholder={t.docPanel.pastePlaceholder}
                 style={{ fontSize: "var(--text-sm)" }}
+                className="clavis-editor-frame"
               />
             ) : (
               <RichTextEditor

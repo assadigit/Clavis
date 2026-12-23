@@ -110,6 +110,9 @@ export function NoteField({
         placeholder={t.editorFields.notePlaceholder}
         rows={variant === "modal" ? 10 : 4}
         onChange={(e) => onChange(e.target.value)}
+        /* UX Round 11: the content editors' faint-blue frame (the rich
+           area's own token border — one object in both modes). */
+        className="clavis-editor-frame"
       />
     ) : (
       <RichTextEditor

@@ -132,12 +132,13 @@ export const fa: Strings = {
 
   /* ---- گروه‌های سندِ کامل و متن غنی ---- */
   doc: {
-    stats: (chars, lines) =>
-      `${chars.toLocaleString("fa-IR")} نویسه · ${lines.toLocaleString("fa-IR")} خط`,
+    /* دور یازدهم (درخواست مالک): آمار فقط یک عدد را نگه می‌دارد — شمارش
+       نویسه‌ها؛ شمارش خط‌ها از همهٔ نشسته‌ها حذف شد. */
+    stats: (chars) => `${chars.toLocaleString("fa-IR")} نویسه`,
     created: (name) => `گروه «${name}» با کل سند افزوده شد.`,
     saved: (name) => `سند به‌روزرسانی شد — «${name}».`,
     emptyWarning: "سند خالی است — نخست کل پرونده را بچسبانید.",
-    /* UX Round 6 (A5): richHint بازنشسته — همین جمله در هر دو نقطهٔ نمایش می‌میرد. */
+    /* UX Round 6 (A5): جملهٔ راهنما بازنشسته — همین جمله در هر دو نقطهٔ نمایش می‌میرد. */
     stripTitle: "قالب‌بندی برداشته شود؟",
     stripBody: (name) => `تبدیل «${name}» به متن ساده، پررنگ، مورب، فهرست‌ها و تراز را برمی‌دارد. کلمات می‌مانند.`,
     stripKeep: "نگه‌داشتن متن غنی",
@@ -229,8 +230,9 @@ export const fa: Strings = {
     deleteItem: "حذف آیتم",
     editingWithin: (name) => `ویرایش در «${name}»`,
     willBeAdded: "به گروه افزوده خواهد شد",
-    metaLine: (secret, used, updated) =>
-      `${secret ? "محرمانه" : "غیرمحرمانه"} · ${used.toLocaleString("fa-IR")} بار استفاده · به‌روزرسانی ${updated}`,
+    /* دور یازدهم رابط کاربری (درخواست مالک): خط فقط مُهر «به‌روزرسانی» را
+       نگه می‌دارد — همان هرسِ «فقط این بخش». */
+    metaLine: (updated) => `به‌روزرسانی ${updated}`,
     usedIn: (n) => `در ${n.toLocaleString("fa-IR")} گروه`,
     memberItems: (n) => `${n.toLocaleString("fa-IR")} آیتم`,
     duplicatedAs: (name) => `به‌صورت «${name} (رونوشت)» تکثیر شد.`,
@@ -277,7 +279,8 @@ export const fa: Strings = {
     docPastePlaceholder: "# یادداشت‌ها / اعتبارنامه‌های پروژه\n\nToken: …\nLogin: …\n\n(هر چیزی — markdown، ‎.env، متن ساده.)",
     docPasteAria: "کل سند را بچسبانید — markdown یا هر متنی، دست‌نخورده ذخیره می‌شود",
     docPasteHint: "دست‌نخورده ذخیره می‌شود — هر نویسه، شکست خط و خط خالی نگه داشته می‌شود. یک دکمهٔ کپیِ برجسته همان بایت‌ها را برمی‌گرداند؛ بعداً می‌توانید دوباره بچسبانید و رویش ذخیره کنید.",
-    docSecretNote: "کپی‌ها از تاریخچهٔ کلیپ‌بورد بیرون می‌مانند",
+    /* دور یازدهم: docSecretNote جارو شد (کلید «محرمانه» و استثنای تاریخچهٔ
+       کلیپ‌بورد با آن مُرد — کلید از هر دو زبان حذف شد). */
     createGroup: "ساختن گروه",
     createGroupWithDoc: "ساختن گروه با سند",
     createGroupWithCreds: (n) => `ساختن گروه + ${n.toLocaleString("fa-IR")} اعتبارنامه`,
@@ -288,8 +291,8 @@ export const fa: Strings = {
     copyDocumentTitle: "کپی کل سند، بایت‌به‌بایت",
     groupAdded: (name) => `گروه «${name}» افزوده شد.`,
     groupAddedWithCreds: (name, n) => `گروه «${name}» با ${n.toLocaleString("fa-IR")} اعتبارنامه افزوده شد.`,
-    metaLine: (items, used, updated) =>
-      `${items.toLocaleString("fa-IR")} آیتم · ${used.toLocaleString("fa-IR")} بار استفاده · به‌روزرسانی ${updated}`,
+    /* دور یازدهم: همان هرسِ خط متای آیتم — فقط مُهر «به‌روزرسانی». */
+    metaLine: (updated) => `به‌روزرسانی ${updated}`,
     deleteGroup: "حذف گروه",
   },
 
@@ -390,6 +393,17 @@ export const fa: Strings = {
     numberedList: "فهرست شماره‌دار",
     undo: "واگرد",
     redo: "ازنو",
+    /* دور یازدهم (درخواست مالک): خانوادهٔ هایلایت — یک کلید پنل رنگ‌ها را
+       باز می‌کند؛ شش پرکننده، نام توکن‌های خودشان. */
+    highlight: "هایلایت متن",
+    highlightPanelAria: "رنگ‌های هایلایت",
+    highlightNone: "بدون هایلایت",
+    hlYellow: "زرد",
+    hlGreen: "سبز",
+    hlBlue: "آبی",
+    hlPink: "صورتی",
+    hlOrange: "نارنجی",
+    hlPurple: "بنفش",
   },
 
   /* ---- کلید حالت ویرایشگر ---- */
@@ -450,8 +464,8 @@ export const fa: Strings = {
     ariaLabel: "مقدار",
     placeholder: "توکن، دستور یا یادداشت…",
     hint: "Enter ذخیره می‌کند · Ctrl+Enter خط می‌افزاید",
-    /* U1 (دور دوم رابط کاربری): حالت غنی مقدار — قاعدهٔ یکسان یادداشت. */
-    richHint: "متن غنی — قالب‌بندی در Clavis می‌ماند. کپی، جستجو و برون‌سپاری همیشه متن ساده را به کار می‌برند.",
+    /* دور یازدهم: جملهٔ راهنمای حالت غنی جارو شد (درخواست مالک — جمله مُرد؛
+       حالت ساده سرنخ Enter را نگه می‌دارد؛ کلید از هر دو زبان حذف شد). */
     stripTitle: "قالب‌بندی برداشته شود؟",
     stripBody: (name: string) => `تبدیل مقدار «${name}» به متن ساده، پررنگ، مورب، فهرست‌ها و تراز را برمی‌دارد. کلمات می‌مانند.`,
     stripKeep: "نگه‌داشتن متن غنی",

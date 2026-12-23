@@ -287,10 +287,13 @@ type Group struct {
 	// Document holds the whole pasted file byte-exact (every whitespace
 	// char, line break and blank line) when Mode == GroupModeDocument.
 	Document string `json:"document,omitempty"`
-	// IsSecret marks document-group copies as secret payloads so the
-	// §5.2 clipboard-privacy formats apply (kept out of Win+V history
-	// and cloud sync). Items-mode groups derive the verdict from their
-	// members, exactly as before.
+	// IsSecret marked document-group copies as secret payloads so the
+	// §5.2 clipboard-privacy formats applied (kept out of Win+V history
+	// and cloud sync). UX Round 11 (the owner's ask): the Secret toggle
+	// and its exclusion are GONE — document copies always ride the normal
+	// clipboard, so the flag is storage-only now (kept for vault
+	// compatibility; Copy/GroupCopyText never read it). Items-mode
+	// groups still derive the verdict from their members.
 	IsSecret bool `json:"isSecret,omitempty"`
 	// SortOrder is the MANUAL entry order (v1.21.0) — Item.SortOrder's
 	// own rules and byte-identity guarantees, mirrored for groups.

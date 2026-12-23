@@ -171,12 +171,14 @@ export const en = {
 
   /* ---- whole-document groups (§40) & rich text (§57) ---- */
   doc: {
-    stats: (chars: number, lines: number) =>
-      `${chars.toLocaleString()} ${chars === 1 ? "character" : "characters"} · ${lines.toLocaleString()} ${lines === 1 ? "line" : "lines"}`,
+    /* UX Round 11 (the owner's ask): the stats keep ONE number — the
+       character count ("232 characters"); the lines count retires from
+       every seat (the Go side still computes it for its own payloads). */
+    stats: (chars: number) => `${chars.toLocaleString()} ${chars === 1 ? "character" : "characters"}`,
     created: (name: string) => `Group “${name}” added with the whole document.`,
     saved: (name: string) => `Document updated — “${name}”.`,
     emptyWarning: "The document is empty — paste the whole file first.",
-    /* UX Round 6 (A5): richHint retired — the helper sentence dies at
+    /* UX Round 6 (A5): the rich hint retired — the helper sentence dies at
      * both render spots (panel-level row + the editor's FieldHint); the
      * plain-mode notes and the VALUE field's own caption stay (the
      * round's scope default #1). fa sweeps the same key. */
@@ -289,11 +291,12 @@ export const en = {
     deleteItem: "Delete item",
     editingWithin: (name: string) => `editing within “${name}”`,
     willBeAdded: "will be added to the group",
-    /* UX Round 4 S2 (U43): "used 247×" reads as a symbol to the owner —
-       "used 247 times" with the singular handled (the phone's own
-       idiom, the one-voice rule). */
-    metaLine: (secret: boolean, used: number, updated: string) =>
-      `${secret ? "Secret" : "Not secret"} · used ${used} ${used === 1 ? "time" : "times"} · updated ${updated}`,
+    /* UX Round 11 (the owner's ask): the meta line carries ONE fact — the
+       "Updated" stamp (the owner's trim: "only keep this part"). The
+       secret verdict stays visible where it acts (the masked tile, the
+       privacy formats); U43's "used N times" and the Secret/Not-secret
+       prefix are retired from this line. */
+    metaLine: (updated: string) => `Updated ${updated}`,
     usedIn: (n: number) => `Used in ${n} ${n === 1 ? "group" : "groups"}`,
     memberItems: (n: number) => `${n} items`,
     duplicatedAs: (name: string) => `Duplicated as “${name} (copy)”.`,
@@ -340,7 +343,8 @@ export const en = {
     docPastePlaceholder: "# Project notes / credentials\n\nToken: …\nLogin: …\n\n(Anything — markdown, .env, plain text.)",
     docPasteAria: "Paste the whole document — markdown or any text, stored verbatim",
     docPasteHint: "Stored verbatim — every whitespace character, line break and blank line is kept. One prominent Copy button hands back the identical bytes; you can re-paste and save over it later.",
-    docSecretNote: "Copies stay out of clipboard history",
+    /* UX Round 11: docSecretNote swept (the Secret toggle and its
+       clipboard-history exclusion died with it — key gone en+fa). */
     createGroup: "Create group",
     createGroupWithDoc: "Create group with document",
     createGroupWithCreds: (n: number) => `Create group + ${n} credential${n === 1 ? "" : "s"}`,
@@ -351,8 +355,9 @@ export const en = {
     copyDocumentTitle: "Copy the entire document, byte-identical",
     groupAdded: (name: string) => `Group “${name}” added.`,
     groupAddedWithCreds: (name: string, n: number) => `Group “${name}” added with ${n} credential${n === 1 ? "" : "s"}.`,
-    metaLine: (items: number, used: number, updated: string) =>
-      `${items} ${items === 1 ? "item" : "items"} · used ${used} ${used === 1 ? "time" : "times"} · updated ${updated}`,
+    /* UX Round 11 (the owner's ask): same trim as the item metaLine — the
+       line keeps only the "Updated" stamp (the items/used facts retire). */
+    metaLine: (updated: string) => `Updated ${updated}`,
     deleteGroup: "Delete group",
   },
 
@@ -453,6 +458,17 @@ export const en = {
     numberedList: "Numbered list",
     undo: "Undo",
     redo: "Redo",
+    /* UX Round 11 (the owner's ask): the highlight family — one trigger
+       opens the swatch panel; the six fills are the tokens' names. */
+    highlight: "Highlight text",
+    highlightPanelAria: "Highlight colors",
+    highlightNone: "No highlight",
+    hlYellow: "Yellow",
+    hlGreen: "Green",
+    hlBlue: "Blue",
+    hlPink: "Pink",
+    hlOrange: "Orange",
+    hlPurple: "Purple",
   },
 
   /* ---- the editor mode toggle ---- */
@@ -518,10 +534,9 @@ export const en = {
     ariaLabel: "Content",
     placeholder: "The token, prompt or note…",
     hint: "Enter saves · Ctrl+Enter adds a line",
-    /* U1 (UX Round 2 S1): the value's rich mode — the note/document
-       convention, one hint per mode (the strip-guard words are the
-       document editor's own, adapted to the value). */
-    richHint: "Rich text — formatting is kept in Clavis. Copy, search and export always use the plain text.",
+    /* UX Round 11: the rich hint sentence swept (the owner's ask — the
+       sentence died; the plain mode keeps the Enter hint above; the key
+       is gone en+fa). */
     stripTitle: "Remove formatting?",
     stripBody: (name: string) =>
       `Switching the value of “${name}” to plain text removes bold, italic, lists and alignment. The words stay.`,

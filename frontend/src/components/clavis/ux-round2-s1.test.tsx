@@ -286,7 +286,10 @@ describe("S1 M4 (U1): the Value field's Plain/Rich toggle", () => {
   it("the strip guard words exist in BOTH dictionaries (en + fa parity)", async () => {
     const en = await read("src/lib/clavis/locales/en.ts");
     const fa = await read("src/lib/clavis/locales/fa.ts");
-    for (const key of ["richHint", "stripTitle", "stripKeep", "stripConfirm"]) {
+    /* UX Round 11: richHint retired for good — the key is swept from both
+       dictionaries (the locales sweep pin carries the guard); only the
+       strip-guard words remain pinned here. */
+    for (const key of ["stripTitle", "stripKeep", "stripConfirm"]) {
       expect(en).toMatch(new RegExp(`${key}:`));
       expect(fa).toMatch(new RegExp(`${key}:`));
     }

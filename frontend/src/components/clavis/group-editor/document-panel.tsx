@@ -3,9 +3,10 @@
  * DECISIONS.md §40; dual-mode since v1.15.0, §57).
  *
  * MODE 1 "Paste whole document": the group IS one verbatim pasted file.
- * This panel shows the size stats, the Secret toggle (clipboard-history
- * exclusion) and the editor that saves over the stored document
- * byte-exact. UX Round 5 (U52, the owner's ask): the ONE prominent Copy
+ * This panel shows the editor that saves over the stored document
+ * byte-exact. (UX Round 11: the Secret toggle and its clipboard-history
+ * exclusion are GONE — document copies ride the normal clipboard.)
+ * UX Round 5 (U52, the owner's ask): the ONE prominent Copy
  * button RELOCATED to the group editor header's right corner (a compact
  * glass shape) — its verb, the §5.2 privacy seam and its manual-copy
  * fallback now live in the group editor's own copyDocument.
@@ -39,7 +40,7 @@ import { Maximize2, Save, X } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { Group } from "@/lib/clavis/types";
-import { Btn, FieldHint, Modal, TextArea, Toggle } from "../ui-bits";
+import { Btn, FieldHint, Modal, TextArea } from "../ui-bits";
 import { DocModeToggle, type DocMode } from "../editors/doc-mode-toggle";
 import { RichTextEditor } from "../editors/rich-text-editor";
 import { htmlFromRichDoc, isRichDoc, plainToRich, richDocFromHtml, richHasFormatting, richPlainText, richToPlain, sanitizeRich } from "../editors/rich-text";
@@ -268,6 +269,7 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
               aria-label={t.docPanel.contentAria}
               placeholder={t.docPanel.pastePlaceholder}
               style={{ fontSize: "var(--text-sm)" }}
+              className="clavis-editor-frame"
             />
           ) : (
             <RichTextEditor
@@ -289,18 +291,10 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
           ) : null}
             </>
           )}
-          {/* UX Round 6 (A4, move 4): the Secret toggle renders UNDER the
-              editor (between it and the Save/Cancel row) — was above the
-              editor. Label + docSecretNote caption + updateGroup verb
-              unchanged; rendered for capped docs too (a group setting,
-              not doc editing). */}
-          <Toggle
-            checked={group.isSecret ?? true}
-            onChange={(v) => void call("updateGroup", { id: group.id, patch: { isSecret: v } })}
-            label={t.editorFields.secret}
-            note={t.groupEditor.docSecretNote}
-            disabled={readOnly}
-          />
+          {/* UX Round 11 (the owner's ask): the Secret toggle DIES here —
+              the toggle, its docSecretNote caption, and the clipboard-
+              history exclusion behind them are gone entirely (Go side:
+              document copies always ride the normal clipboard). */}
           {!readOnly && !capped ? (
             <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
               <Btn

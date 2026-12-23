@@ -106,6 +106,30 @@ describe("the S10 unused-key sweep (2026-12-19)", () => {
   });
 });
 
+describe("the Round 11 sweep (2026-12-24)", () => {
+  /* The owner's two removals took their keys with them: the value field's
+     richHint sentence (the ask named it verbatim) and the document Secret
+     toggle's docSecretNote caption (the toggle AND the clipboard-history
+     function died with it). A swept key never returns unless a surface
+     consumes it again — the parity walk above would pass either way, this
+     pin is the guard. */
+  it("richHint and docSecretNote are absent from both dictionaries", () => {
+    const enKeys = keyTree(en);
+    const faKeys = keyTree(fa);
+    expect(enKeys).not.toContain("valueField.richHint");
+    expect(faKeys).not.toContain("valueField.richHint");
+    expect(enKeys).not.toContain("groupEditor.docSecretNote");
+    expect(faKeys).not.toContain("groupEditor.docSecretNote");
+  });
+
+  it("the highlight family rides both dictionaries (six fills + none + panel)", () => {
+    for (const key of ["highlight", "highlightPanelAria", "highlightNone", "hlYellow", "hlGreen", "hlBlue", "hlPink", "hlOrange", "hlPurple"]) {
+      expect(keyTree(en)).toContain(`richText.${key}`);
+      expect(keyTree(fa)).toContain(`richText.${key}`);
+    }
+  });
+});
+
 describe("the U4 sweep (UX Round 2 S2, 2026-12-19)", () => {
   /* The sidebar's redundant footer counts line ("8 items · 6 groups") is
      retired with its whole status div; the key went with it — the S10

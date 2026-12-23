@@ -193,7 +193,9 @@ describe("U45 + U50 — the toggle family (EVERY on-toggle speaks the green)", (
       /* Round 10: 53 → 55 — the row copy's ghost-accent pair returned
          (the Round-9 CTA revert) + the editor header's white-on-primary
          CTA pair joined the gate. */
-      expect(pairCount).toBe(55);
+      /* Round 11: 55 → 61 — the six --hl-ink × --hl-* content-highlight
+      pairs join (the highlight family's AA gate). */
+      expect(pairCount).toBe(61);
       expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-on"/);
       expect(s).not.toMatch(/--color-switch-secret/);
     }

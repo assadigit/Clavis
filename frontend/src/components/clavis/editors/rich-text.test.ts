@@ -140,6 +140,33 @@ describe("sanitizeRich", () => {
     expect(sanitizeRich('<span style="font-weight: 700">t</span>')).toBe('<span style="font-weight: 700">t</span>');
   });
 
+  /* UX Round 11 (the highlight family): background-color joins the allowed
+     properties — plain colors only (hex / rgb() / keyword), transparent is
+     DROPPED (a cleared highlight carries no declaration), and every other
+     grammar (urls, gradients, var()) never passes. */
+  it("keeps highlight fills as plain colors and drops everything else (Round 11)", () => {
+    expect(sanitizeRich('<span style="background-color: rgb(255, 236, 153)">y</span>')).toBe(
+      '<span style="background-color: rgb(255, 236, 153)">y</span>',
+    );
+    expect(sanitizeRich('<span style="background-color: #FFEC99">y</span>')).toBe(
+      '<span style="background-color: #FFEC99">y</span>',
+    );
+    expect(sanitizeRich('<span style="background-color: transparent">t</span>')).toBe("<span>t</span>");
+    expect(sanitizeRich('<span style="background-color: TRANSPARENT">t</span>')).toBe("<span>t</span>");
+    expect(sanitizeRich('<span style="background-color: url(x)">t</span>')).toBe("<span>t</span>");
+    expect(sanitizeRich('<span style="background-color: linear-gradient(red, blue)">t</span>')).toBe("<span>t</span>");
+    expect(sanitizeRich('<span style="background-color: var(--hl-yellow)">t</span>')).toBe("<span>t</span>");
+    /* The highlight survives the storage round-trip: a rich doc carrying a
+       fill keeps it through sanitize (the save boundary's exact call). */
+    expect(sanitizeRich('<div><span style="background-color: rgb(255, 236, 153)">marked</span></div>')).toBe(
+      '<div><span style="background-color: rgb(255, 236, 153)">marked</span></div>',
+    );
+  });
+
+  it("counts a highlight as formatting (rich → plain asks first)", () => {
+    expect(richHasFormatting('<span style="background-color: #FFEC99">y</span>')).toBe(true);
+  });
+
   it("maps the empty string to the empty string", () => {
     expect(sanitizeRich("")).toBe("");
   });

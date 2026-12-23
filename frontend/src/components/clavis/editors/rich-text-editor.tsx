@@ -32,6 +32,7 @@ import {
   AlignRight,
   Bold,
   Eraser,
+  Highlighter,
   Italic,
   List,
   ListOrdered,
@@ -87,6 +88,20 @@ const HISTORY_TOOLS: ToolDef[] = [
   { cmd: "undo", icon: Undo2 },
   { cmd: "redo", icon: Redo2 },
   { cmd: "removeFormat", icon: Eraser },
+];
+
+/* UX Round 11 (the owner's ask): the highlight palette — six token fills,
+   the swatch reads its color from the SAME token the apply path resolves
+   at exec time (getComputedStyle), so the tokens stay the single source.
+   The fills are CONTENT-level: theme-constant pastels with --hl-ink on
+   top (see design-tokens.css). */
+const HIGHLIGHT_COLORS: { labelKey: "hlYellow" | "hlGreen" | "hlBlue" | "hlPink" | "hlOrange" | "hlPurple"; token: string }[] = [
+  { labelKey: "hlYellow", token: "--hl-yellow" },
+  { labelKey: "hlGreen", token: "--hl-green" },
+  { labelKey: "hlBlue", token: "--hl-blue" },
+  { labelKey: "hlPink", token: "--hl-pink" },
+  { labelKey: "hlOrange", token: "--hl-orange" },
+  { labelKey: "hlPurple", token: "--hl-purple" },
 ];
 
 type ActiveMap = Partial<Record<string, boolean>>;
@@ -145,25 +160,45 @@ export function RichTextEditor({ value, onChange, disabled, ariaLabel, placehold
      squeezed the panel to a sliver — harness round v1.15.0), and one dismiss
      ref covers both. When the toolbar sits too low for the panel to fit
      below (the inline editor at the bottom of the detail column), the panel
-     flips open ABOVE the toolbar. */
+     flips open ABOVE the toolbar. UX Round 11: the highlight swatch panel
+     rides the SAME wrapper + the SAME dismiss scope (one open at a time —
+     opening one closes the other). */
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [emojiFlip, setEmojiFlip] = useState(false);
+  const [hlOpen, setHlOpen] = useState(false);
+  const [hlFlip, setHlFlip] = useState(false);
   const toolbarWrapRef = useRef<HTMLDivElement | null>(null);
-  const closeEmoji = () => setEmojiOpen(false);
-  const dismissRef = useDismiss(emojiOpen, closeEmoji);
+  const closePanels = () => {
+    setEmojiOpen(false);
+    setHlOpen(false);
+  };
+  const dismissRef = useDismiss(emojiOpen || hlOpen, closePanels);
+
+  /* The shared flip math: the panel is ~9 space-6 rows tall (search + tabs
+     + 5-row grid); flip up only when below does not fit and above does. */
+  function panelFlip(need: number): boolean {
+    const wrap = toolbarWrapRef.current;
+    if (!wrap) return false;
+    const r = wrap.getBoundingClientRect();
+    return r.bottom + need > window.innerHeight && r.top >= need;
+  }
 
   function toggleEmoji() {
     if (!emojiOpen) {
-      const wrap = toolbarWrapRef.current;
-      if (wrap) {
-        const r = wrap.getBoundingClientRect();
-        /* The panel is ~9 space-6 rows tall (search + tabs + 5-row grid);
-           flip up only when below does not fit and above does. */
-        const need = 9 * 32;
-        setEmojiFlip(r.bottom + need > window.innerHeight && r.top >= need);
-      }
+      setEmojiFlip(panelFlip(9 * 32));
+      setHlOpen(false);
     }
     setEmojiOpen((o) => !o);
+  }
+
+  function toggleHighlight() {
+    if (!hlOpen) {
+      /* The swatch panel is one row + one verb row — far shorter than the
+         emoji panel; the same guard keeps it inside the viewport. */
+      setHlFlip(panelFlip(4 * 32));
+      setEmojiOpen(false);
+    }
+    setHlOpen((o) => !o);
   }
 
   /* External value → DOM. Only when it is not the echo of our own input. */
@@ -246,6 +281,52 @@ export function RichTextEditor({ value, onChange, disabled, ariaLabel, placehold
     exec("insertText", emoji);
   }
 
+  /* UX Round 11 (the owner's ask): the highlight apply/clear path. A color
+     runs execCommand("hiliteColor") with the TOKEN-RESOLVED value (the
+     palette lives in design-tokens.css; no color literal lands here),
+     wrapped in styleWithCSS so Chromium writes a span style instead of a
+     font tag. null clears: the transparent pass runs first, then the
+     normalization walk strips any transparent-background span the command
+     left behind, so the DOM and the sanitized storage agree (the
+     sanitizer drops transparent declarations too). The selection rides
+     the same saved-range restore the emoji insert uses. */
+  function applyHighlight(token: string | null) {
+    if (disabled) return;
+    const ed = edRef.current;
+    if (!ed) return;
+    const sel = window.getSelection();
+    const inEditor = sel !== null && sel.rangeCount > 0 && ed.contains(sel.anchorNode);
+    if (!inEditor && savedRange.current && sel) {
+      sel.removeAllRanges();
+      sel.addRange(savedRange.current);
+    }
+    ed.focus();
+    if (typeof document.execCommand !== "function") return;
+    try {
+      document.execCommand("styleWithCSS", false, "true");
+      if (token === null) {
+        document.execCommand("hiliteColor", false, "transparent");
+        for (const span of Array.from(ed.querySelectorAll<HTMLSpanElement>('span[style*="background-color"]'))) {
+          const bg = span.style.backgroundColor.toLowerCase();
+          if (bg === "transparent" || bg === "rgba(0, 0, 0, 0)") {
+            span.style.removeProperty("background-color");
+            if (span.getAttribute("style") === "") {
+              span.removeAttribute("style");
+              if (span.tagName === "SPAN") span.replaceWith(...Array.from(span.childNodes));
+            }
+          }
+        }
+      } else {
+        const resolved = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+        if (resolved !== "") document.execCommand("hiliteColor", false, resolved);
+      }
+      document.execCommand("styleWithCSS", false, "false");
+    } catch {
+      /* unsupported command — the editor just stays as it was */
+    }
+    emit();
+  }
+
   /* U28 (UX Round 3 S2): the paste boundary. preventDefault kills the
      default Chromium insert (the clipboard HTML verbatim — colors,
      backgrounds, font families all survive it today); insertText then
@@ -284,13 +365,72 @@ export function RichTextEditor({ value, onChange, disabled, ariaLabel, placehold
             <ToolButton key={tool.cmd} tool={tool} label={toolLabels[tool.cmd]} pressed={active[tool.stateKey as string]} disabled={disabled} onExec={exec} />
           ))}
           <ToolDivider />
+          {/* UX Round 11: the highlight trigger — the panel (below) rides
+              the emoji panel's anchored recipe against the toolbar wrapper. */}
+          <button
+            type="button"
+            disabled={disabled}
+            title={t.richText.highlight}
+            aria-label={t.richText.highlight}
+            aria-haspopup="true"
+            aria-expanded={hlOpen}
+            /* mousedown is swallowed so the editor's selection survives */
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={toggleHighlight}
+            className="clavis-btn clavis-btn-ghost clavis-tool clavis-btn-bare"
+          >
+            <Ix icon={Highlighter} size="md" />
+          </button>
+          <ToolDivider />
           <EmojiTrigger open={emojiOpen} onToggle={toggleEmoji} disabled={disabled} />
           <ToolDivider />
           {HISTORY_TOOLS.map((tool) => (
             <ToolButton key={tool.cmd} tool={tool} label={toolLabels[tool.cmd]} disabled={disabled} onExec={exec} />
           ))}
         </div>
-        {emojiOpen ? <EmojiPanel onInsert={insertEmoji} onClose={closeEmoji} flip={emojiFlip} /> : null}
+        {emojiOpen ? <EmojiPanel onInsert={insertEmoji} onClose={closePanels} flip={emojiFlip} /> : null}
+        {hlOpen ? (
+          <div
+            className="clavis-emoji-panel"
+            data-flip={hlFlip ? "true" : "false"}
+            role="dialog"
+            aria-label={t.richText.highlightPanelAria}
+          >
+            <div className="clavis-hl-grid" aria-label={t.richText.highlightPanelAria}>
+              {HIGHLIGHT_COLORS.map((c) => (
+                <button
+                  key={c.token}
+                  type="button"
+                  disabled={disabled}
+                  title={t.richText[c.labelKey]}
+                  aria-label={t.richText[c.labelKey]}
+                  className="clavis-hl-swatch"
+                  style={{ background: `var(${c.token})` }}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    applyHighlight(c.token);
+                    setHlOpen(false);
+                  }}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={disabled}
+              title={t.richText.highlightNone}
+              aria-label={t.richText.highlightNone}
+              className="clavis-btn clavis-btn-ghost"
+              style={{ minHeight: 0, padding: "var(--space-1) var(--space-2)", fontSize: "var(--text-xs)" }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                applyHighlight(null);
+                setHlOpen(false);
+              }}
+            >
+              {t.richText.highlightNone}
+            </button>
+          </div>
+        ) : null}
       </div>
       <div
         ref={edRef}

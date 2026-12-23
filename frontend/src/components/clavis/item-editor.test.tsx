@@ -115,7 +115,9 @@ describe("ItemEditor smoke", () => {
        still displays through the masked preview. */
     expect(screen.queryByLabelText("Name")).toBeNull();
     expect(screen.getByRole("button", { name: "FAKE GitHub token" })).toBeTruthy();
-    expect(screen.getByText(/Secret · used 3 times/)).toBeTruthy();
+    /* UX Round 11 (reworked per §138): the meta line keeps only the
+       "Updated" stamp — the Secret/used facts retired from the line. */
+    expect(screen.getByText(/^Updated /)).toBeTruthy();
     expect(call).toHaveBeenCalledWith("getValue", { id: "fake-item-1" });
   });
 
@@ -254,7 +256,8 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     /* The full editor lands the focus on the first field, not the close
        button. */
     expect(document.activeElement).toBe(name);
-    expect(within(dialog).getByText(/Secret · used 3 times/)).toBeTruthy();
+    /* UX Round 11 (reworked per §138): Updated-only (see the smoke pin). */
+      expect(within(dialog).getByText(/^Updated /)).toBeTruthy();
   });
 
   it("saving inside the modal calls updateItem with the patch and keeps the modal open", async () => {

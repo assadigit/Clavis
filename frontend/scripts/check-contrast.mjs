@@ -186,6 +186,15 @@ const PAIRS = [
   // U24: the pinned star's pastel fill — a NON-TEXT UI pair (WCAG
   // 1.4.11, 3:1) against the row/card surface.
   { theme: "root",  fg: "--color-active-icon",     bg: "--glass-bg",                 label: "pinned star fill on panel (light) — non-text", large: true },
+  // UX Round 11: the content-level highlight palette — the ONE dark ink
+  // (--hl-ink) forced on top of each pastel fill must hold AA (the fills
+  // are :root-only, theme-constant content colors).
+  { theme: "root",  fg: "--hl-ink",                bg: "--hl-yellow",                label: "highlight ink on yellow fill (light)" },
+  { theme: "root",  fg: "--hl-ink",                bg: "--hl-green",                 label: "highlight ink on green fill (light)" },
+  { theme: "root",  fg: "--hl-ink",                bg: "--hl-blue",                  label: "highlight ink on blue fill (light)" },
+  { theme: "root",  fg: "--hl-ink",                bg: "--hl-pink",                  label: "highlight ink on pink fill (light)" },
+  { theme: "root",  fg: "--hl-ink",                bg: "--hl-orange",                label: "highlight ink on orange fill (light)" },
+  { theme: "root",  fg: "--hl-ink",                bg: "--hl-purple",                label: "highlight ink on purple fill (light)" },
   // UX Round 4 S4 (U45) planted the switch pairs; UX Round 5 (U50,
   // DECISIONS §157) retired the secret-red track at the owner's green
   // ask — the knob against the one green on-fill, a NON-TEXT UI pair

@@ -35,7 +35,7 @@ import { GroupMemberRow } from "./group-editor/group-member-row";
 import { QuickAddForm } from "./group-editor/quick-add-form";
 import { ManualCopyModal } from "./manual-copy-modal";
 import { EntryTile, Ix } from "./icons";
-import { Btn, CategorySelect, FieldHint, FieldLabel, Menu, MenuItem, Modal, TagInput, TextArea, TextInput, Toggle } from "./ui-bits";
+import { Btn, CategorySelect, FieldHint, FieldLabel, Menu, MenuItem, Modal, TagInput, TextArea, TextInput } from "./ui-bits";
 
 export interface GroupEditorProps {
   mode: "create" | "edit";
@@ -98,7 +98,9 @@ export function GroupEditor(props: GroupEditorProps) {
   /* "document" create mode: the whole pasted file, stored byte-exact —
      deliberately NEVER trimmed, parsed or re-formatted. */
   const [docText, setDocText] = useState("");
-  const [docSecret, setDocSecret] = useState(true);
+  /* UX Round 11: the create-time secret flag died with the Secret toggle —
+     new document groups store isSecret: false and copies ride the normal
+     clipboard. */
 
   /* The manager remounts this editor with a fresh key whenever the group or
      its updatedAt changes, so the draft resets by remounting. */
@@ -235,7 +237,7 @@ export function GroupEditor(props: GroupEditorProps) {
           return false;
         }
         const res = await call("createGroupFromDoc", {
-          input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName, isSecret: docSecret, text: docText },
+          input: { name, categoryId: draft.categoryId, tags: draft.tags, pinned: draft.pinned, icon: draft.icon, iconName: draft.iconName, isSecret: false, text: docText },
         });
         setSaving(false);
         if (res.ok && res.id) {
@@ -429,9 +431,9 @@ export function GroupEditor(props: GroupEditorProps) {
           <span
             className="clavis-title-meta"
             dir="auto"
-            title={t.doc.stats(group.docChars ?? 0, group.docLines ?? 0)}
+            title={t.doc.stats(group.docChars ?? 0)}
           >
-            {t.doc.stats(group.docChars ?? 0, group.docLines ?? 0)}
+            {t.doc.stats(group.docChars ?? 0)}
           </span>
         ) : null}
         {/* UX Round 5 (U52 + U56, the owner's asks): the header's RIGHT
@@ -456,6 +458,9 @@ export function GroupEditor(props: GroupEditorProps) {
             disabled={readOnly}
             title={t.docPanel.copyPlainTitle}
             ariaLabel={t.docPanel.copyEntire}
+            /* UX Round 11: the icon family shape rides the class too — the
+               CTA box keeps its 34px square by construction. */
+            className="clavis-btn-icon"
             style={{
               padding: "var(--space-2)",
               minHeight: 0,
@@ -513,7 +518,7 @@ export function GroupEditor(props: GroupEditorProps) {
       ) : null}
       {mode === "edit" && group ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-          {t.groupEditor.metaLine(members.length, group.useCount, formatDateTime(group.updatedAt))}
+          {t.groupEditor.metaLine(formatDateTime(group.updatedAt))}
         </span>
       ) : null}
 
@@ -719,23 +724,21 @@ export function GroupEditor(props: GroupEditorProps) {
                 spellCheck={false}
                 dir="auto"
                 style={{ fontSize: "var(--text-sm)" }}
+                /* UX Round 11: the content editors' faint-blue frame. */
+                className="clavis-editor-frame"
               />
               <FieldHint>{t.groupEditor.docPasteHint}</FieldHint>
               {docPreview ? (
                 <div className="glass-row flex flex-wrap items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", border: "1px solid var(--glass-border)" }} aria-live="polite">
                   <Ix icon={FilePlus2} size="sm" style={{ color: "var(--color-accent-text)" }} />
                   <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
-                    {t.doc.stats(docPreview.chars, docPreview.lines)}
+                    {t.doc.stats(docPreview.chars)}
                   </span>
                 </div>
               ) : null}
-              <Toggle
-                checked={docSecret}
-                onChange={setDocSecret}
-                label={t.editorFields.secret}
-                note={t.groupEditor.docSecretNote}
-                disabled={readOnly}
-              />
+              {/* UX Round 11 (the owner's ask): the create-time Secret
+                  toggle DIES — new groups store isSecret: false; the
+                  clipboard-history exclusion is gone (Go side too). */}
             </>
           )}
         </section>
@@ -830,6 +833,11 @@ export function GroupEditor(props: GroupEditorProps) {
                 onClick={() => void copyGroup()}
                 title={t.groupEditor.copyGroupTitle}
                 disabled={readOnly}
+                /* UX Round 11: the bordered icon-only family is the rounded
+                   square shape (clavis-btn-icon + the equal space-2 padding,
+                   the ⋯ trigger's own box beside it). */
+                className="clavis-btn-icon"
+                style={{ padding: "var(--space-2)" }}
               />
             ) : null}
             <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon" triggerStyle={{ padding: "var(--space-2)" }} disabled={readOnly}>

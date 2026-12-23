@@ -185,12 +185,16 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
               }
             />
             {sites.length > 1 ? (
+              /* UX Round 11: the bordered icon-only family is the rounded
+                 square (clavis-btn-icon + the row-action compact padding). */
               <Btn
                 variant="ghost"
                 icon={Trash2}
                 disabled={readOnly || saving}
                 aria-label={t.loginEditor.removeWebsiteAria(i + 1)}
                 onClick={() => setSites((rows) => rows.filter((_, j) => j !== i))}
+                className="clavis-btn-icon"
+                style={{ padding: "var(--space-1)" }}
               />
             ) : null}
           </div>

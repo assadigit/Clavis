@@ -257,20 +257,24 @@ describe("U37 — the member row's preview line at the tier", () => {
 });
 
 describe("U43 — 'used N times' with the singular handled", () => {
-  it("the item metaLine renders the words, not the × symbol", () => {
-    expect(en.editorFields.metaLine(true, 247, "today")).toContain("used 247 times");
-    expect(en.editorFields.metaLine(false, 1, "today")).toContain("used 1 time");
-    expect(en.editorFields.metaLine(true, 247, "today")).not.toContain("×");
+  /* UX Round 11 (reworked per §138): the meta lines keep ONE fact — the
+     "Updated" stamp. The owner's trim retired the items count, the used
+     count and the Secret/Not-secret prefix from BOTH meta lines; U43's
+     original pins are superseded by the updated-only shape. */
+  it("the item metaLine renders only the Updated stamp", () => {
+    expect(en.editorFields.metaLine("today")).toBe("Updated today");
+    expect(en.editorFields.metaLine("Dec 23, 2026, 09:15 PM")).toBe("Updated Dec 23, 2026, 09:15 PM");
   });
 
-  it("the group metaLine likewise", () => {
-    expect(en.groupEditor.metaLine(2, 247, "today")).toContain("used 247 times");
-    expect(en.groupEditor.metaLine(1, 1, "today")).toContain("used 1 time");
+  it("the group metaLine likewise — no items/used words remain", () => {
+    expect(en.groupEditor.metaLine("today")).toBe("Updated today");
+    expect(en.groupEditor.metaLine("today")).not.toContain("item");
+    expect(en.groupEditor.metaLine("today")).not.toContain("used");
   });
 
   it("no × remains in the en meta lines (the grep pin)", () => {
-    expect(en.editorFields.metaLine(true, 3, "today")).not.toMatch(/used \d+×/);
-    expect(en.groupEditor.metaLine(2, 3, "today")).not.toMatch(/used \d+×/);
+    expect(en.editorFields.metaLine("today")).not.toMatch(/used \d+×/);
+    expect(en.groupEditor.metaLine("today")).not.toMatch(/used \d+×/);
   });
 });
 

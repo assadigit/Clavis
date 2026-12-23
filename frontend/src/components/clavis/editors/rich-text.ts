@@ -100,9 +100,16 @@ const ALLOWED_TAGS = new Set([
 ]);
 const DROP_WITH_CONTENT = new Set(["script", "style", "iframe", "object", "embed", "link", "meta", "title"]);
 /** The only style properties the editor writes; keyword-only values keep
- *  urls/expressions out even if something odd reaches the clipboard. */
-const ALLOWED_STYLE_PROPS = new Set(["text-align", "font-weight", "font-style", "text-decoration", "text-decoration-line"]);
+ *  urls/expressions out even if something odd reaches the clipboard.
+ *  UX Round 11: `background-color` joins for the highlight family — its
+ *  value must be a PLAIN COLOR (hex, rgb() triple, or keyword); urls,
+ *  gradients and var() never pass. */
+const ALLOWED_STYLE_PROPS = new Set(["text-align", "font-weight", "font-style", "text-decoration", "text-decoration-line", "background-color"]);
 const STYLE_VALUE_RE = /^[a-zA-Z0-9-]+(?:\s+[a-zA-Z0-9-]+)*$/;
+/** The highlight grammar: hex, the rgb() triple (Chromium's serialized
+ *  form of an execCommand hiliteColor value), or a plain keyword
+ *  ("transparent" arrives here and is dropped below — no highlight). */
+const COLOR_VALUE_RE = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*\d+\s*(?:,\s*\d+\s*){2,3}\)|[a-zA-Z]+)$/;
 
 function cleanStyle(style: string): string {
   const kept: string[] = [];
@@ -111,7 +118,15 @@ function cleanStyle(style: string): string {
     if (colon < 0) continue;
     const prop = decl.slice(0, colon).trim().toLowerCase();
     const value = decl.slice(colon + 1).trim();
-    if (ALLOWED_STYLE_PROPS.has(prop) && STYLE_VALUE_RE.test(value)) kept.push(`${prop}: ${value}`);
+    if (!ALLOWED_STYLE_PROPS.has(prop)) continue;
+    if (prop === "background-color") {
+      /* The highlight fill — a plain color only, and never "transparent":
+         a cleared highlight carries no declaration at all, so a stored
+         document never keeps dead style bytes. */
+      if (value.toLowerCase() === "transparent") continue;
+      if (!COLOR_VALUE_RE.test(value)) continue;
+    } else if (!STYLE_VALUE_RE.test(value)) continue;
+    kept.push(`${prop}: ${value}`);
   }
   return kept.join("; ");
 }

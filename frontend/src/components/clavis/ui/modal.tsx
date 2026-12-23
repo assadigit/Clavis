@@ -146,12 +146,14 @@ export function Modal({
           style={{ padding: "var(--space-4) var(--space-5)", gap: "var(--space-3)" }}
         >
           <h2 style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>{title}</h2>
+          {/* UX Round 11: the bordered icon-only family is the rounded
+              square (clavis-btn-icon + the equal space-2 padding). */}
           <button
             type="button"
-            className="clavis-btn clavis-btn-ghost"
+            className="clavis-btn clavis-btn-ghost clavis-btn-icon"
             onClick={onClose}
             aria-label={t.ui.closeDialog}
-            style={{ padding: "var(--space-1)" }}
+            style={{ padding: "var(--space-2)" }}
           >
             <Ix icon={X} size="sm" />
           </button>

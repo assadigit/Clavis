@@ -141,6 +141,9 @@ export function ValueField({
             placeholder={t.valueField.placeholder}
             rows={rows ?? 6}
             onChange={onChange}
+            /* UX Round 11: the content editors' faint-blue frame (the rich
+               area's own token border — one object in both modes). */
+            className="clavis-editor-frame"
           />
         ) : (
           <RichTextEditor
@@ -153,7 +156,10 @@ export function ValueField({
             rows={rows ?? 6}
           />
         )}
-        <FieldHint>{mode === "rich" ? t.valueField.richHint : t.valueField.hint}</FieldHint>
+        {/* UX Round 11 (the owner's ask): the rich hint sentence DIES here —
+            the value field's last such seat. The plain mode keeps its
+            Enter hint; rich mode renders no caption at all. */}
+        {mode === "plain" ? <FieldHint>{t.valueField.hint}</FieldHint> : null}
       </div>
     </div>
   );

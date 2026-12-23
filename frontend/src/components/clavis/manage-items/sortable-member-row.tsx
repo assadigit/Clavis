@@ -116,7 +116,10 @@ export function SortableMemberRow({
           disabled={disabled || !canMoveUp}
           aria-label={t.manageItems.moveUpAria(name)}
           title={t.manageItems.moveUp}
-          className="clavis-btn clavis-btn-ghost clavis-row-action"
+          /* UX Round 11: the bordered icon-only family is the rounded
+             square (clavis-btn-icon; the space-1 box keeps the row's
+             compact geometry, now square by construction). */
+          className="clavis-btn clavis-btn-ghost clavis-row-action clavis-btn-icon"
           style={{ padding: "var(--space-1)" }}
         >
           <Ix icon={ArrowUp} size="sm" />
@@ -127,7 +130,7 @@ export function SortableMemberRow({
           disabled={disabled || !canMoveDown}
           aria-label={t.manageItems.moveDownAria(name)}
           title={t.manageItems.moveDown}
-          className="clavis-btn clavis-btn-ghost clavis-row-action"
+          className="clavis-btn clavis-btn-ghost clavis-row-action clavis-btn-icon"
           style={{ padding: "var(--space-1)" }}
         >
           <Ix icon={ArrowDown} size="sm" />
@@ -138,7 +141,7 @@ export function SortableMemberRow({
           disabled={disabled}
           aria-label={t.manageItems.removeAria(name)}
           title={t.manageItems.removeFromGroup}
-          className="clavis-btn clavis-btn-ghost clavis-row-action"
+          className="clavis-btn clavis-btn-ghost clavis-row-action clavis-btn-icon"
           style={{ padding: "var(--space-1)", color: "var(--color-danger-text)" }}
         >
           <Ix icon={X} size="sm" />

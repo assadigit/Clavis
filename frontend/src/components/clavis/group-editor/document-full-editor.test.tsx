@@ -153,7 +153,9 @@ describe("DocumentFullEditor", () => {
     setup("ab\ncd");
     await screen.findByLabelText("Document content — paste the whole file here");
     /* 5 runes (one newline), 2 lines. */
-    expect(screen.getByText("5 characters · 2 lines")).toBeTruthy();
+    /* UX Round 11 (reworked per §138): the stats keep ONE number — the
+     character count; the lines count retired. */
+    expect(screen.getByText("5 characters")).toBeTruthy();
   });
 });
 
@@ -276,8 +278,9 @@ describe("DocumentFullEditor dual mode (v1.15.0 §57)", () => {
   it("shows the stats of the plain text for a rich draft", async () => {
     setupRich("<!--clavis-rich--><div><b>ab</b></div><div>cd</div>");
     await screen.findByRole("textbox", { name: "Document content" });
-    /* 5 runes (one newline), 2 lines — of the PLAIN text, not the markup. */
-    expect(screen.getByText("5 characters · 2 lines")).toBeTruthy();
+    /* 5 runes (one newline) — of the PLAIN text, not the markup. UX Round
+       11: the stats keep only the character count. */
+    expect(screen.getByText("5 characters")).toBeTruthy();
   });
 
   it("Copy formatted puts html + plain text on the webview clipboard", async () => {

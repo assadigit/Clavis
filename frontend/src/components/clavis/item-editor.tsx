@@ -523,7 +523,7 @@ export function ItemEditor(props: ItemEditorProps) {
       ) : null}
       {mode === "edit" && item ? (
         <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-          {t.editorFields.metaLine(effectiveSecret, item.useCount, formatDateTime(item.updatedAt))}
+          {t.editorFields.metaLine(formatDateTime(item.updatedAt))}
         </span>
       ) : null}
     </div>
@@ -883,7 +883,9 @@ export function ItemEditor(props: ItemEditorProps) {
    *  fill is superseded. */
   const editItemActions = mode === "edit" && item ? (
     <>
-      <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
+      {/* UX Round 11: the bordered icon-only Copy rides the rounded-square
+          family (the ⋯ trigger's own 34px box beside it). */}
+      <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} className="clavis-btn-icon" style={{ padding: "var(--space-2)" }} />
       <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon" triggerStyle={{ padding: "var(--space-2)" }} disabled={readOnly}>
         <MenuItem
           icon={CopyPlus}

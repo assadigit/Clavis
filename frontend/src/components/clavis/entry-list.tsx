@@ -449,24 +449,29 @@ export function EntryList({
               tree (search-results rows are flat) and when nothing can
               expand. Per-device, never in the vault. */}
           {treeMode && expandableIds.size > 0 ? (
+            /* UX Round 11: the bordered icon-only family is the rounded
+               square (clavis-btn-icon + the equal space-2 padding). */
             <Btn
               variant="glass"
               icon={ChevronsDownUp}
               ariaLabel={allCollapsed ? t.entryList.expandAll : t.entryList.collapseAll}
               title={allCollapsed ? t.entryList.expandAll : t.entryList.collapseAll}
               onClick={collapseAll}
-              style={{ flexShrink: 0 }}
+              className="clavis-btn-icon"
+              style={{ flexShrink: 0, padding: "var(--space-2)" }}
             />
           ) : null}
           {/* The tree's sort picker (tree views only — the queried flat list
               stays search-ranked). Per device, never in the vault. */}
           {treeMode ? (
+            /* UX Round 11: the trigger joins the rounded-square family. */
             <Menu
               triggerIcon={ArrowDownUp}
               triggerTitle={t.sortMenu.trigger(SORT_LABELS[sortMode](t))}
               triggerVariant="glass"
               align="end"
-              triggerStyle={{ flexShrink: 0 }}
+              triggerClassName="clavis-btn-icon"
+              triggerStyle={{ flexShrink: 0, padding: "var(--space-2)" }}
             >
               {SORT_ORDER.map((mode) => (
                 <MenuItem

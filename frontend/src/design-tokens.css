@@ -90,6 +90,26 @@
      on the matched runes of names and note snippets). Light: a soft
      amber wash — --text 13.9:1, --text-muted 5.05:1 on it (AA both). */
   --match-hl-bg: #F5EFAE;
+  /* UX Round 11 (the owner's ask): the CONTENT-level text-highlight
+     palette the rich editor paints with — six pastel fills, the SAME
+     values in both themes (they are document CONTENT, like the words:
+     a highlight survives a theme flip), with --hl-ink as the one dark
+     ink forced on top of any highlighted run so the words stay readable
+     on every fill in every theme. The pairs --hl-ink × each fill are
+     gated in check-contrast (AA 4.5:1). */
+  --hl-yellow: #FFEC99;
+  --hl-green: #B2F2BB;
+  --hl-blue: #A5D8FF;
+  --hl-pink: #FCC2D7;
+  --hl-orange: #FFD8A8;
+  --hl-purple: #D0BFFF;
+  --hl-ink: #1B2029;
+  /* UX Round 11 (the owner's ask): the content editors' own border — the
+     glass gray gains a VERY FAINT blue tint so the editor box gets depth
+     and some contrast against its siblings (the Round 8 faded fill
+     stays). One token, both themes; the rule lives on .clavis-rich-area
+     and the .clavis-editor-frame class the plain content boxes ride. */
+  --editor-border: #CFDFF7;
   /* The drag-and-drop insertion line's thickness (gap drops). §71 W3:
      --drop-line-hot is the thickness the hovered strip thickens to (the
      hover affordance); --drop-settle-ms is the drop-settle beat. */
@@ -282,6 +302,10 @@ html.solid {
      --text 11.5:1, --text-muted 5.2:1 on it (AA both; light rides
      :root's #F5EFAE). */
   --match-hl-bg: #3A3410;
+  /* UX Round 11: the editor border, dark side — the same very faint blue
+     tint one step off the gray border (#3D4756), deep-navy family. The
+     --hl-* content palette stays :root's pastels (content, not chrome). */
+  --editor-border: #354262;
 
   --backdrop-base: #121A27;
   --backdrop-image: none;
