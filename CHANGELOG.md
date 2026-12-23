@@ -1,5 +1,10 @@
 # v1.33.0 — UX Round 3: a calmer editor, columns that breathe, search like Obsidian, and the taskbar heal
 
+## 2026-12-23 — Hotfix 2 (§165) FLOWN: v1.37.1 live — the copy border SQUARE, the icon-only affordances BARE, the full-screen icon REMOVED from the rows (releases/latest → v1.37.1)
+
+The owner's icon-border round (11.png; DECISIONS §165 is the ledger; the captures ride docs/assets/2026-12-23-hotfix2-*): the copy buttons' outline was a RECTANGLE (the 36px labeled-button floor made it 29×36) — the new `.clavis-btn-icon` shape class rides `aspect-ratio: 1/1` and releases the floor, 26.8×26.8 measured live (ratio 1.00) at all three copy seats. The icon-only affordances go BARE (`.clavis-btn-bare`, the hover wash kept): the sidebar's chevrons/pins/⋯/+ , the tree rows' chevrons, the three favorite stars, the editor's remove-field icon, the popup's back chevron — 13 seats; the LABELED ghost buttons keep their borders per the owner's round-close answer #2. The full-screen icon dies in the entry + member rows (redundant beside the row's own open; the detail panel's labeled "Full editor" stays the modal path; the onOpenEditor/onOpenFull chains cleaned). Five §55-era pins reworked per §138 to assert the removal. Gates on the stamped tree: tsc+vite, vitest **678/678**, token lint, contrast **53/53**, string lint 106/0. The phone twin: its §146 audit — every ask already its shape or N/A with reasons (no code change). The flight: the five-place stamp e5a7a4f, CI GREEN (run 51372944838), the annotated tag v1.37.1 (the doubled-word check clean), the Release workflow (run 51373646040), both artifacts byte-verified on re-download, releases/latest → v1.37.1.
+
+
 
 ## 2026-12-23 — §163's release FLOWN: v1.37.0 live — the owner's ten-ask round reaches the installed app (releases/latest → v1.37.0; the phone twin's v0.37.0 flies the same window in its repo)
 
