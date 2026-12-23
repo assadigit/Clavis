@@ -1,4 +1,20 @@
-# v1.37.0 release notes — DRAFT (UX Round 6, the owner's ten-ask round, 2026-12-23)
+# v1.37.0 release notes — FLOWN (UX Round 6, the owner's ten-ask round, 2026-12-23)
+
+> **FLIGHT STATUS (2026-12-23, the flight record — FLOWN, read me first):**
+> **v1.37.0 IS LIVE** (Release 494718117, releases/latest → v1.37.0). The
+> flight, in order: the five-place stamp applied FRESH on a clean tree (the
+> git diff showed exactly the five version lines) with the FULL frontend
+> gate set green (tsc+vite, vitest 678/678, token lint, contrast 53/53,
+> string lint 106/0; zero Go files beyond the version constant — §143) →
+> the stamp commit bc076d6 pushed, CI GREEN (run 51355277132) → the
+> annotated tag v1.37.0 at bc076d6 (the doubled-word check clean) pushed →
+> the Release workflow GREEN (run 51356193982) → both artifacts
+> re-downloaded and byte-verified against GitHub's own digests
+> (Clavis-Portable-1.37.0.exe 14,584,832 bytes sha256 d0765979…86b790,
+> PE32+ GUI x86-64; Clavis-Setup-1.37.0.exe 8,037,818 bytes sha256
+> 4359798e…16e0235, NSIS) → the release title + body patched from this
+> draft → releases/latest → v1.37.0. §163's ten asks live in v1.37.0; the
+> phone twin's v0.37.0 flies the same window in its repo.
 
 Title (for the release's name field):
 
