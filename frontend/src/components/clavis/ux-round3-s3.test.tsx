@@ -171,12 +171,10 @@ describe("U24 — the favorited star fills with the pastel active blue", () => {
       /* The §143 mechanism survives: the fill prop only when set. */
       expect(t).not.toMatch(/fill=\{row\.pinned \? "var\(--color-accent-text\)"/);
     }
-    /* Round 9 (fff.png): the copy VERB is the row's CTA — blue fill,
-       white glyph (the accent moved from the TEXT to the FILL); the
-       source pins the pair, the contrast gate owns the AA line. */
+    /* Round 10: the ROW copy verb reverts to the accent pair (U14's
+       own bytes); the header CTA carries the blue-fill treatment. */
     for (const t of [row, crlfProof(row)] as const) {
-      expect(t).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--text-on-primary\)"/);
-      expect(t).toMatch(/background: "var\(--color-primary\)"/);
+      expect(t).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--color-accent-text\)"/);
     }
   });
 

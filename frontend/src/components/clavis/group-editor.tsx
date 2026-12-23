@@ -150,6 +150,10 @@ export function GroupEditor(props: GroupEditorProps) {
   /* Payload for the manual-copy fallback dialog (only set when the platform
      copy failed and the exact text has been fetched). */
   const [manualText, setManualText] = useState<string | null>(null);
+  /* Round 10 (xff.png): the header CTA's copied beat — the same ✓
+     rhythm the row copy carries (1600ms, the U59 cadence), so the blue
+     button answers the click with a visible success read. */
+  const [copiedDoc, setCopiedDoc] = useState(false);
   /* §128 W5 planted the emoji panel's open state; UX Round 5 (U53)
      collapsed the two pickers into ONE unified panel — this is its open
      state (the Emoji|Icon choice lives inside the panel itself). */
@@ -328,6 +332,8 @@ export function GroupEditor(props: GroupEditorProps) {
     if (!group) return;
     const res = await call("copy", { kind: "group", id: group.id });
     if (res.ok && res.copied) {
+      setCopiedDoc(true);
+      setTimeout(() => setCopiedDoc(false), 1600);
       /* §129 R1b: one voice — the note replaces the label on a secret
          copy; a plain copy keeps its entry label (the panel's shape).
          HOTFIX U59 (2026-12-22): 1600ms — the copied-feedback rhythm. */
@@ -436,20 +442,29 @@ export function GroupEditor(props: GroupEditorProps) {
             row-list star's own shape). The title's content basis pushes
             this cluster to the row's end ("Item heading [buttons]"). */}
         {mode === "edit" && group && isDocumentGroup(group) ? (
+          /* Round 10 (xff.png, the owner's ask): the header's copy IS the
+             CTA family — brand-blue fill, WHITE glyph (the icon outline
+             white on blue), the icon-only box grown to the main tile's
+             own 32px size so the header's actions read as big and
+             prominent as the tile itself (easier clicking). The
+             copied-✓ beat keeps its success-green read; U52's verb and
+             the §5.2 privacy seam are untouched. */
           <Btn
             variant="glass"
-            icon={Copy}
+            icon={copiedDoc ? Check : Copy}
             onClick={() => void copyDocument()}
             disabled={readOnly}
             title={t.docPanel.copyPlainTitle}
             ariaLabel={t.docPanel.copyEntire}
             style={{
-              padding: "var(--space-1) var(--space-2)",
+              padding: "var(--space-2)",
               minHeight: 0,
               fontSize: "var(--text-xs)",
               flexShrink: 0,
               marginInlineStart: "var(--space-1)",
-              color: "var(--color-accent-text)",
+              background: "var(--color-primary)",
+              borderColor: "var(--text-on-primary)",
+              color: copiedDoc ? "var(--color-success-text)" : "var(--text-on-primary)",
             }}
           />
         ) : null}
@@ -463,12 +478,15 @@ export function GroupEditor(props: GroupEditorProps) {
           disabled={readOnly}
           onClick={() => applyDiscrete((d) => ({ ...d, pinned: !d.pinned }))}
           style={{
-            padding: "var(--space-1)",
+            /* Round 10 (xff.png): the header's star grows to the copy
+               CTA's own 32px box — the header's action icons match the
+               main tile's size (the fff parity ask rides THIS seat). */
+            padding: "var(--space-2)",
             flexShrink: 0,
             color: draft.pinned ? "var(--color-active-icon)" : "var(--text-muted)",
           }}
         >
-          <Ix icon={Star} size="sm" fill={draft.pinned ? "var(--color-active-icon)" : undefined} />
+          <Ix icon={Star} size="smPlus" fill={draft.pinned ? "var(--color-active-icon)" : undefined} />
         </button>
       </header>
       {/* UX Round 5 (U53): the ONE picker panel in flow under the header —

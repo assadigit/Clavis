@@ -450,20 +450,17 @@ const { digits } = useLocale();
           S5 quiet-at-idle treatment is untouched (§129 R5). */}
       <button
         type="button"
-        className="clavis-btn clavis-focusable clavis-row-action clavis-btn-icon"
+        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
         aria-label={copied ? t.listRow.copiedAria(row.name) : row.kind === "group" ? t.listRow.copyAriaGroup(row.name) : t.listRow.copyAriaItem(row.name)}
         title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
-          /* Round 9 (fff.png, the owner's ask): the copy button IS the
-             row's CTA — brand-blue fill, WHITE glyph on WHITE border
-             (white on blue), and the row's action icons grow to the main
-             tile's 32px box for the same visual weight + easier clicking
-             (left-to-right order untouched). The copied ✓ beat stays
-             success-green (a filled-blue box would lie about state). */
-          padding: "var(--space-2)",
-          background: "var(--color-primary)",
-          borderColor: "var(--text-on-primary)",
-          color: copied ? "var(--color-success-text)" : "var(--text-on-primary)",
+          /* Round 10 (xxxxxxxxxxxxxx.png, the owner's correction): the
+             row copy button REVERTS to its U14 shape — the ghost family,
+             the accent-blue glyph (not a fill), the compact space-1 box.
+             Round 9's blue CTA was the wrong seat: the CTA family lives
+             in the EDITOR HEADER (the xff.png bar), not the list rows. */
+          padding: "var(--space-1)",
+          color: copied ? "var(--color-success-text)" : "var(--color-accent-text)",
           flexShrink: 0,
         }}
         onMouseDown={(e) => e.stopPropagation()}
@@ -497,11 +494,7 @@ const { digits } = useLocale();
         title={row.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
         disabled={readOnly}
         style={{
-          /* Round 9 (fff.png): the favorite grows to the copy CTA's own
-             32px box — every row action reads the same visual size as
-             the entry's main icon (easier clicking; the bare quiet-at-
-             idle treatment stays, only the box grew). */
-          padding: "var(--space-2)",
+          padding: "var(--space-1)",
           flexShrink: 0,
           color: row.pinned ? "var(--color-active-icon)" : "var(--text-muted)",
         }}
@@ -517,7 +510,7 @@ const { digits } = useLocale();
             U24 (S3): the fill is the round's pastel active blue
             (--color-active-icon), not the CTA accent — a mode, not an
             action. Outline when inactive, filled when pinned. */}
-        <Ix icon={Star} size="smPlus" fill={row.pinned ? "var(--color-active-icon)" : undefined} />
+        <Ix icon={Star} size="sm" fill={row.pinned ? "var(--color-active-icon)" : undefined} />
       </button>
     </div>
   );

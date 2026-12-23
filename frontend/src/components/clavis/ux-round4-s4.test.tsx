@@ -186,11 +186,14 @@ describe("U45 + U50 — the toggle family (EVERY on-toggle speaks the green)", (
     }
   });
 
-  it("check-contrast carries the two knob-vs-green non-text pairs, and the dead secret pair is gone (55 → 53)", async () => {
+  it("check-contrast carries the two knob-vs-green non-text pairs, and the dead secret pair is gone; Round 10 re-adds the row ghost + header CTA pairs (53 → 55)", async () => {
     const src = await read("scripts/check-contrast.mjs");
     for (const s of [src, crlfProof(src)]) {
       const pairCount = (s.match(/\{\s*theme:\s*"(?:root|solid)"/g) ?? []).length;
-      expect(pairCount).toBe(53);
+      /* Round 10: 53 → 55 — the row copy's ghost-accent pair returned
+         (the Round-9 CTA revert) + the editor header's white-on-primary
+         CTA pair joined the gate. */
+      expect(pairCount).toBe(55);
       expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-on"/);
       expect(s).not.toMatch(/--color-switch-secret/);
     }

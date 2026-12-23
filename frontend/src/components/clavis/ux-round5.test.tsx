@@ -306,6 +306,19 @@ describe("U52 — the document copy rides the group header's right corner", () =
     const copyBtn = within(header).getByRole("button", { name: "Copy the entire document" });
     await user.click(copyBtn);
     await waitFor(() => expect(call).toHaveBeenCalledWith("copy", { kind: "group", id: "fake-doc-1" }));
+    /* Round 10 (xff.png, the owner's ask) — the header copy IS the CTA
+       family now: brand-blue fill + WHITE glyph + white border, the
+       32px box (the main tile's size); the ROW copy stays a ghost (the
+       xxxxxxxxxxxxxx.png revert — that pair is pinned in U14's own
+       seat). Source + live style both pinned, CRLF-proof. */
+    const src = await read("src/components/clavis/group-editor.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      expect(t).toMatch(/background: "var\(--color-primary\)"/);
+      expect(t).toMatch(/borderColor: "var\(--text-on-primary\)"/);
+      expect(t).toMatch(/color: copiedDoc \? "var\(--color-success-text\)" : "var\(--text-on-primary\)"/);
+    }
+    expect(copyBtn.style.background).toBe("var(--color-primary)");
+    expect(copyBtn.style.borderColor).toBe("var(--text-on-primary)");
     /* The relocated button is the COMPACT glass shape — the panel's big
        primary CTA is retired, not duplicated. */
     const outsideHeader = document.body as HTMLElement;
