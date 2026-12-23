@@ -293,6 +293,36 @@ export const fa: Strings = {
     deleteGroup: "حذف گروه",
   },
 
+  /* ---- «جدید ← افزودن ورود» (طرح مالک، ۲۰۲۶-۱۲-۲۳) ---- */
+  loginEditor: {
+    detailsAria: "جزئیات آیتم",
+    name: "نام آیتم",
+    namePlaceholder: "مثلاً GitHub",
+    folder: "پوشه",
+    credentialsAria: "اعتبارنامه‌های ورود",
+    credentials: "اعتبارنامه‌های ورود",
+    username: "نام کاربری",
+    usernamePlaceholder: "you@example.com",
+    password: "گذرواژه",
+    passwordPlaceholder: "گذرواژه",
+    authKey: "کلید احراز هویت (اختیاری)",
+    authKeyPlaceholder: "رمز TOTP",
+    authKeyNote: "برای کدهای ورود دومرحله‌ای سایت.",
+    website: "وب‌سایت (نشانی ورود)",
+    websitePlaceholder: "https://example.com",
+    websiteAria: "وب‌سایت‌ها (نشانی‌های ورود)",
+    websiteAriaRow: (n: number) => `وب‌سایت ${n}`,
+    addWebsite: "افزودن وب‌سایت",
+    removeWebsiteAria: (n: number) => `حذف وب‌سایت ${n}`,
+    options: "گزینه‌های بیشتر",
+    optionsAria: "گزینه‌های بیشتر",
+    noteToggle: "یادداشت",
+    notePlaceholder: "یادداشت اختیاری…",
+    noteAria: "یادداشت",
+    save: "افزودن ورود",
+    savesNote: "به‌عنوان یک آیتم ذخیره می‌شود — مثل هر رمز دیگری پوشانده.",
+  },
+
   /* ---- افزودن سریع ---- */
   quickAdd: {
     aria: "افزودن آیتم به این گروه",
@@ -473,6 +503,9 @@ export const fa: Strings = {
     newTitle: "آیتم یا گروه جدید",
     newItem: "آیتم جدید",
     newItemNote: "یک کلید، دستور یا یادداشت",
+    /* حالت جدید مالک (۲۰۲۶-۱۲-۲۳): افزودن ورود. */
+    newLogin: "افزودن ورود",
+    newLoginNote: "نام کاربری، گذرواژه، وب‌سایت…",
     newGroup: "گروه جدید",
     newGroupNote: "همهٔ اعتبارنامه‌های یک پروژه (‎.env)",
     /* U3 (UX Round 2, S2): the Collapse-all trigger's two labels. */

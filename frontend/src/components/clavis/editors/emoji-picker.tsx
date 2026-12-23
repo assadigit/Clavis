@@ -84,7 +84,7 @@ export function EmojiTrigger({ open, onToggle, disabled }: { open: boolean; onTo
       /* mousedown is swallowed so the editor's selection survives the click */
       onMouseDown={(e) => e.preventDefault()}
       onClick={onToggle}
-      className="clavis-btn clavis-btn-ghost clavis-tool"
+      className="clavis-btn clavis-btn-ghost clavis-tool clavis-btn-bare"
     >
       <Ix icon={Smile} size="sm" />
     </button>

@@ -357,6 +357,36 @@ export const en = {
   },
 
   /* ---- quick add (the group's inline member form) ---- */
+  /* ---- "New → Add Login" (the owner's round-7 sketch, 2026-12-23) ---- */
+  loginEditor: {
+    detailsAria: "Item details",
+    name: "Item name",
+    namePlaceholder: "e.g. GitHub",
+    folder: "Folder",
+    credentialsAria: "Login credentials",
+    credentials: "Login credentials",
+    username: "Username",
+    usernamePlaceholder: "you@example.com",
+    password: "Password",
+    passwordPlaceholder: "The password",
+    authKey: "Authenticator key (optional)",
+    authKeyPlaceholder: "The TOTP secret",
+    authKeyNote: "For the site's two-factor codes.",
+    website: "Website (login URL)",
+    websitePlaceholder: "https://example.com",
+    websiteAria: "Websites (login URLs)",
+    websiteAriaRow: (n: number) => `Website ${n}`,
+    addWebsite: "Add website",
+    removeWebsiteAria: (n: number) => `Remove website ${n}`,
+    options: "Additional options",
+    optionsAria: "Additional options",
+    noteToggle: "Notes",
+    notePlaceholder: "Optional note…",
+    noteAria: "Note",
+    save: "Add login",
+    savesNote: "Saves as one item — masked like every secret.",
+  },
+
   quickAdd: {
     aria: "Add an item to this group",
     title: "Add an item",
@@ -545,6 +575,9 @@ export const en = {
     newTitle: "New item or group",
     newItem: "New item",
     newItemNote: "One key, prompt or note",
+    /* The owner's round-7 mode (2026-12-23): New → Add Login. */
+    newLogin: "Add Login",
+    newLoginNote: "Username, password, website…",
     newGroup: "New group",
     newGroupNote: "All credentials for a project (.env)",
     /* U3 (UX Round 2, S2): the Collapse-all trigger's two labels. */

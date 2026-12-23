@@ -102,7 +102,7 @@ function ToolButton({ tool, label, pressed, disabled, onExec }: { tool: ToolDef;
       /* mousedown is swallowed so the editor's selection survives the click */
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onExec(tool.cmd)}
-      className="clavis-btn clavis-btn-ghost clavis-tool"
+      className="clavis-btn clavis-btn-ghost clavis-tool clavis-btn-bare"
     >
       <Ix icon={tool.icon} size="sm" />
     </button>

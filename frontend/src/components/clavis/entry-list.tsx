@@ -13,7 +13,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, MoreHorizontal, Plus, Search, Star, Upload } from "lucide-react";
+import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, LogIn, MoreHorizontal, Plus, Search, Star, Upload } from "lucide-react";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
 import {
@@ -46,7 +46,7 @@ export interface EntryListProps {
   filter: ListFilter;
   selection: Selection | null;
   onSelect: (sel: Selection) => void;
-  onCreate: (kind: "item" | "group") => void;
+  onCreate: (kind: "item" | "group" | "login") => void;
   onOpenSettings: () => void;
   readOnly: boolean;
   /** Instant copy: returns true when the value actually reached the clipboard. */
@@ -408,6 +408,22 @@ export function EntryList({
                   </span>
                 }
                 onClick={() => onCreate("item")}
+              />
+              {/* The owner's round-7 mode (2026-12-23): New → Add Login —
+                  the login-shaped create form (name, folder, the
+                  credentials box, websites, notes). First in the menu: a
+                  login is the most common thing a vault holds. */}
+              <MenuItem
+                icon={LogIn}
+                label={
+                  <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
+                    <span>{t.entryList.newLogin}</span>
+                    <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+                      {t.entryList.newLoginNote}
+                    </span>
+                  </span>
+                }
+                onClick={() => onCreate("login")}
               />
               <MenuItem
                 icon={Layers}

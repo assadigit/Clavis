@@ -311,13 +311,18 @@ describe("U29 — the document panel opens with its editor VISIBLE", () => {
     expect((screen.getByRole("button", { name: "Save document" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("read-only renders the editor DISABLED with its content — no save/cancel row, the mode toggle locked", async () => {
+  it("read-only renders the CAPPED PREVIEW (round 7: the first 300 chars, no editor, no scroll) — no save/cancel row, no mode pair", async () => {
+    /* Round 7 (the owner's ask): a read-only doc is a PREVIEW, not a
+       disabled editor — the first 300 plain characters render at natural
+       height (never a scroll box); the Full editor stays the way to the
+       whole document. The old disabled-editor pin died with it. */
     setupDoc("FAKE stored document body", { readOnly: true });
-    const editor = await screen.findByLabelText("Document content — paste the whole file here");
-    expect((editor as HTMLTextAreaElement).value).toBe("FAKE stored document body");
-    expect((editor as HTMLTextAreaElement).disabled).toBe(true);
+    await waitFor(() => {
+      expect(screen.getByText(/FAKE stored document body/)).toBeTruthy();
+    });
+    expect(screen.queryByLabelText("Document content — paste the whole file here")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save document" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-    expect((screen.getByRole("radio", { name: "Rich text" }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("radio", { name: "Rich text" })).toBeNull();
   });
 });

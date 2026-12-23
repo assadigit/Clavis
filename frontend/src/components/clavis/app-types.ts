@@ -20,7 +20,7 @@ export interface Selection {
 }
 
 export interface Creating {
-  kind: "item" | "group";
+  kind: "item" | "group" | "login";
   /** Prefilled name (popup "Press Enter to create '<query>'"). */
   prefillName?: string;
   /** Item create form opened from a group editor: add to this group on save. */

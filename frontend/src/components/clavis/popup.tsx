@@ -500,22 +500,24 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
               className="flex items-center"
               style={{
                 borderTop: "1px solid var(--glass-border)",
-                padding: "var(--space-1) var(--space-3)",
-                gap: "var(--space-3)",
+                padding: "var(--space-1) var(--space-2)",
+                gap: "var(--space-2)",
               }}
             >
-              <span className="flex items-center" style={{ gap: "var(--space-1)" }}>
+              {/* Mini-mode spacing round (the owner's ask, the 34.png
+                  report): the three keycap hints collapse into ONE muted
+                  cluster so the footer never runs out of width — the
+                  keycaps keep their glyphs (self-evident for a keyboard
+                  palette), the words ride the title tooltip, and the two
+                  action buttons always fit at the 440px window. */}
+              <span
+                className="flex items-center t-muted"
+                title={`${t.quick.footerCopy} · ${t.quick.footerOpen} · ${t.quick.footerClose}`}
+                style={{ gap: "calc(var(--space-1) / 2)", fontSize: "var(--text-xs)", flexShrink: 0 }}
+              >
                 <kbd className="clavis-keycap">↵</kbd>
-                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>{t.quick.footerCopy}</span>
-              </span>
-              <span className="flex items-center" style={{ gap: "var(--space-1)" }}>
-                {/* v1.11.0 §51: → opens groups AND folders now. */}
                 <kbd className="clavis-keycap">→</kbd>
-                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>{t.quick.footerOpen}</span>
-              </span>
-              <span className="flex items-center" style={{ gap: "var(--space-1)" }}>
                 <kbd className="clavis-keycap">Esc</kbd>
-                <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>{t.quick.footerClose}</span>
               </span>
               {/* UX Round 5 (U51, the owner's ask — "reach that document's
                   page so you can edit"): the SELECTED entry's page, opened
@@ -543,10 +545,10 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                       onHide();
                       onOpenEntry(sel);
                     }}
-                    style={{ gap: "var(--space-1)", padding: "var(--space-1) var(--space-3)", flexShrink: 0, marginInlineStart: "auto" }}
+                    style={{ gap: "calc(var(--space-1) / 2)", padding: "var(--space-1) var(--space-2)", fontSize: "var(--text-xs)", flexShrink: 0, marginInlineStart: "auto", minWidth: 0 }}
                   >
                     <Ix icon={SquarePen} size="sm" />
-                    <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)" }}>
+                    <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>
                       {t.quick.openEntry}
                     </span>
                   </button>
@@ -562,10 +564,10 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 }}
                 title={t.quick.openClavisTitle}
                 className="clavis-btn clavis-btn-primary clavis-focusable flex items-center"
-                style={{ gap: "var(--space-1)", padding: "var(--space-1) var(--space-3)", flexShrink: 0 }}
+                style={{ gap: "calc(var(--space-1) / 2)", padding: "var(--space-1) var(--space-2)", flexShrink: 0, minWidth: 0 }}
               >
                 <Ix icon={AppWindow} size="sm" />
-                <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)" }}>
+                <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>
                   {t.quick.openClavis}
                 </span>
               </button>

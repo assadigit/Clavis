@@ -26,6 +26,7 @@ import { GroupEditor } from "./group-editor";
 import { DocumentFullEditor } from "./group-editor/document-full-editor";
 import { Ix, ShortcutKeycaps } from "./icons";
 import { ItemEditor } from "./item-editor";
+import { LoginEditor } from "./editors/login-editor";
 import type { InlineEditGuard } from "./editors/inline-guard";
 import { ManageItemsModal } from "./manage-items-modal";
 import { VaultManageModal, toastVaultCreated, toastVaultRefused, toastVaultRemoved, toastVaultRenamed } from "./vault-manage-modal";
@@ -278,7 +279,7 @@ export function Manager(props: ManagerProps) {
   const activeSelection: Selection | null =
     selItem || selGroup ? (selection as Selection) : null;
 
-  function startCreating(kind: "item" | "group") {
+  function startCreating(kind: "item" | "group" | "login") {
     /* U23: a dirty inline edit draft asks before the create form replaces
        it (the same silent-discard hole as a list click). */
     requestLeave(() => {
@@ -349,6 +350,25 @@ export function Manager(props: ManagerProps) {
       return <TrashView state={state} call={call} readOnly={readOnly} />;
     }
     if (creating) {
+      if (creating.kind === "login") {
+        /* The owner's round-7 mode: New → Add Login (the login-shaped create
+           form — name/folder/credentials box/websites/notes). It rides the
+           same detail column, the same onDone selection flow. */
+        return (
+          <LoginEditor
+            key="create-login"
+            state={state}
+            call={call}
+            readOnly={readOnly}
+            prefillName={creating.prefillName}
+            onDone={(sel) => {
+              setSelection(sel);
+              setCreating(null);
+            }}
+            onCancel={() => setCreating(null)}
+          />
+        );
+      }
       if (creating.kind === "item") {
         return (
           <ItemEditor

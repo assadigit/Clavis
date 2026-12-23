@@ -214,7 +214,7 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
               draft string itself (§57). Not disabled in read-only: it
               opens the read-only full view. */}
           <div className="flex flex-wrap items-center justify-end" style={{ gap: "var(--space-2)", flexShrink: 0 }}>
-            {!capped ? (
+            {!capped && !readOnly ? (
               <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
             ) : null}
             {onOpenFullEditor ? (
@@ -233,7 +233,7 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
               />
             ) : null}
           </div>
-          {capped ? (
+          {capped || readOnly ? (
             /* UX Round 6 (A8): the read-only capped preview — the first 300
                plain-text characters + an ellipsis. No inline editing, no
                toolbar, no Save/Cancel for the long doc; the Full editor
@@ -242,8 +242,12 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
             <p
               className="glass-row"
               dir="auto"
-              style={{ margin: 0, padding: "var(--space-3)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowY: "auto", maxHeight: "calc(var(--text-sm) * var(--leading-normal) * 12)" }}
+              style={{ margin: 0, padding: "var(--space-3)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}
             >
+              {/* The owner's round-7 ask: the first 300 characters, no more
+                  scrolling — the preview renders its natural height (the
+                  maxHeight/overflowY box died with it); the Full editor
+                  above still carries the whole document. */}
               {[...plainText].slice(0, 300).join("")}…
             </p>
           ) : (

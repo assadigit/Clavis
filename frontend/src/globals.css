@@ -217,18 +217,32 @@ html.clavis-root body {
    space-1/2), the tool padding slims, and the tool GLYPHS drop a size
    step (the --text-sm box, one below the sm icon box) so 15 tools + 5
    dividers fit the narrowest supported detail column. */
+/* Mini-mode round (the owner's 5.png report, 2026-12-23): the tools go
+   BARE — the icon-only affordance family (Hotfix 2's own .clavis-btn-bare
+   rule: no border box around a glyph), the hit area rides the icon with
+   a 1px token gap, and the toolbar itself drops to a 1px pad so the row
+   measures ~205px — the whole set fits one line inside a 436px manager
+   window's detail column with room to spare (the old bordered 19px
+   tools needed 334px and overflowed horizontally). */
 .clavis-tool-bar {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: calc(var(--space-1) / 2);
-  padding: calc(var(--space-1) / 2);
+  gap: calc(var(--space-1) / 4);
+  padding: calc(var(--space-1) / 4);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-row);
+  overflow-x: auto; /* the honest floor: if a future tool set ever
+     exceeds the column, the row scrolls INSIDE the toolbar's own box —
+     the editor's layout never breaks out of its container again. */
 }
-.clavis-tool {
-  padding: calc(var(--space-1) / 2);
+/* the compound selector (two classes) out-ranks the base .clavis-btn's
+   padding var(--space-2) var(--space-4) — the single-class rule below
+   in the file cascade was losing to it (the 5.png overflow's true root:
+   the tools rendered at the LABELED button's 16px inline padding). */
+.clavis-btn.clavis-tool {
+  padding: calc(var(--space-1) / 4);
 }
 /* A3: the compacted toolbar's glyph step — the tools' icons render at the
    13px text-sm box (down from the 16px icon sm box) inside the toolbar
@@ -1151,7 +1165,8 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
 /* the square/bare shapes are icon-only: their focus ring stays, the 36px
    labeled floor does not apply to them. */
 .clavis-btn-ghost.clavis-focusable.clavis-btn-icon,
-.clavis-btn-ghost.clavis-focusable.clavis-btn-bare {
+.clavis-btn-ghost.clavis-focusable.clavis-btn-bare,
+.clavis-btn-ghost.clavis-tool {
   min-height: 0;
 }
 .clavis-btn-ghost + .clavis-btn-ghost {
