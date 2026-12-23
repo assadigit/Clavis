@@ -254,7 +254,7 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
             <>
           {mode === "plain" ? (
             <TextArea
-              font="mono"
+              font="value"
               dir="auto"
               /* U29: an EMPTY document opens ready to receive the paste —
                  the caret waits in the editor (a document with content

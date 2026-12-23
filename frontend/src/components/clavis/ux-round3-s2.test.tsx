@@ -110,18 +110,21 @@ describe("U27 — the value-site sweep", () => {
   });
 
   it("the mono SURVIVORS are exactly the non-value seams (CRLF-proof)", async () => {
-    /* The byte-exact document editors (panel + full) and the create-mode
-       dotenv/doc paste surfaces keep the mono TextArea — the §129 W6
-       documented parity (the document editor keeps mono). */
+    /* Round 8 (the owner's font ask) SUPERSEDES the §129 W6 parity: the
+       document editors (panel + full + the create doc paste) render the
+       VALUE stack — prose surfaces, same family the rich editor wears;
+       only the dotenv SYNTAX paste keeps mono. */
     for (const rel of [
       "src/components/clavis/group-editor/document-panel.tsx",
       "src/components/clavis/group-editor/document-full-editor.tsx",
     ]) {
       const s = await read(rel);
-      expect(s.includes('font="mono"'), `${rel} lost its mono seam`).toBe(true);
+      expect(s.includes('font="value"'), `${rel} lost its value seam`).toBe(true);
+      expect(s.includes('font="mono"'), `${rel} kept a stale mono seam`).toBe(false);
     }
     const groupEditor = await read("src/components/clavis/group-editor.tsx");
-    expect(groupEditor.match(/font="mono"/g)?.length).toBe(2); /* dotenv + doc paste */
+    expect(groupEditor.match(/font="mono"/g)?.length).toBe(1); /* the dotenv paste only */
+    expect(groupEditor.match(/font="value"/g)?.length).toBe(1); /* the doc paste */
     /* Paths, filenames and key/identifier chips keep their seams. */
     const settings = await read("src/components/clavis/settings-view.tsx");
     expect(settings.includes("t-mono")).toBe(true);

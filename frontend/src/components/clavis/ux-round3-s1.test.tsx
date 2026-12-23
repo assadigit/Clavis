@@ -384,12 +384,11 @@ describe("U23 — the save-confirm trigger map (item editor, inline edit)", () =
       await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
       expect(sw.getAttribute("aria-checked")).toBe(before);
     }
-    /* The Secret toggle fires as well (the fixture item is secret — the
-       flip goes secret→plain, a real change). */
-    const secret = screen.getByRole("switch", { name: /Secret/ }) as HTMLElement;
-    await user.click(secret);
-    expect(await screen.findByRole("dialog", { name: "Save changes?" })).toBeTruthy();
-    expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
+    /* Round 8: the Secret toggle is GONE from the form (the behavior
+       stays under the payload; the §5.2 privacy formats still ride every
+       copy) — Shared + the header Star are the surviving discrete triggers,
+       and the flip-ask contract above already proves each one. */
+    expect(screen.queryByRole("switch", { name: /Secret/ })).toBeNull();
   });
 
   it("the folder select and a tag add fire it", async () => {

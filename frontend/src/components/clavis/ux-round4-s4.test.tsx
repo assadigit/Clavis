@@ -196,19 +196,22 @@ describe("U45 + U50 — the toggle family (EVERY on-toggle speaks the green)", (
     }
   });
 
-  it("every checked track speaks the SAME green — secret included; the knob its own token", async () => {
+  it("every checked track speaks the SAME green — the knob its own token (Round 8: the Secret switch is gone, Shared + the header Star are the family)", async () => {
     setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    const secret = screen.getByRole("switch", { name: /Secret/ });
-    expect(trackOf(secret).style.background).toBe("var(--color-switch-on)");
-    const knob = trackOf(secret).querySelector("span") as HTMLElement;
-    expect(knob.style.background).toBe("var(--color-switch-knob)");
+    /* Round 8 (the owner's ask): the Secret toggle DIED from the form —
+       the behavior stays (default-secret creates + §5.2 privacy formats).
+       The green-family census rides the surviving switches. */
+    expect(screen.queryByRole("switch", { name: /Secret/ })).toBeNull();
     const shared = screen.getByRole("switch", { name: /Shared/ });
     expect(trackOf(shared).style.background).toBe("var(--control-track)");
+    const star = screen.getByRole("switch", { name: /Favorite|Unfavorite/ });
+    /* The header star is the BARE glyph switch (the row star's own shape —
+       no track/knob spans); it joins the family for the no-blue census
+       only. */
+    expect(trackOf(star)).toBeNull();
     /* The harsh CTA primary blue never paints a switch. */
-    for (const sw of [secret, shared]) {
-      expect(trackOf(sw).style.background).not.toBe("var(--color-primary)");
-    }
+    expect(trackOf(shared).style.background).not.toBe("var(--color-primary)");
   });
 
   it("NO call site carries variant=\"secret\" — the U50 census (source-pinned)", async () => {

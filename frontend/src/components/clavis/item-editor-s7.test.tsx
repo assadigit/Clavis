@@ -283,7 +283,11 @@ describe("S7 — the helper-text reduction does not obscure meaning", () => {
        secret, so reveal it first.) */
     await user.click(screen.getByRole("button", { name: "Reveal value" }));
     expect(screen.getByText("Enter saves · Ctrl+Enter adds a line")).toBeTruthy();
-    expect(screen.getByText("Masked everywhere")).toBeTruthy();
+    /* Round 8: the Secret toggle AND its note ("Masked everywhere") are
+       GONE — the behavior stays (a default-secret item, clipboard-history
+       exclusion); the Shared note is the one survivor of the pair. */
+    expect(screen.queryByText("Masked everywhere")).toBeNull();
+    expect(screen.queryByRole("switch", { name: /^Secret$/ })).toBeNull();
     expect(screen.getByText("Define once, add to any project")).toBeTruthy();
     /* UX Round 5 (U56): the "Add to favorites" toggle is GONE — its note
        ("Shows first in lists") died with it, and the Favorites verb now

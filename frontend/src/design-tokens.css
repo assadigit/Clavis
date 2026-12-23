@@ -110,6 +110,7 @@
      light theme carries zero pure-white surfaces; text pairs re-gated in
      check-contrast (the panel pairs measure this value through the var). */
   --surface-card: #FCFCFD;
+  --surface-editor-faded: #F8F9FB;            /* Round 8 (the 14.png ask): the editor card's VERY faded fill - 50% card toward canvas */
   --glass-bg: var(--surface-card);               /* cards, panels, inputs, chips */
   --glass-bg-hover: rgba(26, 65, 172, 0.08);     /* BW --color-hover-default tint */
   --glass-bg-selected: var(--brand-100);         /* BW primary-100 — selected row */
@@ -281,6 +282,7 @@ html.solid {
      (nothing moves in dark; the token exists so the light near-white and
      the dark panel stay one seam). */
   --surface-card: #202733;
+  --surface-editor-faded: #19202D;            /* Round 8: the editor card's faded fill, dark side */
   --glass-bg: var(--surface-card);               /* panels */
   --glass-bg-hover: rgba(170, 195, 239, 0.10);   /* BW dark hover-default */
   --glass-bg-selected: #2A3A52;

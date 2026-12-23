@@ -333,15 +333,15 @@ describe("Popup content scope (§71 W2)", () => {
     expect(screen.getByText(/Nothing found\. Press Enter to create/i)).toBeTruthy();
   });
 
-  it("the scope hint under the box reflects the LIVE state (both words)", async () => {
+  it("Round 8: the visible scope hint under the box is GONE (the a11y words ride the aria, not the sight)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup();
     await user.type(screen.getByLabelText("Search Clavis"), "git");
-    expect(screen.getByText("Searches names, notes and content")).toBeTruthy();
+    expect(screen.queryByText("Searches names, notes and content")).toBeNull();
     const redacted = state();
     redacted.data.settings.searchRedact = true;
     cleanup();
     setup({ state: redacted });
-    expect(screen.getByText("Names, notes and tags only")).toBeTruthy();
+    expect(screen.queryByText("Names, notes and tags only")).toBeNull();
   });
 });

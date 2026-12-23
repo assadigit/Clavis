@@ -607,20 +607,26 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                 <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
                   {t.settings.versionLine(state.appVersion, state.dataDir)}
                 </p>
-                <UpdateCard currentVersion={state.appVersion} />
-                {/* U11 (UX Round 2 S4): the GitHub link button — the lucide
-                    GitHub mark + label, through the §40 external-open seam
-                    (http/https only, validated on the Go side too). */}
-                <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)", marginTop: "var(--space-1)" }}>
-                  <Btn
-                    variant="glass"
-                    icon={Github}
-                    label={t.settings.githubRepo}
-                    onClick={() => platform.openUrl(REPO_URL)}
-                    title={t.settings.githubRepoTitle}
-                    ariaLabel={t.settings.githubRepoTitle}
-                  />
-                </div>
+                {/* Round 8 (the owner's ask): the GitHub button rides the
+                    UpdateCard's OWN action row — "Check for updates" and
+                    "GitHub repo" sit NEXT TO each other (the GitHub Btn
+                    passes through the card's after slot). U11 (UX Round 2
+                    S4): the lucide GitHub mark + label, through the §40
+                    external-open seam (http/https only, validated on the
+                    Go side too). */}
+                <UpdateCard
+                  currentVersion={state.appVersion}
+                  after={
+                    <Btn
+                      variant="glass"
+                      icon={Github}
+                      label={t.settings.githubRepo}
+                      onClick={() => platform.openUrl(REPO_URL)}
+                      title={t.settings.githubRepoTitle}
+                      ariaLabel={t.settings.githubRepoTitle}
+                    />
+                  }
+                />
               </div>
             </SectionCard>
           </>

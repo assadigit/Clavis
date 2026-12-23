@@ -466,22 +466,10 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                   padding: "var(--space-1) var(--space-2)",
                 }}
               />
-              {/* §71 W2: the live scope hint under the box — which world
-               * the current search covers (OFF, the default = names,
-               * notes AND content; ON = today's metadata-only index). The
-               * words move the moment the Settings toggle flips — the
-               * palette re-renders from the fresh state. */}
-              <p
-                className="t-muted"
-                style={{
-                  margin: "calc(var(--space-1) / 2) var(--space-2) 0",
-                  fontSize: "var(--text-xs)",
-                }}
-              >
-                {(state.data.settings.searchRedact ?? false)
-                  ? t.search.scopeMetadata
-                  : t.search.scopeFull}
-              </p>
+              {/* Round 8 (the owner's ask): the scope hint text DIES under
+               * the box — the palette is clean. The scope words stay in
+               * the input's aria-label for screen readers (§71 W2's
+               * a11y half; the visible seat is gone). */}
             </div>
             <PopupRows
               rows={rows}

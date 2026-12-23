@@ -693,7 +693,7 @@ export function GroupEditor(props: GroupEditorProps) {
                 value={docText}
                 onChange={(e) => setDocText(e.target.value)}
                 disabled={readOnly}
-                font="mono"
+                font="value"
                 rows={12}
                 id="clavis-group-doc"
                 placeholder={t.groupEditor.docPastePlaceholder}
@@ -782,7 +782,7 @@ export function GroupEditor(props: GroupEditorProps) {
               <span
                 className="t-muted flex items-center"
                 role="status"
-                style={{ gap: "var(--space-1)", fontSize: "var(--text-sm)" }}
+                style={{ gap: "var(--space-1)", fontSize: "var(--text-2xs)" }}
               >
                 <Ix icon={Check} size="sm" style={{ width: "var(--text-sm)", height: "var(--text-sm)" }} />
                 {/* UX Round 5 (U57): the group editor's quiet Saved line
@@ -814,7 +814,7 @@ export function GroupEditor(props: GroupEditorProps) {
                 disabled={readOnly}
               />
             ) : null}
-            <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
+            <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon" triggerStyle={{ padding: "var(--space-2)" }} disabled={readOnly}>
               {/* "Copy all as markdown" (§40): the whole group as one markdown
                   document on the clipboard. */}
               <MenuItem icon={Copy} label={t.group.copyAllMarkdown} onClick={() => void copyGroupMarkdown()} />

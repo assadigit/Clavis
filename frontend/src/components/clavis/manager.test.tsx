@@ -369,8 +369,8 @@ describe("Manager list header — §129 R4", () => {
     expect(row!.contains(sortBtn)).toBe(true);
     /* The scope hint moved UNDER the row — its own line, left edge
        unchanged (the same header, the hint a sibling of the row). */
-    const hint = screen.getByText("Searches names, notes and content");
-    expect(row!.contains(hint)).toBe(false);
-    expect(hint.parentElement).toBe(row!.parentElement);
+    /* Round 8 (the owner's ask): the visible scope hint is GONE — the
+       box carries no under-text (the aria keeps the scope words). */
+    expect(screen.queryByText("Searches names, notes and content")).toBeNull();
   });
 });

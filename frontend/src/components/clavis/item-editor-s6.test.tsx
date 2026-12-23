@@ -336,7 +336,9 @@ describe("S6 — the visibility disclosure (three states behind a compact row)",
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    const secretBefore = (screen.getByRole("switch", { name: /Secret/ }) as HTMLInputElement).getAttribute("aria-checked");
+    /* Round 8: the Secret switch is GONE from the form (the behavior
+       stays: the payload's isSecret never moves — the update below pins
+       it). No before-read to take. */
     await user.click(screen.getByRole("button", { name: /Value visibility in the app/ }));
     const group = screen.getByRole("radiogroup", { name: "Value visibility in the app" });
     await user.click(within(group).getByRole("radio", { name: "Full" }));
@@ -349,7 +351,6 @@ describe("S6 — the visibility disclosure (three states behind a compact row)",
     expect(screen.getByRole("button", { name: /Value visibility in the app/ }).textContent).toContain("Full");
     expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
     expect(call).not.toHaveBeenCalledWith("copy", expect.anything());
-    expect((screen.getByRole("switch", { name: /Secret/ }) as HTMLInputElement).getAttribute("aria-checked")).toBe(secretBefore);
     /* Cancel reverts EXACTLY the discrete change — the row reads Masked
        again (the three-state setting never left the draft's own field). */
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));

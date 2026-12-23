@@ -176,7 +176,10 @@ export function ItemEditor(props: ItemEditorProps) {
   const [draft, setDraft] = useState<ItemDraft>(() =>
     item
       ? draftFromItem(item, "", [])
-      : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: undefined, shared: false, pinned: false, fields: [], visibility: "masked", icon: "", iconName: "" }
+      /* Round 8: a new item defaults SECRET — copies stay out of clipboard
+         history by default (the owner's ask; the toggle is gone from the
+         form, so the default IS the policy). */
+      : { name: prefillName ?? "", key: "", value: "", note: "", categoryId: null, tags: [], isSecret: true, shared: false, pinned: false, fields: [], visibility: "masked", icon: "", iconName: "" }
   );
 
   useEffect(() => {
@@ -735,13 +738,12 @@ export function ItemEditor(props: ItemEditorProps) {
         className="grid"
         style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "var(--space-4) var(--space-6)" }}
       >
-        <Toggle
-          checked={effectiveSecret}
-          onChange={(v) => applyDiscrete((d) => ({ ...d, isSecret: v }))}
-          label={t.editorFields.secret}
-          note={t.editorFields.secretNote}
-          disabled={readOnly}
-        />
+        {/* Round 8 (the owner's ask): the Secret toggle DIES from the form —
+            the behavior stays: every copy rides the §5.2 privacy formats
+            whenever the payload IS a secret, and a created item defaults
+            secret (the vault's own rule). The user never sees the switch;
+            the clipboard history stays clean by default. The vault value
+            (read from the item) keeps its own truth for copies. */}
         <Toggle
           checked={draft.shared}
           onChange={(v) => applyDiscrete((d) => ({ ...d, shared: v }))}
@@ -880,7 +882,7 @@ export function ItemEditor(props: ItemEditorProps) {
   const editItemActions = mode === "edit" && item ? (
     <>
       <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} />
-      <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" disabled={readOnly}>
+      <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon" triggerStyle={{ padding: "var(--space-2)" }} disabled={readOnly}>
         <MenuItem
           icon={CopyPlus}
           label={t.editorFields.duplicateTitle}
@@ -931,7 +933,7 @@ export function ItemEditor(props: ItemEditorProps) {
             <span
               className="t-muted flex items-center"
               role="status"
-              style={{ gap: "var(--space-1)", fontSize: "var(--text-sm)" }}
+              style={{ gap: "var(--space-1)", fontSize: "var(--text-2xs)" }}
             >
               <Ix icon={Check} size="sm" style={{ width: "var(--text-sm)", height: "var(--text-sm)" }} />
               {/* UX Round 5 (U57, the owner's ask): the clean form speaks

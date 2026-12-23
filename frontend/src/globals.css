@@ -301,7 +301,10 @@ html.clavis-root body {
   color: var(--text-on-active);
 }
 .clavis-rich-area {
-  background: var(--glass-bg);
+  /* Round 8 (the 14.png ask): the editor card's very faded fill — one
+     quieter than the input family, + its own border so the content box
+     reads as its own container among the sibling inputs. */
+  background: var(--surface-editor-faded);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-row);
   color: var(--text);
@@ -408,7 +411,9 @@ html.clavis-root body {
   height: calc(var(--space-4) + var(--space-4));
   flex-shrink: 0;
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-row);
+  /* Round 8 (the 44.png ask): the icon tile's border is SQUARE, always —
+     the rounded 8px read as a rectangle; 0 = the crisp square frame. */
+  border-radius: 0;
   background: var(--glass-bg);
   color: var(--text-muted);
 }
@@ -1149,6 +1154,10 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
      the glyph; the row-action compact padding (space-1) keeps the 29px
      touch box that the rows already carry. */
   aspect-ratio: 1 / 1;
+  /* Round 8 (the 44.png/69.png ask): the icon-only border is SQUARE,
+     always — radius 0 on every icon box (the labeled buttons keep their
+     8px row radius). */
+  border-radius: 0;
 }
 .clavis-btn-bare {
   border-color: transparent;

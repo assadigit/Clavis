@@ -590,7 +590,8 @@ export const en = {
     deletedOn: (date: string) => `deleted ${date}`,
     trashEmpty: "Trash is empty.",
     nothingUsed: "Nothing used yet — copy an entry and it shows up here.",
-    noShared: "No shared credentials yet — the overview on the right can detect them from your duplicates, or turn on Shared in any item.",
+    /* Round 8 (the owner's ask): the long sentence summarized. */
+    noShared: "No shared credentials yet — the overview can find them.",
   },
 
   /* ---- the entry row ---- */

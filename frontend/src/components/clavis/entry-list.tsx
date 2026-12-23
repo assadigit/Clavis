@@ -13,7 +13,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, LogIn, MoreHorizontal, Plus, Search, Star, Upload } from "lucide-react";
+import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, LogIn, Plus, Upload } from "lucide-react";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
 import {
@@ -28,6 +28,7 @@ import {
   sharedCountMap,
 } from "./derive";
 import { EntryTile, Ix } from "./icons";
+import { EmptyFavoritesIllustration, EmptyRecentIllustration, EmptySearchIllustration, EmptySharedIllustration, EmptyTrashIllustration } from "./empty-illustrations";
 import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
 import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
 import { TreeView } from "./entry-list/tree-view";
@@ -483,7 +484,9 @@ export function EntryList({
             className="t-muted"
             style={{ margin: 0, paddingLeft: "var(--space-3)", fontSize: "var(--text-xs)" }}
           >
-            {(data.settings.searchRedact ?? false) ? t.search.scopeMetadata : t.search.scopeFull}
+            {/* Round 8 (the owner's ask): the search-scope hint text DIES —
+                the box is clean; the aria-label keeps the scope words for
+                screen readers (the visual seat is gone, not the a11y one). */}
           </p>
         ) : null}
         {/* S3 (2026-12-17): the dedicated search-results state's header —
@@ -546,8 +549,15 @@ export function EntryList({
             </div>
           ))}
           {trashResults.length === 0 ? (
-            <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}>
-              <Ix icon={MoreHorizontal} size="sm" />
+            /* Round 8 (the owner's ask): the empty states render a
+               transparent-background ILLUSTRATION of the empty thing —
+               the trash's own empty can. Centered, quiet, both themes. */
+            <div className="flex flex-col items-center" style={{ gap: "var(--space-2)", padding: "var(--space-4) var(--space-3)", textAlign: "center" }}>
+              {query.trim() === "" ? (
+                <EmptyTrashIllustration label={t.entryList.trashEmpty} />
+              ) : (
+                <EmptySearchIllustration label={t.nothing.found} />
+              )}
               <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                 {query.trim() === "" ? t.entryList.trashEmpty : t.nothing.found}
               </span>
@@ -626,11 +636,11 @@ export function EntryList({
                   untouched. Icon-led like the other empties, Star instead
                   of Search — the view's own glyph. */
               <div
-                className="flex items-center"
-                style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
+                className="flex flex-col items-center"
+                style={{ gap: "var(--space-2)", padding: "var(--space-4) var(--space-3)", textAlign: "center" }}
                 data-clavis-empty-state="favorites"
               >
-                <Ix icon={Star} size="sm" />
+                <EmptyFavoritesIllustration label={t.nothing.favorites} />
                 <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
                   <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                     {t.nothing.favorites}
@@ -642,11 +652,19 @@ export function EntryList({
               </div>
             ) : (
               <div
-                className="flex items-center"
-                style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}
+                className="flex flex-col items-center"
+                style={{ gap: "var(--space-2)", padding: "var(--space-4) var(--space-3)", textAlign: "center" }}
                 data-clavis-search-state={query.trim() !== "" ? "no-results" : undefined}
               >
-                <Ix icon={Search} size="sm" />
+                {/* Round 8: each empty view carries its own illustration —
+                    the queried no-results gets the magnifier; the Recent
+                    view the bare clock; the Shared view the two keys. */}
+                {(() => {
+                  if (query.trim() !== "") return <EmptySearchIllustration label={t.search.noResultsFor(query.trim())} />;
+                  if (filter.view === "recent") return <EmptyRecentIllustration label={t.entryList.nothingUsed} />;
+                  if (filter.view === "shared") return <EmptySharedIllustration label={t.entryList.noShared} />;
+                  return <EmptySearchIllustration label={t.nothing.found} />;
+                })()}
                 <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                   {/* S3: a queried list with zero rows is the EXPLICIT
                       no-results state (the query, quoted, plus what to do

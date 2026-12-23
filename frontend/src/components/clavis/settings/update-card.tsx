@@ -39,7 +39,15 @@ function plainNotes(md: string, max = 460): string {
   return t.length > max ? `${t.slice(0, max).trimEnd()}…` : t;
 }
 
-export function UpdateCard({ currentVersion }: { currentVersion: string }) {
+export function UpdateCard({
+  currentVersion,
+  after,
+}: {
+  currentVersion: string;
+  /** Round 8 (the owner's ask): the GitHub-repo button rides THIS card's
+   *  action row — "Check for updates" and "GitHub repo" next to each other. */
+  after?: React.ReactNode;
+}) {
   const [info, setInfo] = useState<UpdateStatus | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,6 +176,7 @@ export function UpdateCard({ currentVersion }: { currentVersion: string }) {
             ariaLabel={t.updater.check}
             title={t.updater.checkTitle}
           />
+          {after}
         </span>
       </div>
 
