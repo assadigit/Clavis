@@ -211,23 +211,27 @@ describe("S5 folder rows: inline counts beside the heading", () => {
 });
 
 describe("S5 item rows: the action hierarchy (always-visible vs rare)", () => {
-  it("Copy and Expand stay always-visible (no rare class); Move (grip) and Favorite are rare", () => {
+  it("Copy stays always-visible (no rare class, the SQUARE bordered shape); the full-screen launch is RETIRED; Move (grip) and Favorite are rare", () => {
     setup();
     const row = entryRows("FAKE GitHub token")[0]!;
-    /* The always-visible pair — the plain clavis-row-action treatment
-       (§129 R5 quiet-at-idle, kept): Copy and the Expand (full-editor)
-       launch. */
+    /* Hotfix 2 (the owner's icon-border round): Copy is the row's ONE
+       bordered icon action — square now (clavis-btn-icon), the plain
+       row-action treatment (§129 R5 quiet-at-idle) kept. */
     const copy = within(row).getByRole("button", { name: "Copy FAKE GitHub token" });
     expect(copy.className).toContain("clavis-row-action");
+    expect(copy.className).toContain("clavis-btn-icon");
     expect(copy.className).not.toContain("clavis-row-rare");
-    const expand = within(row).getByRole("button", { name: "Open FAKE GitHub token in the full editor" });
-    expect(expand.className).toContain("clavis-row-action");
-    expect(expand.className).not.toContain("clavis-row-rare");
+    /* The Expand (full-editor) launch is RETIRED from the row — redundant
+       beside the row's own open (the owner's ask); the affordance no
+       longer renders anywhere in the row. */
+    expect(within(row).queryByRole("button", { name: "Open FAKE GitHub token in the full editor" })).toBeNull();
     /* The rare pair — clavis-row-rare: hidden at idle, revealed on
        hover/focus/selection (globals.css), the Favorite star and the
-       drag grip (the row's Move affordance). */
+       drag grip (the row's Move affordance). The Favorite also rides the
+       BARE shape (Hotfix 2: no border on the icon-only affordances). */
     const favorite = within(row).getByRole("switch", { name: "Favorite FAKE GitHub token" });
     expect(favorite.className).toContain("clavis-row-rare");
+    expect(favorite.className).toContain("clavis-btn-bare");
     const grip = within(row).getByRole("button", { name: "Drag FAKE GitHub token" });
     expect(grip.className).toContain("clavis-row-rare");
     expect(grip.className).not.toContain("clavis-row-action");

@@ -78,7 +78,7 @@ function draftFromGroup(group: Group): GroupDraft {
 }
 
 export function GroupEditor(props: GroupEditorProps) {
-  const { mode, state, call, readOnly, group, onDone, onSelectEntry, deleteEntry, onManageItems, onOpenFullEditor, onOpenDocumentEditor, onCancelCreate, leaveGuardRef } = props;
+  const { mode, state, call, readOnly, group, onDone, onSelectEntry, deleteEntry, onManageItems, onOpenDocumentEditor, onCancelCreate, leaveGuardRef } = props;
 
   const t = useStrings();
 
@@ -455,7 +455,7 @@ export function GroupEditor(props: GroupEditorProps) {
         ) : null}
         <button
           type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable"
+          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
           role="switch"
           aria-checked={draft.pinned}
           aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}
@@ -593,11 +593,6 @@ export function GroupEditor(props: GroupEditorProps) {
                   readOnly={readOnly}
                   onSelect={() => onSelectEntry({ kind: "item", id: m.item.id, groupContextId: group.id })}
                   onDelete={() => deleteEntry("item", m.item.id)}
-                  onOpenFull={
-                    onOpenFullEditor
-                      ? () => onOpenFullEditor({ kind: "item", id: m.item.id, groupContextId: group.id })
-                      : undefined
-                  }
                 />
               ))}
             </div>

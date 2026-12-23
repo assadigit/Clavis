@@ -294,13 +294,15 @@ describe("S1 M5 (U2): the labeled Fullscreen edit button", () => {
     expect(editor).toMatch(/variant="glass"\s*\n\s*icon=\{Maximize2\}\s*\n\s*label=\{t\.editorFields\.fullscreenEdit\}/);
     /* The pre-U2 icon-only header shape is gone from the editor. */
     expect(editor).not.toMatch(/aria-label=\{t\.editorFields\.openFullEditorAria\}/);
-    /* The ROW affordance keeps its icon-only shape (entry-list-row). */
+    /* Hotfix 2: the ROW affordance is RETIRED (the owner's ask — the
+       full-screen icon was redundant beside the row's own open); the
+       source carries neither the aria seat nor the glyph. */
     const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
-    expect(row).toMatch(/aria-label=\{t\.listRow\.openFullAria\(row\.name\)\}/);
-    expect(row).toMatch(/<Ix icon=\{Maximize2\} size="sm" \/>/);
+    expect(row).not.toMatch(/openFullAria/);
+    expect(row).not.toMatch(/Maximize2/);
     /* CRLF self-proofs. */
     expect(crlfProof(editor)).toMatch(/label=\{t\.editorFields\.fullscreenEdit\}/);
-    expect(crlfProof(row)).toMatch(/<Ix icon=\{Maximize2\} size="sm" \/>/);
+    expect(crlfProof(row)).not.toMatch(/Maximize2/);
   });
 
   it("the key exists in BOTH dictionaries (en + fa)", async () => {

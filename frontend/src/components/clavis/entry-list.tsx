@@ -107,7 +107,6 @@ export function EntryList({
   readOnly,
   copyEntry,
   togglePin,
-  onOpenEditor,
   call,
   width,
 }: EntryListProps) {
@@ -563,7 +562,6 @@ export function EntryList({
           onSelect={onSelect}
           copyEntry={copyEntry}
           togglePin={togglePin}
-          onOpenEditor={onOpenEditor}
           sortMode={sortMode}
           collapsed={collapsed}
           onToggle={onToggle}
@@ -599,11 +597,6 @@ export function EntryList({
               onSelect={onSelect}
               copyEntry={copyEntry}
               togglePin={togglePin}
-              onOpenEditor={
-                row.kind === "item" && onOpenEditor
-                  ? () => onOpenEditor({ kind: "item", id: row.id })
-                  : undefined
-              }
             />
           ))}
           {results.length === 0 ? (

@@ -340,7 +340,6 @@ describe("U21 the row sites render the pack glyph", () => {
         onSelect={vi.fn()}
         copyEntry={vi.fn(async () => true)}
         togglePin={vi.fn()}
-        onOpenEditor={vi.fn()}
       />,
     );
     expect(container.querySelector(".clavis-icon-tile svg.lucide-utensils")).toBeTruthy();

@@ -154,7 +154,7 @@ export function TreeRowView(props: TreeRowViewProps) {
   const chevron: ReactNode = row.expandable ? (
     <button
       type="button"
-      className="clavis-btn clavis-btn-ghost clavis-focusable"
+      className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
       aria-expanded={row.expanded}
       aria-label={row.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
       title={row.expanded ? t.tree.collapse(row.name) : t.tree.expand(row.name)}
@@ -251,11 +251,6 @@ export function TreeRowView(props: TreeRowViewProps) {
       onSelect={props.onSelect}
       copyEntry={props.copyEntry}
       togglePin={props.togglePin}
-      onOpenEditor={
-        row.rowKind === "item" && props.onOpenEditor
-          ? () => props.onOpenEditor?.({ kind: "item", id: row.id })
-          : undefined
-      }
       tree={{
         level: row.depth + 1,
         expanded: row.expandable ? row.expanded : undefined,

@@ -146,10 +146,12 @@ describe("GroupEditor smoke", () => {
     expect(downloadExport).toHaveBeenCalledWith("group-md", "fake-group-1");
   });
 
-  /* v1.13.0 (DECISIONS §55): the member row's expand button pops the item
-     into the full-modal editor WITH the group's context (SPEC §5.6). */
-  it("the member row's full-editor button calls onOpenFullEditor with the group context", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  /* Hotfix 2 (the owner's icon-border round): the member row's full-screen
+     launch is RETIRED — redundant beside the group editor itself (the
+     panel above the members IS the editor; the whole-document view is
+     one click away in it). The pin asserts the removal: no launch
+     renders, onOpenFullEditor is never called from the row. */
+  it("the member row carries NO full-editor launch (Hotfix 2: retired; onOpenFull never fires from the row)", async () => {
     const onOpenFullEditor = vi.fn();
     const call = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
     cleanup();
@@ -168,12 +170,8 @@ describe("GroupEditor smoke", () => {
         onCancelCreate={vi.fn()}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Open FAKE GitHub token in the full editor" }));
-    expect(onOpenFullEditor).toHaveBeenCalledWith({
-      kind: "item",
-      id: "fake-item-1",
-      groupContextId: "fake-group-1",
-    });
+    expect(screen.queryByRole("button", { name: "Open FAKE GitHub token in the full editor" })).toBeNull();
+    expect(onOpenFullEditor).not.toHaveBeenCalled();
   });
 
   it("Export JSON (backup-safe) sits after the markdown copy and calls downloadExport with group-json (Phase 4)", async () => {

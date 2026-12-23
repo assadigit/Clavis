@@ -6,7 +6,7 @@
  * row is ever in the copied state, and the 1400 ms beat is unchanged).
  *
  * v1.13.0 (DECISIONS §55): item rows carry a full-editor launch button
- * (the Maximize2 glyph, like the inline editor's affordances) — one click
+ * (retired by Hotfix 2: the row's own open carries it) — the row
  * from the list opens the item in the big modal editor, no detour through
  * the tight inline editor first.
  *
@@ -48,7 +48,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, Copy, Link2, Maximize2, Star } from "lucide-react";
+import { Check, Copy, Link2, Star } from "lucide-react";
 import { EntryTile, Ix } from "../icons";
 import { AnchoredSnippet, HighlightText, MatchChip } from "./search-row-bits";
 import { useLocale, useStrings } from "@/lib/clavis/i18n";
@@ -135,7 +135,6 @@ export function EntryListRow({
   onSelect,
   copyEntry,
   togglePin,
-  onOpenEditor,
   tree,
 }: {
   row: EntryRowData;
@@ -150,7 +149,6 @@ export function EntryListRow({
   togglePin: (kind: "item" | "group", id: string, pinned: boolean) => void;
   /** v1.13.0 (§55): open this item in the full-modal editor. Provided for
    *  item rows only — group rows never see the button. */
-  onOpenEditor?: () => void;
   /** v1.18.0 (§61): the tree rendering hooks — absent in the flat list. */
   tree?: TreeRowHooks;
 }) {
@@ -436,26 +434,10 @@ const { digits } = useLocale();
           {t.common.itemsCount(row.memberCount ?? 0)}
         </span>
       ) : null}
-      {/* v1.13.0 (§55): open the full editor straight from the row — the
-          same action and glyph as the inline editor's expand button, so the
-          owner sees one consistent affordance wherever items are listed.
-          Not disabled in read-only: it opens the read-only full view. */}
-      {onOpenEditor ? (
-        <button
-          type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-          aria-label={t.listRow.openFullAria(row.name)}
-          title={t.listRow.fullEditorTitle}
-          style={{ padding: "var(--space-1)", flexShrink: 0 }}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenEditor();
-          }}
-        >
-          <Ix icon={Maximize2} size="sm" />
-        </button>
-      ) : null}
+      {/* Hotfix 2 (the owner's ask): the full-screen affordance is REMOVED
+          from the row — redundant beside the row's own open (click, Enter,
+          double-click all open the editor). The copy button (square now)
+          is the row's one bordered icon action. */}
       {/* Instant copy — one click, no round-trip through the editor.
           U14 (UX Round 2): the glyph reads ACCENT BLUE in both themes (the
           row's one colored action — grey read as disabled next to the
@@ -463,7 +445,7 @@ const { digits } = useLocale();
           S5 quiet-at-idle treatment is untouched (§129 R5). */}
       <button
         type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
+        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
         aria-label={copied ? t.listRow.copiedAria(row.name) : row.kind === "group" ? t.listRow.copyAriaGroup(row.name) : t.listRow.copyAriaItem(row.name)}
         title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
@@ -495,7 +477,7 @@ const { digits } = useLocale();
           transparent (focus needs no pointer-events). */}
       <button
         type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-row-rare"
+        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-row-rare clavis-btn-bare"
         role="switch"
         aria-checked={row.pinned}
         aria-label={row.pinned ? t.listRow.favoriteOff(row.name) : t.listRow.favoriteOn(row.name)}

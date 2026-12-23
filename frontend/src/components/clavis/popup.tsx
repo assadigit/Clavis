@@ -420,7 +420,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                   onClick={back}
                   aria-label={t.quick.backAria}
                   title={t.quick.backTitle}
-                  className="clavis-btn clavis-btn-ghost"
+                  className="clavis-btn clavis-btn-ghost clavis-btn-bare"
                   style={{ padding: "var(--space-1)" }}
                 >
                   <Ix icon={ChevronLeft} size="sm" />

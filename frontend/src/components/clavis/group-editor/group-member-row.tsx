@@ -6,7 +6,7 @@
  * action, edit (the row body) and delete — every action stops propagation
  * so the row's own edit click still works.
  *
- * v1.13.0 (DECISIONS §55): the full-editor launch button (Maximize2, like
+ * (retired by Hotfix 2): the full-editor launch button — the redundant
  * every other full-editor affordance) — one click pops the member into the
  * big modal editor with the group's context, no detour through the inline
  * editor.
@@ -21,7 +21,6 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
-  Maximize2,
   Trash2,
 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
@@ -51,7 +50,7 @@ export interface GroupMemberRowProps {
   onOpenFull?: () => void;
 }
 
-export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, onSelect, onDelete, onOpenFull }: GroupMemberRowProps) {
+export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, onSelect, onDelete }: GroupMemberRowProps) {
   const t = useStrings();
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -169,21 +168,11 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         </span>
       </button>
 
-      {/* v1.13.0 (§55): the full editor, straight from the member row — the
-          same Maximize2 affordance as the entry list rows and the inline
-          editor. Not disabled in read-only: it opens the read-only view. */}
-      {onOpenFull ? (
-        <button
-          type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
-          aria-label={t.listRow.openFullAria(item.name)}
-          title={t.memberRow.fullEditorTitle}
-          style={{ padding: "var(--space-1)", flexShrink: 0 }}
-          onClick={onOpenFull}
-        >
-          <Ix icon={Maximize2} size="sm" />
-        </button>
-      ) : null}
+      {/* Hotfix 2 (the owner's ask): the full-screen affordance is REMOVED
+          from the member row — redundant (the group editor panel above the
+          members IS the editor; the whole-document view is one click away
+          in it). The copy button (square now) is the row's one bordered
+          icon action. onOpenFull stays on the interface for the future. */}
 
       {/* Open link — appears only when the revealed value is an http(s) URL. */}
       {url ? (
@@ -206,7 +195,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
           button, both themes; the copied beat keeps its success green. */}
       <button
         type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action"
+        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
         aria-label={copied ? t.listRow.copiedAria(item.name) : t.listRow.copyAriaItem(item.name)}
         title={t.memberRow.copyValue}
         style={{ padding: "var(--space-1)", flexShrink: 0, color: copied ? "var(--color-success-text)" : "var(--color-accent-text)" }}

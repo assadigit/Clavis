@@ -249,30 +249,30 @@ describe("Manager smoke", () => {
   /* v1.13.0 (DECISIONS §55): the entry-list row's expand button opens the
      full-modal editor directly — no detour through the inline editor — and
      hands the selection up so the editor behind the modal matches. */
-  it("the list row's full-editor button opens the modal directly from the list", async () => {
+  it("the row's own open carries the selection (Hotfix 2: the full-screen launch retired from every row)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { setSelection } = setup(null);
     /* Nothing selected yet: the detail column shows the empty panel. */
     expect(screen.getByText("Nothing selected")).toBeTruthy();
-    /* Two rows carry the button (group member + loose, §61 reference
-       semantics) — either opens the same modal. */
-    await user.click(screen.getAllByRole("button", { name: "Open FAKE GitHub token in the full editor" })[0]!);
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog.getAttribute("aria-label")).toBe("Edit item FAKE GitHub token");
-    /* UX Round 3 S1 (U22): no Key editing affordance in the full editor. */
-    expect(within(dialog).queryByLabelText("Key — used as NAME=value when the group is copied")).toBeNull();
-    expect(within(dialog).queryByRole("button", { name: "Advanced" })).toBeNull();
-    /* The selection follows the open. */
+    /* Hotfix 2 (the owner's ask): the row's full-screen launch is RETIRED
+       — the affordance renders nowhere in the row. The row's own open
+       (click/Enter/double-click) is the way in: the click hands the
+       selection up exactly as before (the line-134 precedent). */
+    await user.click(screen.getAllByText("FAKE GitHub token")[0]!);
     expect(setSelection).toHaveBeenCalledWith({ kind: "item", id: "fake-item-1" });
+    expect(screen.queryByRole("button", { name: "Open FAKE GitHub token in the full editor" })).toBeNull();
+    /* The modal path itself is unchanged and stays pinned by its own
+       neighbors below ("Full editor opens the modal editor…", the §53
+       detail-panel seat with the selection pre-set). */
   });
 
   /* v1.13.0 (§55): group rows never get the full-editor button (the full
      editor is an item editor; groups open their own editor on click). */
-  it("group rows show no full-editor button", () => {
+  it("no row carries the full-editor button (Hotfix 2: retired everywhere)", () => {
     setup(null);
-    /* The item rows carry the button (twice — group member + loose, §61);
-       the group row does not. */
-    expect(screen.getAllByRole("button", { name: "Open FAKE GitHub token in the full editor" }).length).toBe(2);
+    /* Hotfix 2: the full-screen launch is retired from EVERY row — no
+       row (item or group) carries it; the affordance is simply gone. */
+    expect(screen.queryByRole("button", { name: "Open FAKE GitHub token in the full editor" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Open FAKE Deploy set in the full editor" })).toBeNull();
   });
   /* v1.14.0 (DECISIONS §56): the document panel's Full editor button opens

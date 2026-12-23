@@ -1121,10 +1121,38 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
    compact ghost buttons gain breathing room — margin around the row,
    padding inside it — so the mini-mode (the compact panels) never renders
    its buttons squeezed edge-to-edge. */
+/* Hotfix 2 (2026-12-23, the owner's icon-border round): the icon-only
+   button SHAPES split from the labeled floor. .clavis-btn-icon = a SQUARE
+   bordered icon button (the copy family — the owner's "square, not
+   rectangle": the border box rides glyph + 2×padding + 2×border, the
+   --btn-min-h rectangle released); .clavis-btn-bare = no border at all
+   (the pin/⋯/chevron/favorite family — the owner's "remove border").
+   The labeled ghost buttons keep the 36px floor untouched. */
+.clavis-btn-icon {
+  min-height: 0;
+  min-width: 0;
+  /* square by construction: equal padding both axes, the box grows with
+     the glyph; the row-action compact padding (space-1) keeps the 29px
+     touch box that the rows already carry. */
+  aspect-ratio: 1 / 1;
+}
+.clavis-btn-bare {
+  border-color: transparent;
+}
+.clavis-btn-bare:hover {
+  /* the hover wash stays (affordance), the line never returns */
+  background: var(--glass-bg-hover);
+}
 .clavis-btn-ghost.clavis-focusable {
   /* the icon-only row actions keep their compact padding; the LABELED
      ghost buttons (disclosure rows, compact triggers) gain the room. */
   min-height: var(--btn-min-h);
+}
+/* the square/bare shapes are icon-only: their focus ring stays, the 36px
+   labeled floor does not apply to them. */
+.clavis-btn-ghost.clavis-focusable.clavis-btn-icon,
+.clavis-btn-ghost.clavis-focusable.clavis-btn-bare {
+  min-height: 0;
 }
 .clavis-btn-ghost + .clavis-btn-ghost {
   margin-inline-start: var(--space-1);

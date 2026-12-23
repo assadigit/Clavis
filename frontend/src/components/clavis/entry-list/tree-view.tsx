@@ -150,7 +150,6 @@ export function TreeView({
   onSelect,
   copyEntry,
   togglePin,
-  onOpenEditor,
   sortMode,
   collapsed,
   onToggle,
@@ -450,7 +449,6 @@ export function TreeView({
               onSelect={onSelect}
               copyEntry={copyEntry}
               togglePin={togglePin}
-              onOpenEditor={onOpenEditor}
               registerRef={(el) => {
                 rowRefs.current[i] = el;
               }}

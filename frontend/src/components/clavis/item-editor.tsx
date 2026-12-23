@@ -715,7 +715,7 @@ export function ItemEditor(props: ItemEditorProps) {
               />
               <button
                 type="button"
-                className="clavis-btn clavis-btn-ghost clavis-focusable"
+                className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
                 aria-label={t.editorFields.removeField(f.name || `#${i + 1}`)}
                 title={t.editorFields.removeThisField}
                 disabled={readOnly}
@@ -1148,7 +1148,7 @@ export function ItemEditor(props: ItemEditorProps) {
                   outline when not. */}
               <button
                 type="button"
-                className="clavis-btn clavis-btn-ghost clavis-focusable"
+                className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
                 role="switch"
                 aria-checked={draft.pinned}
                 aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}
@@ -1291,7 +1291,7 @@ export function ItemEditor(props: ItemEditorProps) {
               (U48) pushes this cluster to the row's end. */}
           <button
             type="button"
-            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
             role="switch"
             aria-checked={draft.pinned}
             aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}

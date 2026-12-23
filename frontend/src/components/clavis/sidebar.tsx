@@ -234,7 +234,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
           {hasChildren ? (
             <button
               type="button"
-              className="clavis-btn clavis-btn-ghost clavis-focusable"
+              className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
               aria-expanded={!isCollapsed}
               aria-label={isCollapsed ? t.sidebar.expand(c.name) : t.sidebar.collapse(c.name)}
               title={isCollapsed ? t.sidebar.expand(c.name) : t.sidebar.collapse(c.name)}
@@ -293,7 +293,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
           {!readOnly ? (
             <button
               type="button"
-              className="clavis-btn clavis-btn-ghost clavis-focusable"
+              className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
               role="switch"
               aria-checked={isPinned}
               aria-label={isPinned ? t.sidebar.unpin(c.name) : t.sidebar.pin(c.name)}
@@ -323,6 +323,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
               triggerIcon={MoreHorizontal}
               triggerTitle={t.sidebar.optionsAria(c.name)}
               triggerStyle={{ padding: "var(--space-1)", flexShrink: 0 }}
+              triggerClassName="clavis-btn-bare"
               triggerVariant="ghost"
             >
               <MenuItem
@@ -414,7 +415,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
           readOnly ? null : (
             <button
               type="button"
-              className="clavis-btn clavis-btn-ghost"
+              className="clavis-btn clavis-btn-ghost clavis-btn-bare"
               onClick={() => {
                 setCatName("");
                 setCatModal({ mode: "add", parentId: null });

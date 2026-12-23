@@ -67,7 +67,7 @@ export function CopyTextButton({
   return (
     <button
       type="button"
-      className="clavis-btn clavis-btn-ghost clavis-focusable"
+      className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"
       aria-label={copied ? copiedLabel : label}
       title={title}
       disabled={disabled || empty}
