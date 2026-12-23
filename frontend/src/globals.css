@@ -63,7 +63,10 @@ html.clavis-root body {
 
 /* Full-height app columns: a flat surface with square corners, divided by
    1px borders (the Bitwarden vault layout). Pair with an inline
-   borderRight/borderLeft from the component. */
+   borderRight/borderLeft from the component. Round 9 exemption (the
+   owner's always-rounded rule): the columns tile the window EDGE-TO-EDGE —
+   a rounded corner here would paint a notch into the app's own frame;
+   this 0 is the window's geometry, not a control's border. */
 .clavis-col {
   background: var(--glass-bg);
   border-radius: 0;
@@ -228,8 +231,13 @@ html.clavis-root body {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: calc(var(--space-1) / 4);
-  padding: calc(var(--space-1) / 4);
+  /* Round 9 (xf.png, the owner's ask): the tools GROW — as big as the
+     row allows, using the row's space (the 5.png mini-mode compaction
+     is superseded on the desktop: the manager's detail column has room,
+     so the row spends it). The one-row nowrap + the internal x-scroll
+     floor stay (A3's real fix — never a second row). */
+  gap: calc(var(--space-1) / 2);
+  padding: var(--space-1);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-row);
@@ -242,16 +250,19 @@ html.clavis-root body {
    in the file cascade was losing to it (the 5.png overflow's true root:
    the tools rendered at the LABELED button's 16px inline padding). */
 .clavis-btn.clavis-tool {
-  padding: calc(var(--space-1) / 4);
+  /* Round 9 (xf.png): the tool boxes grow with the row — space-1 padding
+     (the full sm icon box + breathing room; the mini-mode 1px is
+     superseded — the desktop column has the width to spend). */
+  padding: var(--space-1);
 }
-/* A3: the compacted toolbar's glyph step — the tools' icons render at the
-   13px text-sm box (down from the 16px icon sm box) inside the toolbar
-   only; the EmojiTrigger rides the same class so the whole row compacts
-   one step together. */
+/* Round 9 (xf.png, the owner's ask): the tools render at the FULL sm
+   icon box — 16px glyphs, as big as the row allows (A3's 13px step is
+   superseded: the wasted whitespace dies, the row fills); the
+   EmojiTrigger rides the same class so the whole row grows together. */
 .clavis-tool .clavis-icon,
 .clavis-tool svg {
-  width: var(--text-sm);
-  height: var(--text-sm);
+  width: var(--text-lg);
+  height: var(--text-lg);
 }
 .clavis-tool[aria-pressed="true"] {
   background: var(--glass-bg-selected);
@@ -411,9 +422,10 @@ html.clavis-root body {
   height: calc(var(--space-4) + var(--space-4));
   flex-shrink: 0;
   border: 1px solid var(--glass-border);
-  /* Round 8 (the 44.png ask): the icon tile's border is SQUARE, always —
-     the rounded 8px read as a rectangle; 0 = the crisp square frame. */
-  border-radius: 0;
+  /* Round 9 (bb.png): the tile's frame is a ROUNDED square — the
+     dedicated 6px icon tier (Round 8's pointy 0 died with the owner's
+     "never pointy" rule). */
+  border-radius: var(--radius-icon);
   background: var(--glass-bg);
   color: var(--text-muted);
 }
@@ -1030,7 +1042,9 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
 
 /* Popup window: the panel IS the window — no CSS rounding, the OS owns the
    corners. The scrim only catches clicks on the transparent margin — it
-   must stay invisible so the margin stays truly transparent. */
+   must stay invisible so the margin stays truly transparent. Round 9
+   exemption: the OS window's own corners are outside CSS's reach — the
+   owner's always-rounded rule governs CONTROLS, not window geometry. */
 .clavis-desk-popup .glass-panel {
   border-radius: 0;
 }
@@ -1154,10 +1168,10 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
      the glyph; the row-action compact padding (space-1) keeps the 29px
      touch box that the rows already carry. */
   aspect-ratio: 1 / 1;
-  /* Round 8 (the 44.png/69.png ask): the icon-only border is SQUARE,
-     always — radius 0 on every icon box (the labeled buttons keep their
-     8px row radius). */
-  border-radius: 0;
+  /* Round 9 (bb.png, the owner's correction of Round 8): "square" means
+     ROUNDED squares — modern, never pointy. The icon-only family reads
+     the dedicated tier: 6px on a 32px box. */
+  border-radius: var(--radius-icon);
 }
 .clavis-btn-bare {
   border-color: transparent;

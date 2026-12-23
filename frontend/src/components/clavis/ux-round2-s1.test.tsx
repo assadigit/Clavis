@@ -226,18 +226,27 @@ describe("S1 M3 (U14): the row copy buttons read ACCENT BLUE in both themes", ()
     renderRow(false);
     const copy = screen.getByTitle("Copy to clipboard instantly") as HTMLElement;
     expect(copy.className).toContain("clavis-row-action");
-    expect(copy.style.color).toBe("var(--color-accent-text)");
+    /* Round 9 (fff.png, the owner's ask) SUPERSEDES U14's accent-TEXT
+       resting color: the copy button IS the row's CTA now — brand-blue
+       FILL + WHITE glyph on the white border (white on blue, 4.7:1 via
+       --text-on-primary). The copied ✓ beat keeps its success green. */
+    expect(copy.style.background).toBe("var(--color-primary)");
+    expect(copy.style.borderColor).toBe("var(--text-on-primary)");
+    expect(copy.style.color).toBe("var(--text-on-primary)");
   });
 
   it("the SOURCE + GATE pins (CRLF-proof): the accent pair is linted in check-contrast for BOTH themes", async () => {
     const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
-    expect(row).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--color-accent-text\)"/);
-    expect(crlfProof(row)).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--color-accent-text\)"/);
-    /* The contrast gate owns the pair: accent on the panel surface,
+    /* Round 9: the CTA pair is white-on-blue — the source pins the fill
+       + the on-primary pair; the gate owns the on-blue AA pair below. */
+    expect(row).toMatch(/background: "var\(--color-primary\)"/);
+    expect(row).toMatch(/borderColor: "var\(--text-on-primary\)"/);
+    expect(crlfProof(row)).toMatch(/color: copied \? "var\(--color-success-text\)" : "var\(--text-on-primary\)"/);
+    /* The contrast gate owns the pair: white on the primary fill,
        both themes — a token change that breaks AA fails the gate. */
     const gate = await read("scripts/check-contrast.mjs");
-    expect(gate).toMatch(/label: "accent row-copy glyph on panel \(light\)"/);
-    expect(gate).toMatch(/label: "accent row-copy glyph on panel \(dark\)"/);
+    expect(gate).toMatch(/label: "row-copy CTA white on primary \(light\)"/);
+    expect(gate).toMatch(/label: "row-copy CTA white on primary \(dark\)"/);
   });
 });
 

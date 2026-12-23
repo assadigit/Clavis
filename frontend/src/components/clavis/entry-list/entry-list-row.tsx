@@ -270,7 +270,10 @@ const { digits } = useLocale();
               character meta DIES — no "document · N chars" in any tree
               row, any state (idle, hover, selected); a member group
               keeps its "N items" count, a folder keeps its entries. */}
-          {tree && row.kind === "group" && !row.isDocument ? (
+          {/* Round 9 (xx.png, the owner's ask): a memberless group shows
+              NO count — "0 items" is noise; the count renders only when
+              something is there to count. */}
+          {tree && row.kind === "group" && !row.isDocument && (row.memberCount ?? 0) > 0 ? (
             <span
               className="t-muted clavis-row-meta"
               dir="auto"
@@ -352,9 +355,10 @@ const { digits } = useLocale();
               className="t-muted"
               style={{ fontSize: "var(--text-xs)", flex: "1 1 auto", minWidth: 0 }}
             />
-            {row.kind === "group" && !row.isDocument ? (
+            {row.kind === "group" && !row.isDocument && (row.memberCount ?? 0) > 0 ? (
               /* UX Round 6 (A2): the doc group's character meta dies in
-                 query rows too — a member group keeps its item count. */
+                 query rows too — a member group keeps its item count
+                 (Round 9: never "0 items"). */
               <span className="t-muted" style={{ fontSize: "var(--text-2xs)", lineHeight: "var(--leading-2xs)", flexShrink: 0 }}>
                 {t.common.itemsCount(row.memberCount ?? 0)}
               </span>
@@ -366,7 +370,7 @@ const { digits } = useLocale();
               <SharedChip t={t} />
             ) : null}
           </span>
-        ) : row.kind === "group" && !tree && row.match ? (
+        ) : row.kind === "group" && !tree && row.match && (row.memberCount ?? 0) > 0 ? (
           /* UX Round 3 S4: a QUERY group row with NO snippet (a pure name
              match) still re-homes its count to the second line's end —
              the count never returns to the name's line in query mode
@@ -411,7 +415,7 @@ const { digits } = useLocale();
           {digits(row.shared)}
         </span>
       ) : null}
-      {row.kind === "group" && !tree && !row.match ? (
+      {row.kind === "group" && !tree && !row.match && (row.memberCount ?? 0) > 0 ? (
         /* U7 (UX Round 2, S2): the group's trailing count keeps its spot
             on the NAME's line only in the plain flat rows — tree rows
             demote it to the second line, and (UX Round 3 S4) QUERY rows
@@ -434,6 +438,7 @@ const { digits } = useLocale();
           {t.common.itemsCount(row.memberCount ?? 0)}
         </span>
       ) : null}
+
       {/* Hotfix 2 (the owner's ask): the full-screen affordance is REMOVED
           from the row — redundant beside the row's own open (click, Enter,
           double-click all open the editor). The copy button (square now)
@@ -445,12 +450,20 @@ const { digits } = useLocale();
           S5 quiet-at-idle treatment is untouched (§129 R5). */}
       <button
         type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
+        className="clavis-btn clavis-focusable clavis-row-action clavis-btn-icon"
         aria-label={copied ? t.listRow.copiedAria(row.name) : row.kind === "group" ? t.listRow.copyAriaGroup(row.name) : t.listRow.copyAriaItem(row.name)}
         title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
-          padding: "var(--space-1)",
-          color: copied ? "var(--color-success-text)" : "var(--color-accent-text)",
+          /* Round 9 (fff.png, the owner's ask): the copy button IS the
+             row's CTA — brand-blue fill, WHITE glyph on WHITE border
+             (white on blue), and the row's action icons grow to the main
+             tile's 32px box for the same visual weight + easier clicking
+             (left-to-right order untouched). The copied ✓ beat stays
+             success-green (a filled-blue box would lie about state). */
+          padding: "var(--space-2)",
+          background: "var(--color-primary)",
+          borderColor: "var(--text-on-primary)",
+          color: copied ? "var(--color-success-text)" : "var(--text-on-primary)",
           flexShrink: 0,
         }}
         onMouseDown={(e) => e.stopPropagation()}
@@ -484,7 +497,11 @@ const { digits } = useLocale();
         title={row.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
         disabled={readOnly}
         style={{
-          padding: "var(--space-1)",
+          /* Round 9 (fff.png): the favorite grows to the copy CTA's own
+             32px box — every row action reads the same visual size as
+             the entry's main icon (easier clicking; the bare quiet-at-
+             idle treatment stays, only the box grew). */
+          padding: "var(--space-2)",
           flexShrink: 0,
           color: row.pinned ? "var(--color-active-icon)" : "var(--text-muted)",
         }}
@@ -500,7 +517,7 @@ const { digits } = useLocale();
             U24 (S3): the fill is the round's pastel active blue
             (--color-active-icon), not the CTA accent — a mode, not an
             action. Outline when inactive, filled when pinned. */}
-        <Ix icon={Star} size="sm" fill={row.pinned ? "var(--color-active-icon)" : undefined} />
+        <Ix icon={Star} size="smPlus" fill={row.pinned ? "var(--color-active-icon)" : undefined} />
       </button>
     </div>
   );

@@ -213,7 +213,15 @@
   --col-detail-min: 160px;
   --radius-panel: 12px;   /* cards, dialogs, floating panels */
   --radius-row: 8px;     /* buttons, inputs, rows, menus */
+  --radius-icon: 6px;    /* Round 9 (the bb.png ask): the icon-only boxes'
+                             ROUNDED-SQUARE corners — never pointy, never a
+                             pill; the global rule below makes rounded the
+                             app's only shape language */
   --radius-chip: 999px;
+  /* Round 9 (the owner's standing rule, hard into the tokens): EVERY
+     user-facing border is ROUNDED — no 0 radius survives anywhere. The
+     three tiers: panel 12 / row 8 / icon 6; chips stay pills. Any future
+     "square" ask means rounded squares (tier above), never pointy. */
   --window-shadow-pad: 32px; /* transparent margin around a panel so the CSS shadow is not clipped */
 
   /* ---- Motion ---- */

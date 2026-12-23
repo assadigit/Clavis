@@ -86,7 +86,7 @@ export function EmojiTrigger({ open, onToggle, disabled }: { open: boolean; onTo
       onClick={onToggle}
       className="clavis-btn clavis-btn-ghost clavis-tool clavis-btn-bare"
     >
-      <Ix icon={Smile} size="sm" />
+      <Ix icon={Smile} size="md" />
     </button>
   );
 }

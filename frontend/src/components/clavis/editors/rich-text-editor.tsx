@@ -104,7 +104,10 @@ function ToolButton({ tool, label, pressed, disabled, onExec }: { tool: ToolDef;
       onClick={() => onExec(tool.cmd)}
       className="clavis-btn clavis-btn-ghost clavis-tool clavis-btn-bare"
     >
-      <Ix icon={tool.icon} size="sm" />
+      {/* Round 9 (xf.png, the owner's ask): the tool glyphs render at the
+          md step — as big as the row allows (the sm box was the A3
+          compaction's wasted-whitespace report). */}
+      <Ix icon={tool.icon} size="md" />
     </button>
   );
 }

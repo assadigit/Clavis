@@ -767,12 +767,14 @@ export function ItemEditor(props: ItemEditorProps) {
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
         <button
           type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable self-start"
+          className="clavis-btn clavis-btn-bare clavis-focusable self-start"
           onClick={() => setVisOpen((v) => !v)}
           aria-expanded={visOpen}
           disabled={readOnly}
           style={{ padding: "calc(var(--space-1) / 2) var(--space-2)" }}
         >
+          {/* Round 9 (the owner's ask): the visibility disclosure drops its
+              border box — the bare affordance family, like the note's. */}
           <Ix icon={visOpen ? ChevronDown : ChevronRight} size="sm" />
           {t.editorFields.visibility}
           <span aria-hidden>·</span>

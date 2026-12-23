@@ -172,11 +172,14 @@ export function NoteField({
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
         <button
           type="button"
-          className="clavis-btn clavis-btn-ghost clavis-focusable"
+          className="clavis-btn clavis-btn-bare clavis-focusable"
           onClick={() => setOpen(true)}
           aria-expanded={false}
           style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", alignSelf: "flex-start", flexShrink: 0 }}
         >
+          {/* Round 9 (xf.png, the owner's ask): the disclosure wears NO
+              border — the bare affordance family; the chevron + the
+              "Note · Optional" words carry it. */}
           <Ix icon={ChevronRight} size="sm" />
           {t.editorFields.noteOptional}
         </button>
