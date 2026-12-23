@@ -6,6 +6,8 @@
 
 **Known issues / boundaries (honest):** the sandbox recycled mid-session (the phone's local work was rebuilt from GitHub; the desktop's pushed commits were untouched); the phone's v0.37.0/vc43/bn43 flight rides the next window per its own §129 conductor ritual.
 
+**The round-close answers (2026-12-23, §164):** all ten answered — nine confirm the flown v1.37.0 state (the sibling hints, the icon-only hairline, the folder counts, the 300-char cap, the placeholder scope, the popup wording, the two standing verifies); the one actionable (#6) flew in the phone repo as its §145 (the plain Search mirror, riding its v0.38.0 lane). The token rotation is still pending on the owner's side.
+
 **Next session:** the ledger close if anything remains, then the owner's next round from their report (the §163 revisit lines carry the candidates: the icon-only hairline preference, the popup preview wording).
 
 ---

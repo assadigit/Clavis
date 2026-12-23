@@ -811,3 +811,11 @@ The round's decisions, each reversible:
 - **The phone twin's applicability (its own audit, its own captures):** A5 + A9 + A6 + A8 applied (its commit 07d0223 in ITS repo); A1/A2/A3/A7/A10 N/A recorded with reasons (the phone already renders the conventional Copy glyph; its rows carry no doc meta; its toolbar's wrap IS its a11y shape at phone widths; its note already collapses; its placeholder already simple).
 
 Revisit: at the owner's next report (the ten asks on their screen — the device checklist rides the release notes; the icon-only hairline is one line to revert if the owner prefers the icon-only affordances bare).
+
+### §164 — the round-close answers recorded (2026-12-23; the owner's direct answers close §163's revisit lines)
+
+The owner answered all ten round-close questions; verbatim in the audit trail, the decisions here: (1) A5's sibling hints — stay; (2) the icon-only affordances — all keep the same hairline as their labeled neighbours (the §163 honest reading stands); (3) the folder rows' "· N entries" — stays; (4) A8's 300-plain-char read-only cap — good as flown; (5) the main-box-only search placeholder — good as flown; (6) the phone's placeholder — plain Search too, flown as the phone repo's §145 mirror (its one code change, riding its next lane v0.38.0); (7) the popup preview wording — keep as flown; (8) the taskbar-icon verify + (9) the no-console self-update verify — keep riding the release notes' device checklist (the two standing owner-only checks); (10) the token — rotation still pending on the owner's side (the scrub stands; the same token was re-supplied after the round).
+
+No desktop code change this session — all nine desktop answers confirm the flown v1.37.0 state. The phone's §145 closes the round's last open seam (the A10 wording now both apps' settled shape).
+
+Revisit: the two standing owner-verify items (the taskbar icon after a fresh logon; the no-console self-update hand-off) keep riding until the owner reports them checked on real hardware; the token rotation until the owner rotates it.
