@@ -58,6 +58,10 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
   const [icon, setIcon] = useState("");
   const [iconName, setIconName] = useState("");
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  /* The panel seeds on the ICON kind + the Brands tab while NO glyph is set
+   *  (the one-click path the owner described); an existing brand/lucide
+   *  iconName seeds icon naturally; an emoji seeds emoji. */
+  const seedIconKind = icon === "" && iconName === "";
 
   const valid = name.trim() !== "";
 
@@ -134,7 +138,7 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
           {iconPickerOpen ? (
             <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
               <EntryIconPicker
-                initialKind={iconName !== "" ? "icon" : "emoji"}
+                initialKind={iconName !== "" || seedIconKind ? "icon" : "emoji"}
                 seedBrands
                 onPickEmoji={(emoji) => {
                   setIcon(emoji);

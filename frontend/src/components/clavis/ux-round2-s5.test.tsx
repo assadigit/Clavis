@@ -457,7 +457,11 @@ describe("U21 source pins", () => {
        editor twice: inline + modal). */
     const pickerSrc = read("./editors/entry-icon-picker.tsx");
     expect(pickerSrc).toContain("<EmojiPanel onInsert={onPickEmoji} onClose={() => undefined} embed />");
-    expect(pickerSrc).toContain("<IconPicker onPick={onPickIcon} embed />");
+    /* The brand icon pack round (2026-12-24): the IconPicker call grew the
+       seedBrands tab-seed (the login editor's Brands-first default; the
+       item/group editors never pass it, so their seeding is byte-stable).
+       The embed contract itself is unchanged. */
+    expect(pickerSrc).toContain("<IconPicker onPick={onPickIcon} embed initialTab={seedBrands ? 10 : undefined} />");
     const itemSrc = read("./item-editor.tsx");
     expect(itemSrc.match(/<EntryIconPicker\n/g)?.length).toBe(2);
     const groupSrc = read("./group-editor.tsx");
