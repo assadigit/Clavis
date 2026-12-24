@@ -1,3 +1,11 @@
+## Session 2026-12-24 — UX Round 13: the column rebalance (the e34.png report) + the clear-recents button
+
+**Goal (written before pushing, AGENTS §2.6):** the owner's e34.png report — "The width of the sidebar is too narrow, caused text editor to appear with horizontal scroll… we need to alternate that space with sidebar. so sidebar has more width and central part less" + "in recent items list, i want a button to clear recents next to new button" — diagnosed with the harness probe at the manager's default 1000×680 window, built, pinned, gated, and flown.
+
+**Milestones:** M1 the column defaults rebalance (sidebar 224→280 + max 280→340, list 416→336; the fallbacks ride the constants) · M2 the rich toolbar compaction (the 14-tool set fits the default window's column — the honest-floor scrollbar the owner saw dies) · M3 the clear-recents button next to New (Go verb + the button + en/fa strings + the harness fake) · M4 the pins (round13 suite + the reworked s3 arithmetic) · M5 the gates · M6 the harness AFTER probe + captures · M7 the ledger close · M8 the v1.44.0 flight.
+
+---
+
 ## Session 2026-12-24 — UX Round 12 BUILT AND FLOWN: the faint-blue frame on EVERY text editor, made structural (v1.43.0 live)
 
 **Goal (written before pushing, AGENTS §2.6):** the owner's ff.png report — "still some items text editors don't have border… I requested this many times… ALL TEXT EDITORS MUST HAVE BORDER AROUND THEM, with a very faint tint of blue… regardless of the TYPE/kind of the item… unified and consistent look" — diagnosed, fixed structurally, pinned, harness-probed, and flown as v1.43.0.
