@@ -245,12 +245,22 @@ html.clavis-root body {
   flex-wrap: nowrap;
   align-items: center;
   /* Round 9 (xf.png, the owner's ask): the tools GROW — as big as the
-     row allows, using the row's space (the 5.png mini-mode compaction
-     is superseded on the desktop: the manager's detail column has room,
-     so the row spends it). The one-row nowrap + the internal x-scroll
-     floor stay (A3's real fix — never a second row). */
-  gap: calc(var(--space-1) / 2);
-  padding: var(--space-1);
+     row allows, using the row's space. The one-row nowrap + the internal
+     x-scroll floor stay (A3's real fix — never a second row).
+     UX Round 13 (the owner's e34.png report): the SET grew after Round
+     9 — Round 11 added the highlight trigger and its divider, so 14
+     tools + 5 dividers measured 445px against a 326px column at the
+     DEFAULT 1000×680 window: the honest-floor scrollbar the owner
+     reported. "As big as the row allows" now means the compact step —
+     the 16px glyphs stay (never the 13px mini step), the tool box takes
+     a 2px pad (22px, still +15% over the old 19.2px mini box), the row
+     gap steps to 1px, and the ghost+ghost row margin STOPS at the bar's
+     edge (the flex gap already separates the tools — the general row
+     rule was double-charging 4px a tool). Measured: 335px — fits the
+     Round 13 rebalanced column (384px) with ~49px spare; the floor
+     remains only for below-minimum squeezes. */
+  gap: calc(var(--space-1) / 4);
+  padding: calc(var(--space-1) / 2);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-row);
@@ -258,15 +268,25 @@ html.clavis-root body {
      exceeds the column, the row scrolls INSIDE the toolbar's own box —
      the editor's layout never breaks out of its container again. */
 }
+/* UX Round 13: inside the bar the flex gap owns the separation — the
+   general labeled-row rule's 4px inline margin between adjacent ghost
+   buttons is cancelled here (it double-charged every tool that followed
+   another tool: 32px of the 445px). Lives OUTSIDE @layer components,
+   beside the rule it cancels, with the higher specificity — an unlayered
+   origin would otherwise beat the layered copy (the e34 scrollbar's
+   hidden half). */
 /* the compound selector (two classes) out-ranks the base .clavis-btn's
    padding var(--space-2) var(--space-4) — the single-class rule below
    in the file cascade was losing to it (the 5.png overflow's true root:
    the tools rendered at the LABELED button's 16px inline padding). */
 .clavis-btn.clavis-tool {
-  /* Round 9 (xf.png): the tool boxes grow with the row — space-1 padding
-     (the full sm icon box + breathing room; the mini-mode 1px is
-     superseded — the desktop column has the width to spend). */
-  padding: var(--space-1);
+  /* Round 9 (xf.png): the tool boxes grow with the row. UX Round 13
+     (e34.png): the grown SET no longer fits the default window's column
+     at space-1 padding (445px vs 326px — the scrollbar the owner
+     reported), so the box takes the halved 2px pad: a 22px tool with the
+     FULL 16px glyph — still comfortably over the old 19.2px mini box
+     A3 compacted to, and the row fits the rebalanced 384px column. */
+  padding: calc(var(--space-1) / 2);
 }
 /* Round 9 (xf.png, the owner's ask): the tools render at the FULL sm
    icon box — 16px glyphs, as big as the row allows (A3's 13px step is
@@ -1251,4 +1271,7 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
 }
 .clavis-btn-ghost + .clavis-btn-ghost {
   margin-inline-start: var(--space-1);
+}
+.clavis-tool-bar .clavis-btn-ghost + .clavis-btn-ghost {
+  margin-inline-start: 0;
 }

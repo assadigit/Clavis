@@ -30,6 +30,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ListFilter } from "./app-types";
+import { SIDEBAR_WIDTH_DEFAULT } from "./column-sizes";
 import {
   allTags,
   categoryTree,
@@ -373,10 +374,11 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVaul
       className="clavis-sidebar-col clavis-col clavis-scroll flex flex-col"
       style={{
         /* U25 (S3): a passed width is the drag-resized size (the
-           manager's handle owns it); absent keeps today's token math
-           exactly. flexShrink stays 0 — the sidebar never yields; the
+           manager's handle owns it); absent renders the Round 13
+           rebalanced default (column-sizes.ts, the one source of truth).
+           flexShrink stays 0 — the sidebar never yields; the
            list is the flexible column. */
-        width: width !== undefined ? `${width}px` : "calc(var(--space-6) * 7)",
+        width: width !== undefined ? `${width}px` : `${SIDEBAR_WIDTH_DEFAULT}px`,
         flexShrink: 0,
         padding: "var(--space-3)",
         gap: "var(--space-1)",

@@ -13,9 +13,11 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, LogIn, Plus, Upload } from "lucide-react";
+import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, ListX, LogIn, Plus, Upload } from "lucide-react";
+import { toast } from "sonner";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
+import { LIST_WIDTH_DEFAULT } from "./column-sizes";
 import {
   categoryName,
   categorySubtreeIds,
@@ -356,17 +358,18 @@ export function EntryList({
       className="clavis-col flex flex-none flex-col"
       style={{
         /* F-009 (UI-audit round 1 Phase 6): the list is the column users scan
-           most, so it gets a real budget — 320px made even 20-char names
-           truncate at the default 1000px window. 416px keeps a 26-char name
-           whole at 1000px and still no horizontal scroll at the 800px min
-           (the detail column owns overflow: hidden).
-           U25 (S3): a passed width is the drag-resized size; absent keeps
-           today's token math byte-identical. With a width the column may
+           most, so it gets a real budget. UX Round 13 (the owner's e34.png
+           report) rebalances the DEFAULT: 416 → 336 — the sidebar grows,
+           the detail column gains the difference, and the list keeps its
+           own scroll for long names.
+           U25 (S3): a passed width is the drag-resized size; absent
+           renders the rebalanced default (column-sizes.ts, the one source
+           of truth). With a width the column may
            FLEX-SHRINK toward --col-list-min (its clamp floor) when the
            fixed pair outgrows the window — the graceful degrade that keeps
            the 800px window min scroll-free; the sidebar never yields, so
            the list is the flexible column. */
-        width: width !== undefined ? `min(100%, ${width}px)` : "min(100%, calc(var(--space-6) * 13))",
+        width: width !== undefined ? `min(100%, ${width}px)` : `min(100%, ${LIST_WIDTH_DEFAULT}px)`,
         ...(width !== undefined ? { flexShrink: 1, minWidth: "var(--col-list-min)" } : {}),
         padding: "var(--space-2)",
         gap: "var(--space-2)",

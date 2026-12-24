@@ -1,34 +1,35 @@
 /**
  * CLAVIS — the manager's fluid column widths (UX Round 3 S3, U25).
  *
- * The spec's clamps (audit §4 / spec §3.4): the sidebar 140–280px, the
- * entry list 240–560px. The DEFAULTS are TODAY's rendered widths — the
- * token math the columns have always worn: the sidebar's
- * calc(var(--space-6) * 7) = 224px and the list's
- * calc(var(--space-6) * 13) = 416px (--space-6 = 32px). The planning
- * docs' "168/312" glossed those calcs with a 24px space-6; the normative
- * words are "defaults exactly today's" and F-009 itself settled the list
- * at 416 ("320px made even 20-char names truncate at the default 1000px
- * window") — so 224/416 they are (recorded in DECISIONS §151).
+ * UX Round 13 (2026-12-24, the owner's e34.png report): the DEFAULTS
+ * rebalance — "the sidebar is too narrow… alternate that space with
+ * sidebar: sidebar has more width and central part less." The sidebar
+ * grows 224 → 280 (folder names stop truncating), the list yields
+ * 416 → 336, and the detail column gains the difference at the default
+ * 1000×680 window (360 → 384 — where the rich toolbar's honest-floor
+ * scrollbar lived; the toolbar itself compacted this round too, see
+ * globals.css). The spec's original clamps stay the contract: the
+ * sidebar 140–340 (max RAISED from 280 so the owner can drag the wider
+ * sidebar they asked for), the list 240–560 (DECISIONS §172).
  *
  * The 800px window-min contract (main.go's MinWidth: the three-column
  * layout must always fit): the clamp arithmetic can never overflow it —
- * sidebar MAX 280 + list FLOOR 240 + detail floor 160 = 680 ≤ 800, and
- * the default fit is exact: 224 + 416 + 160 = 800. The detail column
- * keeps flex:1 + minWidth (the --col-detail-min token) + overflow
- * hidden, and the list may flex-shrink toward its floor when the fixed
- * pair exceeds the window — never a horizontal scrollbar.
+ * sidebar MAX 340 + list FLOOR 240 + detail floor 160 = 740 ≤ 800, and
+ * the default fit leaves 24px of flex: 280 + 336 + 160 = 776 ≤ 800. The
+ * detail column keeps flex:1 + minWidth (the --col-detail-min token) +
+ * overflow hidden, and the list may flex-shrink toward its floor when
+ * the fixed pair exceeds the window — never a horizontal scrollbar.
  */
 
-/** The sidebar's clamp pair and today's rendered default (224px). */
+/** The sidebar's clamp pair and the Round 13 rebalanced default (280px). */
 export const SIDEBAR_WIDTH_MIN = 140;
-export const SIDEBAR_WIDTH_MAX = 280;
-export const SIDEBAR_WIDTH_DEFAULT = 224; /* calc(var(--space-6) * 7) */
+export const SIDEBAR_WIDTH_MAX = 340;
+export const SIDEBAR_WIDTH_DEFAULT = 280;
 
-/** The entry list's clamp pair and today's rendered default (416px). */
+/** The entry list's clamp pair and the Round 13 rebalanced default (336px). */
 export const LIST_WIDTH_MIN = 240;
 export const LIST_WIDTH_MAX = 560;
-export const LIST_WIDTH_DEFAULT = 416; /* calc(var(--space-6) * 13) */
+export const LIST_WIDTH_DEFAULT = 336;
 
 /** The detail column's floor — today's detail width at the 800px window
  *  min (the --col-detail-min token's value; the arithmetic pin rides
