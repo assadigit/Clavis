@@ -2229,13 +2229,15 @@ func (s *Store) ClearRecents() error {
 		return nil
 	}
 	cleared := 0
-	for _, item := range s.data.Items {
+	for i := range s.data.Items {
+		item := &s.data.Items[i]
 		if item.DeletedAt == nil && item.LastUsedAt != nil {
 			item.LastUsedAt = nil
 			cleared++
 		}
 	}
-	for _, group := range s.data.Groups {
+	for i := range s.data.Groups {
+		group := &s.data.Groups[i]
 		if group.DeletedAt == nil && group.LastUsedAt != nil {
 			group.LastUsedAt = nil
 			cleared++

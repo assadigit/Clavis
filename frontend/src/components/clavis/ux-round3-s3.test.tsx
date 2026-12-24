@@ -308,17 +308,20 @@ describe("U26 — the category select's chosen option", () => {
 /* ── U25 — the fluid, resizable columns ────────────────────────────────── */
 
 describe("U25 — the clamp constants and the 800px contract", () => {
-  it("the clamps are the spec's pairs; the defaults are TODAY's rendered widths", () => {
+  it("the clamps hold the spec's list pair; Round 13 rebalances the sidebar's", () => {
     expect(SIDEBAR_WIDTH_MIN).toBe(140);
-    expect(SIDEBAR_WIDTH_MAX).toBe(280);
+    /* UX Round 13 (the owner's e34.png report): the sidebar's max rises
+       280 → 340 so the owner can drag the wider sidebar they asked for. */
+    expect(SIDEBAR_WIDTH_MAX).toBe(340);
     expect(LIST_WIDTH_MIN).toBe(240);
     expect(LIST_WIDTH_MAX).toBe(560);
-    /* calc(var(--space-6) * 7) and * 13 with --space-6 = 32px — the
-       token math the columns wear today (the spec's "exactly today's";
-       the planning docs' 168/312 gloss computed with a 24px space-6 —
-       recorded in DECISIONS §151). */
-    expect(SIDEBAR_WIDTH_DEFAULT).toBe(224);
-    expect(LIST_WIDTH_DEFAULT).toBe(416);
+    /* UX Round 13 (the e34 rebalance): "sidebar has more width and
+       central part less" — the sidebar's default grows 224 → 280, the
+       list's yields 416 → 336, and the detail column gains the
+       difference at the default 1000×680 window (360 → 384 — where the
+       rich toolbar's honest-floor scrollbar lived; DECISIONS §172). */
+    expect(SIDEBAR_WIDTH_DEFAULT).toBe(280);
+    expect(LIST_WIDTH_DEFAULT).toBe(336);
   });
 
   it("the 800px window-min contract holds by arithmetic: no clamp combination can overflow it", () => {
@@ -327,34 +330,36 @@ describe("U25 — the clamp constants and the 800px contract", () => {
        pair (sidebar MAX + list FLOOR — the list may shrink toward its
        floor, never below) plus the detail floor must fit: */
     expect(SIDEBAR_WIDTH_MAX + LIST_WIDTH_MIN + DETAIL_WIDTH_MIN).toBeLessThanOrEqual(800);
-    /* And the DEFAULT fit is today's exact fit at the window min:
-       224 + 416 + 160 = 800 (byte-identical defaults). */
-    expect(SIDEBAR_WIDTH_DEFAULT + LIST_WIDTH_DEFAULT + DETAIL_WIDTH_MIN).toBe(800);
+    /* And the DEFAULT fit keeps 24px of flex at the window min:
+       280 + 336 + 160 = 776 ≤ 800 (the Round 13 rebalance). */
+    expect(SIDEBAR_WIDTH_DEFAULT + LIST_WIDTH_DEFAULT + DETAIL_WIDTH_MIN).toBe(776);
   });
 
   it("the normalizers clamp + default (the settings fields are read never-raw)", () => {
-    expect(normalizeSidebarWidth(undefined)).toBe(224);
-    expect(normalizeSidebarWidth(0)).toBe(224);
-    expect(normalizeSidebarWidth(-5)).toBe(224);
+    expect(normalizeSidebarWidth(undefined)).toBe(280);
+    expect(normalizeSidebarWidth(0)).toBe(280);
+    expect(normalizeSidebarWidth(-5)).toBe(280);
     expect(normalizeSidebarWidth(150)).toBe(150);
-    expect(normalizeSidebarWidth(999)).toBe(280);
+    expect(normalizeSidebarWidth(999)).toBe(340);
     expect(normalizeSidebarWidth(100)).toBe(140);
-    expect(normalizeListWidth(undefined)).toBe(416);
-    expect(normalizeListWidth(0)).toBe(416);
+    expect(normalizeListWidth(undefined)).toBe(336);
+    expect(normalizeListWidth(0)).toBe(336);
     expect(normalizeListWidth(999)).toBe(560);
     expect(normalizeListWidth(200)).toBe(240);
     expect(normalizeListWidth(430)).toBe(430);
   });
 
-  it("the columns keep TODAY's byte-identical shape when no width passes (source, CRLF-proof)", async () => {
+  it("the columns carry the constants' shape when no width passes (source, CRLF-proof)", async () => {
     const sidebar = await read("src/components/clavis/sidebar.tsx");
     const list = await read("src/components/clavis/entry-list.tsx");
     for (const t of [sidebar, crlfProof(sidebar)] as const) {
-      expect(t).toMatch(/width: width !== undefined \? `\$\{width\}px` : "calc\(var\(--space-6\) \* 7\)"/);
+      /* UX Round 13: the fallback rides the constant (the one source of
+         truth) instead of the retired token-math calc. */
+      expect(t).toMatch(/width: width !== undefined \? `\$\{width\}px` : `\$\{SIDEBAR_WIDTH_DEFAULT\}px`/);
       expect(t).toMatch(/flexShrink: 0/);
     }
     for (const t of [list, crlfProof(list)] as const) {
-      expect(t).toMatch(/"min\(100%, calc\(var\(--space-6\) \* 13\)\)"/);
+      expect(t).toMatch(/`min\(100%, \$\{LIST_WIDTH_DEFAULT\}px\)`/);
       expect(t).toMatch(/\.\.\.\(width !== undefined \? \{ flexShrink: 1, minWidth: "var\(--col-list-min\)" \} : \{\}\)/);
     }
   });
@@ -450,7 +455,7 @@ describe("U25 — the handle's own semantics + gestures (DOM)", () => {
     const sep = view.getByRole("separator", { name: "Sidebar width" }) as HTMLElement;
     expect(sep.getAttribute("aria-orientation")).toBe("vertical");
     expect(sep.getAttribute("aria-valuemin")).toBe("140");
-    expect(sep.getAttribute("aria-valuemax")).toBe("280");
+    expect(sep.getAttribute("aria-valuemax")).toBe("340");
     expect(sep.getAttribute("aria-valuenow")).toBe("224");
     expect(sep.tabIndex).toBe(0);
     expect(sep.getAttribute("title")).toBe("Drag to resize · double-click to reset");
@@ -466,9 +471,10 @@ describe("U25 — the handle's own semantics + gestures (DOM)", () => {
     /* +50px toward inline-end → the width grows live (clamped). */
     fireEvent.pointerMove(sep, { pointerId: 1, clientX: 350 });
     expect(onLive).toHaveBeenLastCalledWith(274);
-    /* Past the clamp: the width pins at 280, never beyond. */
+    /* Past the clamp: the width pins at 340 (Round 13's raised max),
+       never beyond. */
     fireEvent.pointerMove(sep, { pointerId: 1, clientX: 500 });
-    expect(onLive).toHaveBeenLastCalledWith(280);
+    expect(onLive).toHaveBeenLastCalledWith(340);
     fireEvent.pointerUp(sep, { pointerId: 1, clientX: 500 });
     expect(onCommit).toHaveBeenCalledTimes(1);
   });
@@ -515,7 +521,7 @@ describe("U25 — the handle's own semantics + gestures (DOM)", () => {
     fireEvent.keyDown(sep, { key: "ArrowLeft" });
     expect(sep.getAttribute("aria-valuenow")).toBe("224");
     fireEvent.keyDown(sep, { key: "End" });
-    expect(sep.getAttribute("aria-valuenow")).toBe("280");
+    expect(sep.getAttribute("aria-valuenow")).toBe("340");
     fireEvent.keyDown(sep, { key: "Home" });
     expect(sep.getAttribute("aria-valuenow")).toBe("140");
     expect(onCommit).toHaveBeenCalledTimes(4);
@@ -599,17 +605,17 @@ describe("U25 — the manager's columns (DOM)", () => {
     document.documentElement.dir = "ltr";
   });
 
-  it("the two handles mount with the seeded widths; the columns wear them; absent settings = today's defaults", () => {
+  it("the two handles mount with the seeded widths; the columns wear them; absent settings = the Round 13 defaults", () => {
     const { view } = setupManager();
     const sidebarHandle = view.getByRole("separator", { name: "Sidebar width" }) as HTMLElement;
     const listHandle = view.getByRole("separator", { name: "Entry list width" }) as HTMLElement;
-    expect(sidebarHandle.getAttribute("aria-valuenow")).toBe("224");
-    expect(listHandle.getAttribute("aria-valuenow")).toBe("416");
+    expect(sidebarHandle.getAttribute("aria-valuenow")).toBe("280");
+    expect(listHandle.getAttribute("aria-valuenow")).toBe("336");
     const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
-    expect(sidebar.style.width).toBe("224px");
+    expect(sidebar.style.width).toBe("280px");
     const list = view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
     expect(list).toBeTruthy();
-    expect(list.style.width).toBe("min(100%, 416px)");
+    expect(list.style.width).toBe("min(100%, 336px)");
     expect(list.style.minWidth).toBe("var(--col-list-min)");
     const detail = view.container.querySelector(".clavis-detail-col") as HTMLElement;
     expect(detail.style.minWidth).toBe("var(--col-detail-min)");
@@ -625,7 +631,7 @@ describe("U25 — the manager's columns (DOM)", () => {
        smuggles a degenerate layout in). */
     const clamped = setupManager({ sidebarWidth: 999, listWidth: 100 });
     const sidebar2 = clamped.view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
-    expect(sidebar2.style.width).toBe("280px");
+    expect(sidebar2.style.width).toBe("340px");
     const list2 = clamped.view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
     expect(list2.style.width).toBe("min(100%, 240px)");
   });
@@ -635,10 +641,11 @@ describe("U25 — the manager's columns (DOM)", () => {
     const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
     const handle = view.getByRole("separator", { name: "Sidebar width" });
     fireEvent.pointerDown(handle, { pointerId: 3, clientX: 200, pointerType: "mouse", button: 0 });
+    /* +48px from the Round 13 default (280) → 328. */
     fireEvent.pointerMove(handle, { pointerId: 3, clientX: 248 });
-    expect(sidebar.style.width).toBe("272px");
+    expect(sidebar.style.width).toBe("328px");
     fireEvent.pointerUp(handle, { pointerId: 3, clientX: 248 });
-    expect(sidebar.style.width).toBe("272px");
+    expect(sidebar.style.width).toBe("328px");
   });
 
   it("the keyboard steps the LIST column ±8px through the real handle", () => {
@@ -646,7 +653,7 @@ describe("U25 — the manager's columns (DOM)", () => {
     const list = view.container.querySelector('section[aria-label="Entry list"]') as HTMLElement;
     const handle = view.getByRole("separator", { name: "Entry list width" });
     fireEvent.keyDown(handle, { key: "ArrowRight" });
-    expect(list.style.width).toBe("min(100%, 424px)");
+    expect(list.style.width).toBe("min(100%, 344px)");
     fireEvent.keyDown(handle, { key: "Home" });
     expect(list.style.width).toBe("min(100%, 240px)");
     fireEvent.keyDown(handle, { key: "End" });
@@ -666,20 +673,20 @@ describe("U25 — the manager's columns (DOM)", () => {
       fireEvent.pointerUp(sHandle, { pointerId: 1, clientX: 60 });
       const lHandle = view.getByRole("separator", { name: "Entry list width" });
       fireEvent.keyDown(lHandle, { key: "End" });
-      expect(sidebar.style.width).toBe("280px");
+      expect(sidebar.style.width).toBe("340px");
       expect(list.style.width).toBe("min(100%, 560px)");
       /* The debounced persistence beat lands 400ms after the change. */
       expect(call).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(450);
       expect(call).toHaveBeenCalledWith("updateSettings", {
-        patch: { sidebarWidth: 280, listWidth: 560 },
+        patch: { sidebarWidth: 340, listWidth: 560 },
       });
-      /* The reset: both columns return to today's widths and the
+      /* The reset: both columns return to the Round 13 widths and the
          patch sends the explicit 0s (the keys drop from the vault). */
       vi.mocked(call).mockClear();
       fireEvent.doubleClick(sHandle);
-      expect(sidebar.style.width).toBe("224px");
-      expect(list.style.width).toBe("min(100%, 416px)");
+      expect(sidebar.style.width).toBe("280px");
+      expect(list.style.width).toBe("min(100%, 336px)");
       expect(call).toHaveBeenCalledWith("updateSettings", {
         patch: { sidebarWidth: 0, listWidth: 0 },
       });
@@ -691,7 +698,7 @@ describe("U25 — the manager's columns (DOM)", () => {
   it("a vault switch re-seeds the widths from the fresh settings (the effect's one job)", () => {
     const { view } = setupManager();
     const sidebar = view.container.querySelector(".clavis-sidebar-col") as HTMLElement;
-    expect(sidebar.style.width).toBe("224px");
+    expect(sidebar.style.width).toBe("280px");
     view.rerender(
       <Manager
         state={managerState({ sidebarWidth: 260, listWidth: 300 })}
