@@ -595,6 +595,11 @@ export const en = {
     newLoginNote: "Username, password, website…",
     newGroup: "New group",
     newGroupNote: "All credentials for a project (.env)",
+    /* UX Round 13 (the owner's e34 report): the Recent view's clear pair —
+       the button beside New, its tooltip, and the done toast. */
+    clearRecents: "Clear",
+    clearRecentsTitle: "Clear the recent list",
+    recentsCleared: "Recents cleared.",
     /* U3 (UX Round 2, S2): the Collapse-all trigger's two labels. */
     collapseAll: "Collapse all",
     expandAll: "Expand all",

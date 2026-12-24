@@ -2214,6 +2214,39 @@ func (s *Store) MarkUsed(kind EntryKind, id string) error {
 	return s.saveLocked(kindDaily)
 }
 
+// ClearRecents wipes the recency stamps (lastUsedAt → nil) on every live
+// item and group — the UX Round 13 "clear recents" verb (the owner's
+// e34 report): the Recent view and the sidebar's Recent count empty out,
+// and the next copy re-stamps only what gets used again. The lifetime
+// useCount is DELIBERATELY kept (it is a per-entry fact, not a list — the
+// meta lines no longer show it after Round 11, but the data stays). No-op
+// on read-only stores and when nothing carries a stamp. Deleted entries
+// are untouched (their stamps die with the tombstone anyway).
+func (s *Store) ClearRecents() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.readOnly {
+		return nil
+	}
+	cleared := 0
+	for _, item := range s.data.Items {
+		if item.DeletedAt == nil && item.LastUsedAt != nil {
+			item.LastUsedAt = nil
+			cleared++
+		}
+	}
+	for _, group := range s.data.Groups {
+		if group.DeletedAt == nil && group.LastUsedAt != nil {
+			group.LastUsedAt = nil
+			cleared++
+		}
+	}
+	if cleared == 0 {
+		return nil
+	}
+	return s.saveLocked(kindDaily)
+}
+
 func membersToPairs(members []Member) []exchange.Member {
 	pairs := make([]exchange.Member, len(members))
 	for i, m := range members {

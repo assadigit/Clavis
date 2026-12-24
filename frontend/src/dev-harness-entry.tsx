@@ -698,6 +698,15 @@ function HarnessRoot() {
         if (!group) return { ok: false, status: 404, error: "not found" };
         return { ok: true, status: 200, copied: true, lineCount: group.itemIds.length };
       }
+      case "clearRecents": {
+        /* UX Round 13 (the owner's e34 report): the Recent view's Clear —
+           mirrors the Go store's verb: every live entry's lastUsedAt dies,
+           the lifetime useCount stays. */
+        for (const it of vault.state.data.items) if (!it.deletedAt) it.lastUsedAt = null;
+        for (const gr of vault.state.data.groups) if (!gr.deletedAt) gr.lastUsedAt = null;
+        publish();
+        return { ok: true, status: 200 };
+      }
       case "copyText": {
         /* UX Round 4 S4 (U46/U48): the editor's draft-string verb — the
            harness fakes a successful write (the real §5.2 privacy formats

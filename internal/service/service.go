@@ -649,6 +649,18 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			}
 			return s.done(nil)
 		}
+	case "clearRecents":
+		{
+			/* UX Round 13 (the owner's e34 report): the Recent
+			   view's Clear button — wipes every live entry's
+			   lastUsedAt (the lifetime useCount stays, the
+			   next copy re-stamps). Read-only stores no-op in
+			   the store itself, the UI guards the button too. */
+			if err := s.Store.ClearRecents(); err != nil {
+				return FailErr(err)
+			}
+			return s.done(nil)
+		}
 	case "createCategory":
 		{
 			cat, err := s.Store.CreateCategory(getStr(p, "name"), getStrPtr(p, "parentId"))

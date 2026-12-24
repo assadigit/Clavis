@@ -522,6 +522,11 @@ export const fa: Strings = {
     newLoginNote: "نام کاربری، گذرواژه، وب‌سایت…",
     newGroup: "گروه جدید",
     newGroupNote: "همهٔ اعتبارنامه‌های یک پروژه (‎.env)",
+    /* دورهٔ ۱۳ (گزارش e34 مالک): جفتِ پاک‌کردن اخیرها — دکمهٔ کنار «جدید»،
+       راهنمای آن و پیام انجام‌شدن. */
+    clearRecents: "پاک کردن",
+    clearRecentsTitle: "پاک‌کردن فهرست اخیرها",
+    recentsCleared: "اخیرها پاک شد.",
     /* U3 (UX Round 2, S2): the Collapse-all trigger's two labels. */
     collapseAll: "جمع‌کردن همه",
     expandAll: "بازکردن همه",

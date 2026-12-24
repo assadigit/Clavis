@@ -352,6 +352,20 @@ export function EntryList({
     rowRefs.current[next]?.focus();
   }
 
+  /* UX Round 13 (the owner's e34 report): the Recent view's Clear verb —
+     wipes every live entry's recency stamp (the Go clearRecents verb);
+     the lifetime useCount stays, the next copy re-stamps. hasRecents
+     reads the LIVE data (not the ranked rows — a query can hide the
+     rows while the stamps are still there). */
+  const hasRecents = useMemo(
+    () => liveItems(data).some((i) => i.lastUsedAt !== null) || liveGroups(data).some((g) => g.lastUsedAt !== null),
+    [data],
+  );
+  const clearRecents = useCallback(async () => {
+    const res = await call("clearRecents");
+    if (res.ok) toast.success(t.entryList.recentsCleared);
+  }, [call, t.entryList.recentsCleared]);
+
   return (
     <section
       aria-label={isTrash ? t.entryList.trashAria : t.entryList.entriesAria}
@@ -442,6 +456,24 @@ export function EntryList({
                 onClick={() => onCreate("group")}
               />
             </Menu>
+          ) : null}
+          {/* UX Round 13 (the owner's e34 report): the Recent view's
+              Clear button, next to New — the same immediate-verb shape the
+              trash's Empty trash wears (labeled glass, disabled with
+              nothing to clear or in read-only, a success toast on done).
+              The recent view renders no collapse/sort triggers (those are
+              tree-only), so the row reads [search][New][Clear]. */}
+          {filter.view === "recent" ? (
+            <Btn
+              variant="glass"
+              icon={ListX}
+              label={t.entryList.clearRecents}
+              title={t.entryList.clearRecentsTitle}
+              ariaLabel={t.entryList.clearRecentsTitle}
+              onClick={() => void clearRecents()}
+              disabled={readOnly || !hasRecents}
+              style={{ flexShrink: 0 }}
+            />
           ) : null}
           {/* U3 (UX Round 2, S2): Collapse all — the glass icon trigger
               between New and Sort (the owner's [New][Collapse][Sort]
