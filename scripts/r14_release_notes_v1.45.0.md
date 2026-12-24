@@ -18,4 +18,18 @@
 
 ---
 
-> **FLIGHT STATUS:** filled in by the flight (the run numbers, the byte-verified digests, the Release id).
+> **FLIGHT STATUS (2026-12-24, the flight record — FLOWN, read me first):**
+> **v1.45.0 IS LIVE** (Release 496388024, releases/latest → v1.45.0). The
+> flight, in order: the code commits (815ec0b · 6a4d0f8 · 6cea6b6) pushed,
+> CI GREEN (run 51628423314); the five-place stamp applied via
+> `scripts/r14_version_stamp.py` (the §125 byte-safe pattern — the git diff
+> showed exactly five version lines) on a tree with the FULL gate set green
+> (tsc+vite, vitest 727/727, token lint, contrast 61/61, string lint
+> 110/0, gofmt, GOOS=windows vet, go test ./internal/..., PE cross-build);
+> the stamp f84fb8a pushed, CI GREEN again (run 51629337644); the annotated
+> tag v1.45.0 AT THE STAMP → the Release workflow GREEN (run 51629857346)
+> → both artifacts re-downloaded and byte-verified against GitHub's own
+> digests (Portable 14,645,248 B sha256 fb6f47c9…31f8c; Setup 8,062,610 B
+> sha256 22b12f63…aacc) → releases/latest → v1.45.0 → the title + full
+> notes patched via the API (the owner-voiced device checklist + the honest
+> notes above).
