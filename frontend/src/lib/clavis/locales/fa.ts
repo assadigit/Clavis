@@ -453,6 +453,7 @@ export const fa: Strings = {
     catNature: "طبیعت",
     catHealth: "سلامت",
     catSymbols: "نشانه‌ها",
+    catBrands: "برندها",
   },
 
   /* ---- فیلد مقدار ---- */

@@ -28,7 +28,7 @@ import { useStrings } from "@/lib/clavis/i18n";
 import type { Item } from "@/lib/clavis/types";
 import { isHttpUrl, maskFromLast4 } from "../derive";
 import { richPlainText } from "../editors/rich-text";
-import { EntryTypeIcon, Ix, resolveIconGlyph } from "../icons";
+import { BrandGlyph, EntryTypeIcon, Ix, resolveBrandSlug, resolveIconGlyph } from "../icons";
 import { ManualCopyModal } from "../manual-copy-modal";
 import { MemberRowBody } from "../ui-bits";
 
@@ -137,10 +137,13 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
         style={{ gap: "var(--space-2)", cursor: "pointer", textAlign: "start", background: "none", border: "none", padding: 0 }}
       >
         {/* UX Round 2 §3.16/U21: the member row's lead glyph rides the same
-            order as EntryTile (iconName → emoji → type glyph), kept in this
-            file's own markup because its glyph sizes are the dense list's
-            (md), one step above the tile rows'. */}
-        {resolveIconGlyph(item.iconName) ? (
+            order as EntryTile (brand → iconName → emoji → type glyph; the
+            brand gate FIRST — the brand icon pack round's third site),
+            kept in this file's own markup because its glyph sizes are the
+            dense list's (md), one step above the tile rows'. */}
+        {resolveBrandSlug(item.iconName) !== undefined ? (
+          <BrandGlyph slug={resolveBrandSlug(item.iconName)!} size="md" />
+        ) : resolveIconGlyph(item.iconName) ? (
           <Ix icon={resolveIconGlyph(item.iconName)!} size="md" />
         ) : item.icon ? (
           <span className="clavis-icon-tile">

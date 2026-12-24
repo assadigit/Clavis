@@ -523,6 +523,7 @@ export const en = {
     catNature: "Nature",
     catHealth: "Health",
     catSymbols: "Symbols",
+    catBrands: "Brands",
   },
 
   /* ---- value field (§5.5) ---- */

@@ -32,6 +32,11 @@ import { EmojiPanel } from "./emoji-picker";
 import { IconPicker } from "./icon-picker";
 import { useStrings } from "@/lib/clavis/i18n";
 
+/* The brand icon pack round: when the login editor seeds the panel with
+ *  NO glyph set, the Icon kind opens ON the Brands tab (the one-click path
+ *  the owner described: New → Add Login → pick the Gmail icon). The
+ *  item/group editors never pass it — their seeding stays today's. */
+
 /** The two kinds the unified panel switches between. */
 export type EntryIconKind = "emoji" | "icon";
 
@@ -73,12 +78,17 @@ export function EntryIconPickerTrigger({
 
 export function EntryIconPicker({
   initialKind,
+  seedBrands = false,
   onPickEmoji,
   onPickIcon,
   onClear,
 }: {
   /** Seeds the segmented choice from the entry's current glyph. */
   initialKind: EntryIconKind;
+  /** The brand icon pack round: seed the icon kind on the Brands tab
+   *  (the login editor's no-glyph default; the item/group editors keep
+   *  today's first-tab seeding). */
+  seedBrands?: boolean;
   /** A pick commits the emoji AND retires the icon name (the exclusivity
    * contract above); the caller owns closing the panel. */
   onPickEmoji: (emoji: string) => void;
@@ -121,7 +131,7 @@ export function EntryIconPicker({
            trailing onClose is a belt-and-suspenders no-op. */
         <EmojiPanel onInsert={onPickEmoji} onClose={() => undefined} embed />
       ) : (
-        <IconPicker onPick={onPickIcon} embed />
+        <IconPicker onPick={onPickIcon} embed initialTab={seedBrands ? 10 : undefined} />
       )}
       <button
         type="button"

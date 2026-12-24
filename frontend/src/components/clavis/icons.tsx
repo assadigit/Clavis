@@ -9,6 +9,7 @@ import type { CSSProperties } from "react";
 import { Folder, Key, Layers, Type } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ICON_NAME_SET, ICON_LOOKUP } from "./editors/icon-pack";
+import { BRAND_LOOKUP } from "./editors/brand-pack";
 
 export type IconSize = "sm" | "smPlus" | "md" | "lg" | "xl";
 
@@ -81,6 +82,50 @@ export function resolveIconGlyph(iconName?: string): LucideIcon | undefined {
   return iconName !== undefined && ICON_NAME_SET.has(iconName) ? ICON_LOOKUP.get(iconName) : undefined;
 }
 
+/** The brand icon pack round (2026-12-24): a stored brand pick is
+ *  `iconName: "brand:<slug>"` — resolve the slug through BRAND_NAME_SET (the
+ *  generated pack's own gate; an unknown slug answers undefined so the
+ *  caller falls through to lucide → emoji → the type glyph, exactly like a
+ *  stray lucide name). */
+export const BRAND_PREFIX = "brand:";
+
+/** Strip the "brand:" namespace and return the slug IF it is a valid,
+ *  renderable brand pick (undefined otherwise — the chain's first step). */
+export function resolveBrandSlug(iconName?: string): string | undefined {
+  if (iconName === undefined || !iconName.startsWith(BRAND_PREFIX)) return undefined;
+  const slug = iconName.slice(BRAND_PREFIX.length);
+  return BRAND_LOOKUP.has(slug) ? slug : undefined;
+}
+
+/** The brand glyph renderer (the spec's W2): the inline 24×24 <svg> with
+ *  the pack's flat fill-path array, sized through the SAME token-derived
+ *  SIZES map as Ix (no px — the token lint's rule). aria-hidden always:
+ *  the entry's name is its accessible name. */
+export function BrandGlyph({
+  slug,
+  size = "md",
+  style,
+}: {
+  slug: string;
+  size?: IconSize;
+  style?: CSSProperties;
+}) {
+  const icon = BRAND_LOOKUP.get(slug);
+  if (icon === undefined) return null;
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="clavis-brand-glyph"
+      style={{ width: SIZES[size], height: SIZES[size], flexShrink: 0, ...style }}
+    >
+      {icon.paths.map((p, i) => (
+        <path key={i} d={p.d} fill={"#" + p.fill} data-flip={p.flip ? "true" : undefined} />
+      ))}
+    </svg>
+  );
+}
+
 /** Bitwarden-style icon tile: the entry type icon inside a bordered square.
  * §128 W5: a picked icon (the mobile's §88, one emoji per entry) renders
  * INSTEAD of the type glyph — the tile keeps its border square, only the
@@ -107,11 +152,16 @@ export function EntryTile({
   style?: CSSProperties;
 }) {
   /* The validation set is the ONLY render gate — a stray name never
-     renders (it renders the next step in the chain instead). */
+     renders (it renders the next step in the chain instead). The brand
+     gate comes FIRST (the brand icon pack round): a valid "brand:<slug>"
+     renders BrandGlyph inside the SAME bordered rounded-square tile. */
+  const brandSlug = resolveBrandSlug(iconName);
   const glyph = resolveIconGlyph(iconName);
   return (
     <span className="clavis-icon-tile" data-lg={lg ? "true" : undefined} style={style}>
-      {glyph ? (
+      {brandSlug !== undefined ? (
+        <BrandGlyph slug={brandSlug} size={lg ? "md" : "sm"} />
+      ) : glyph ? (
         <Ix icon={glyph} size={lg ? "md" : "sm"} />
       ) : icon ? (
         <span className="clavis-icon-emoji" data-lg={lg ? "true" : undefined}>

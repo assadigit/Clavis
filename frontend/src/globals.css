@@ -516,6 +516,14 @@ html.clavis-root body {
   font-size: var(--text-md);
   line-height: 1;
 }
+
+/* The brand icon pack round: near-black official brand marks (X, Steam,
+   GitHub, Grok…) flip to the text color in the dark theme — the brands'
+   own dark-mode white marks (every black-brand publishes them); the rest
+   of every palette keeps its official colors in both themes. */
+html.solid .clavis-brand-glyph path[data-flip="true"] {
+  fill: var(--text);
+}
 .clavis-icon-emoji[data-lg="true"] {
   font-size: var(--text-xl);
 }

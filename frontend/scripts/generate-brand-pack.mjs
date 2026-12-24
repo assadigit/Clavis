@@ -203,10 +203,22 @@ for (const e of entries) {
   }
 }
 
+/* The dark-theme flip list: official near-black marks (their brands'
+   dark-mode white marks are equally official). Contrast < 2:1 against the
+   dark tile #202733 (computed at curation time; the tile token is stable). */
+const DARK_TILE = "202733";
+const relLum = (hex) => {
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(parseInt(hex.slice(0, 2), 16)) + 0.7152 * f(parseInt(hex.slice(2, 4), 16)) + 0.0722 * f(parseInt(hex.slice(4, 6), 16));
+};
+const needsFlip = (fill) => {
+  const a = relLum(fill), b = relLum(DARK_TILE);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 2;
+};
+for (const e of entries) for (const p of e.paths) p.flip = needsFlip(p.fill);
+
 /* --- emit --- */
 const ICONS = [
-  'import type { CSSProperties } from "react";',
-  "",
   "/** One brand glyph: flat fill-path array ONLY — no transforms, no defs,",
   " *  no gradients (the spec's BrandIcon shape; every glyph normalized to",
   " *  the 24×24 canvas at generation time). */",
@@ -214,7 +226,7 @@ const ICONS = [
   '  slug: string;',
   "  label: string;",
   "  aliases: string[];",
-  "  paths: { d: string; fill: string }[];",
+  "  paths: { d: string; fill: string; flip: boolean }[];",
   "}",
   "",
   "/** The single Brands category (labelKey typed against the iconPicker",
@@ -233,11 +245,11 @@ const ICONS = [
   "];",
   "",
   "/** slug → glyph (the render lookup). */",
-  "export const BRAND_LOOKUP: ReadonlyMap<string, BrandIcon> = new Map(",
+  "export const BRAND_LOOKUP: ReadonlyMap<string, BrandIcon> = new Map([",
 ];
 
 const entryLines = entries.map((e) => {
-  const paths = e.paths.map((p) => `{ d: "${p.d}", fill: "${p.fill}" }`).join(", ");
+  const paths = e.paths.map((p) => `{ d: "${p.d}", fill: "${p.fill}", flip: ${p.flip ? "true" : "false"} }`).join(", ");
   return `  ["${e.slug}", { slug: "${e.slug}", label: "${e.label}", aliases: [${e.aliases.map((a) => `"${a}"`).join(", ")}], paths: [${paths}] }],`;
 });
 

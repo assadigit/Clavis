@@ -15,26 +15,47 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Ix } from "../icons";
+import { BrandGlyph, Ix } from "../icons";
 import { useStrings } from "@/lib/clavis/i18n";
 import { ICON_CATEGORIES, ICON_LOOKUP } from "./icon-pack";
+import { BRAND_CATEGORIES, BRAND_LOOKUP } from "./brand-pack";
 
-export function IconPicker({ onPick, embed }: { onPick: (name: string) => void; embed?: boolean }) {
+/* The tab row composes the lucide categories + the ONE Brands tab (LAST —
+   the spec's W3; the tabs wrap, no chrome change). */
+const ALL_CATEGORIES = [...ICON_CATEGORIES, ...BRAND_CATEGORIES];
+
+/** A grid row: lucide names carry no "brand:" prefix; the Brands tab's
+ *  rows do (the pick commits the namespaced value verbatim). */
+type GridName = string; // "LucideName" | "brand:slug"
+
+export function IconPicker({ onPick, embed, initialTab }: { onPick: (name: string) => void; embed?: boolean; initialTab?: number }) {
   const t = useStrings();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(initialTab ?? 0);
   const [query, setQuery] = useState("");
 
-  /* Search spans the whole pack (the emoji panel's own rule); a category
-     tab is the browse view. */
+  /* Search spans BOTH packs (the emoji panel's own rule); a brand matches
+   *  on its label AND its aliases (chatgpt finds OpenAI, google mail finds
+   *  Gmail — the manifest carries the full alias table). A category tab is
+   *  the browse view. */
   const search = query.trim().toLowerCase();
-  const results: string[] = useMemo(() => {
+  const results: GridName[] = useMemo(() => {
     if (search !== "") {
-      const all: string[] = [];
+      const all: GridName[] = [];
       for (const c of ICON_CATEGORIES) for (const n of c.icons) all.push(n);
-      return all.filter((n) => n.toLowerCase().includes(search));
+      const hits = all.filter((n) => n.toLowerCase().includes(search));
+      for (const c of BRAND_CATEGORIES) {
+        for (const s of c.icons) {
+          const b = BRAND_LOOKUP.get(s);
+          if (!b) continue;
+          const hay = [b.label.toLowerCase(), ...b.aliases];
+          if (hay.some((term) => term.includes(search) || search.includes(term.replace(/ /g, "")))) hits.push("brand:" + s);
+        }
+      }
+      return hits;
     }
-    return ICON_CATEGORIES[tab]?.icons ?? [];
+    return ALL_CATEGORIES[tab]?.icons.map((n) => (ALL_CATEGORIES[tab].id === "brands" ? "brand:" + n : n)) ?? [];
   }, [search, tab]);
+
 
   return (
     <div className="clavis-emoji-panel" data-flip="false" data-embed={embed === true ? "true" : undefined} role="dialog" aria-label={t.iconPicker.pickerAria}>
@@ -48,7 +69,7 @@ export function IconPicker({ onPick, embed }: { onPick: (name: string) => void; 
         style={{ fontSize: "var(--text-sm)", padding: "var(--space-1) var(--space-2)" }}
       />
       <div className="clavis-emoji-tabs" role="tablist" aria-label={t.iconPicker.categoriesAria}>
-        {ICON_CATEGORIES.map((c, i) => (
+        {ALL_CATEGORIES.map((c, i) => (
           <button
             key={c.id}
             type="button"
@@ -73,22 +94,30 @@ export function IconPicker({ onPick, embed }: { onPick: (name: string) => void; 
         <div
           className="clavis-emoji-grid clavis-scroll"
           role="listbox"
-          aria-label={search === "" ? t.iconPicker[ICON_CATEGORIES[tab].labelKey] : t.iconPicker.resultsAria}
+          aria-label={search === "" ? t.iconPicker[ALL_CATEGORIES[tab].labelKey] : t.iconPicker.resultsAria}
         >
-          {results.map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="option"
-              aria-selected={false}
-              title={name}
-              aria-label={`${name} icon`}
-              onClick={() => onPick(name)}
-              className="clavis-emoji-cell"
-            >
-              <Ix icon={ICON_LOOKUP.get(name)!} size="md" />
-            </button>
-          ))}
+          {results.map((name) => {
+            const brand = name.startsWith("brand:") ? BRAND_LOOKUP.get(name.slice(6)) : undefined;
+            const title = brand ? brand.label : name;
+            return (
+              <button
+                key={name}
+                type="button"
+                role="option"
+                aria-selected={false}
+                title={title}
+                aria-label={`${title} icon`}
+                onClick={() => onPick(name)}
+                className="clavis-emoji-cell"
+              >
+                {brand ? (
+                  <BrandGlyph slug={brand.slug} size="md" />
+                ) : (
+                  <Ix icon={ICON_LOOKUP.get(name)!} size="md" />
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

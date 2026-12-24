@@ -178,6 +178,39 @@ function makeVault(): HarnessVault {
         { id: "srv", name: "Servers", sortOrder: 0, parentId: "w" },
       ],
       items: [
+        /* The brand icon pack round's harness data: three brand-carrying
+           FAKE entries (a Gmail login, a Steam credential, an OpenAI note)
+           so the AFTER captures prove the tile, the popup row and the
+           member row render the brand pick. */
+        fakeItem({
+          id: "fake-item-brand-1",
+          name: "FAKE Gmail login",
+          valueLast4: "mAIL",
+          categoryId: "c1",
+          tags: ["google"],
+          isSecret: true,
+          useCount: 9,
+          lastUsedAt: T0,
+          iconName: "brand:gmail",
+        }),
+        fakeItem({
+          id: "fake-item-brand-2",
+          name: "FAKE Steam library",
+          categoryId: "c1",
+          tags: ["gaming"],
+          isSecret: true,
+          useCount: 2,
+          iconName: "brand:steam",
+        }),
+        fakeItem({
+          id: "fake-item-brand-3",
+          name: "FAKE OpenAI notes",
+          categoryId: "c2",
+          tags: [],
+          isSecret: false,
+          useCount: 1,
+          iconName: "brand:openai",
+        }),
         fakeItem({
           id: "fake-item-1",
           name: "FAKE GitHub token",

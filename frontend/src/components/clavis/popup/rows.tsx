@@ -51,7 +51,7 @@ import type { ContentMatchesState } from "@/lib/clavis/content-search";
 import type { SearchEntry } from "@/lib/clavis/search";
 import type { Group, Item, VaultData } from "@/lib/clavis/types";
 import { groupById, groupMemberKeys, metaLine, rowPreview, subtreeCounts } from "../derive";
-import { EntryTypeIcon, Ix, resolveIconGlyph } from "../icons";
+import { BrandGlyph, EntryTypeIcon, Ix, resolveBrandSlug, resolveIconGlyph } from "../icons";
 import { AnchoredSnippet, HighlightText, MatchChip } from "../entry-list/search-row-bits";
 
 /** How many rows the default (empty-query) list shows. */
@@ -385,8 +385,12 @@ export function PopupRows({
         onClick={() => onActivate(i)}
       >
         {/* UX Round 2 §3.16/U21: EntryTile's order (iconName → emoji → type
-            glyph) in the popup's own markup (its rows keep sm glyphs). */}
-        {resolveIconGlyph(row.iconName) ? (
+            glyph) in the popup's own markup (its rows keep sm glyphs). The
+            brand gate rides FIRST (the brand icon pack round) — all three
+            render sites change together or the round fails its acceptance. */}
+        {resolveBrandSlug(row.iconName) !== undefined ? (
+          <BrandGlyph slug={resolveBrandSlug(row.iconName)!} size="sm" />
+        ) : resolveIconGlyph(row.iconName) ? (
           <Ix icon={resolveIconGlyph(row.iconName)!} size="sm" />
         ) : row.icon ? (
           <span className="clavis-icon-tile">

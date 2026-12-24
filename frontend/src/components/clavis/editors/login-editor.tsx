@@ -16,6 +16,8 @@
 import { useState } from "react";
 import { KeyRound, Link2, Plus, Trash2 } from "lucide-react";
 import { Btn, CategorySelect, FieldHint, FieldLabel, TextInput, Toggle } from "../ui-bits";
+import { EntryTile } from "../icons";
+import { EntryIconPicker } from "./entry-icon-picker";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { ClavisState, CustomField } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
@@ -50,6 +52,12 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
   const [sites, setSites] = useState<Site[]>([{ url: "" }]);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  /* The brand icon pack round: the login editor's own glyph draft — the
+   *  unified picker's pick lands here and rides createItem (the headline
+   *  goal: pick the Gmail icon for a Gmail login). */
+  const [icon, setIcon] = useState("");
+  const [iconName, setIconName] = useState("");
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   const valid = name.trim() !== "";
 
@@ -76,8 +84,8 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
         pinned: false,
         fields,
         visibility: "",
-        icon: "",
-        iconName: "",
+        icon,
+        iconName,
         isSecret: true,
       },
     });
@@ -95,15 +103,57 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
       <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.loginEditor.detailsAria}>
         <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
           <FieldLabel htmlFor="clavis-login-name">{t.loginEditor.name}</FieldLabel>
-          <TextInput
-            id="clavis-login-name"
-            value={name}
-            disabled={readOnly || saving}
-            dir="auto"
-            autoFocus
-            placeholder={t.loginEditor.namePlaceholder}
-            onChange={(e) => setName(e.target.value)}
-          />
+          <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
+            <TextInput
+              id="clavis-login-name"
+              value={name}
+              disabled={readOnly || saving}
+              dir="auto"
+              autoFocus
+              placeholder={t.loginEditor.namePlaceholder}
+              style={{ flex: "1 1 auto", minWidth: 0 }}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {/* The brand icon pack round: the picker trigger in the Name
+                row (the website rows' input + icon-button shape). The
+                trigger IS the live preview — it renders the draft's CURRENT
+                glyph (brand → lucide → emoji → the Key type glyph), so a
+                picked Gmail shows in the form immediately. */}
+            <button
+              type="button"
+              className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"
+              onClick={() => setIconPickerOpen((v) => !v)}
+              disabled={readOnly || saving}
+              aria-label={t.editorFields.icon}
+              title={t.editorFields.iconPickHint}
+              style={{ padding: "var(--space-1)", flexShrink: 0 }}
+            >
+              <EntryTile kind="item" isSecret icon={icon} iconName={iconName} />
+            </button>
+          </div>
+          {iconPickerOpen ? (
+            <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+              <EntryIconPicker
+                initialKind={iconName !== "" ? "icon" : "emoji"}
+                seedBrands
+                onPickEmoji={(emoji) => {
+                  setIcon(emoji);
+                  setIconName("");
+                  setIconPickerOpen(false);
+                }}
+                onPickIcon={(name2) => {
+                  setIconName(name2);
+                  setIcon("");
+                  setIconPickerOpen(false);
+                }}
+                onClear={() => {
+                  setIcon("");
+                  setIconName("");
+                  setIconPickerOpen(false);
+                }}
+              />
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
           <FieldLabel htmlFor="clavis-login-folder">{t.loginEditor.folder}</FieldLabel>
