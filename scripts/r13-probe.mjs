@@ -113,6 +113,7 @@ console.log(clickRow("FAKE Launch brief"));
 ab("wait", "800");
 let j = evalJSON(PROBE);
 views.push({ view: "docpanel-rich", ...j });
+shot("docpanel-rich");
 console.log(JSON.stringify(j, null, 1));
 
 /* 2. The item editor's value field in RICH mode (the e34.png seat — the
@@ -124,7 +125,36 @@ console.log(clickButton("Rich text"));
 ab("wait", "500");
 j = evalJSON(PROBE);
 views.push({ view: "item-value-rich", ...j });
+shot("item-value-rich");
 console.log(JSON.stringify(j, null, 1));
+
+/* 3. The Recent view — the Clear button next to New (the owner's second
+      ask) + the click-through: the rows empty, the count drops, the toast
+      lands. */
+openManager();
+ab("eval", `(() => {
+  const rows = [...document.querySelectorAll('button')];
+  const recent = rows.find(b => (b.getAttribute('aria-label')||'').includes('Recent') || b.textContent.trim().startsWith('Recent'));
+  if (recent) { recent.click(); return 'recent'; }
+  return 'no recent nav';
+})()`);
+ab("wait", "600");
+shot("recent-before");
+ab("eval", `(() => {
+  const btn = [...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label')||'').includes('Clear the recent list'));
+  if (!btn) return 'MISSING clear button';
+  if (btn.disabled) return 'clear button disabled';
+  btn.click();
+  return 'cleared';
+})()`);
+ab("wait", "700");
+shot("recent-after");
+const counts = ab("eval", `(() => {
+  const rows = [...document.querySelectorAll('[id^=clavis-list-row-]')].length;
+  const toast = [...document.querySelectorAll('[data-sonner-toast]')].map(t => t.textContent).join('|');
+  return JSON.stringify({ rows, toast });
+})()`);
+console.log("recent after clear:", counts);
 
 writeFileSync(`${TMP}/r13-${SUFFIX}-probe.json`, JSON.stringify(views, null, 2));
 
