@@ -1,14 +1,20 @@
-# v1.44.0 release notes — FLIGHT IN PROGRESS (Round 13 §172's release, 2026-12-24)
+# v1.44.0 release notes — FLOWN (Round 13 §172's release, 2026-12-24)
 
-> **FLIGHT STATUS (2026-12-24 — this block is updated at the flight's close):**
-> see the final HANDOFF block for the record. The shape, per the §125 ritual:
-> the code commits pushed → CI green; the five-place stamp applied FRESH via
+> **FLIGHT STATUS (2026-12-24, the flight record — FLOWN, read me first):**
+> **v1.44.0 IS LIVE** (Release 496113580, releases/latest → v1.44.0). The
+> flight, in order: the code commits (43d324b · 032a6dc · 63c9df1 · a4f8c5c)
+> pushed, CI GREEN (run 51587535963); the five-place stamp applied FRESH via
 > `scripts/r13_version_stamp.py` (the §125 byte-safe pattern — the git diff
-> shows exactly the five version lines) on a tree with the FULL gate set
-> green; the stamp pushed, CI green again; the annotated tag v1.44.0 AT THE
-> STAMP → the Release workflow → both artifacts re-downloaded and
-> byte-verified → releases/latest → v1.44.0 → the title + full notes patched
-> via the API.
+> showed exactly the five version lines) on a tree with the FULL gate set
+> green (tsc+vite, vitest 713/713, token lint, contrast 61/61, string lint
+> 110/0, gofmt, GOOS=windows vet, go test ./internal/...); the stamp 4f3043b
+> pushed, CI GREEN again (run 51588438928); the annotated tag v1.44.0 AT THE
+> STAMP → the Release workflow GREEN (run 51588884055) → both artifacts
+> re-downloaded and byte-verified against GitHub's own digests (Portable
+> 14,600,704 B sha256 5b9e89bd…34549; Setup 8,044,756 B sha256
+> 8186a6c7…e3777) → releases/latest → v1.44.0 → the title + full notes
+> patched via the API (the owner-voiced device checklist + the honest notes
+> below).
 
 ## The notes (to patch to the release)
 
@@ -36,5 +42,5 @@
 **Gates:** tsc+vite, vitest 713/713, token lint, contrast 61/61, string lint 110/0, gofmt, GOOS=windows vet, go test ./internal/... — all green on the stamped tree; harness-verified with the before/after layout probe (BEFORE: toolbar 445px in a 326px column, overflowing; AFTER: 336px in 350px, fits with 14px slack) and captures.
 
 **Artifacts (byte-verified on re-download):**
-- `Clavis-Portable-1.44.0.exe` — (filled at the flight)
-- `Clavis-Setup-1.44.0.exe` — (filled at the flight)
+- `Clavis-Portable-1.44.0.exe` — 14,600,704 bytes, sha256 `5b9e89bd…34549` (PE32+ GUI x86-64, verified on the re-downloaded file)
+- `Clavis-Setup-1.44.0.exe` — 8,044,756 bytes, sha256 `8186a6c7…e3777` (NSIS, verified on the re-downloaded file)
