@@ -197,8 +197,21 @@ html.clavis-root body {
 }
 
 .glass-input {
+  /* UX Round 12 (the owner's standing ask, made structural): the WHOLE
+     input family leaves the neutral glass gray for the --editor-border
+     token — the very faint blue tint. Round 11 painted the frame
+     seat-by-seat (the rich area + the five plain content boxes) and any
+     editor not on that list kept the gray — the owner's report (ff.png):
+     login fields, item names, custom fields, the quick-add pair, the env
+     paste box, tags, search, every text box. The fix is ONE rule at the
+     family root: every .glass-input — TextInput, TextArea, tag input,
+     picker filters, search boxes, the select-shaped triggers, the masked
+     value box — wears the same faint-blue frame in both themes, so every
+     text editor regardless of the item's kind reads as one object with
+     depth. No seat can miss again: a new editor is a TextInput/TextArea,
+     and the family rule carries it. */
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--editor-border);
   border-radius: var(--radius-row);
   color: var(--text);
   font-family: inherit;
@@ -333,11 +346,14 @@ html.clavis-root body {
   border-color: var(--color-primary);
   box-shadow: var(--focus-ring);
 }
-/* UX Round 11 (the owner's ask): the PLAIN content editors ride the same
-   frame — the class goes on the content TextAreas (document panel, full
-   editor, value field, note field, the create-time document paste box) so
-   both modes of an editor read as one object. Size/spacing stay the
-   glass-input family's; only the border color moves. */
+/* UX Round 11 (the owner's ask): the PLAIN content editors rode this
+   frame class (the content TextAreas: document panel, full editor, value
+   field, note field, the create-time document paste box) so both modes
+   of an editor read as one object. UX Round 12 GENERALIZES the frame:
+   the .glass-input family rule itself carries the same token, so the
+   class is now a semantic MARKER (these are THE content editors) rather
+   than the only blue-bordered seats — kept for the Round 11 pins and
+   future content-editor styling; the tint itself is family-wide. */
 .clavis-editor-frame {
   border-color: var(--editor-border);
 }
