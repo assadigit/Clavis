@@ -141,8 +141,11 @@ describe("S8 the title ring's clearance (the S6 'tight, not overlapping' note)",
        the margin rides entry-icon-picker.tsx's trigger (both editors share
        it, one definition). */
     const pickerSrc = await read("src/components/clavis/editors/entry-icon-picker.tsx");
+    /* UX Round 14 (A2, 2.png): the trigger's padding stepped to --space-2
+       (the ~34px square beside the lg tile's 48 — the avatar ladder); the
+       RING-CLEARANCE margin is the intent that survives, still constant. */
     expect(pickerSrc).toMatch(
-      /style=\{\{ padding: "var\(--space-1\)", flexShrink: 0, marginInlineEnd: "var\(--space-1\)" \}\}/,
+      /style=\{\{ padding: "var\(--space-2\)", flexShrink: 0, marginInlineEnd: "var\(--space-1\)" \}\}/,
     );
     const src = await read("src/components/clavis/item-editor.tsx");
     /* The open-full-editor button (right flank, marginInlineStart). U2

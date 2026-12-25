@@ -450,16 +450,23 @@ const { digits } = useLocale();
           S5 quiet-at-idle treatment is untouched (§129 R5). */}
       <button
         type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
+        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon clavis-action-shadow"
         aria-label={copied ? t.listRow.copiedAria(row.name) : row.kind === "group" ? t.listRow.copyAriaGroup(row.name) : t.listRow.copyAriaItem(row.name)}
         title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
-          /* Round 10 (xxxxxxxxxxxxxx.png, the owner's correction): the
-             row copy button REVERTS to its U14 shape — the ghost family,
-             the accent-blue glyph (not a fill), the compact space-1 box.
-             Round 9's blue CTA was the wrong seat: the CTA family lives
-             in the EDITOR HEADER (the xff.png bar), not the list rows. */
-          padding: "var(--space-1)",
+          /* UX Round 14 (A1, 1.png — the owner's black square): the copy
+             affordance grows to the drawn size — the glyph steps to md,
+             the padding to space-2, and the box caps at --btn-min-h
+             (36px = the tree row's own height, the biggest square that
+             never grows the row; a 40-44px box would bleed into the
+             neighbors — the spec's own "never exceed the row height"
+             wins). The whole square is the hit target (padding grows,
+             not just the glyph), and the pale --shadow-action elevation
+             lifts it off the row's flat whisper. The ghost/bare siblings
+             (favorite, chevron) stay flat. */
+          padding: "var(--space-2)",
+          minWidth: "var(--btn-min-h)",
+          minHeight: "var(--btn-min-h)",
           color: copied ? "var(--color-success-text)" : "var(--color-accent-text)",
           flexShrink: 0,
         }}
@@ -472,11 +479,10 @@ const { digits } = useLocale();
           });
         }}
       >
-        {/* UX Round 6 (A1, the owner's ask): the conventional copy glyph —
-            lucide Copy (the two overlapping squares) replaces the clipboard
-            family, rendered at the smPlus step (~20 % larger than the old
-            sm box). The ✓ beat and the accent-blue reading are unchanged. */}
-        <Ix icon={copied ? Check : Copy} size="smPlus" />
+        {/* UX Round 14 (A1): the glyph rides the md step — the box's own
+            tier (md = 16px inside the 36px square; the ✓ beat and the
+            accent-blue reading are unchanged). */}
+        <Ix icon={copied ? Check : Copy} size="md" />
       </button>
       {/* Favorite toggle (the pinned flag — SPEC §5.1 ranking + the
           Favorites view). S5: a RARE action — clavis-row-rare reveals on

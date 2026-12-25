@@ -31,6 +31,7 @@ export function CopyTextButton({
   copiedLabel,
   title,
   disabled = false,
+  className,
 }: {
   /** The editor's call() seam — the verb speaks Dispatch like every action. */
   call: CallFn;
@@ -45,6 +46,12 @@ export function CopyTextButton({
   /** The tooltip (explains the button even while it sits disabled). */
   title: string;
   disabled?: boolean;
+  /** UX Round 14 (A1, 2.png): the DETAIL HEADING seats pass the pale
+   *  action elevation (clavis-action-shadow) — the heading's action
+   *  buttons are the owner's named shadow seats. The custom-field row
+   *  copies stay flat (rows stay quiet; a seat class, never a family
+   *  rule). */
+  className?: string;
 }) {
   const t = useStrings();
   const [copied, setCopied] = useState(false);
@@ -67,7 +74,7 @@ export function CopyTextButton({
   return (
     <button
       type="button"
-      className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"
+      className={`clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon${className ? " " + className : ""}`}
       aria-label={copied ? copiedLabel : label}
       title={title}
       disabled={disabled || empty}

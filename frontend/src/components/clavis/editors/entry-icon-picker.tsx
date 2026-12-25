@@ -60,7 +60,13 @@ export function EntryIconPickerTrigger({
   return (
     <button
       type="button"
-      className="clavis-btn clavis-btn-ghost clavis-focusable"
+      /* UX Round 14 (A2, 2.png — the avatar twins): the trigger joins the
+         clavis-btn-icon family — a SQUARE rounded-border box (the 6px icon
+         tier), never the generic button's rectangle — at the space-2
+         padding tier it lands ~34px beside the lg tile's 48: the pair
+         reads "big identity, small edit pencil". The aria/title contract
+         is verbatim; the S8 ring-clearance margin rides on. */
+      className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"
       onClick={onClick}
       aria-label={ariaLabel}
       title={title}
@@ -69,7 +75,7 @@ export function EntryIconPickerTrigger({
          3px clearance on each side — the constant --space-1 margin rides
          the trigger itself now (the retired Smile button's own rule,
          state-constant across the title's display and edit shapes). */
-      style={{ padding: "var(--space-1)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
+      style={{ padding: "var(--space-2)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
     >
       {children}
     </button>

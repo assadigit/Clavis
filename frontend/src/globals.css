@@ -509,6 +509,16 @@ html.clavis-root body {
 .clavis-icon-tile[data-lg="true"] {
   width: calc(var(--space-4) + var(--space-4) + var(--space-4));
   height: calc(var(--space-4) + var(--space-4) + var(--space-4));
+  /* UX Round 14 (A2, 2.png — the avatar twins): the heading's MAIN avatar
+     is the prominent one — the stronger border line (the color step; the
+     spec's 1.5px width quantizes to 1px in Chromium, so the color is the
+     honest lever) + the pale action elevation make it read as the
+     identity while its editor (the picker trigger, now square at the
+     34px tier beside it) reads as the quiet pencil. The ROW-level tiles
+     keep the 1px flat hairline (rows stay compact; prominence is a
+     heading-only concept). */
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--shadow-action);
 }
 /* §128 W5: the picked emoji (§88) inside the tile — sized to the tile's
    square, the header's lg tile a notch bigger. */
@@ -1257,6 +1267,15 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
      ROUNDED squares — modern, never pointy. The icon-only family reads
      the dedicated tier: 6px on a 32px box. */
   border-radius: var(--radius-icon);
+}
+/* UX Round 14 (A1, 1.png): the pale modern ACTION elevation — a SEAT
+   class, never a family rule: it rides only where the owner's
+   screenshots drew it (the row copy button, the detail heading's
+   action buttons, the Copy+⋯ cluster's new heading seat in A8). The
+   ghost/bare row actions (pin, chevron, favorite) stay flat — their
+   whisper is the design. */
+.clavis-action-shadow {
+  box-shadow: var(--shadow-action);
 }
 .clavis-btn-bare {
   border-color: transparent;

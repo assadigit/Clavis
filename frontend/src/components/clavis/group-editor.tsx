@@ -397,7 +397,7 @@ export function GroupEditor(props: GroupEditorProps) {
           title={t.editorFields.iconPickHint}
           disabled={readOnly}
         >
-          <Ix icon={Sticker} size="sm" />
+          <Ix icon={Sticker} size="md" />
         </EntryIconPickerTrigger>
         {/* S7 (the S6-scoped decision the last session left here): the
             group/document sidebar title adopts editors/inline-title.tsx —

@@ -1109,6 +1109,7 @@ export function ItemEditor(props: ItemEditorProps) {
                   copiedLabel={t.editorFields.copiedNameAria(draft.name)}
                   title={t.editorFields.copyNameTitle}
                   disabled={readOnly}
+                  className="clavis-action-shadow"
                 />
               ) : null}
             </span>
@@ -1126,7 +1127,7 @@ export function ItemEditor(props: ItemEditorProps) {
                 title={t.editorFields.iconPickHint}
                 disabled={readOnly}
               >
-                <Ix icon={Sticker} size="sm" />
+                <Ix icon={Sticker} size="md" />
               </EntryIconPickerTrigger>
               {iconPickerOpen ? (
                 <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
@@ -1224,7 +1225,7 @@ export function ItemEditor(props: ItemEditorProps) {
             title={t.editorFields.iconPickHint}
             disabled={readOnly}
           >
-            <Ix icon={Sticker} size="sm" />
+            <Ix icon={Sticker} size="md" />
           </EntryIconPickerTrigger>
           {/* S6 (MASTER-SPEC "Detail sidebar: quick-view/quick-edit"): the
               displayed title is click-to-edit — a quiet button in the same
@@ -1259,6 +1260,7 @@ export function ItemEditor(props: ItemEditorProps) {
               copiedLabel={t.editorFields.copiedNameAria(draft.name)}
               title={t.editorFields.copyNameTitle}
               disabled={readOnly}
+              className="clavis-action-shadow"
             />
           ) : null}
           {/* v1.12.0 (§53): the always-visible launch affordance — long

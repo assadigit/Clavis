@@ -145,6 +145,15 @@
   --glass-saturate: 100%;
   --glass-shadow: 0 1px 2px rgba(29, 41, 61, 0.05), 0 4px 16px rgba(29, 41, 61, 0.07);
   --overlay-shadow: 0 12px 32px rgba(29, 41, 61, 0.16);   /* menus, modals, popup */
+  /* UX Round 14 (A1, 1.png): the pale modern ACTION elevation — the
+     clickable affordances' shadow. Rides ONLY the seats the owner's
+     screenshots named (the row copy button, the heading's Copy+⋯ pair,
+     the detail heading's action buttons, the lg avatar tile — A2); the
+     ghost/bare row actions (pin, chevron, favorite) stay flat by design.
+     --shadow-action-dark is the dark-theme pair, applied by html.solid
+     re-pointing --shadow-action (the --glass-shadow family's own recipe). */
+  --shadow-action: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-action-dark: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.35);
   --selected-bar: var(--color-primary);          /* 3px bar on the selected row's start side (logical, §120) */
 
   /* ---- Wells: recessed list surfaces (a group's member list) ---- */
@@ -243,6 +252,14 @@
                              pill; the global rule below makes rounded the
                              app's only shape language */
   --radius-chip: 999px;
+  /* UX Round 14 (A2, 2.png): the lg avatar tile's STRONGER border — the
+     heading's main avatar reads ahead of its quiet editor (the picker
+     trigger) through the stronger line + the pale action elevation. The
+     spec's other lever (a 1.5px width) is a dead letter: Chromium/WebView2
+     quantizes used border widths to whole device pixels, so 1.5px renders
+     1px — the COLOR step is the honest lever. The 1px hairline stays the
+     family's floor everywhere else. */
+  --glass-border-strong: var(--gray-300);
   /* Round 9 (the owner's standing rule, hard into the tokens): EVERY
      user-facing border is ROUNDED — no 0 radius survives anywhere. The
      three tiers: panel 12 / row 8 / icon 6; chips stay pills. Any future
@@ -324,8 +341,15 @@ html.solid {
   --glass-bg-hover: rgba(170, 195, 239, 0.10);   /* BW dark hover-default */
   --glass-bg-selected: #2A3A52;
   --glass-border: #3D4756;
+  /* UX Round 14 (A2): the strong avatar line, dark side — one visible
+     step above the family's #3D4756, never loud. */
+  --glass-border-strong: #4E5A6A;
   --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.40), 0 4px 16px rgba(0, 0, 0, 0.32);
   --overlay-shadow: 0 12px 32px rgba(0, 0, 0, 0.50);
+  /* UX Round 14 (A1): the action elevation flips to the darker pair —
+     softer than the panel --glass-shadow (a click affordance, not a
+     floating surface). */
+  --shadow-action: var(--shadow-action-dark);
   --selected-bar: #65ABFF;
 
   --well-bg: #1A222E;                             /* recessed below the #202733 panel */
