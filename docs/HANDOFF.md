@@ -1,3 +1,15 @@
+## Session 2026-12-25 — UX ROUND 14 DESKTOP BUILD: nine of the eleven asks built, gated, VLM-verified, and pushed (NO release — the owner's own working order)
+
+**Goal (written per AGENTS §2.6):** build docs/specs/ux-round-14.md's eleven asks on the desktop in gated checkpoints with regular pushes; no version stamp, no tag, no release (those are the later phone-mirror + release sessions).
+
+**Status: DONE IN CODE, PUSHED, NOT RELEASED (A7 + A11 are the honest remainder).** Built across three gated checkpoints (every one: full frontend gates + gofmt + GOOS=windows vet + go test + PE cross-build + pins + BEFORE/AFTER captures + VLM both themes): **CP1** (58700d3, CI green) A1 the row copy's 36px square + the pale --shadow-action tokens + A2 the 48/34 avatar ladder (the twins die; the stronger border is a COLOR step — Chromium quantizes the 1.5px lever to 1px); **CP2** (3b58547) A8 the Copy+⋯ relocation to the heading + A5 the meta line's live Note indicator + A3 the no-transformation reveal (the SAME box measured 630×52 before === after + the Edit pencil) + A4 the two-way note pill; **CP3-half** (1edc90d) A6 New folder (the catModal lifted manager-side) + A10 the custom-fields wrapper; **CP4** A9 verified (the Appendix A + docs/assets/artist/README.md exist; the five SVGs stay). The pins: ux-round14.test.tsx (19) + the reworked superseded pins per §138; the suite 743/743.
+
+**Known issues / boundaries (honest):** A7 (the item right-click menu) + A11 (the chevron honesty sweep) were NOT built — the session's step budget closed before them; DECISIONS §175 pins the exact continuation (A7: onContextMenu on entry-list-row + a pointer-anchored RowContextMenu reusing the panel/MenuItem family — ui/menu.tsx is trigger-locked; A11: the tree is already honest, sweep the flat rows + the editors' disclosures). The pale .06/.08 shadow is invisible to the VLM at capture scale but computed-style- and pixel-verified (§172's lesson). The CP3 AFTER captures for A6/A10 exist; A7/A11 have none. The owner's screenshots (upload/) were not present in this recycled sandbox — the spec's distilled findings were the ground truth (they carry the VLM reads from spec time).
+
+**Next session:** A7 + A11 per DECISIONS §175's continuation, then the phone mirrors (their own spec in the mobile repo), then the releases (desktop v1.47.0 + phone v0.40.0) per the working order.
+
+---
+
 ## Session 2026-12-25 — the icon-library gap-fill round BUILT AND FLOWN (v1.46.0): the brand pack 43→105, priority-tiered — the desktop's own flight of the phone's v0.39.0 twin
 
 **Goal (written before pushing, AGENTS §2.6):** the owner's audit→gap-fill→prioritize directive (already executed for the pack's data on 543392e) + the round-open push "clavis desktop also needs this bigger icon pack" — fly the desktop's own release lane for the 105-pack: the four-place stamp, the full gate set on the exact stamped tree, the paste-ready notes, the annotated tag v1.46.0, both Windows artifacts byte-verified, the ledger close at §174.
