@@ -118,6 +118,10 @@ function makeVault(): HarnessVault {
     "FAKE prompt — a cinematic wide shot of a lighthouse at dawn,\nslow dolly forward, volumetric fog, warm rim light on the rocks,\nshot on 35mm film, muted teal-and-amber palette, gentle grain.\n\n(Negative: text, watermark, oversaturated colors.)",
   );
   values.set("fake-item-3", "FAKE-grafana-token-9988776655");
+  /* UX Round 14 (A3) harness data: the masked secret's stored plaintext —
+     the reveal's read-only unmasking has real words to show (the round's
+     capture item; FAKE data only, like every harness string). */
+  values.set("fake-item-5", "FAKE-ssh-ed25519-AAAAC3NzaC1lZDI1NTE5AAAAIFake");
   /* UX Round 2 S3 (U18/U19) harness data: the content-snippet case — a
      NON-SECRET, full-visibility item whose value carries "cinnamon"
      nowhere else in the vault, so querying it surfaces the honest

@@ -247,7 +247,9 @@ describe("Round 11 — the content editors' faint-blue frame", () => {
 describe("Round 11 — every bordered icon-only button is the rounded square", () => {
   it("the swept seats carry clavis-btn-icon; the remove-field family keep their shape rules", async () => {
     const seats: Array<[string, string, RegExp]> = [
-      ["item-editor copy", "src/components/clavis/item-editor.tsx", /void copyItem\(\)\} title=\{t\.editorFields\.copyTitle\} disabled=\{readOnly\} className="clavis-btn-icon"/],
+      /* UX Round 14 (A8): the item-editor Copy moved to the heading and
+         wears the action elevation beside its square family. */
+      ["item-editor copy", "src/components/clavis/item-editor.tsx", /void copyItem\(\)\} title=\{t\.editorFields\.copyTitle\} disabled=\{readOnly\} className="clavis-btn-icon clavis-action-shadow"/],
       ["group-editor copy", "src/components/clavis/group-editor.tsx", /title=\{t\.groupEditor\.copyGroupTitle\}[\s\S]{0,400}?className="clavis-btn-icon"/],
       ["entry-list collapse-all", "src/components/clavis/entry-list.tsx", /icon=\{ChevronsDownUp\}[\s\S]{0,400}?className="clavis-btn-icon"/],
       ["entry-list sort trigger", "src/components/clavis/entry-list.tsx", /triggerIcon=\{ArrowDownUp\}[\s\S]{0,300}?triggerClassName="clavis-btn-icon"/],

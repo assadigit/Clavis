@@ -18,13 +18,21 @@
  * string (isRichDoc — no second state, no desync), and a rich→plain
  * flip that would DROP formatting refuses through onStripRequest (the
  * caller's confirm modal — the value field's own guard shape).
+ *
+ * UX Round 14 (A4, 4.png — the owner's "there is no way to toggle-off
+ * and collapse the note editor"): BOTH variants ride the same two-way
+ * disclosure — the "Note · Optional" pill expands AND collapses the
+ * editor; a note with content starts EXPANDED and carries the filled
+ * has-content pill state while collapsed; an empty note starts
+ * collapsed. The open state is controllable (open/onOpenChange) so the
+ * item heading's note indicator (A5) opens the section in place.
  */
 "use client";
 
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Ix } from "../icons";
-import { FieldLabel, TextArea } from "../ui-bits";
+import { TextArea } from "../ui-bits";
 import { DocModeToggle, type DocMode } from "./doc-mode-toggle";
 import { RichTextEditor } from "./rich-text-editor";
 import {
@@ -45,6 +53,8 @@ export function NoteField({
   disabled,
   variant,
   id,
+  open: openProp,
+  onOpenChange,
 }: {
   /** The stored note (draft.note) — plain or the sentinel form. */
   value: string;
@@ -59,9 +69,29 @@ export function NoteField({
   variant: "inline" | "modal";
   /** The field id — the caller passes a variant-unique id. */
   id: string;
+  /** UX Round 14 (A4/A5): the disclosure's open state is CONTROLLABLE —
+   *  the item heading's note indicator (A5) opens the section in place.
+   *  Uncontrolled callers keep the internal default: a note with content
+   *  starts EXPANDED, an empty note starts collapsed (A4's contract). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useStrings();
-  const [open, setOpen] = useState(false);
+  /* UX Round 14 (A4, 4.png — "there is no way to toggle-off and collapse
+     the note editor"): the inline variant gains the modal's own
+     disclosure, and the disclosure is a TWO-WAY toggle — the pill expands
+     AND collapses. A note with content starts expanded (the editor opens
+     on the text it holds); an empty note starts collapsed (the pill
+     alone, the quiet default). Collapse is safe by construction: the
+     draft's note string is the source of truth (the textarea is
+     controlled) — collapsing only hides the editor; re-expanding shows
+     the same text. */
+  const [openInternal, setOpenInternal] = useState(value !== "");
+  const open = openProp ?? openInternal;
+  const setOpen = (next: boolean) => {
+    setOpenInternal(next);
+    onOpenChange?.(next);
+  };
   /* The §57 rule with the NOTE's own boundary nuance: the note's stored
      form keeps the sentinel ONLY while formatting exists (editors/
      rich-text.ts: "an unformatted note is byte-exact plain text") — so
@@ -126,76 +156,42 @@ export function NoteField({
       />
     );
 
-  if (variant === "modal") {
-    /* The modal keeps the U31 disclosure — "Note · Optional" + chevron,
-       the collapsed row previews an existing note — and the mode switch
-       rides the disclosure's own line (the U38 re-home). */
-    return (
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", minWidth: 0, flexWrap: "wrap" }}>
-          <span className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0, flexShrink: 0 }}>
-            <button
-              type="button"
-              className="clavis-btn clavis-btn-ghost clavis-focusable"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", flexShrink: 0 }}
-            >
-              <Ix icon={open ? ChevronDown : ChevronRight} size="sm" />
-              {t.editorFields.noteOptional}
-            </button>
-            {!open && value !== "" ? (
-              <span
-                className="t-muted truncate"
-                dir="auto"
-                style={{ fontSize: "var(--text-sm)", flex: "1 1 auto", minWidth: 0 }}
-              >
-                {richPlainText(value)}
-              </span>
-            ) : null}
-          </span>
-          <DocModeToggle mode={mode} onChange={switchMode} disabled={disabled} />
-        </div>
-        {open ? editor : null}
-      </div>
-    );
-  }
-
-  /* The inline variant. UX Round 6 (A7, the owner's ask): an EMPTY note
-     (no stored note, no draft) renders the collapsed disclosure row — the
-     modal's own U31 shape ("Note · Optional" + chevron) — instead of the
-     always-open container; tapping it reveals the editor to write one.
-     Once the note carries content (stored or in-draft), the container
-     renders expanded as today (the label line + the mode switch + the
-     editor). Collapsing never discards an in-flight draft: a non-empty
-     value keeps the section open until saved or cleared. */
-  const empty = value === "";
-  if (empty && !open) {
-    return (
-      <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-        <button
-          type="button"
-          className="clavis-btn clavis-btn-bare clavis-focusable"
-          onClick={() => setOpen(true)}
-          aria-expanded={false}
-          style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", alignSelf: "flex-start", flexShrink: 0 }}
-        >
-          {/* Round 9 (xf.png, the owner's ask): the disclosure wears NO
-              border — the bare affordance family; the chevron + the
-              "Note · Optional" words carry it. */}
-          <Ix icon={ChevronRight} size="sm" />
-          {t.editorFields.noteOptional}
-        </button>
-      </div>
-    );
-  }
+  /* UX Round 14 (A4): ONE disclosure shape, both variants — the pill (the
+     whole pill toggles, not just the chevron), the preview line beside it
+     when a note exists and the editor is collapsed, the mode switch on
+     the pill's own line (U38's re-home). The pill's data-has-content
+     fill keeps the "a note exists" signal alive while collapsed (also
+     A5's contract — the heading's indicator and this pill are the same
+     open/closed pair). */
+  const hasContent = value !== "";
   return (
     <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-      <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
-        <FieldLabel htmlFor={id}>{t.editorFields.note}</FieldLabel>
+      <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", minWidth: 0, flexWrap: "wrap" }}>
+        <span className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0, flexShrink: 0 }}>
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable clavis-note-pill"
+            data-has-content={hasContent ? "true" : undefined}
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", flexShrink: 0 }}
+          >
+            <Ix icon={open ? ChevronDown : ChevronRight} size="sm" />
+            {t.editorFields.noteOptional}
+          </button>
+          {!open && hasContent ? (
+            <span
+              className="t-muted truncate"
+              dir="auto"
+              style={{ fontSize: "var(--text-sm)", flex: "1 1 auto", minWidth: 0 }}
+            >
+              {richPlainText(value)}
+            </span>
+          ) : null}
+        </span>
         <DocModeToggle mode={mode} onChange={switchMode} disabled={disabled} />
       </div>
-      {editor}
+      {open ? editor : null}
     </div>
   );
 }

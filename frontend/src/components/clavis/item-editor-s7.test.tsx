@@ -280,8 +280,11 @@ describe("S7 — the helper-text reduction does not obscure meaning", () => {
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
     /* The value field's hint explains the non-standard Enter behavior —
        meaning-bearing, kept. (The value sits behind Reveal for a masked
-       secret, so reveal it first.) */
+       secret, so reveal it first. UX Round 14 (A3): the reveal is now
+       read-only — the pencil's Edit arms the editing surface the hint
+       rides on.) */
     await user.click(screen.getByRole("button", { name: "Reveal value" }));
+    await user.click(screen.getByRole("button", { name: "Edit value" }));
     expect(screen.getByText("Enter saves · Ctrl+Enter adds a line")).toBeTruthy();
     /* Round 8: the Secret toggle AND its note ("Masked everywhere") are
        GONE — the behavior stays (a default-secret item, clipboard-history

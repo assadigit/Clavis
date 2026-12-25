@@ -16,9 +16,11 @@
  * here: the source rules and the DOM class/prop truth. CRLF-proof (§138).
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { EntryListRow } from "./entry-list/entry-list-row";
 import { ItemEditor } from "./item-editor";
+import { ValueField } from "./editors/value-field";
+import { NoteField } from "./editors/note-field";
 import type { ClavisState, Item } from "@/lib/clavis/types";
 import type { CallFn } from "@/lib/clavis/client";
 
@@ -285,5 +287,251 @@ describe("UX Round 14 A2 — the picker trigger's square border (the twins die)"
       expect(t).toMatch(/--glass-border-strong: #4E5A6A;/);
       expect(t).not.toMatch(/--border-strong-w/);
     }
+  });
+});
+
+/* ── A3 — the reveal's no-transformation contract (3.png) ─────────────── */
+
+describe("UX Round 14 A3 — the reveal swaps CONTENT, never the container", () => {
+  function mountValue(secret = true, readOnly = false) {
+    render(
+      <ValueField
+        isEdit
+        secret={secret}
+        value="FAKE-ghp-token-abcdef"
+        onChange={() => {}}
+        onValueChange={() => {}}
+        onStripRequest={() => {}}
+        disabled={readOnly}
+        showLast4
+        id="clavis-item-value-test"
+      />,
+    );
+  }
+
+  it("masked → Reveal → the SAME box with plaintext (read-only) + the Edit pencil; no mode row, no textarea", async () => {
+    mountValue();
+    /* The masked box: the glass-input container, the dots + tail, the
+       Reveal button — and NO Edit (the owner never sees an Edit that
+       would first reveal anyway). */
+    const box = document.querySelector(".glass-input") as HTMLElement;
+    expect(box).toBeTruthy();
+    expect(box.getAttribute("data-revealed")).toBeNull();
+    const span = box.querySelector("span.t-value") as HTMLElement;
+    expect(span.textContent).toContain("•");
+    expect(screen.queryByRole("button", { name: "Edit value" })).toBeNull();
+    expect(screen.queryByText("Enter saves · Ctrl+Enter adds a line")).toBeNull();
+    /* The reveal: the SAME DOM node (React reuses the container — the
+       no-transformation contract's jsdom proof), the plaintext inside,
+       the Edit pencil beside the Hide toggle. */
+    fireEvent.click(screen.getByRole("button", { name: "Reveal value" }));
+    const boxAfter = document.querySelector(".glass-input") as HTMLElement;
+    expect(boxAfter).toBe(box);
+    expect(boxAfter.getAttribute("data-revealed")).toBe("true");
+    expect(boxAfter.querySelector("span.t-value")!.textContent).toBe("FAKE-ghp-token-abcdef");
+    expect(boxAfter.querySelector("span.t-value")!.className).not.toContain("t-muted");
+    /* Still no editing surface: no textarea, no mode row — the box is a
+       read-only readout. */
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit value" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hide value" })).toBeTruthy();
+    /* The Edit pencil arms TODAY'S editing surface (the textarea + the
+       mode toggle + the Enter hint — the strip guard unchanged). */
+    fireEvent.click(screen.getByRole("button", { name: "Edit value" }));
+    const editor = screen.getByRole("textbox", { name: "Content" }) as HTMLTextAreaElement;
+    expect(editor.tagName).toBe("TEXTAREA");
+    expect(editor.value).toBe("FAKE-ghp-token-abcdef");
+    expect(screen.getByRole("radiogroup")).toBeTruthy();
+    expect(screen.getByText("Enter saves · Ctrl+Enter adds a line")).toBeTruthy();
+    /* EyeOff re-locks AND re-masks (the reveal state and the edit state
+       share the lock beat). */
+    fireEvent.click(screen.getByRole("button", { name: "Hide value" }));
+    expect(document.querySelector(".glass-input")!.getAttribute("data-revealed")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("read-only vaults: the Edit renders disabled with the why; Reveal always works (§59's viewing rule)", () => {
+    mountValue(true, true);
+    fireEvent.click(screen.getByRole("button", { name: "Reveal value" }));
+    const edit = screen.getByRole("button", { name: "Edit value" }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(true);
+    expect(edit.getAttribute("title")).toBe("Editing is disabled in a read-only vault");
+    /* The plaintext still revealed — viewing is always allowed. */
+    expect(document.querySelector(".glass-input")!.querySelector("span.t-value")!.textContent).toBe("FAKE-ghp-token-abcdef");
+  });
+});
+
+/* ── A4 — the note pill's two-way toggle (4.png) ───────────────────────── */
+
+describe("UX Round 14 A4 — the note disclosure collapses on demand", () => {
+  it("an EMPTY note starts collapsed (the quiet default); the pill opens and re-collapses — the string is the source of truth", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <NoteField value="" onChange={() => {}} onStripRequest={() => {}} disabled={false} variant="inline" id="n1" onOpenChange={onOpenChange} />,
+    );
+    const pill = screen.getByRole("button", { name: /Note · Optional/ });
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+    expect(pill.getAttribute("data-has-content")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Note" })).toBeNull();
+    /* Open → the editor mounts; the draft's string (not the toggle) is
+       the truth. */
+    fireEvent.click(pill);
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    const editor = screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement;
+    expect(editor.tagName).toBe("TEXTAREA");
+    /* Collapse with content in the box: the string rides on — the pill
+       fills (has-content), the preview carries the words. */
+    fireEvent.change(editor, { target: { value: "FAKE cold dough" } });
+    rerender(
+      <NoteField value="FAKE cold dough" onChange={() => {}} onStripRequest={() => {}} disabled={false} variant="inline" id="n1" onOpenChange={onOpenChange} />,
+    );
+    fireEvent.click(pill);
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+    expect(pill.getAttribute("data-has-content")).toBe("true");
+    expect(pill.className).toContain("clavis-note-pill");
+    expect(screen.getByText("FAKE cold dough")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Note" })).toBeNull();
+  });
+
+  it("a note WITH content starts EXPANDED (both variants) — the pill's fill rule is a CSS class, pinned at the source", async () => {
+    for (const variant of ["inline", "modal"] as const) {
+      cleanup();
+      render(<NoteField value="FAKE existing" onChange={() => {}} onStripRequest={() => {}} disabled={false} variant={variant} id={`n-${variant}`} />);
+      const pill = screen.getByRole("button", { name: /Note · Optional/ });
+      expect(pill.getAttribute("aria-expanded")).toBe("true");
+      expect(pill.getAttribute("data-has-content")).toBe("true");
+      expect((screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value).toBe("FAKE existing");
+    }
+    const css = await read("src/globals.css");
+    for (const t of [css, crlfProof(css)] as const) {
+      expect(t).toMatch(
+        /\.clavis-note-pill\[data-has-content="true"\] \{[^}]*background: var\(--color-active-soft\);[^}]*color: var\(--text-on-active\);/s,
+      );
+    }
+  });
+});
+
+/* ── A5 — the note indicator on the heading's meta line ───────────────── */
+
+describe("UX Round 14 A5 — the note-bearing indicator", () => {
+  it("renders ONLY when the note carries text; the click opens the note editor in place (the live affordance)", async () => {
+    mountEditor();
+    expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
+    /* The fixture carries note "fake note" — the glyph + the word render
+       as the meta line's LAST segment, after the Updated stamp. */
+    const indicator = screen.getByRole("button", { name: "Open this item's note" });
+    expect(indicator.textContent).toBe("Note");
+    expect(indicator.querySelector("svg")).toBeTruthy();
+    const meta = indicator.closest("div.flex");
+    expect(meta).toBeTruthy();
+    expect(meta!.textContent).toMatch(/^Updated /);
+    /* The live affordance: the click opens the note section (A4's
+       disclosure) — the pill's aria-expanded flips true. */
+    const pill = screen.getByRole("button", { name: /Note · Optional/ });
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Open this item's note" }));
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("a note-LESS item renders NO indicator — a blank note is no note (the vault's own truth)", async () => {
+    const noNote = { ...item(), note: "" };
+    const call = vi.fn(async (action: string) =>
+      action === "getValue" ? { ok: true, status: 200, value: "FAKE-VALUE-1234567890" } : { ok: true, status: 200 },
+    ) as unknown as CallFn;
+    render(
+      <ItemEditor
+        mode="edit"
+        state={{ ...state(), data: { ...state().data, items: [noNote] } }}
+        call={call}
+        readOnly={false}
+        item={noNote}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open this item's note" })).toBeNull();
+    /* Both dictionaries carry the pair (the §120 rule — no literal in a
+       component). */
+    const en = await read("src/lib/clavis/locales/en.ts");
+    const fa = await read("src/lib/clavis/locales/fa.ts");
+    for (const t of [en, crlfProof(en)] as const) {
+      expect(t).toMatch(/noteIndicator: "Note",/);
+      expect(t).toMatch(/noteIndicatorTitle: "Open this item's note",/);
+    }
+    for (const t of [fa, crlfProof(fa)] as const) {
+      expect(t).toMatch(/noteIndicator: "یادداشت",/);
+      expect(t).toMatch(/noteIndicatorTitle: "باز کردن یادداشت این مورد",/);
+    }
+  });
+});
+
+/* ── A8 — the Copy+⋯ cluster's relocation to the top heading (8.png) ───── */
+
+describe("UX Round 14 A8 — the cluster rides the heading, not the footer", () => {
+  it("the cluster renders at the editor's HEADING row (this mount is the inline presentation; the modal title row carries it in item-editor.test's modal suite)", async () => {
+    mountEditor();
+    expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
+    const copy = document.querySelector('button[title="Copy value"]') as HTMLElement | null;
+    const menu = document.querySelector('button[title="More actions"]') as HTMLElement | null;
+    expect(copy).toBeTruthy();
+    expect(menu).toBeTruthy();
+    /* The cluster's parent is the HEADING node (the inline header), never
+       the footer — the inline variant's pin rides item-editor.test.tsx's
+       reworked A8 suite; here the cluster exists in BOTH seats' editor
+         (this mount is the inline presentation). */
+    const header = copy!.closest("header");
+    expect(header).not.toBeNull();
+    expect(header!.contains(menu!)).toBe(true);
+    expect(copy!.closest("footer")).toBeNull();
+    /* The cluster's shape language: the Copy wears A1's elevation, the ⋯
+       wears the square family + the elevation. */
+    expect(copy!.className).toContain("clavis-action-shadow");
+    expect(menu!.className).toContain("clavis-action-shadow");
+    expect(menu!.className).toContain("clavis-btn-icon");
+  });
+
+  it("the MODAL variant: the cluster rides the modal's TITLE row (before the shell's close ×), never the pinned footer", async () => {
+    const call = vi.fn(async (action: string) =>
+      action === "getValue" ? { ok: true, status: 200, value: "FAKE-VALUE-1234567890" } : { ok: true, status: 200 },
+    ) as unknown as CallFn;
+    render(
+      <ItemEditor
+        mode="edit"
+        variant="modal"
+        state={state()}
+        call={call}
+        readOnly={false}
+        item={item()}
+        onDone={vi.fn()}
+        onSelectEntry={vi.fn()}
+        deleteEntry={vi.fn()}
+        onCancelCreate={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    const copy = document.querySelector('button[title="Copy value"]') as HTMLElement | null;
+    const menu = document.querySelector('button[title="More actions"]') as HTMLElement | null;
+    expect(copy).toBeTruthy();
+    expect(menu).toBeTruthy();
+    /* The modal's title span carries the cluster (the shell's own
+       heading seat — the header element of the dialog). */
+    const dialog = screen.getByRole("dialog");
+    const titleBar = copy!.closest("div");
+    expect(titleBar).toBeTruthy();
+    expect(dialog.contains(copy!)).toBe(true);
+    expect(dialog.contains(menu!)).toBe(true);
+    /* The pinned footer carries NEITHER — the Save bar keeps its own
+       verbs only (A8's footer contract; a clean modal speaks the quiet
+       Saved line, so the footer is found by its tag, not a Save button). */
+    const footerBar = dialog.querySelector("footer");
+    expect(footerBar).not.toBeNull();
+    expect(footerBar!.contains(copy!)).toBe(false);
+    expect(footerBar!.contains(menu!)).toBe(false);
   });
 });

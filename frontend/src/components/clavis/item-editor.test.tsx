@@ -344,31 +344,38 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("U31: the modal's Note rides a collapsed disclosure — collapsed by default, the preview reads the note, expanding reveals the 10-row editor", async () => {
+  it("U31→UX Round 14 A4: the note disclosure is a TWO-WAY toggle — content starts EXPANDED, the pill collapses to the preview, re-expanding keeps the text", async () => {
     const { currentStrings } = await import("@/lib/clavis/i18n");
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setupModal();
     const dialog = await screen.findByRole("dialog");
     const row = within(dialog).getByRole("button", { name: /Note · Optional/ });
-    /* Collapsed by default on every mount (the S6 pattern). */
-    expect(row.getAttribute("aria-expanded")).toBe("false");
-    /* The editor itself is hidden; the collapsed row previews the note's
-       plain text (the fixture item carries note "fake note"). */
-    expect(within(dialog).queryByRole("textbox", { name: currentStrings().editorFields.note })).toBeNull();
-    expect(within(dialog).getByText("fake note")).toBeTruthy();
-    /* Expanding reveals the full 10-row editor with the draft riding the
-       same field — the preview was never a second source. UX Round 4 S3
-       (U40): the expanded note opens the BARE PLAIN TextArea (no toolbar
-       until Rich is engaged); the mode switch rides the disclosure row. */
-    await user.click(row);
+    /* A4's own contract: a note WITH CONTENT starts EXPANDED (the editor
+       opens on the text it holds) — the pill carries the has-content
+       fill while collapsed. */
     expect(row.getAttribute("aria-expanded")).toBe("true");
+    expect(row.getAttribute("data-has-content")).toBe("true");
     const note = within(dialog).getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLTextAreaElement;
     expect(note.tagName).toBe("TEXTAREA");
     expect(note.value).toBe("fake note");
+    /* Collapsing (the owner's ask: "no way to toggle-off") — the editor
+       hides, the preview carries the text, the draft is never touched. */
+    await user.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(within(dialog).queryByRole("textbox", { name: currentStrings().editorFields.note })).toBeNull();
+    expect(within(dialog).getByText("fake note")).toBeTruthy();
+    /* Re-expanding shows the same text — collapse is safe by construction
+       (the draft's string is the source of truth, the textarea is
+       controlled). UX Round 4 S3 (U40): the expanded note opens the BARE
+       PLAIN TextArea (no toolbar until Rich is engaged); the mode switch
+       rides the disclosure row. */
+    await user.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    const again = within(dialog).getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLTextAreaElement;
+    expect(again.value).toBe("fake note");
     expect(within(dialog).queryByRole("toolbar", { name: currentStrings().richText.toolbarAria })).toBeNull();
     expect(within(dialog).getByRole("radiogroup", { name: currentStrings().docMode.aria })).toBeTruthy();
     expect(within(dialog).queryByText("fake note", { selector: "span.t-muted" })).toBeNull();
-    /* The collapsed preview is gone while open (one readout at a time). */
   });
 
   it("U31: typing into the expanded note marks the form dirty (the draft persists through the toggle), and the collapsed row shows no preview when the note is empty", async () => {
@@ -404,21 +411,44 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
     expect((row as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("U31: the INLINE variant keeps the always-on compact note — no disclosure, the FieldLabel stays, the note opens PLAIN (U40)", async () => {
+  it("U31→UX Round 14 A4: the INLINE variant gains the SAME disclosure — content starts expanded, the pill collapses it, an empty note starts collapsed", async () => {
     const { currentStrings } = await import("@/lib/clavis/i18n");
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    /* No disclosure row in the inline form; the note renders directly. */
-    expect(screen.queryByRole("button", { name: /Note · Optional/ })).toBeNull();
-    /* UX Round 4 S3 (U40): the note opens the bare plain TextArea with
-       the compact mode switch on the label line — no toolbar, the
-       FieldLabel stays. */
+    /* A4 (the owner's 4.png): the inline note field rides the modal's own
+       disclosure now — the pill is a TWO-WAY toggle. A note with content
+       starts EXPANDED (the editor opens on the text it holds). */
+    const row = screen.getByRole("button", { name: /Note · Optional/ });
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    expect(row.className).toContain("clavis-note-pill");
+    expect(row.getAttribute("data-has-content")).toBe("true");
+    /* The note opens the bare plain TextArea (U40) with the compact mode
+       switch on the pill's line — no toolbar. */
     const note = screen.getByRole("textbox", { name: currentStrings().editorFields.note }) as HTMLTextAreaElement;
     expect(note.tagName).toBe("TEXTAREA");
     expect(note.className).not.toContain("clavis-rich-area");
     expect(screen.queryByRole("toolbar", { name: currentStrings().richText.toolbarAria })).toBeNull();
     const group = screen.getByRole("radiogroup", { name: currentStrings().docMode.aria });
     expect(group.className).toContain("clavis-mode-group");
+    /* Collapsing hides the editor (the pill alone + the preview); the
+       draft is untouched. */
+    await user.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("textbox", { name: currentStrings().editorFields.note })).toBeNull();
+    expect(screen.getByText("fake note")).toBeTruthy();
+    /* The empty default: a create form's note starts collapsed (the pill
+       alone, the quiet default). */
+    cleanup();
+    const createCall = vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn;
+    render(
+      <ItemEditor mode="create" state={state()} call={createCall} readOnly={false} onDone={vi.fn()} onSelectEntry={vi.fn()} deleteEntry={vi.fn()} onCancelCreate={vi.fn()} />,
+    );
+    await screen.findByRole("heading", { name: currentStrings().editorFields.newItem });
+    const emptyRow = screen.getByRole("button", { name: /Note · Optional/ });
+    expect(emptyRow.getAttribute("aria-expanded")).toBe("false");
+    expect(emptyRow.getAttribute("data-has-content")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: currentStrings().editorFields.note })).toBeNull();
   });
 });
 
@@ -620,7 +650,7 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
     expect(group.className).toContain("clavis-mode-group");
   });
 
-  it("the footer rides ONE non-wrapping row — the right actions are icon-only, \"Full editor\" keeps its label (R2; S6 moved Duplicate into ⋯)", async () => {
+  it("UX Round 14 A8: the Copy+⋯ cluster rides the HEADING's top row — the footer keeps only Save/Saved + the Full editor launch (R2's one row survives)", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { currentStrings } = await import("@/lib/clavis/i18n");
     const call = vi.fn(async (action: string) => {
@@ -644,19 +674,27 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
       />,
     );
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    /* S6: the duplicate-item action moved behind the ⋯ overflow (the VLM
-       read the side-by-side copy glyphs as two Copy controls) — the footer
-       no longer carries it; the Copy button is the icon-only right-cluster
-       shape the R2 pin guards. */
+    /* A8 (8.png — the owner's ask): the Copy + ⋯ cluster LEFT the sticky
+       footer — it renders at the detail heading's top row now. */
     const copy = screen.getByTitle(currentStrings().editorFields.copyTitle);
     expect(copy.textContent).toBe("");
-    expect(screen.queryByTitle(currentStrings().editorFields.duplicateTitle)).toBeNull();
+    expect(copy.className).toContain("clavis-action-shadow");
+    const menu = screen.getByTitle(currentStrings().editorFields.moreActions);
+    expect(menu.className).toContain("clavis-btn-icon");
+    const header = copy.closest("header");
+    expect(header).not.toBeNull();
+    expect(header!.contains(menu)).toBe(true);
+    /* The footer keeps ONLY the Save/Saved line + the Full editor launch
+       (the ⋯'s verbs — Duplicate, the exports, Delete — moved with the
+       menu; the footer carries none of them). */
     const footer = copy.closest("footer");
-    expect(footer).not.toBeNull();
-    expect(footer!.className).not.toContain("flex-wrap");
-    expect(
-      screen.getByRole("button", { name: currentStrings().editorFields.fullEditor }),
-    ).toBeTruthy();
+    expect(footer).toBeNull();
+    const fullEditor = screen.getByRole("button", { name: currentStrings().editorFields.fullEditor });
+    const footerBar = fullEditor.closest("footer");
+    expect(footerBar).not.toBeNull();
+    expect(footerBar!.className).not.toContain("flex-wrap");
+    expect(footerBar!.contains(menu)).toBe(false);
+    expect(screen.queryByTitle(currentStrings().editorFields.duplicateTitle)).not.toBe(footerBar);
   });
 });
 

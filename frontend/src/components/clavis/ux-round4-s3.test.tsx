@@ -195,10 +195,12 @@ describe("U40 — the note starts plain; the toolbar appears only when rich is e
     const note = screen.getByRole("textbox", { name: en.editorFields.note }) as HTMLTextAreaElement;
     expect(note.tagName).toBe("TEXTAREA");
     /* Engaging Rich swaps in the RichTextEditor WITH its toolbar — the
-       NOTE's own switch (the value's twin exists on its label line too). */
+       NOTE's own switch. UX Round 14 (A4, reworked per §138): the note's
+       FieldLabel retired with the unified pill — the mode switch rides
+       the PILL's line now. */
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const noteLabel = screen.getByText(en.editorFields.note, { selector: "label" });
-    const noteLine = noteLabel.parentElement as HTMLElement;
+    const pill = screen.getByRole("button", { name: /Note · Optional/i });
+    const noteLine = pill.parentElement?.parentElement as HTMLElement;
     await user.click(within(noteLine).getByRole("radio", { name: en.docMode.rich }));
     const richNote = screen.getByRole("textbox", { name: en.editorFields.note }) as HTMLDivElement;
     expect(richNote.className).toContain("clavis-rich-area");
@@ -220,10 +222,11 @@ describe("U40 — the note starts plain; the toolbar appears only when rich is e
     /* The rich note opens rich (the derived mode). */
     expect(screen.getByRole("toolbar", { name: en.richText.toolbarAria })).toBeTruthy();
     /* Flipping to plain with formatting present asks; the note stays rich
-       until the modal's Remove formatting commits. */
+       until the modal's Remove formatting commits. UX Round 14 (A4):
+       the mode switch rides the pill's line (the FieldLabel retired). */
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const noteLabel = screen.getByText(en.editorFields.note, { selector: "label" });
-    const noteLine = noteLabel.parentElement as HTMLElement;
+    const pill = screen.getByRole("button", { name: /Note · Optional/i });
+    const noteLine = pill.parentElement?.parentElement as HTMLElement;
     await user.click(within(noteLine).getByRole("radio", { name: en.docMode.plain }));
     expect(screen.getByRole("dialog", { name: en.valueField.stripTitle })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: en.editorFields.note }).className).toContain("clavis-rich-area");

@@ -43,6 +43,7 @@ import {
   Plus,
   Star,
   Sticker,
+  StickyNote,
   Trash2,
   X,
 } from "lucide-react";
@@ -226,6 +227,13 @@ export function ItemEditor(props: ItemEditorProps) {
   /* UX Round 4 S3 (U40): the note's rich-plain strip guard — the value
      field's own confirm shape, for the note's editor. */
   const [noteStripConfirm, setNoteStripConfirm] = useState(false);
+  /* UX Round 14 (A5, the owner's ask): the heading's note INDICATOR and
+     the note disclosure's pill (A4) are the same open/closed contract —
+     this override is the bridge. Null = uncontrolled (NoteField's own
+     A4 default: content starts expanded, empty starts collapsed); any
+     click — the pill's toggle or the indicator's open — sets it, so the
+     indicator opens the note section in place (a live affordance). */
+  const [noteOpenOverride, setNoteOpenOverride] = useState<boolean | null>(null);
   /* U23 (UX Round 3 S1): the discrete-change save-confirm — the snapshot
      holds the draft EXACTLY as it was before the discrete change, so
      Cancel reverts exactly that change (never the whole draft). Null =
@@ -526,6 +534,32 @@ export function ItemEditor(props: ItemEditorProps) {
           {t.editorFields.metaLine(formatDateTime(item.updatedAt))}
         </span>
       ) : null}
+      {/* UX Round 14 (A5, the owner's ask): the note-bearing indicator on
+          the heading's meta line — the sticky-note glyph (the accent's
+          own icon color) + the word, the meta line's LAST segment with
+          the · separator it already speaks. A LIVE affordance: clicking
+          it opens the note editor below (A4's disclosure, in place); it
+          renders only when the note carries text (a blank note is no
+          note — the vault's own truth). Rows stay compact (§151's
+          one-fact rule): this is the DETAIL heading's signal alone. */}
+      {mode === "edit" && draft.note !== "" ? (
+        <span className="inline-flex items-center" style={{ gap: "var(--space-1)" }}>
+          <span aria-hidden className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+            ·
+          </span>
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable"
+            aria-label={t.editorFields.noteIndicatorTitle}
+            title={t.editorFields.noteIndicatorTitle}
+            onClick={() => setNoteOpenOverride(true)}
+            style={{ padding: "calc(var(--space-1) / 2) var(--space-1)", fontSize: "var(--text-xs)", color: "var(--text-muted)", flexShrink: 0 }}
+          >
+            <Ix icon={StickyNote} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", color: "var(--color-active-icon)" }} />
+            {t.editorFields.noteIndicator}
+          </button>
+        </span>
+      ) : null}
     </div>
   );
 
@@ -637,6 +671,8 @@ export function ItemEditor(props: ItemEditorProps) {
         disabled={readOnly}
         variant={variant === "modal" ? "modal" : "inline"}
         id={`clavis-item-note${idSuffix}`}
+        open={noteOpenOverride ?? undefined}
+        onOpenChange={setNoteOpenOverride}
       />
 
       {/* v1.17.0 (§59): the Custom fields section — name/value/remove rows
@@ -883,10 +919,14 @@ export function ItemEditor(props: ItemEditorProps) {
    *  fill is superseded. */
   const editItemActions = mode === "edit" && item ? (
     <>
-      {/* UX Round 11: the bordered icon-only Copy rides the rounded-square
-          family (the ⋯ trigger's own 34px box beside it). */}
-      <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} className="clavis-btn-icon" style={{ padding: "var(--space-2)" }} />
-      <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon" triggerStyle={{ padding: "var(--space-2)" }} disabled={readOnly}>
+      {/* UX Round 14 (A8, 8.png — the ⋯'s relocation to the TOP heading):
+          the cluster rides A1/A2's shape language — the Copy at the grown
+          36px box + the pale --shadow-action elevation, the ⋯ trigger
+          square-bordered with the same elevation (the owner's named
+          shadow seats). The menu's items are unchanged (Duplicate, the
+          three exports, Delete — the S7 order verbatim). */}
+      <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} className="clavis-btn-icon clavis-action-shadow" style={{ padding: "var(--space-2)", minWidth: "var(--btn-min-h)", minHeight: "var(--btn-min-h)" }} />
+      <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon clavis-action-shadow" triggerStyle={{ padding: "var(--space-2)", minWidth: "var(--btn-min-h)", minHeight: "var(--btn-min-h)" }} disabled={readOnly}>
         <MenuItem
           icon={CopyPlus}
           label={t.editorFields.duplicateTitle}
@@ -918,6 +958,12 @@ export function ItemEditor(props: ItemEditorProps) {
    *  and document editors. The quiet "Saved" line keeps its slot on the
    *  same row. The cluster itself grows only INLINE: the modal shell's
    *  footer is right-aligned and stays byte-today. */
+  /* UX Round 14 (A8, 8.png — the owner's ask: "the '...' option… must be
+   *  relocated to top heading not bottom"): editItemActions (Copy + ⋯)
+   *  LEFT the sticky footer — it renders at the detail heading's top row
+   *  now, both variants. The footer keeps ONLY Save/Saved (inline at the
+   *  shared 36px height per §161, modal at lg) + the create form's Cancel
+   *  + the inline Full editor launch. */
   const saveStyle = variant === "inline" ? { width: "var(--btn-save-w)" } : undefined;
   const footerLeftStyle =
     variant === "inline" ? { gap: "var(--space-2)", flex: "1 1 auto", minWidth: 0 } : { gap: "var(--space-2)" };
@@ -959,11 +1005,6 @@ export function ItemEditor(props: ItemEditorProps) {
             title={t.editorFields.fullEditorTitle}
             onClick={onOpenFullEditor}
           />
-          {editItemActions}
-        </div>
-      ) : editItemActions ? (
-        <div className="flex flex-1 flex-nowrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
-          {editItemActions}
         </div>
       ) : null}
     </>
@@ -1112,6 +1153,10 @@ export function ItemEditor(props: ItemEditorProps) {
                   className="clavis-action-shadow"
                 />
               ) : null}
+              {/* UX Round 14 (A8): the modal's own heading seat — the same
+                  Copy + ⋯ cluster the inline heading carries, at the title
+                  row's end (before the shell's close ×). */}
+              {editItemActions}
             </span>
           }
           footer={footerActions}
@@ -1314,6 +1359,11 @@ export function ItemEditor(props: ItemEditorProps) {
           >
             <Ix icon={Star} size="sm" fill={draft.pinned ? "var(--color-active-icon)" : undefined} />
           </button>
+          {/* UX Round 14 (A8, 8.png — the owner's ask): the Copy + ⋯ cluster
+              renders at the heading's TOP ROW now (the footer keeps only
+              Save/Full editor/Saved). The actions own the row's right
+              end — the top-right seat the owner drew. */}
+          {editItemActions}
         </div>
         {contextChips}
       </header>

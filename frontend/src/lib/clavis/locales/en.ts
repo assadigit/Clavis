@@ -234,6 +234,11 @@ export const en = {
     /* U31 (UX Round 3 S1): the full editor's collapsed note disclosure —
      * "Note · Optional" + chevron, the S6 visibility pattern's own shape. */
     noteOptional: "Note · Optional",
+    /* UX Round 14 (A5, the owner's ask): the heading's meta-line note
+       indicator — the glyph + the word, a live affordance that opens the
+       note editor in place. */
+    noteIndicator: "Note",
+    noteIndicatorTitle: "Open this item's note",
     secret: "Secret",
     secretNote: "Masked everywhere",
     shared: "Shared",
@@ -532,6 +537,11 @@ export const en = {
     revealAria: "Reveal value",
     hide: "Hide",
     hideAria: "Hide value",
+    /* UX Round 14 (A3, 3.png — the no-transformation reveal): the explicit
+       Edit affordance beside the Eye/EyeOff toggle — the pencil arms
+       today's editing surface; the reveal itself stays read-only. */
+    editAria: "Edit value",
+    editReadOnlyTitle: "Editing is disabled in a read-only vault",
     ariaLabel: "Content",
     placeholder: "The token, prompt or note…",
     hint: "Enter saves · Ctrl+Enter adds a line",

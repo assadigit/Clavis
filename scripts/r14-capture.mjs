@@ -172,7 +172,12 @@ if (SUITE === "cp2") {
   ab("wait", "800");
   probe("editor-head");
   shot("editor-head");
-  /* A3: the value row masked → Reveal → revealed (the same box). */
+  /* A3: the value row masked → Reveal → revealed (the same box). The
+     secret item carries the mask (the Postal-code fixture is not secret
+     — it renders the editing surface directly, no dance). */
+  console.log(clickRow("FAKE Prod SSH key"));
+  ab("wait", "800");
+  shot("value-masked");
   console.log(clickButton("Reveal"));
   ab("wait", "500");
   probe("value-revealed");
@@ -186,9 +191,9 @@ if (SUITE === "cp2") {
   /* A5: the note-bearing item's meta line (Recipe box carries a note). */
   probe("meta-note");
   shot("meta-note");
-  /* Dark theme: the heading + the revealed value. */
+  /* Dark theme: the heading + the revealed value (the secret item). */
   openManager("dark");
-  console.log(clickRow("FAKE Postal code"));
+  console.log(clickRow("FAKE Prod SSH key"));
   ab("wait", "800");
   console.log(clickButton("Reveal"));
   ab("wait", "500");

@@ -344,6 +344,14 @@ html.clavis-root body {
   background: var(--color-active-soft);
   color: var(--text-on-active);
 }
+/* UX Round 14 (A4, 4.png): the note disclosure pill's has-content fill —
+   a collapsed note with text reads at FULL STRENGTH so the "a note
+   exists" signal never dies (A5's contract, the same open/closed pair).
+   The pastel active family the mode pills already speak. */
+.clavis-note-pill[data-has-content="true"] {
+  background: var(--color-active-soft);
+  color: var(--text-on-active);
+}
 .clavis-rich-area {
   /* Round 8 (the 14.png ask): the editor card's very faded fill — one
      quieter than the input family, + its own border so the content box

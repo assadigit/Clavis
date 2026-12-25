@@ -23,8 +23,9 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Pencil } from "lucide-react";
 import { maskValue } from "../derive";
+import { Ix } from "../icons";
 import { Btn, FieldHint, FieldLabel, TextArea } from "../ui-bits";
 import { DocModeToggle, type DocMode } from "./doc-mode-toggle";
 import { RichTextEditor } from "./rich-text-editor";
@@ -74,13 +75,25 @@ export function ValueField({
 }) {
   const t = useStrings();
   const [revealed, setRevealed] = useState(false);
+  /* UX Round 14 (A3, 3.png — the owner's "no transformation, just reveal
+     the item"): the EDIT surface is armed explicitly. A reveal swaps the
+     dots for the plaintext INSIDE the same box (read-only); the pencil
+     Edit button is what mounts the textarea/DocModeToggle surface (today's
+     editing shape, unchanged). Re-mask (EyeOff) or the editor's remount
+     (item switch) re-locks it — the reveal state itself stays independent
+     (a reveal can persist while edit is locked). */
+  const [editing, setEditing] = useState(false);
   /* U1: the mode is DERIVED from the stored string (the §57 sentinel —
      no second state, no desync: isRichDoc(value) is the one truth). */
   const mode: DocMode = isRichDoc(value) ? "rich" : "plain";
   /* v1.17.0 §59: only the MASKED (absent) level keeps the masked+reveal
      dance for secrets — and the mask covers the PLAIN text (the words,
-     never the markup). */
-  const masked = isEdit && secret && !visibility && !revealed;
+     never the markup).
+     UX Round 14 (A3): the masked and the revealed-read-only states render
+     the SAME box (one branch) — only the span's content swaps, so the
+     reveal is a content change, never a structure change (the box-model
+     pin rides the harness probe + the jsdom node-identity pin). */
+  const boxed = isEdit && secret && !visibility && !editing;
 
   function switchMode(next: DocMode) {
     if (disabled || next === mode) return;
@@ -99,15 +112,57 @@ export function ValueField({
     onValueChange(richToPlain(html));
   }
 
-  if (masked) {
+  if (boxed) {
     return (
       <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
         <FieldLabel htmlFor={id}>{t.editorFields.value}</FieldLabel>
-        <div className="glass-input flex items-center justify-between" style={{ padding: "var(--space-2) var(--space-3)", gap: "var(--space-2)" }}>
-          <span className="t-value t-muted truncate" dir="auto" style={{ fontSize: "var(--text-sm)" }}>
-            {maskValue(richPlainText(value), showLast4)}
+        {/* The ONE box: masked dots or the revealed plaintext, byte-identical
+            chrome either way (glass-input, same padding, same radius — the
+            geometry never moves between the two states). */}
+        <div
+          className="glass-input flex items-center justify-between"
+          data-revealed={revealed ? "true" : undefined}
+          style={{ padding: "var(--space-2) var(--space-3)", gap: "var(--space-2)" }}
+        >
+          <span
+            className={`t-value truncate${revealed ? "" : " t-muted"}`}
+            dir="auto"
+            style={{ fontSize: "var(--text-sm)" }}
+          >
+            {revealed ? richPlainText(value) : maskValue(richPlainText(value), showLast4)}
           </span>
-          <Btn variant="glass" icon={Eye} label={t.valueField.reveal} onClick={() => setRevealed(true)} ariaLabel={t.valueField.revealAria} />
+          <span className="flex items-center" style={{ gap: "var(--space-1)", flexShrink: 0 }}>
+            {/* UX Round 14 (A3): the explicit Edit affordance — visible ONLY
+                in the revealed state (a masked Edit would reveal first
+                anyway, the owner never sees that). Read-only vaults render
+                it disabled, the title carries the why (§59's viewing rule:
+                Reveal always works). */}
+            {revealed ? (
+              <button
+                type="button"
+                className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"
+                aria-label={t.valueField.editAria}
+                title={disabled ? t.valueField.editReadOnlyTitle : t.valueField.editAria}
+                disabled={disabled}
+                onClick={() => setEditing(true)}
+                style={{ padding: "var(--space-1)", flexShrink: 0, color: "var(--color-accent-text)" }}
+              >
+                <Ix icon={Pencil} size="sm" />
+              </button>
+            ) : null}
+            <Btn
+              variant="glass"
+              icon={revealed ? EyeOff : Eye}
+              label={revealed ? t.valueField.hide : t.valueField.reveal}
+              onClick={() => {
+                /* EyeOff re-locks the edit state with the re-mask (the
+                   reveal state and the edit state share the lock beat). */
+                setEditing(false);
+                setRevealed((v) => !v);
+              }}
+              ariaLabel={revealed ? t.valueField.hideAria : t.valueField.revealAria}
+            />
+          </span>
         </div>
       </div>
     );
@@ -123,7 +178,16 @@ export function ValueField({
         <FieldLabel htmlFor={id}>{t.editorFields.value}</FieldLabel>
         <span className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
           {isEdit && secret && !visibility ? (
-            <Btn variant="ghost" icon={EyeOff} label={t.valueField.hide} onClick={() => setRevealed(false)} ariaLabel={t.valueField.hideAria} />
+            <Btn
+              variant="ghost"
+              icon={EyeOff}
+              label={t.valueField.hide}
+              onClick={() => {
+                setEditing(false);
+                setRevealed(false);
+              }}
+              ariaLabel={t.valueField.hideAria}
+            />
           ) : null}
           <DocModeToggle mode={mode} onChange={switchMode} disabled={disabled} />
         </span>
