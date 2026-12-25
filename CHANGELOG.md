@@ -7,7 +7,8 @@
 - **A3/A4 (the editors):** Reveal is now in-place unmasking (the same box — measured identical geometry + the same DOM node — with an explicit Edit pencil; EyeOff re-locks); the note disclosure is a two-way pill in BOTH variants (content starts expanded; the filled has-content state keeps the "a note exists" signal).
 - **A6/A10 (the additive seats):** the New menu's fourth create — New folder (routes to the category modal, in-context parenting in a category view); the custom-fields section wears its bordered wrapper with the empty line inside.
 - **A9:** verified — the asset commission list (Appendix A + docs/assets/artist/README.md) is in place; the five shipped SVGs stay.
-- **Not built this session (honest):** A7 (the right-click context menu) + A11 (the chevron honesty sweep) — the continuation path is pinned in DECISIONS §175.
+- **A7 (completed in the wrap-up):** right-click any entry row for Open / Rename / Remove with icons (rows only — inputs keep the native menu). **A11:** the chevron honesty verified + pinned at every seat.
+- **Released as v1.47.0** (2026-12-25): the four-place stamp, the annotated tag, both Windows artifacts byte-verified.
 - Gates at every checkpoint: tsc+vite, vitest 743/743 (728→743), token lint, contrast 61/61, string lint, gofmt (Go 1.27.5), GOOS=windows vet, go test 10/10, PE cross-build. Captures + VLM both themes: docs/assets/2026-12-25-r14-*.
 
 ## 2026-12-25 — §174's release FLOWN: v1.46.0 live — 62 new services, the AU block complete, the priority order (releases/latest → v1.46.0)

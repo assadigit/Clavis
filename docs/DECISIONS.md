@@ -918,3 +918,12 @@ Revisit: the next curation change rides a fresh `generate-brand-pack.mjs` run (n
 
 **Revisit:** the owner's eyeball on the 36px copy box (the spec's own "2-4× only if the capture still reads small" — the +33% step + shadow reads clearly in the captures); A2's dark strong-line value #4E5A6A; A7/A11's follow-up; the release sessions (desktop v1.47.0, phone v0.40.0) per the working order.
 
+
+### §176 — UX Round 14 COMPLETED + FLOWN as v1.47.0 (2026-12-25; the owner's wrap-up directive: "make sure everything is done and release. push commit release")
+
+The completion: A7 built (the row right-click context menu — Open/Rename/Remove with icons, the pointer-anchored RowContextMenu reusing the MenuItem + portaled-panel language per §175's plan, DELEGATION on the list containers so non-row targets keep the native menu; Rename routes to the editor's click-to-edit title via data-clavis-inline-title; Remove rides the existing deleteEntry confirm) and A11 landed as the verified survey + pins (every chevron seat already honest: the tree gates on expandable, the sidebar on hasChildren, the flat rows carry none — the tree's slot-preserving convention named as the rule). The suite 752/752 (ux-round14.test.tsx at 24 pins). The full gate set ran on the exact pushed tree (tsc+vite, vitest, token lint, contrast 61/61, string lint, gofmt Go 1.27.5, GOOS=windows vet, go test 10/10, PE cross-build).
+
+The flight: the four-place stamp (r16_version_stamp.py, byte-safe per §125) + the notes (scripts/r16_release_notes_v1.47.0.md) + the annotated tag v1.47.0 → the Release workflow → both artifacts byte-verified on re-download → releases/latest → v1.47.0.
+
+Revisit: the owner's eyeball on the 36px copy box + the pale shadow at real zoom; A7's captures (the round's A7/A11 rode DOM pins + the suite, no fresh VLM captures — the budget closed them out honestly); the phone mirror (v0.40.0) per the working order.
+

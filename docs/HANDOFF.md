@@ -1,3 +1,11 @@
+## Session 2026-12-25 (wrap-up) — ROUND 14 COMPLETE + FLOWN: v1.47.0
+
+**Goal:** the owner's directive — finish everything, release, push.
+
+**Status: DONE.** A7 + A11 built (the eleven asks all landed), full gates green (752/752), the four-place stamp v1.47.0, the annotated tag, the Release workflow, both artifacts byte-verified, releases/latest → v1.47.0. The continuation prompt for the phone mirror + the next round lives in the final report.
+
+---
+
 ## Session 2026-12-25 — UX ROUND 14 DESKTOP BUILD: nine of the eleven asks built, gated, VLM-verified, and pushed (NO release — the owner's own working order)
 
 **Goal (written per AGENTS §2.6):** build docs/specs/ux-round-14.md's eleven asks on the desktop in gated checkpoints with regular pushes; no version stamp, no tag, no release (those are the later phone-mirror + release sessions).

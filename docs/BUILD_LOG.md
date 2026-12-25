@@ -425,3 +425,5 @@ Short running entries. (Newest last.)
 - CP3-half (1edc90d): A6+A10. The catModal state lifted manager-side; the Sidebar keeps standalone flows via optional props + an internal fallback (its own tests byte-unchanged). The A6 VLM: the New menu reads four entries. A7+A11 not built — the step budget closed; the continuation is pinned in DECISIONS §175.
 - CP4: A9 verified only (the Appendix A + the artist README exist; the five SVGs stay).
 - The capture driver: scripts/r14-capture.mjs (suite-parameterized) + scripts/r14-vlm.py + scripts/r14-shadow-pixels.py.
+
+- Wrap-up session: A7+A11 built (752/752, all gates green, a02cbe5) + the v1.47.0 flight (stamp r16 + notes + tag + Release workflow + artifact verification) per §176.

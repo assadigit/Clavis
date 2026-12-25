@@ -684,6 +684,8 @@ describe("UX Round 14 A7 — the right-click context menu (rows only, never inpu
         selection={null}
         onSelect={(sel) => { selected = sel; }}
         onCreate={() => {}}
+        readOnly={false}
+        call={vi.fn(async () => ({ ok: true, status: 200 })) as unknown as CallFn}
         deleteEntry={(kind, id) => deleted.push({ kind, id })}
         onOpenSettings={() => {}}
         copyEntry={vi.fn(async () => true)}
