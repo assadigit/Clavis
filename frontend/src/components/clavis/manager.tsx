@@ -34,7 +34,7 @@ import { toastVaultSwitched } from "./vault-switcher";
 import { SettingsView } from "./settings-view";
 import { UpdateProgressModal } from "./settings/update-progress-modal";
 import { SharedHome } from "./shared-duplicates";
-import { Sidebar } from "./sidebar";
+import { Sidebar, type CatModal } from "./sidebar";
 import { TrashView } from "./trash-view";
 import { Btn, Modal, useMaximized } from "./ui-bits";
 import { liveGroups, liveItems } from "./derive";
@@ -73,6 +73,9 @@ export function Manager(props: ManagerProps) {
   /* v1.23.0 (the vault round): the Manage vaults modal — manager-owned,
    *  beside managingGroupId, for the same remount-survival reason. */
   const [managingVaults, setManagingVaults] = useState(false);
+  /* UX Round 14 (A6): the category modal's state — lifted from the sidebar
+   *  so the New menu's "New folder" create can route to the same modal. */
+  const [catModal, setCatModal] = useState<CatModal | null>(null);
   /* The §53 dirty-guard-before-switch: a pending switch waits here while
    *  an open editor/create form (whose draft would be silently discarded)
    *  asks the user to confirm. */
@@ -279,7 +282,18 @@ export function Manager(props: ManagerProps) {
   const activeSelection: Selection | null =
     selItem || selGroup ? (selection as Selection) : null;
 
-  function startCreating(kind: "item" | "group" | "login") {
+  /* UX Round 14 (A6): the New menu's fourth create — "folder" routes to
+   *  the SAME category modal the sidebar's flows use (the state is lifted
+   *  here so the list column can reach it). A category view pre-seeds the
+   *  parent: the in-context subfolder create. */
+  function startCreating(kind: "item" | "group" | "login" | "folder") {
+    if (kind === "folder") {
+      requestLeave(() => {
+        setSelection(null);
+        setCatModal({ mode: "add", parentId: filter.view === "category" ? filter.categoryId : null });
+      });
+      return;
+    }
     /* U23: a dirty inline edit draft asks before the create form replaces
        it (the same silent-discard hole as a list click). */
     requestLeave(() => {
@@ -601,6 +615,8 @@ export function Manager(props: ManagerProps) {
             readOnly={readOnly}
             filter={filter}
             setFilter={setFilter}
+            catModal={catModal}
+            setCatModal={setCatModal}
             onSwitchVault={requestVaultSwitch}
             onCreateVault={doVaultCreate}
             onManageVaults={() => setManagingVaults(true)}

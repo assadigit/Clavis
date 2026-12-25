@@ -535,3 +535,88 @@ describe("UX Round 14 A8 — the cluster rides the heading, not the footer", () 
     expect(footerBar!.contains(menu!)).toBe(false);
   });
 });
+
+/* ── A6 (CP3) — the New menu's fourth create ──────────────────────────── */
+
+describe("UX Round 14 A6 — New folder joins the New menu", () => {
+  it("the menu entry renders with the FolderPlus icon + the two-line note; the kind union widens (source)", async () => {
+    const src = await read("src/components/clavis/entry-list.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      expect(t).toMatch(/icon=\{FolderPlus\}/);
+      expect(t).toMatch(/\{t\.entryList\.newFolder\}/);
+      expect(t).toMatch(/onClick=\{\(\) => onCreate\("folder"\)\}/);
+      expect(t).toMatch(/onCreate: \(kind: "item" \| "group" \| "login" \| "folder"\) => void;/);
+    }
+    /* The folder sits beside the group (both containers) — the document
+       order: item, login, folder, group. */
+    const iFolder = src.indexOf('onCreate("folder")');
+    const iGroup = src.indexOf('onCreate("group")');
+    const iLogin = src.indexOf('onCreate("login")');
+    expect(iFolder).toBeGreaterThan(iLogin);
+    expect(iGroup).toBeGreaterThan(iFolder);
+  });
+
+  it("the manager routes 'folder' to the SAME category modal, pre-seeding the parent in a category view (source)", async () => {
+    const src = await read("src/components/clavis/manager.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      expect(t).toMatch(/startCreating\(kind: "item" \| "group" \| "login" \| "folder"\)/);
+      expect(t).toMatch(/setCatModal\(\{ mode: "add", parentId: filter\.view === "category" \? filter\.categoryId : null \}\)/);
+    }
+    /* The modal state is lifted but the sidebar keeps standalone flows
+       (the optional pair + the internal fallback). */
+    const sidebar = await read("src/components/clavis/sidebar.tsx");
+    for (const t of [sidebar, crlfProof(sidebar)] as const) {
+      expect(t).toMatch(/catModal\?: CatModal \| null;/);
+      expect(t).toMatch(/const catModal = catModalProp \?\? internalCatModal;/);
+    }
+    const en = await read("src/lib/clavis/locales/en.ts");
+    const fa = await read("src/lib/clavis/locales/fa.ts");
+    for (const t of [en, crlfProof(en)] as const) {
+      expect(t).toMatch(/newFolder: "New folder",/);
+      expect(t).toMatch(/newFolderNote: "A folder to organize items",/);
+    }
+    for (const t of [fa, crlfProof(fa)] as const) {
+      expect(t).toMatch(/newFolder: "پوشهٔ جدید",/);
+      expect(t).toMatch(/newFolderNote: "پوشه‌ای برای دسته‌بندی موارد",/);
+    }
+  });
+});
+
+/* ── A10 (CP3) — the custom-fields bordered wrapper ────────────────────── */
+
+describe("UX Round 14 A10 — the custom-fields box", () => {
+  it("the section wraps in the bordered container — always present, the empty line inside (source)", async () => {
+    const src = await read("src/components/clavis/item-editor.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      /* The wrapper: the glass-border family + the row radius + the
+         space-scale padding — the credentials box's own language. */
+      expect(t).toMatch(/padding: "var\(--space-3\)", border: "1px solid var\(--glass-border\)", borderRadius: "var\(--radius-row\)"/);
+      /* The box's header carries the label + Add field INSIDE it, the
+         empty line lives INSIDE the box (10.png's expectation). */
+      const iBox = t.indexOf('borderRadius: "var(--radius-row)"');
+      const iLabel = t.indexOf("{t.editorFields.customFields}");
+      const iAdd = t.indexOf("{t.editorFields.addField}");
+      const iEmpty = t.indexOf("{t.editorFields.customFieldsNone}");
+      expect(iLabel).toBeGreaterThan(iBox);
+      expect(iAdd).toBeGreaterThan(iBox);
+      expect(iEmpty).toBeGreaterThan(iBox);
+    }
+  });
+
+  it("the DOM: the empty line renders INSIDE the bordered box (a note-less clean item)", async () => {
+    mountEditor();
+    expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
+    const empty = screen.getByText("No custom fields");
+    /* The wrapper is the section's outer div whose style carries the
+       border token. */
+    const box = empty.parentElement;
+    expect(box).toBeTruthy();
+    let node: HTMLElement | null = box;
+    let found = false;
+    while (node) {
+      if (node.getAttribute("style")?.includes("--glass-border")) { found = true; break; }
+      node = node.parentElement;
+    }
+    expect(found).toBe(true);
+  });
+});

@@ -601,6 +601,9 @@ export const en = {
     newTitle: "New item or group",
     newItem: "New item",
     newItemNote: "One key, prompt or note",
+    /* UX Round 14 (A6, the owner's ask): the New menu's fourth create. */
+    newFolder: "New folder",
+    newFolderNote: "A folder to organize items",
     /* The owner's round-7 mode (2026-12-23): New → Add Login. */
     newLogin: "Add Login",
     newLoginNote: "Username, password, website…",

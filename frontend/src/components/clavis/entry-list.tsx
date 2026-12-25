@@ -13,7 +13,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, ChevronsDownUp, Key, Layers, ListX, LogIn, Plus, Upload } from "lucide-react";
+import { ArrowDownUp, Check, ChevronsDownUp, FolderPlus, Key, Layers, ListX, LogIn, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
@@ -49,7 +49,7 @@ export interface EntryListProps {
   filter: ListFilter;
   selection: Selection | null;
   onSelect: (sel: Selection) => void;
-  onCreate: (kind: "item" | "group" | "login") => void;
+  onCreate: (kind: "item" | "group" | "login" | "folder") => void;
   onOpenSettings: () => void;
   readOnly: boolean;
   /** Instant copy: returns true when the value actually reached the clipboard. */
@@ -442,6 +442,24 @@ export function EntryList({
                   </span>
                 }
                 onClick={() => onCreate("login")}
+              />
+              {/* UX Round 14 (A6, the owner's ask): New folder — the list's
+                  own create lane for folders (the catModal route; a
+                  category view pre-seeds the parent, the sidebar's own
+                  "New subcategory" semantics now reachable from the New
+                  menu). The folder sits beside the group: both
+                  containers. */}
+              <MenuItem
+                icon={FolderPlus}
+                label={
+                  <span className="flex flex-col" style={{ lineHeight: "var(--leading-tight)" }}>
+                    <span>{t.entryList.newFolder}</span>
+                    <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
+                      {t.entryList.newFolderNote}
+                    </span>
+                  </span>
+                }
+                onClick={() => onCreate("folder")}
               />
               <MenuItem
                 icon={Layers}

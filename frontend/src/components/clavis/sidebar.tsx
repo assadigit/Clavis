@@ -55,6 +55,9 @@ export interface SidebarProps {
   readOnly: boolean;
   filter: ListFilter;
   setFilter: (f: ListFilter) => void;
+  /* UX Round 14 (A6): the lifted category-modal pair (the New menu route). */
+  catModal?: CatModal | null;
+  setCatModal?: React.Dispatch<React.SetStateAction<CatModal | null>>;
   /** v1.23.0 (the vault round): switch vaults — the parent runs the
    *  §53 dirty-editor guard BEFORE the verb; it owns the toast. */
   onSwitchVault?: (id: string, name: string) => Promise<void>;
@@ -118,13 +121,20 @@ function SectionTitle({ children, action }: { children: string; action?: React.R
 /** Width reserved for the disclosure chevron so every tree row aligns. */
 const CHEVRON_SLOT = "calc(var(--text-md) + 2 * var(--space-1))";
 
-type CatModal =
+export type CatModal =
   | { mode: "add"; parentId: string | null }
   | { mode: "rename"; id: string; name: string };
 
-export function Sidebar({ state, call, readOnly, filter, setFilter, onSwitchVault, onCreateVault, onManageVaults, width }: SidebarProps) {
+export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: catModalProp, setCatModal: setCatModalProp, onSwitchVault, onCreateVault, onManageVaults, width }: SidebarProps) {
+  /* UX Round 14 (A6): the lifted pair's internal fallback — standalone
+   *  callers (tests) keep the sidebar's own state; the manager passes both. */
+  const [internalCatModal, setInternalCatModal] = useState<CatModal | null>(null);
+  const catModal = catModalProp ?? internalCatModal;
+  const setCatModal = setCatModalProp ?? setInternalCatModal;
   const t = useStrings();
-  const [catModal, setCatModal] = useState<CatModal | null>(null);
+  /* UX Round 14 (A6): the catModal state is LIFTED into the manager (the
+   *  New menu's "New folder" routes here); the sidebar keeps its own flows
+   *  (the + beside CATEGORIES, the per-folder ⋯ verbs) through the props. */
   const [catName, setCatName] = useState("");
   const [busy, setBusy] = useState(false);
   /* Collapsed category ids — the tree starts fully expanded. */

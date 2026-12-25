@@ -686,7 +686,15 @@ export function ItemEditor(props: ItemEditorProps) {
           "No custom fields" line. Add/edit/remove and the group-copy/
           export behavior (fields ride as FIELDNAME=value lines) are
           untouched — only the default view's text changed. */}
-      <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+      {/* UX Round 14 (A10, 10.png — the owner's ask): the whole custom-
+          fields section wears the bordered wrapper the credentials box
+          family speaks — ONE visual box (the label + Add field header row,
+          the empty line, the field rows) with the inner padding from the
+          space scale; always present, empty or not. */}
+      <div
+        className="flex flex-col"
+        style={{ gap: "var(--space-2)", padding: "var(--space-3)", border: "1px solid var(--glass-border)", borderRadius: "var(--radius-row)" }}
+      >
         <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", minHeight: "var(--text-xl)" }}>
           <FieldLabel>{t.editorFields.customFields}</FieldLabel>
           <Btn
