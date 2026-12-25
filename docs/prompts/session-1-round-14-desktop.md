@@ -1,0 +1,36 @@
+# SESSION 1 KICKOFF — UX Round 14, the desktop build (the eleven asks)
+
+You are the agent continuing the Clavis desktop repo (`/home/z/my-project/repos/Clavis`, remote `assadigit/Clavis`, branch `main`). The GitHub token for API/CI calls is provided in the session's context. **This session BUILDS the round; it does NOT release** — the release is its own later session.
+
+## The round's contract
+
+Read these first, in this order:
+1. `docs/specs/ux-round-14.md` — **THE SPEC** (pushed at b1114ff). Eleven asks A1–A11, each with The finding / The build / The acceptance (DOM pins + BEFORE/AFTER VLM captures) / the mobile applicability line. The spec is the contract; this prompt is the schedule.
+2. The owner's screenshots in `/home/z/my-project/upload/` — `1.png` (the copy-button size annotation), `2.png` (the avatar + picker twin pair), `3.png` (the reveal row), `4.png` (the "Note · Optional" pill), `8.png` (the top-right Copy+⋯ cluster), `10.png` (the unwrapped custom fields), `11.png` (the chevron the owner circled). They are the ground truth; the spec names what each shows (it was written from a VLM read of them).
+
+## The build order (the spec's dependency order, in four checkpoints)
+
+**Checkpoint 1 — the shapes (A2 + A1):** A2 the avatar family (the picker trigger joins the square `--radius-icon` tier; the heading's main EntryTile lg grows prominent — stronger border + the new pale shadow + the 48/34 size ladder; row tiles unchanged); A1 the row-copy affordance (the glyph to `md`, padding to `space-2`, the ~40–44px box ≈ the owner's black square; the pale modern shadow as NEW tokens `--shadow-action` + `--shadow-action-dark` in `design-tokens.css` — never inline hex, the token lint's rule; the shadow rides the row copy, the sidebar header's Copy+⋯, the detail heading's buttons — NOT the ghost/bare row actions).
+
+**Checkpoint 2 — the heading + editors (A8 + A5 + A3 + A4):** A8 the `editItemActions` cluster (Copy + ⋯) relocates from the sticky footer to the detail heading's top row (both inline and modal variants; the footer keeps only Save/Full editor/Saved; the menu's items unchanged); A5 the note indicator on the heading's meta line (Note glyph + word, en+fa strings in BOTH dictionaries, `note !== ""` gated, click opens the note editor); A3 the reveal's no-transformation contract (the SAME glass box stays; only the content swaps dots→plaintext read-only; the explicit Edit pencil arms the editing surface; EyeOff re-masks; read-only vaults disable Edit only; pin the container's clientWidth/clientHeight unchanged across reveal); A4 the note disclosure's two-way toggle (the inline variant gains the `Note · Optional` pill; collapse hides, never commits; content-full pill reads filled; empty notes start collapsed, notes with text start expanded).
+
+**Checkpoint 3 — the additive seats (A6 + A7 + A10 + A11):** A6 New folder as the New menu's fourth entry (icon FolderPlus, the two-line label shape, routes to the category modal — root by default, in-context parent when a category view is open; `startCreating` widens to `"folder"`); A7 the item right-click context menu (the existing `Menu` panel at the pointer via `onContextMenu`+`preventDefault`, rows ONLY — never inputs; Open/Rename/Remove with icons, Remove routes to the existing confirm modals; Shift+F10 opens it on the focused row); A10 the custom-fields bordered wrapper (always present, the "No custom fields" line and the Add field button INSIDE it, the `--glass-border` family, zero behavior change); A11 the chevron honesty gate (a chevron renders iff ≥1 child, at EVERY seat: the flat Recent/views rows, the editor's sub-items disclosure, the group editor's member cluster — the tree's own `expandable` derivation is the pattern to extend; childless rows keep the reserved slot, never the icon).
+
+**Checkpoint 4 — A9's document duty (already done, verify only):** Appendix A lives in the spec + `docs/assets/artist/README.md` (pushed). Verify both files exist and name the 11 assets; the five shipped SVGs stay untouched.
+
+## The rules of the room (the house pattern, non-negotiable)
+
+- **Every checkpoint**: full gate set green BEFORE the commit — `npx tsc --noEmit`, `npx vite build`, `npx vitest run` (expect 728 + your new pins), `npm run lint:tokens`, `npm run lint:strings`, `node scripts/check-contrast.mjs` (in `frontend/`), `gofmt -l .` (**use Go 1.27.5's gofmt — `/tmp/go/bin/gofmt` if it survived, else re-download `go1.27.5.linux-amd64.tar.gz` and use its `bin/gofmt`; the go.mod's version is what CI runs, and 1.24's gofmt DISAGREES — commit 17a8dcb is the lesson**), `GOOS=windows go vet ./...`, `go test ./internal/...`, and the PE cross-build (`go build -tags production -ldflags "-s -w -H windowsgui" -o dist/Clavis.exe .` — requires the Go toolchain; if the sandbox recycled it, `curl -sL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C ~ -xz` and export PATH).
+- **Commit per checkpoint, push to `main` after each** (regular pushes are the owner's explicit working order), and **watch CI go green** before starting the next checkpoint (the token is in context; `curl -s -H "Authorization: token $TOKEN" "https://api.github.com/repos/assadigit/Clavis/actions/runs?per_page=1"`). CI is thewindows runner — it catches what the sandbox can't (the real Win32 tests, govulncheck, npm audit).
+- **Pins, not vibes**: every ask's DOM pin from the spec's acceptance section lands as real vitest pins (e.g. A3's box-model pin: the container's `clientWidth`/`clientHeight` before vs after reveal). Update the existing pins that these asks invalidate (the footer-cluster pins move to the header).
+- **VLM verification per ask-cluster** (the owner's explicit "testing with vlm for each"): the dev harness (`frontend/` — read `docs/DEVELOPMENT.md` for the harness run) renders BEFORE/AFTER captures in BOTH themes; run `z-ai vision -p "<the acceptance question>" -i <capture.png>` per the skill. The dark captures need `harness/src/theme-media.ts`'s patched media query (§152's lesson — already in the tree). Save captures under `docs/assets/2026-12-25-r14-*`.
+- **Strings**: every new visible word rides BOTH dictionaries (`en.ts` + `fa.ts`) — `lint:strings` enforces it. No literal in a component.
+- **No Go changes expected** — this round is frontend-only (if a change touches `app.go`, stop and re-read the spec).
+
+## The close of the session (no release)
+
+- The ledger: a DECISIONS §175 entry (the round's honest record — what was built, the captures' verdicts, any ask that needed a judgment call and why), a CHANGELOG entry, a HANDOFF top block, a BUILD_LOG line. Commit + push.
+- **NOT this session**: the version stamp, the tag, the release workflow, the notes file. The release session (v1.47.0, provisional) does those; the phone-mirror session (Clavis-mobile's own spec + build) comes before or after it — both are separate sessions per the owner's working order.
+- The final reply to the owner: what was built (per ask), the pins' counts, the VLM verdicts, the checkpoints' commits, CI's state, and the explicit "no release yet — the release is its own session" line. Link the spec commit and the CI runs.
+
+**Begin at Checkpoint 1. The spec is the contract; when this prompt and the spec disagree, the spec wins.**
