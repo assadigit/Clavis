@@ -604,6 +604,11 @@ export const en = {
     /* UX Round 14 (A6, the owner's ask): the New menu's fourth create. */
     newFolder: "New folder",
     newFolderNote: "A folder to organize items",
+    /* UX Round 14 (A7, the owner's ask): the row context menu's verbs. */
+    contextMenuAria: "Row actions",
+    contextOpen: "Open",
+    contextRename: "Rename",
+    contextRemove: "Remove",
     /* The owner's round-7 mode (2026-12-23): New → Add Login. */
     newLogin: "Add Login",
     newLoginNote: "Username, password, website…",

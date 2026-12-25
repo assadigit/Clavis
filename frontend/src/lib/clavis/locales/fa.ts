@@ -529,6 +529,11 @@ export const fa: Strings = {
     /* دور چهاردهم (A6): چهارمین گزینهٔ منوی New. */
     newFolder: "پوشهٔ جدید",
     newFolderNote: "پوشه‌ای برای دسته‌بندی موارد",
+    /* دور چهاردهم (A7): فعل‌های منوی راست‌کلیک. */
+    contextMenuAria: "کنش‌های سطر",
+    contextOpen: "باز کردن",
+    contextRename: "تغییر نام",
+    contextRemove: "حذف",
     /* حالت جدید مالک (۲۰۲۶-۱۲-۲۳): افزودن ورود. */
     newLogin: "افزودن ورود",
     newLoginNote: "نام کاربری، گذرواژه، وب‌سایت…",

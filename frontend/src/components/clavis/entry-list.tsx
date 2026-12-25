@@ -13,7 +13,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowDownUp, Check, ChevronsDownUp, FolderPlus, Key, Layers, ListX, LogIn, Plus, Upload } from "lucide-react";
+import { ArrowDownUp, Check, ChevronsDownUp, FolderPlus, Key, Layers, ListX, LogIn, Maximize2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { isDocumentGroup } from "@/lib/clavis/types";
 import type { ListFilter, Selection } from "./app-types";
@@ -33,6 +33,7 @@ import { EntryTile, Ix } from "./icons";
 import { EmptyFavoritesIllustration, EmptyRecentIllustration, EmptySearchIllustration, EmptySharedIllustration, EmptyTrashIllustration } from "./empty-illustrations";
 import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
 import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
+import { RowContextMenu } from "./entry-list/row-context-menu";
 import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
 import { buildSearchEntries, searchEntries, type SearchEntry } from "@/lib/clavis/search";
@@ -50,6 +51,9 @@ export interface EntryListProps {
   selection: Selection | null;
   onSelect: (sel: Selection) => void;
   onCreate: (kind: "item" | "group" | "login" | "folder") => void;
+  /* UX Round 14 (A7): the row context menu's Remove seam (the manager's
+   *  existing delete flow — its confirm rides the same verb). */
+  deleteEntry?: (kind: "item" | "group", id: string) => void;
   onOpenSettings: () => void;
   readOnly: boolean;
   /** Instant copy: returns true when the value actually reached the clipboard. */
@@ -106,6 +110,7 @@ export function EntryList({
   selection,
   onSelect,
   onCreate,
+  deleteEntry,
   onOpenSettings,
   readOnly,
   copyEntry,
@@ -123,6 +128,45 @@ export function EntryList({
    *  React state (never the vault, never persisted); the tree starts
    *  fully expanded. */
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  /* UX Round 14 (A7, the owner's ask): the row's right-click context menu
+     — Open / Rename / Remove with icons. ROWS ONLY, never inputs: the
+     delegation rides the list containers, and a right-click that misses a
+     row (an input, the chrome) falls through to the native menu. The
+     verbs ride the row's own seams: Open = the row's select, Rename =
+     select + the editor's inline-title focus (the click-to-edit title),
+     Remove = the manager's existing deleteEntry (its confirm stays). */
+  const [ctxMenu, setCtxMenu] = useState<{ sel: { kind: "item" | "group"; id: string }; x: number; y: number } | null>(null);
+  function handleRowContextMenu(e: React.MouseEvent) {
+    const rowEl = (e.target as HTMLElement).closest('[id^="clavis-list-row-"]');
+    if (!rowEl) return; /* not a row: the native menu stands */
+    e.preventDefault();
+    const kind = (rowEl.getAttribute("data-clavis-kind") ?? "item") as "item" | "group";
+    const id = rowEl.getAttribute("data-clavis-id") ?? "";
+    if (id === "") return;
+    setCtxMenu({ sel: { kind, id }, x: e.clientX, y: e.clientY });
+  }
+  function contextOpen() {
+    if (!ctxMenu) return;
+    onSelect(ctxMenu.sel);
+    setCtxMenu(null);
+  }
+  function contextRename() {
+    if (!ctxMenu) return;
+    onSelect(ctxMenu.sel);
+    setCtxMenu(null);
+    /* The editor's own click-to-edit title — one beat for the detail to
+       mount, then the title's edit arms (select-on-open, the standard
+       rename gesture). Groups speak their editor's own name field. */
+    window.setTimeout(() => {
+      (document.querySelector("[data-clavis-inline-title]") as HTMLElement | null)?.click();
+    }, 120);
+  }
+  function contextRemove() {
+    if (!ctxMenu) return;
+    const { sel } = ctxMenu;
+    setCtxMenu(null);
+    deleteEntry?.(sel.kind, sel.id);
+  }
   /* U3: the pre-collapse snapshot — what the tree showed before the
    *  flatten; the second click restores it (the toggle's memory,
    *  component state only). */
@@ -399,6 +443,15 @@ export function EntryList({
           moves when the Settings toggle flips; the trash view is
           metadata-only by construction, so it carries no hint). */}
       <header className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
+        {/* UX Round 14 (A7): the row context menu — portaled to body, so
+            its render seat is the always-present header row. */}
+        {ctxMenu ? (
+          <RowContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={() => setCtxMenu(null)} ariaLabel={t.entryList.contextMenuAria}>
+            <MenuItem icon={Maximize2} label={t.entryList.contextOpen} onClick={contextOpen} />
+            <MenuItem icon={Pencil} label={t.entryList.contextRename} onClick={contextRename} disabled={readOnly} />
+            <MenuItem icon={Trash2} label={t.entryList.contextRemove} danger onClick={contextRemove} disabled={readOnly} />
+          </RowContextMenu>
+        ) : null}
         <SearchField
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -637,6 +690,7 @@ export function EntryList({
           </div>
         </div>
       ) : treeMode ? (
+        <div style={{ display: "contents" }} onContextMenu={handleRowContextMenu}>
         <TreeView
           state={state}
           call={call}
@@ -650,8 +704,10 @@ export function EntryList({
           collapsed={collapsed}
           onToggle={onToggle}
         />
+        </div>
       ) : (
         <div
+          onContextMenu={handleRowContextMenu}
           role="list"
           aria-label={t.entryList.flatListAria}
           tabIndex={0}

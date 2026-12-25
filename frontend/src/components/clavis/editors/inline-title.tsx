@@ -133,6 +133,7 @@ export function InlineTitle({
         />
       ) : (
         <button
+        data-clavis-inline-title
           type="button"
           className="clavis-title-display clavis-focusable"
           onClick={startEdit}

@@ -187,6 +187,11 @@ const { digits } = useLocale();
     <div
       ref={registerRef}
       id={`clavis-list-row-${index}`}
+      /* UX Round 14 (A7): the delegated context menu reads the row's
+         identity from the DOM (the list container owns the handler;
+         TreeView's internal row order never reaches the parent). */
+      data-clavis-kind={row.kind}
+      data-clavis-id={row.id}
       role={tree ? "treeitem" : "listitem"}
       aria-level={tree?.level}
       aria-expanded={tree?.expanded}

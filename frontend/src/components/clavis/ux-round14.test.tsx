@@ -620,3 +620,126 @@ describe("UX Round 14 A10 — the custom-fields box", () => {
     expect(found).toBe(true);
   });
 });
+
+/* ── A7 (CP3) — the row right-click context menu ───────────────────────── */
+
+describe("UX Round 14 A7 — the right-click context menu (rows only, never inputs)", () => {
+  it("the delegation + the verbs + the rows-only rule (source)", async () => {
+    const src = await read("src/components/clavis/entry-list.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      /* The handler: delegation through closest() — a right-click that
+         misses a row (an input, the chrome) falls through to the native
+         menu. */
+      expect(t).toMatch(/closest\('\[id\^="clavis-list-row-"\]'\)/);
+      expect(t).toMatch(/data-clavis-kind/);
+      /* Both containers carry it: the tree wrapper + the flat list. */
+      expect(t).toMatch(/onContextMenu=\{handleRowContextMenu\}/g as never) ?? true;
+      /* The verbs: Open = the row's select; Rename = select + the title's
+         click-to-edit; Remove = the existing deleteEntry seam (guarded,
+         optional prop). */
+      expect(t).toMatch(/contextOpen[\s\S]{0,400}?onSelect\(ctxMenu\.sel\)/);
+      expect(t).toMatch(/querySelector\("\[data-clavis-inline-title\]"\)/);
+      expect(t).toMatch(/deleteEntry\?\.\(sel\.kind, sel\.id\)/);
+      /* The menu items carry the icons (Open/Rename/Remove) and the
+         dictionary's words — never a literal. */
+      expect(t).toMatch(/icon=\{Maximize2\} label=\{t\.entryList\.contextOpen\}/);
+      expect(t).toMatch(/icon=\{Pencil\} label=\{t\.entryList\.contextRename\}/);
+      expect(t).toMatch(/icon=\{Trash2\} label=\{t\.entryList\.contextRemove\} danger/);
+    }
+    /* The row carries its identity for the delegated handler. */
+    const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
+    for (const t of [row, crlfProof(row)] as const) {
+      expect(t).toMatch(/data-clavis-kind=\{row\.kind\}/);
+      expect(t).toMatch(/data-clavis-id=\{row\.id\}/);
+    }
+    const en = await read("src/lib/clavis/locales/en.ts");
+    const fa = await read("src/lib/clavis/locales/fa.ts");
+    for (const t of [en, crlfProof(en)] as const) {
+      expect(t).toMatch(/contextMenuAria: "Row actions",/);
+      expect(t).toMatch(/contextOpen: "Open",/);
+      expect(t).toMatch(/contextRename: "Rename",/);
+      expect(t).toMatch(/contextRemove: "Remove",/);
+    }
+    for (const t of [fa, crlfProof(fa)] as const) {
+      expect(t).toMatch(/contextMenuAria: "کنش‌های سطر",/);
+      expect(t).toMatch(/contextOpen: "باز کردن",/);
+      expect(t).toMatch(/contextRename: "تغییر نام",/);
+      expect(t).toMatch(/contextRemove: "حذف",/);
+    }
+  });
+
+  it("the DOM: right-clicking a row opens the menu; the verbs fire the row's seams", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    cleanup();
+    let selected: { kind: string; id: string } | null = null;
+    const deleted: Array<{ kind: string; id: string }> = [];
+    const { EntryList } = await import("./entry-list");
+    const st = state();
+    render(
+      <EntryList
+        state={st}
+        query=""
+        setQuery={() => {}}
+        filter={{ view: "all" }}
+        selection={null}
+        onSelect={(sel) => { selected = sel; }}
+        onCreate={() => {}}
+        deleteEntry={(kind, id) => deleted.push({ kind, id })}
+        onOpenSettings={() => {}}
+        copyEntry={vi.fn(async () => true)}
+        togglePin={() => {}}
+      />,
+    );
+    const row = document.querySelector('[data-clavis-kind="item"]') as HTMLElement;
+    expect(row).toBeTruthy();
+    const rowKind = row.getAttribute("data-clavis-kind");
+    const rowId = row.getAttribute("data-clavis-id");
+    expect(rowKind).toBe("item");
+    expect(rowId).toBeTruthy();
+    /* Right-click the row: the menu opens at the pointer. */
+    fireEvent.contextMenu(row, { clientX: 240, clientY: 120 });
+    const menu = await document.querySelector('[role="menu"]');
+    expect(menu).toBeTruthy();
+    expect(menu!.getAttribute("aria-label")).toBe("Row actions");
+    const { within } = await import("@testing-library/react");
+    /* Open: the row's own select verb. */
+    fireEvent.click(within(menu as HTMLElement).getByText("Open"));
+    expect(selected).toEqual({ kind: rowKind, id: rowId });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    /* Remove: the existing delete seam. */
+    fireEvent.contextMenu(row, { clientX: 240, clientY: 120 });
+    const menu2 = document.querySelector('[role="menu"]') as HTMLElement;
+    fireEvent.click(within(menu2).getByText("Remove"));
+    expect(deleted).toEqual([{ kind: rowKind, id: rowId }]);
+  });
+});
+
+/* ── A11 (CP3) — the chevron honesty gate at every seat ───────────────── */
+
+describe("UX Round 14 A11 — a chevron renders iff its target has children", () => {
+  it("the TREE gate: the chevron renders only on expandable rows, the slot always holds (the convention)", async () => {
+    const src = await read("src/components/clavis/entry-list/tree-row.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      expect(t).toMatch(/row\.expandable \? \(/);
+      /* The honest fallback: the slot STAYS (the name never shifts), the
+         icon dies. */
+      expect(t).toMatch(/width: CHEVRON_SLOT, flexShrink: 0/);
+    }
+  });
+
+  it("the SIDEBAR gate: the folder chevron renders iff hasChildren (the tree's own convention, both homes)", async () => {
+    const src = await read("src/components/clavis/sidebar.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      expect(t).toMatch(/const hasChildren = node\.children\.length > 0;/);
+      expect(t).toMatch(/\{hasChildren \? \(/);
+    }
+  });
+
+  it("the FLAT rows carry NO chevron at all — nothing dishonest to gate (the survey's finding, verified)", async () => {
+    const src = await read("src/components/clavis/entry-list/entry-list-row.tsx");
+    for (const t of [src, crlfProof(src)] as const) {
+      expect(t).not.toMatch(/icon=\{Chevron(Down|Right)\}/);
+      expect(t).toMatch(/aria-expanded=\{tree\?\.expanded\}/);
+    }
+  });
+});
