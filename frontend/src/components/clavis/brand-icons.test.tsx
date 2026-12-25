@@ -32,11 +32,35 @@ describe("the brand pack invariants", () => {
     }
   });
 
-  it("the owner's 17 ALL present + the 30-60 window", () => {
+  it("the owner's 17 ALL present + the 60-110 window (the gap-fill round: 43→105)", () => {
     for (const s of OWNER_17) expect(BRAND_NAME_SET.has(s)).toBe(true);
     expect(ownerSeventeenPresent()).toBe(true);
-    expect(BRAND_LOOKUP.size).toBeGreaterThanOrEqual(30);
-    expect(BRAND_LOOKUP.size).toBeLessThanOrEqual(60);
+    expect(BRAND_LOOKUP.size).toBeGreaterThanOrEqual(60);
+    expect(BRAND_LOOKUP.size).toBeLessThanOrEqual(110);
+    expect(BRAND_LOOKUP.size).toBe(105); // the gap-fill round's exact count
+  });
+
+  it("the priority order: Gmail first, the tier order deterministic (the owner's spec)", () => {
+    const slugs = [...BRAND_LOOKUP.keys()];
+    expect(slugs[0]).toBe("gmail");
+    expect(slugs[1]).toBe("google");
+    expect(slugs[2]).toBe("apple");
+    // Tier order: identity → social → AI → shopping → productivity → payments →
+    // streaming → AU free-to-air → banks → government → telcos → utilities →
+    // loyalty/post → employment → property/travel → super → gaming.
+    const idx = (s: string) => slugs.indexOf(s);
+    expect(idx("amazon")).toBeLessThan(idx("ebay"));
+    expect(idx("ebay")).toBeLessThan(idx("netflix"));
+    expect(idx("netflix")).toBeLessThan(idx("tenplay"));
+    expect(idx("tenplay")).toBeLessThan(idx("commbank"));
+    expect(idx("commbank")).toBeLessThan(idx("mygov"));
+    expect(idx("mygov")).toBeLessThan(idx("telstra"));
+    expect(idx("telstra")).toBeLessThan(idx("agl"));
+    expect(idx("agl")).toBeLessThan(idx("flybuys"));
+    expect(idx("flybuys")).toBeLessThan(idx("seek"));
+    expect(idx("seek")).toBeLessThan(idx("realestatecomau"));
+    expect(idx("realestatecomau")).toBeLessThan(idx("australiansuper"));
+    expect(idx("australiansuper")).toBeLessThan(idx("steam"));
   });
 
   it("BRAND_NAME_SET mirrors BRAND_LOOKUP + one category (brands, catBrands, last)", () => {
