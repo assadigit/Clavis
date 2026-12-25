@@ -47,9 +47,9 @@ func TestParseRegistryReservedPathTolerated(t *testing.T) {
 
 func TestParseRegistryDefensive(t *testing.T) {
 	bad := []string{
-		`{"id":"a"}`,                                    // not an array
-		`[{"id":"","name":"A"}]`,                        // empty id
-		`[{"id":"a","name":""}]`,                        // empty name
+		`{"id":"a"}`,             // not an array
+		`[{"id":"","name":"A"}]`, // empty id
+		`[{"id":"a","name":""}]`, // empty name
 		`[{"id":"a","name":"A"},{"id":"a","name":"B"}]`, // duplicate id
 		`[{"id":"a","name":"A","createdAt":"not-a-date"}]`,
 		`[{"id":"a","name":"A","lastOpenedAt":"yesterday"}]`,
