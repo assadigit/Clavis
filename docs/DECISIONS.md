@@ -942,3 +942,8 @@ The owner's nine corrections to Round 14's landings. The audit (docs/audits/2026
 - **The footer's own Full editor retired** with the heading Pen (one verb, one home); the modal's body trigger row died with the tile-as-trigger (both editors); the U48 name-copy twin died in both variants.
 
 Revisit: the phone mirror is its own lane (the mobile repo's §157 carries the audit); at the release flight (the owner's word); if the tofu probe's width heuristic misfires on any machine (the fallback is the unfiltered dataset).
+### §178 — v1.48.0 flies UX Round 15 (2026-12-26; the owner's wrap-up order)
+
+The owner's wrap-up order ("do the regular push commit release if needed") released the round's tree: the four-place stamp per §125, the annotated tag v1.48.0, the tag-driven release.yml (windows-latest builds both artifacts — Clavis-Portable-1.48.0.exe + Clavis-Setup-1.48.0.exe), and the paste-ready notes at scripts/r17_release_notes_v1.48.0.md patched onto the Release. The phone has no code change since v0.40.0 (its round-15 mirror lane stays queued per §157 in its own repo) — no phone release this flight. The human smoke test on a clean Windows machine is the one step this flight cannot do (DEVELOPMENT.md's own note).
+
+Revisit: at the owner's device checklist; at the phone's round-15 mirror lane.

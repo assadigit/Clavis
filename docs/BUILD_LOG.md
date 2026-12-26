@@ -427,3 +427,6 @@ Short running entries. (Newest last.)
 - The capture driver: scripts/r14-capture.mjs (suite-parameterized) + scripts/r14-vlm.py + scripts/r14-shadow-pixels.py.
 
 - Wrap-up session: A7+A11 built (752/752, all gates green, a02cbe5) + the v1.47.0 flight (stamp r16 + notes + tag + Release workflow + artifact verification) per §176.
+## 2026-12-26 — v1.48.0 (UX Round 15: the owner's correction round)
+
+Tagged from 97e4b26's tree plus the four-place stamp (§125): app.go, clavis.nsi, winres/info.json (×2), types.ts — the release.yml guard agrees. The paste-ready notes: scripts/r17_release_notes_v1.48.0.md. The full round's build record: DECISIONS §177 + HANDOFF (this round's session block).

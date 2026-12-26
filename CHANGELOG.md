@@ -1,6 +1,6 @@
 # UX Round 15 — the owner's correction round (ghj/565656/66/j.png)
 
-## 2026-12-26 — nine corrections, all built and pushed (NO release — the owner's own working order)
+## 2026-12-26 — nine corrections (the round closed and FLEW as v1.48.0 the same day)
 
 - **The detail heading (ghj.png):** the name-copy twin beside the title DIES (one copy affordance — the cluster's value Copy, the owner's drawn square); the labeled "Fullscreen edit" becomes the cluster's icon-only **Pen** (the footer's own launch retires); the **avatar tile IS the picker trigger** (the 34px Sticker button dies, in both editors); the shadow sweep leaves exactly ONE shadowed button (the cluster's Copy).
 - **The context menu (66.png):** the viewport clip FIXES (the panel measured a ref that never attached — the flip never ran); **Rename edits the row in place** (items, groups AND folders — Enter commits through updateItem/updateGroup/renameCategory, Escape cancels, blur commits); **Remove actually deletes now** (the manager never wired deleteEntry into the list — the A7 seam was a silent no-op); folder rows join the menu (Rename/Remove; their click verb stays the expand toggle, so no "Open" item lies).
