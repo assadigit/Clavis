@@ -175,10 +175,18 @@ function SharedChip({ t }: { t: ReturnType<typeof useStrings> }) {
     <span
       className="glass-chip inline-flex items-center"
       title={t.listRow.sharedTitle}
-      style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--brand-foreground)", flexShrink: 0, lineHeight: 1.2 }}
+      style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--brand-foreground)", minWidth: 0, overflow: "hidden", lineHeight: 1.2 }}
     >
-      <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)" }} />
-      {t.listRow.shared}
+      <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", flexShrink: 0 }} />
+      {/* D5 (§190, the VLM round's genuine find): the chip YIELDS before the
+          name dies. At the default 336px list the chip's old shrink-0 (71px
+          never-yield) + the meta's 100-weight shrink starved the name span
+          to 0px — the shared item's row rendered with NO name text at all
+          (measured: name w=0, chip overflows its own lane 7px; present in
+          the D0 baseline — pre-existing since U58's one-line rework). The
+          chip now shrinks gracefully (its label truncates, the icon never
+          yields) and the name keeps its identity. */}
+      <span className="truncate" style={{ minWidth: 0 }}>{t.listRow.shared}</span>
     </span>
   );
 }

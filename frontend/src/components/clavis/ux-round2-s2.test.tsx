@@ -341,7 +341,11 @@ describe("U7 — the flat rows keep today's shapes (the inline idiom is browse-w
     expect(nameLine.textContent).toContain("FAKE GitHub token");
     expect(nameLine.textContent).not.toContain("shared");
     const chip = screen.getByText("shared");
-    const chipLine = chip.parentElement as HTMLElement;
+    /* D5 (§190): the chip's label gained its own truncate span (the
+        shared-row name-zero-width fix) — "shared" is no longer the
+        glass-chip's direct text child; resolve the chip's line through
+        the .glass-chip element itself. */
+    const chipLine = (chip.closest(".glass-chip") as HTMLElement).parentElement as HTMLElement;
     expect(chipLine.textContent).toContain("shared");
     expect(chipLine.textContent).not.toContain("FAKE GitHub token");
     /* The chip's line is the name column's SECOND line — same column,

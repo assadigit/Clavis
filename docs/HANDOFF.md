@@ -1,3 +1,21 @@
+## Session 2026-12-26 — D5 DESKTOP VLM VERIFICATION & FINISH COMPLETE (the design-system program's fifth session; the desktop programme's finish)
+
+**Goal (written per AGENTS §2.6):** the owner's D5 directive — the VLM review per the pack's protocol on the D4 capture set (secret-inspected first), concrete defects with region/severity/evidence/correction, genuine defects fixed through the token file with DECISIONS entries, after-captures, the owner-facing verification report, every guard green, ledgers updated, committed and pushed. No mobile work.
+
+**Status: Done in code and pushed — not deployed (a dev-session; the app ships from tags).** The VLM pass ran whole (32/32 captures; the safety sweep 32/32 ALLOW; 213 findings logged at docs/design-system/d5-vlm-findings.json). All 54 critical+high findings adjudicated by measurement: the harness's own dev-strip (25) is capture chrome (never ships; in the D0 baseline too); the masked tails + the green Save-family CTAs are documented stances; the scrim + ring + disabled-Save reads pixel-disproven. ONE genuine defect fixed: the shared row's name rendered at 0px (SharedChip shrink-0 starved the lane; pre-existing since U58) — the chip now yields before the name dies (entry-list-row.tsx), one pin re-pinned (ux-round2-s2, §190). The report: docs/design-system/d5-verification-report.md. After-captures: docs/assets/2026-12-26-d5-manager-{light,dark}-after.png.
+
+**What I checked (this machine, bun 1.3.14 / Node 24.23.0):** token lint clean · contrast **87/87** · string lint clean (112/6) · jsx lint clean · vitest **807/807** · build clean. **Not verified:** the Go gates (no Go toolchain locally — CI owns them; zero Go files touched, the §143 precedent) and the real Windows desktop (the owner's device checklist owns the live look).
+
+**Decisions made:** DECISIONS §190 (the shared-row fix; the dev-strip adjudication; the disproven reads; the held stances).
+
+**Next:** the OWNER'S REVIEW of docs/design-system/d5-verification-report.md is the M0 gate — mobile stays blocked until acceptance. The next-session prompt (for the owner to send after acceptance):
+
+```
+Read AGENTS.md in the repo root first and follow it for the whole session. Then read, in order: Clavis-Design-System-Implementation-Pack/README_FIRST.md, Clavis-Design-System-Implementation-Pack/GENERAL_RULES/AGENT_OPERATING_RULES.md, Clavis-Design-System-Implementation-Pack/SPECS/00_MASTER_PLAN.md, Clavis-Design-System-Implementation-Pack/SPECS/sessions/M0_MOBILE_AUDIT_PARITY.md, the desktop record docs/design-system/d5-verification-report.md (the owner-accepted D5 report), and the mobile repository's own AGENTS.md/README/DECISIONS/HANDOFF. This is M0 only — the mobile current-state audit and desktop-parity mapping (in the Clavis-mobile repository): audit the existing packages/tokens system, map the desktop D1 contract onto the mobile token package, record the security invariants that must not move, and produce the audit report. No implementation yet.
+```
+
+---
+
 ## Session 2026-12-26 — D4 DESKTOP AUTOMATED + ACCESSIBILITY VERIFICATION COMPLETE (the design-system program's fourth session; plus the owner's urgent bug)
 
 **Goal (written per AGENTS §2.6):** the owner's D4 directive — the composite-alpha checks (hover/focus rgba over their real composited backgrounds), the disabled-state audit (the actual disabled values, not exemptions), the non-text boundary evaluation (WCAG 1.4.11 on the 1px borders), the fuller screenshot matrix (the adoption seats' runtime states included), and any gates that grow their own pairs. No color value changes, no spacing, no mobile work; genuine AA failures fixed through the token file with a DECISIONS entry, never a weakened gate. Every guard green (803+ tests, 81+ contrast pairs), captures diffed against the D3 set, ledgers updated, committed and pushed. PLUS the owner's urgent request: the visible "/* UX round 11… */" text at the folder dropdown's bottom (987.png).

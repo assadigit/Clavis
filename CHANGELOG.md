@@ -1,3 +1,9 @@
+# D5 lands — the desktop VLM verification round (the programme's finish)
+
+## 2026-12-26 — the design-system D5 round: the VLM pass, the one genuine fix, the owner report
+
+The fifth design-system session ran the pack's VLM protocol over the D4 capture set (32 captures, synthetic FAKE data only — every capture secret-swept before submission). 213 findings; every critical+high adjudicated by measurement: 25 "critical" findings were the dev-harness's own control bar (capture chrome, never shipped); the masked last-4 tails and the green Save-family CTAs are documented stances; several reads pixel-disproven (the scrim works, the focus ring is distinct). ONE genuine product defect, VLM-found and pixel-confirmed: **a shared item's tree row rendered with NO name at the default 336px list** (the chip's shrink-0 starved the name span to 0px — pre-existing since U58, present in the D0 baseline). Fixed: the chip now yields before the name dies (its label truncates, the icon never yields). After-captures taken, zero title-less bands. The owner report (the full D0–D5 record, the captures index, the documented seats): docs/design-system/d5-verification-report.md; the VLM log: docs/design-system/d5-vlm-findings.json. Every guard green: 807/807 tests, 87/87 contrast, lints, build. M0 (mobile) stays blocked until the owner accepts the report. DECISIONS §190.
+
 # D4 lands — the accessibility verification round
 
 ## 2026-12-26 — the design-system D4 round: automated + accessibility verification (and the owner's urgent dropdown-text fix)
