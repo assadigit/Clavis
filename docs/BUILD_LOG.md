@@ -430,3 +430,8 @@ Short running entries. (Newest last.)
 ## 2026-12-26 — v1.48.0 (UX Round 15: the owner's correction round)
 
 Tagged from 97e4b26's tree plus the four-place stamp (§125): app.go, clavis.nsi, winres/info.json (×2), types.ts — the release.yml guard agrees. The paste-ready notes: scripts/r17_release_notes_v1.48.0.md. The full round's build record: DECISIONS §177 + HANDOFF (this round's session block).
+
+
+## 2026-12-26 — v1.49.0 (the illustration commission: the seven empty states gain the artist's brand set)
+
+Tagged from 1e1f1dd's tree plus the four-place stamp (§125): app.go, clavis.nsi, winres/info.json (×2), types.ts — the release.yml guard agrees. The paste-ready notes: scripts/r18_release_notes_v1.49.0.md. The full round's build record: DECISIONS §179 + the mapping/verification record (docs/assets/artist/2026-12-26-illustration-integration.md) + HANDOFF (this round's session block).

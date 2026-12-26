@@ -1,12 +1,24 @@
+## Session 2026-12-26 (wrap-up) — THE ILLUSTRATION COMMISSION FLOWN: v1.49.0 — both apps verified, everything pushed and released
+
+**Goal (written per AGENTS §2.6):** the owner's directive — check the whole spec is done for BOTH apps (desktop and phone), make sure everything is pushed, committed, deployed, released; verify nothing remains.
+
+**Status: DONE AND VERIFIED — v1.49.0 FLOWN (releases/latest → v1.49.0; both Windows artifacts byte-verified on re-download; the phone's v0.42.0 twin its own repo the same day).** The verification sweep before the flight: the 14 runtime assets byte-identical to the artist's zip (7 states × light/dark, 384 px RGBA, transparent corners); the seats re-read in the tree (welcome 128 px; recent/favorites/shared/trash/search 96 px; the tree's folder seat); the theme seam re-read (both variants mount, `html.solid` shows one — the theme STATE, never a surface sniff); no treatments (contain, transparent, no filter/tint/blend/opacity); decorative a11y; the zip + the mapping/verification record in place; CI green on the integration commit 1e1f1dd (Frontend + Go core). The flight: the four-place stamp (byte-safe, the guard agrees) + the paste-ready notes (scripts/r18_release_notes_v1.49.0.md) + §180 the ledger close; the annotated tag v1.49.0 at the stamp; the release.yml windows run; the title + notes patched onto the Release; both artifacts' digests re-checked. Nothing remains in this lane: no open PRs, no open issues, the old branches are merged-or-superseded history (their content landed on main via later commits).
+
+**Known boundaries (honest):** the human Windows smoke test on a clean machine is the owner's (DEVELOPMENT.md's own note); the artist-level hue finds stay recorded in §179 (the art ships untouched).
+
+**Next session:** the owner's next round from their report; the standing artist option (the rim-light pass for folder/trash/search bodies on raised blue-gray surfaces) stays a future ask, never a silent change.
+
+---
+
 ## Session 2026-12-26 — THE ILLUSTRATION COMMISSION LANDS: the seven empty states gain the artist's brand set (the phone mirrors in its own lane)
 
 **Goal (written per AGENTS §2.6):** the owner's directive — integrate the delivered illustration pack (Clavis-Illustrations.zip, uploaded to the root) into Clavis desktop and Clavis mobile; the brief (the December 2026 PDF) is the contract: seven states, theme-state selection, no treatments, layout untouched.
 
-**Status: DONE AND PUSHED (desktop); the phone mirrors next in its own repo's lane.** The build (this repo): the 384 px renders served from `frontend/public/illustrations/{light,dark}/`; `EmptyIllustration` (empty-illustrations.tsx, the Round 8 SVGs retire) mounts both theme variants and `globals.css`'s `html.solid` rules show one — the theme STATE picks the art, never a surface sniff; the seven seats wired (welcome 128 px — the Key glyph retires; recent/favorites/shared/trash/search at the SVGs' exact 96 px; the tree's open-folder empty a NEW art seat above its line); decorative a11y (alt="" + aria-hidden); 13 new pins (empty-illustrations.test.tsx) + the harness seeds (`?seed=empty` / `?seed=seats`) for the capture vehicle. The zip filed at `docs/assets/artist/2026-12-26-Clavis-Illustrations.zip`; the mapping + verification record at `docs/assets/artist/2026-12-26-illustration-integration.md`; DECISIONS §179.
+**Status: DONE AND RELEASED — v1.49.0 flew the same day (the wrap-up session's flight; DECISIONS §180). The phone's twin lane landed in its own repo the same day (its v0.42.0).** The build (this repo): the 384 px renders served from `frontend/public/illustrations/{light,dark}/`; `EmptyIllustration` (empty-illustrations.tsx, the Round 8 SVGs retire) mounts both theme variants and `globals.css`'s `html.solid` rules show one — the theme STATE picks the art, never a surface sniff; the seven seats wired (welcome 128 px — the Key glyph retires; recent/favorites/shared/trash/search at the SVGs' exact 96 px; the tree's open-folder empty a NEW art seat above its line); decorative a11y (alt="" + aria-hidden); 13 new pins (empty-illustrations.test.tsx) + the harness seeds (`?seed=empty` / `?seed=seats`) for the capture vehicle. The zip filed at `docs/assets/artist/2026-12-26-Clavis-Illustrations.zip`; the mapping + verification record at `docs/assets/artist/2026-12-26-illustration-integration.md`; DECISIONS §179.
 
 **Known boundaries (honest):** the desktop's folder seat (`rows.length === 0`) fires only on the vanished-category edge (the delete paths reset the view first — defensive, unchanged from its text-only days; the REAL folder-empty seat is the phone's TreeList); the artist-level finds recorded in §179 (blue-gray body softening on folder/trash/search at 96 px; the pale favorites star on light) — the art ships untouched per the brief's no-treatment rule; the human Windows smoke test is the owner's; the Go gates ran in CI (the sandbox has no Go toolchain; no Go file changed).
 
-**Next session:** the phone's mirrors (the mobile repo — the same pack, its own lane), then the owner's device checklist.
+**Next session:** the owner's device checklist (the welcome vault, the five list seats, the theme flip; the phone's its own lane).
 
 ---
 

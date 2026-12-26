@@ -959,3 +959,10 @@ The artist's seven-state empty illustration set (the December 2026 brief — `do
 Gates on the final tree: tsc+vite, vitest 772/772 (13 new pins in empty-illustrations.test.tsx), token lint, contrast 61/61, string lint 112/0; the Go gates in CI (no Go file changed). Verification: 12 in-situ harness captures (both themes, rendered size, VLM-passed) + the 42-cell multi-hue compositing gate (objective metrics + VLM) — `docs/assets/artist/2026-12-26-illustration-integration.md` carries the full record.
 
 Revisit: if a future dark palette sits empty states on raised/blue-gray surfaces, the folder/trash/search bodies may need the artist's rim-light pass; the phone's mirrors ride its own lane (the mobile repo).
+
+
+### §180 — v1.49.0 flies the illustration commission (2026-12-26; the owner's everything-released order)
+
+The owner's verification-and-release order ("check whether all spec is done for both mobile and desktop; make sure everything is pushed, committed, deployed, released; verify nothing remaining") flew the round's tree: the four-place stamp per §125, the annotated tag v1.49.0, the tag-driven release.yml (windows-latest builds both artifacts — Clavis-Portable-1.49.0.exe + Clavis-Setup-1.49.0.exe), and the paste-ready notes at scripts/r18_release_notes_v1.49.0.md patched onto the Release. The phone's twin lane (its repo's §159, its v0.42.0) flew the same day — the commission now serves BOTH apps. The human smoke test on a clean Windows machine is the one step this flight cannot do (DEVELOPMENT.md's own note).
+
+Revisit: at the owner's device checklist; at the phone's own flight record in its repo.
