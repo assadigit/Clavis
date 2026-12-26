@@ -1,3 +1,15 @@
+## Session 2026-12-26 (the same day, follow-up) — THE EMPTY-STATE UPGRADE: 2.75× enlargement + the three replacement artworks + the right-panel hero (v1.50.0)
+
+**Goal (written per AGENTS §2.6):** the owner's follow-up directives — (1) the empty-state illustrations are too small (`ggg.png`) and must sit 2.5–3× larger; (2) the right panel's no-selection state needs its own artwork (`hhh.png`, above "Nothing selected"); (3) the uploaded update pack's instructions (the corrected vault, the premium glass keys, the right-panel hero — light + dark each) — and the changes take effect on BOTH the desktop and the phone.
+
+**Status: DONE AND RELEASED — v1.50.0 flew the same day (the flight session's stamp + tag + release.yml; DECISIONS §181's ledger close). The phone mirrors the round in its own repo (its own version, its own lane).** The build (this repo): every seat scales 2.75× (the directive's mid-range — the list seats 96 → 264 px, the welcome 128 → 352 px); the right panel's Key glyph retires for the pack's hero at 180 px (its own 150–180 suggestion, top); the set switches to the 1024 px masters (the enlarged seats at 2× DPI pass the 384 renders' ceiling — §179's "future large seat" clause, now fired; the retired 384s delete, sixteen 1024s serve); the two replacement artworks wire into the welcome + Shared seats after positive VLM identification against the tree (the pack's own mandate). Theme STATE selection, no treatments, decorative a11y, the seats' words/layout — all the §179 contract, unchanged (the new seat rides the same component). The pack filed at `docs/assets/artist/2026-12-26-Empty-State-and-Icon-Updates.zip`; the record at `docs/assets/artist/2026-12-26-empty-upgrade-integration.md`; DECISIONS §181.
+
+**Known boundaries (honest):** the desktop folder seat stays the defensive branch (§179's own note — still true, test-pinned); the artist-level hue finds recorded in §181 (the clock/star palest on light; the hero's dark variant dimmest on the unused charcoal hue) — the art ships untouched; the Go gates ran in CI (no Go logic touched — the stamp's app.go constant line only); the human Windows smoke test is the owner's.
+
+**Next session:** the owner's device checklist (the 2.75× step against their own eyes, the right-panel hero both themes); the phone's mirror flies its own lane.
+
+---
+
 ## Session 2026-12-26 (wrap-up) — THE ILLUSTRATION COMMISSION FLOWN: v1.49.0 — both apps verified, everything pushed and released
 
 **Goal (written per AGENTS §2.6):** the owner's directive — check the whole spec is done for BOTH apps (desktop and phone), make sure everything is pushed, committed, deployed, released; verify nothing remains.

@@ -15,9 +15,10 @@
  *  - A11Y (the brief's contract): the art is decorative — alt="" and
  *    aria-hidden, no role="img" announcement (the muted hint line next
  *    to every seat already carries the same words).
- *  - ASSETS (source-pinned): the fourteen 384 px PNGs exist under
+ *  - ASSETS (source-pinned): the sixteen 1024 px PNGs exist under
  *    public/illustrations/{light,dark}/ with the commission's exact
- *    filenames — the UI-state → filename mapping the app loads.
+ *    filenames (the enlargement round's masters — the 384 px renders
+ *    retired) — the UI-state → filename mapping the app loads.
  *
  * jsdom cannot fetch images: the src strings are the assertion surface
  * (the rendered pixels ride the harness captures, the commission's VLM
@@ -150,8 +151,8 @@ function seatArt(name: string): { light: HTMLImageElement; dark: HTMLImageElemen
   expect(imgs.length).toBe(2);
   const light = imgs.find((i) => i.className.includes("clavis-empty-art-light")) as HTMLImageElement;
   const dark = imgs.find((i) => i.className.includes("clavis-empty-art-dark")) as HTMLImageElement;
-  expect(light?.getAttribute("src")).toBe(`/illustrations/light/empty-${name}-384.png`);
-  expect(dark?.getAttribute("src")).toBe(`/illustrations/dark/empty-${name}-384.png`);
+  expect(light?.getAttribute("src")).toBe(`/illustrations/light/empty-${name}-1024.png`);
+  expect(dark?.getAttribute("src")).toBe(`/illustrations/dark/empty-${name}-1024.png`);
   return { light, dark };
 }
 
@@ -173,18 +174,28 @@ describe("the commission's component — EmptyIllustration", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("the default slot is the Round 8 SVGs' own 96px footprint (spacing unchanged)", () => {
+  it("the default slot is the enlargement round's 264px step (the owner's 2.5-3x directive, 2.75x)", () => {
     render(<EmptyIllustration name="search" />);
     const art = document.querySelector(".clavis-empty-art") as HTMLElement;
-    expect(art.style.width).toBe("96px");
-    expect(art.style.height).toBe("96px");
+    expect(art.style.width).toBe("264px");
+    expect(art.style.height).toBe("264px");
   });
 
-  it("the welcome seat's hero rides the 128px step", () => {
-    render(<EmptyIllustration name="all" px={128} />);
+  it("the welcome seat's hero rides the 352px step (128 × 2.75)", () => {
+    render(<EmptyIllustration name="all" px={352} />);
     const art = document.querySelector(".clavis-empty-art") as HTMLElement;
-    expect(art.style.width).toBe("128px");
-    expect(art.style.height).toBe("128px");
+    expect(art.style.width).toBe("352px");
+    expect(art.style.height).toBe("352px");
+  });
+
+  it("the right panel's no-selection hero mounts at the pack's top suggestion (180px)", () => {
+    render(<EmptyIllustration name="nothing-selected" px={180} />);
+    const { light, dark } = seatArt("nothing-selected");
+    expect(light.getAttribute("alt")).toBe("");
+    expect(dark.getAttribute("aria-hidden")).toBe("true");
+    const art = document.querySelector(".clavis-empty-art") as HTMLElement;
+    expect(art.style.width).toBe("180px");
+    expect(art.style.height).toBe("180px");
   });
 });
 
@@ -246,12 +257,18 @@ describe("the commission's theme contract (source-pinned)", () => {
     }
   });
 
-  it("the fourteen 384px PNGs exist under the commission's exact filenames", async () => {
+  it("the sixteen 1024px masters exist under the commission's exact filenames (the 384px renders retired)", async () => {
     const fs = await vi.importActual<typeof import("fs")>("fs");
+    for (const name of ["all", "recent", "favorites", "shared", "folder", "trash", "search", "nothing-selected"]) {
+      for (const theme of ["light", "dark"]) {
+        const p = `public/illustrations/${theme}/empty-${name}-1024.png`;
+        expect(fs.existsSync(p), p).toBe(true);
+      }
+    }
     for (const name of ["all", "recent", "favorites", "shared", "folder", "trash", "search"]) {
       for (const theme of ["light", "dark"]) {
         const p = `public/illustrations/${theme}/empty-${name}-384.png`;
-        expect(fs.existsSync(p), p).toBe(true);
+        expect(fs.existsSync(p), `the retired render must be gone: ${p}`).toBe(false);
       }
     }
   });

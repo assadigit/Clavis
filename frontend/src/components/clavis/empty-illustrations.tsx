@@ -6,11 +6,18 @@
  * Favorites, the two keys for Shared, the folder for an open empty
  * folder, the bin for Trash, the magnifier for a queried no-results.
  *
- * The set lives in frontend/public/illustrations/{light,dark}/ as
- * empty-<name>-384.png (the pre-scaled 384 px renders — the seats
- * display at 96-160 CSS px, so 384 covers every Windows DPI without
- * decoding the 1024 px masters; the masters stay archived in
- * docs/assets/artist/ for any future large seat).
+ * The 2026-12-26 enlargement round (the owner's 2.5-3x directive —
+ * DECISIONS §181): every list seat grows from the 96 px SVG footprint
+ * to 264 px (2.75x, mid-range of the directive) and the welcome vault
+ * from 128 to 352 px — so the set now serves the 1024 px masters
+ * (empty-<name>-1024.png) instead of the 384 px renders: a 264 px seat
+ * on a 2x-DPI screen asks 528 device px of the art, past the 384
+ * renders' ceiling (the §179 "future large seat" clause, now fired).
+ * The same round swaps in the artist's two corrected artworks — the
+ * vault (the malformed lock/key rendering fixed) and the two-keys
+ * glass composition (the premium glassy pass) — and adds a NEW seat:
+ * the right detail panel's no-selection hero above "Nothing selected"
+ * (replacing that panel's small Key glyph).
  *
  * THEME: the light/ or dark/ variant is chosen by the app's OWN theme
  * state — the html.solid class applyTheme() toggles (Settings →
@@ -23,25 +30,28 @@
  * carries the same words for everyone.
  */
 
-/** The seven empty-state seats and their art — the UI-state → filename
- * mapping (the commission's inventory, one name per PNG stem). */
+/** The eight empty-state seats and their art — the UI-state → filename
+ * mapping (the commission's inventory + the right-panel hero, one
+ * name per PNG stem). */
 export type EmptyIllustrationName =
-  | "all" // the empty vault — the liveCount === 0 welcome
+  | "all" // the empty vault — the liveCount === 0 welcome (the corrected rendering)
   | "recent" // the unstarted clock
   | "favorites" // the unlit star
-  | "shared" // the two keys apart
+  | "shared" // the two keys apart (the premium glass pass)
   | "folder" // the waiting folder (the tree's open-folder empty)
   | "trash" // the resting bin
-  | "search"; // the honest magnifier (any queried no-results)
+  | "search" // the honest magnifier (any queried no-results)
+  | "nothing-selected"; // the right detail panel's no-selection hero
 
-/** The shared frame: a square slot (default 96 — the exact footprint
- * the Round 8 SVGs sat in, so list spacing is untouched), both theme
+/** The shared frame: a square slot (default 264 — the 2026-12-26
+ * enlargement round's 2.75x step from the Round 8 SVGs' 96 px
+ * footprint, the owner's 2.5-3x directive's mid-range), both theme
  * variants mounted, object-fit: contain keeping the square art whole.
  * No background plate, no filter, no tint, no opacity — the brief's
  * rule: the material highlights must stay as drawn. */
 export function EmptyIllustration({
   name,
-  px = 96,
+  px = 264,
 }: {
   name: EmptyIllustrationName;
   /** The CSS-px display size; the numeric style value keeps the token
@@ -52,7 +62,7 @@ export function EmptyIllustration({
     <span className="clavis-empty-art" style={{ width: px, height: px, flexShrink: 0 }}>
       <img
         className="clavis-empty-art-img clavis-empty-art-light"
-        src={`/illustrations/light/empty-${name}-384.png`}
+        src={`/illustrations/light/empty-${name}-1024.png`}
         alt=""
         aria-hidden="true"
         draggable={false}
@@ -60,7 +70,7 @@ export function EmptyIllustration({
       />
       <img
         className="clavis-empty-art-img clavis-empty-art-dark"
-        src={`/illustrations/dark/empty-${name}-384.png`}
+        src={`/illustrations/dark/empty-${name}-1024.png`}
         alt=""
         aria-hidden="true"
         draggable={false}

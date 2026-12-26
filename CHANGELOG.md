@@ -1,3 +1,15 @@
+# The empty-state upgrade — the enlargement (2.75×), the three replacement artworks, the right-panel hero
+
+## 2026-12-26 (later the same day) — the owner's ggg.png/hhh.png follow-up round
+
+- **Every empty-state illustration sits 2.75× larger** (the owner's 2.5–3× directive, mid-range): the list seats 96 → **264 px**, the first-run welcome vault 128 → **352 px**. The star, clock, keys, bin and magnifier all read large and prominent now.
+- **The right detail panel's no-selection state gains its OWN artwork** — the pack's glass/acrylic two-pane hero (180 px) above "Nothing selected"; the little Key glyph retires. Heading, helper text and the two buttons untouched.
+- **The artist's three replacement artworks wire in**: the corrected vault (the malformed lock/key rendering fixed) takes the welcome seat; the premium glass two-keys takes the Shared view; the hero takes the right panel — each in light + dark, theme-STATE selected as before.
+- **The asset set switches to the 1024 px masters** (`empty-<name>-1024.png`, sixteen files): the enlarged seats at 2× DPI ask 528–704 device px, past the 384 renders' ceiling — §179's own "future large seat" clause, now fired. The exe grows ~6 MB net; the retired 384 renders delete.
+- **Everything else stays the §179 contract**: theme STATE picks the art (both variants mount, `html.solid` shows one — never a surface sniff); no plate/filter/tint/blend/opacity; `object-fit: contain`; decorative a11y; the seats' words, layout and spacing untouched.
+- **Verified**: the pack positively identified against the tree before wiring; 14 in-situ captures at the new sizes both themes (VLM-passed, `docs/assets/2026-12-26-eu-*`); the 32-cell multi-hue gate (dark canvas + neutral charcoal + two light surfaces) with objective metrics; both variants mount + the `-1024` mapping + a11y pinned by test. Honest finds recorded (§181): the clock/star palest on light (in situ pass); the hero's dark variant dimmest on the unused charcoal hue.
+- Gates on the final tree: tsc+vite, vitest **773/773**, token lint, contrast 61/61 (the Go gates in CI — no Go logic touched).
+
 # The illustration commission lands — the seven empty states gain the artist's brand set
 
 ## 2026-12-26 — the pack wired into the manager (the round closed and FLEW as v1.49.0 the same day)

@@ -742,8 +742,10 @@ export function EntryList({
           {/* The 2026-12-26 artist commission: the empty vault's welcome
               seat — the stately-key-in-vault illustration replaces the old
               Key glyph (the brief's IL-01, the first-run promise). The
-              title, hint and buttons are untouched below it. */}
-          <EmptyIllustration name="all" px={128} />
+              enlargement round (§181) rides the owner's 2.5-3x directive:
+              128 → 352 px on the corrected rendering (the 1024 px master).
+              The title, hint and buttons are untouched below it. */}
+          <EmptyIllustration name="all" px={352} />
           <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>
             {t.welcome.listTitle}
           </p>
