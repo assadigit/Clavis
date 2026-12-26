@@ -205,10 +205,6 @@ export const fa: Strings = {
     /* UX Round 4 S4 (U46): دکمهٔ کپیِ هر فیلد سفارشی — ضربهٔ ✓ ردیف‌ها. */
     copyFieldValueAria: (name) => `کپی مقدار ${name}`,
     copiedFieldValueAria: (name) => `مقدار ${name} کپی شد`,
-    /* UX Round 4 S4 (U48): دکمهٔ کپی کنار عنوان آیتم، در هر دو ویرایشگر. */
-    copyNameTitle: "کپی نام",
-    copyNameAria: (name) => `کپی ${name}`,
-    copiedNameAria: (name) => `${name} کپی شد`,
     visibility: "دید مقدار در برنامه",
     visibilityMasked: "پوشانده",
     visibilityMaskedNote: "قوانین امروز (نقطه‌ها)",
@@ -220,10 +216,9 @@ export const fa: Strings = {
     visibilityHintFull: "مقدار در فهرست‌ها، پاپ‌آپ و ردیف‌های عضو همان‌گونه که هست دیده می‌شود — انتخاب صریح شما.",
     nameRequired: "نخست به آیتم یک نام بدهید.",
     loadFailed: "دوباره بازش کنید — این آیتم بارگذاری نشد.",
-    fullEditor: "ویرایشگر کامل",
+    /* دور پانزدهم: سربرگ با قلمِ (Pen) بدون برچسب باز می‌شود؛ کلیدهای
+     * برچسب‌دار مردود شدند و واژه‌های عنوان روی fullEditorTitle ماند. */
     fullEditorTitle: "باز کردن ویرایشگر کامل — همهٔ فیلدها، جای بیشتر",
-    /* U2 (دور دوم رابط کاربری): دکمهٔ برچسب‌دار سربرگ. */
-    fullscreenEdit: "ویرایش تمام‌صفحه",
     copyTitle: "کپی مقدار",
     duplicate: "تکثیر",
     duplicateTitle: "تکثیر آیتم",

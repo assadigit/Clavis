@@ -38,11 +38,10 @@ import {
   FileJson,
   FileText,
   Link2,
-  Maximize2,
   MoreHorizontal,
+  Pencil,
   Plus,
   Star,
-  Sticker,
   StickyNote,
   Trash2,
   X,
@@ -57,7 +56,7 @@ import { EntryTile, Ix } from "./icons";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
 import { NoteField } from "./editors/note-field";
-import { EntryIconPicker, EntryIconPickerTrigger } from "./editors/entry-icon-picker";
+import { EntryIconPicker } from "./editors/entry-icon-picker";
 import { InlineTitle } from "./editors/inline-title";
 import { CopyTextButton } from "./editors/copy-text-button";
 import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
@@ -927,14 +926,29 @@ export function ItemEditor(props: ItemEditorProps) {
    *  fill is superseded. */
   const editItemActions = mode === "edit" && item ? (
     <>
-      {/* UX Round 14 (A8, 8.png — the ⋯'s relocation to the TOP heading):
-          the cluster rides A1/A2's shape language — the Copy at the grown
-          36px box + the pale --shadow-action elevation, the ⋯ trigger
-          square-bordered with the same elevation (the owner's named
-          shadow seats). The menu's items are unchanged (Duplicate, the
-          three exports, Delete — the S7 order verbatim). */}
+      {/* UX Round 15 (the owner's ghj.png report): the cluster reads
+          [Copy][Pen][⋯] at the heading's right end. The Copy keeps the
+          pale --shadow-action elevation — the ONE shadowed button left in
+          the app (the owner's drawn square); the ⋯ trigger went flat with
+          the round's shadow sweep. */}
       <Btn variant="glass" icon={Copy} onClick={() => void copyItem()} title={t.editorFields.copyTitle} disabled={readOnly} className="clavis-btn-icon clavis-action-shadow" style={{ padding: "var(--space-2)", minWidth: "var(--btn-min-h)", minHeight: "var(--btn-min-h)" }} />
-      <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon clavis-action-shadow" triggerStyle={{ padding: "var(--space-2)", minWidth: "var(--btn-min-h)", minHeight: "var(--btn-min-h)" }} disabled={readOnly}>
+      {/* UX Round 15: the fullscreen-edit launch is the icon-only Pen —
+          the retired labeled "Fullscreen edit" pill (the owner's ask:
+          "change the button from full-screen edit to an icon like Pen").
+          Same verb, same title words; the footer's own launch retired —
+          ONE launch, ONE home (the heading). */}
+      {variant === "inline" && onOpenFullEditor ? (
+        <Btn
+          variant="glass"
+          icon={Pencil}
+          onClick={onOpenFullEditor}
+          title={t.editorFields.fullEditorTitle}
+          ariaLabel={t.editorFields.fullEditorTitle}
+          className="clavis-btn-icon"
+          style={{ padding: "var(--space-2)", minWidth: "var(--btn-min-h)", minHeight: "var(--btn-min-h)" }}
+        />
+      ) : null}
+      <Menu triggerIcon={MoreHorizontal} triggerTitle={t.editorFields.moreActions} align="end" triggerVariant="glass" triggerClassName="clavis-btn-icon" triggerStyle={{ padding: "var(--space-2)", minWidth: "var(--btn-min-h)", minHeight: "var(--btn-min-h)" }} disabled={readOnly}>
         <MenuItem
           icon={CopyPlus}
           label={t.editorFields.duplicateTitle}
@@ -957,6 +971,18 @@ export function ItemEditor(props: ItemEditorProps) {
         <MenuItem icon={Trash2} label={t.editorFields.deleteItem} danger onClick={onDeleteClick} disabled={readOnly} />
       </Menu>
     </>
+  ) : variant === "inline" && onOpenFullEditor ? (
+    /* The CREATE form's heading carries the Pen alone (no Copy/⋯ — there
+       is nothing to copy, duplicate, export or delete yet). */
+    <Btn
+      variant="glass"
+      icon={Pencil}
+      onClick={onOpenFullEditor}
+      title={t.editorFields.fullEditorTitle}
+      ariaLabel={t.editorFields.fullEditorTitle}
+      className="clavis-btn-icon"
+      style={{ padding: "var(--space-2)", minWidth: "var(--btn-min-h)", minHeight: "var(--btn-min-h)" }}
+    />
   ) : null;
   /* §161 (2026-12-22, the owner's ask) supersedes U30's INLINE shape: in
    *  the item detail panel's bottom bar the Save CTA sits at the shared
@@ -1004,17 +1030,14 @@ export function ItemEditor(props: ItemEditorProps) {
         ) : null}
         {mode === "create" ? <Btn variant="ghost" label={t.common.cancel} onClick={onCancelCreate} /> : null}
       </div>
-      {variant === "inline" && onOpenFullEditor ? (
-        <div className="flex flex-1 flex-nowrap items-center justify-end" style={{ gap: "var(--space-2)" }}>
-          <Btn
-            variant="glass"
-            icon={Maximize2}
-            label={t.editorFields.fullEditor}
-            title={t.editorFields.fullEditorTitle}
-            onClick={onOpenFullEditor}
-          />
-        </div>
-      ) : null}
+      {/* UX Round 15 (the owner's ghj.png report): the footer's own
+          "Full editor" launch RETIRES — the heading's icon-only Pen is the
+          ONE launch affordance (one verb, one home; the labeled footer
+          button was the second seat of the same action, the same "two
+          copy buttons" smell the round removes). The footer keeps only
+          Save/Saved (inline, §161's 36px rhythm) + the create form's
+          Cancel; the MODAL shell's pinned footer keeps its own right-side
+          gap handling below. */}
     </>
   );
 
@@ -1142,28 +1165,33 @@ export function ItemEditor(props: ItemEditorProps) {
           ariaLabel={mode === "create" ? t.editorFields.newItem : t.editorFields.editItem(draft.name)}
           title={
             <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
-              <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} iconName={draft.iconName} />
+              {/* UX Round 15 (the owner's ask): the tile IS the picker
+                  trigger — click the avatar to open the emoji/icon picker
+                  (the retired Sticker trigger died; the same hint words
+                  ride the tile's title). */}
+              <EntryTile
+                kind="item"
+                isSecret={effectiveSecret}
+                icon={draft.icon}
+                iconName={draft.iconName}
+                asButton={
+                  readOnly
+                    ? undefined
+                    : {
+                        onClick: () => setIconPickerOpen((v) => !v),
+                        ariaLabel: t.editorFields.icon,
+                        title: t.editorFields.iconPickHint,
+                      }
+                }
+              />
               <span className="truncate" dir="auto">
                 {mode === "create" ? (draft.name.trim() === "" ? t.editorFields.newItem : draft.name) : draft.name}
               </span>
-              {/* UX Round 4 S4 (U48): the modal header's own copy button —
-                  the same affordance the inline header carries, copying the
-                  draft name through the one verb. */}
-              {mode === "edit" ? (
-                <CopyTextButton
-                  call={call}
-                  text={draft.name}
-                  secret={false}
-                  label={t.editorFields.copyNameAria(draft.name)}
-                  copiedLabel={t.editorFields.copiedNameAria(draft.name)}
-                  title={t.editorFields.copyNameTitle}
-                  disabled={readOnly}
-                  className="clavis-action-shadow"
-                />
-              ) : null}
               {/* UX Round 14 (A8): the modal's own heading seat — the same
                   Copy + ⋯ cluster the inline heading carries, at the title
-                  row's end (before the shell's close ×). */}
+                  row's end (before the shell's close ×). UX Round 15: the
+                  U48 name-copy twin that sat here DIED (the owner's "two
+                  copy buttons" — one copy affordance, the cluster's own). */}
               {editItemActions}
             </span>
           }
@@ -1171,17 +1199,10 @@ export function ItemEditor(props: ItemEditorProps) {
         >
           <div className="flex flex-col" style={{ gap: "var(--space-4)" }} onKeyDown={handleKeyDown}>
             <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
-              {/* UX Round 5 (U53): the ONE icon trigger — the retired Smile +
-                  Shapes pair collapsed into it; the panel below carries the
-                  Emoji|Icon choice first, then the chosen grid. */}
-              <EntryIconPickerTrigger
-                onClick={() => setIconPickerOpen((v) => !v)}
-                ariaLabel={t.editorFields.icon}
-                title={t.editorFields.iconPickHint}
-                disabled={readOnly}
-              >
-                <Ix icon={Sticker} size="md" />
-              </EntryIconPickerTrigger>
+              {/* UX Round 15 (the owner's ask): the picker's trigger is the
+                  TITLE ROW's avatar tile now — the retired 34px Sticker
+                  trigger died. This row keeps the OPEN panel (when the
+                  tile was clicked) and the Favorites star. */}
               {iconPickerOpen ? (
                 <div className="flex flex-1 flex-col" style={{ gap: "var(--space-2)" }}>
                   <EntryIconPicker
@@ -1266,20 +1287,27 @@ export function ItemEditor(props: ItemEditorProps) {
     >
       <header className="flex flex-col" style={{ gap: "var(--space-2)" }}>
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
-          <EntryTile kind="item" isSecret={effectiveSecret} icon={draft.icon} iconName={draft.iconName} lg />
-          {/* UX Round 5 (U53): the ONE icon trigger — the retired Smile +
-              Shapes pair collapsed into it (one trigger, one panel; the
-              Emoji|Icon choice rides the panel's top). The S8 ring-clearance
-              margin rides on (the title's full-width focus ring keeps its
-              3px breathing room). */}
-          <EntryIconPickerTrigger
-            onClick={() => setIconPickerOpen((v) => !v)}
-            ariaLabel={t.editorFields.icon}
-            title={t.editorFields.iconPickHint}
-            disabled={readOnly}
-          >
-            <Ix icon={Sticker} size="md" />
-          </EntryIconPickerTrigger>
+          {/* UX Round 15 (the owner's ask: "if user clicked on avatar, they
+              can reach and access to emoji/icon picker"): the 48px tile IS
+              the picker's trigger — the retired 34px Sticker trigger died.
+              The strong border keeps A2's prominence step; the round-14
+              action elevation went flat with the shadow sweep. */}
+          <EntryTile
+            kind="item"
+            isSecret={effectiveSecret}
+            icon={draft.icon}
+            iconName={draft.iconName}
+            lg
+            asButton={
+              readOnly
+                ? undefined
+                : {
+                    onClick: () => setIconPickerOpen((v) => !v),
+                    ariaLabel: t.editorFields.icon,
+                    title: t.editorFields.iconPickHint,
+                  }
+            }
+          />
           {/* S6 (MASTER-SPEC "Detail sidebar: quick-view/quick-edit"): the
               displayed title is click-to-edit — a quiet button in the same
               box (Enter commits into the draft, Escape cancels, an outside
@@ -1296,55 +1324,12 @@ export function ItemEditor(props: ItemEditorProps) {
             renameHint={t.common.rename}
             requiredError={t.editorFields.nameRequired}
           />
-          {/* UX Round 4 S4 (U48): the heading's copy button — directly after
-              the title, in BOTH editor variants (the modal's header below
-              carries its own). It copies the item's NAME via the U46 verb
-              (a name is never secret-class) with the row-copy ✓ beat; the
-              footer's value Copy and the row copy keep their own homes —
-              three affordances, three labels. Edit mode only: a create
-              form's heading is the static "New item", not an item's name
-              (DECISIONS §155). */}
-          {mode === "edit" ? (
-            <CopyTextButton
-              call={call}
-              text={draft.name}
-              secret={false}
-              label={t.editorFields.copyNameAria(draft.name)}
-              copiedLabel={t.editorFields.copiedNameAria(draft.name)}
-              title={t.editorFields.copyNameTitle}
-              disabled={readOnly}
-              className="clavis-action-shadow"
-            />
-          ) : null}
-          {/* v1.12.0 (§53): the always-visible launch affordance — long
-              values push the footer's "Full editor" button below the fold,
-              so the header carries one too. v1.30.1 (§130): the create form
-              carries it as well. U2 (UX Round 2, S1): the header affordance
-              is now a LABELED glass button ("Fullscreen edit" + Maximize2)
-              — the owner found the bare double-arrow unclear; the row hover
-              affordance stays icon-only (rows are tight). */}
-          {variant === "inline" && onOpenFullEditor ? (
-            <Btn
-              variant="glass"
-              icon={Maximize2}
-              label={t.editorFields.fullscreenEdit}
-              onClick={onOpenFullEditor}
-              title={t.editorFields.fullEditorTitle}
-              /* S8: the ring-clearance margin — the title input's 3px focus
-                 halo was 9px from this button (the S6 VLM's "tight, not
-                 overlapping" note); +4px makes 13px.
-                 UX Round 4 S4 (U48): flexShrink 0 is RETIRED — the U46
-                 copy button joined the row and the header's own budget
-                 must yield somewhere; this button is the row's only
-                 proportional shrinker beside the title now (minWidth 0 +
-                 the .clavis-btn-label ellipsis guard = the U36 spec's own
-                 narrow-row fallback shape: the label ellipsizes, the
-                 glyph keeps its box). The default 360px detail column
-                 shows "Fullscreen…" + a real title; wide columns read the
-                 full label byte-identically. */
-              style={{ minWidth: 0, marginInlineStart: "var(--space-1)" }}
-            />
-          ) : null}
+          {/* UX Round 15 (ghj.png — the owner's ask): the U48 heading
+              name-copy DIED — the row's ONE copy affordance is the
+              cluster's value Copy at the right end (the owner drew its
+              square). The v1.12.0 labeled "Fullscreen edit" launch died
+              with it: the cluster's icon-only Pen (inside editItemActions)
+              is the one launch. */}
           {/* UX Round 5 (U56, the owner's ask): the Favorites star at the
               header's RIGHT corner — the retired "Add to favorites" toggle's
               verb as one glyph (the row-list star's own shape: role=switch,

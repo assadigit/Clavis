@@ -517,16 +517,14 @@ html.clavis-root body {
 .clavis-icon-tile[data-lg="true"] {
   width: calc(var(--space-4) + var(--space-4) + var(--space-4));
   height: calc(var(--space-4) + var(--space-4) + var(--space-4));
-  /* UX Round 14 (A2, 2.png — the avatar twins): the heading's MAIN avatar
-     is the prominent one — the stronger border line (the color step; the
-     spec's 1.5px width quantizes to 1px in Chromium, so the color is the
-     honest lever) + the pale action elevation make it read as the
-     identity while its editor (the picker trigger, now square at the
-     34px tier beside it) reads as the quiet pencil. The ROW-level tiles
-     keep the 1px flat hairline (rows stay compact; prominence is a
-     heading-only concept). */
+  /* UX Round 14 (A2, 2.png): the heading's MAIN avatar is the prominent
+     one — the stronger border line (the color step; the spec's 1.5px
+     width quantizes to 1px in Chromium, so the color is the honest
+     lever) makes it read as the identity. UX Round 15 (the owner's
+     shadow sweep): A2's pale --shadow-action elevation DIED — the ONE
+     shadowed button left in the app is the heading cluster's Copy (the
+     owner's drawn square); the tile is flat like every other tile. */
   border-color: var(--glass-border-strong);
-  box-shadow: var(--shadow-action);
 }
 /* §128 W5: the picked emoji (§88) inside the tile — sized to the tile's
    square, the header's lg tile a notch bigger. */

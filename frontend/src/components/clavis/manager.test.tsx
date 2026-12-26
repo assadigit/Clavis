@@ -228,7 +228,8 @@ describe("Manager smoke", () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { call } = setup({ kind: "item", id: "fake-item-1" });
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    await user.click(screen.getByRole("button", { name: "Full editor" }));
+    /* UX Round 15: the launch is the header cluster's icon-only Pen. */
+    await user.click(screen.getByTitle("Open the full editor — every field, more room"));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.getAttribute("aria-label")).toBe("Edit item FAKE GitHub token");
     /* UX Round 3 S1 (U22): no Key editing affordance in the full editor. */

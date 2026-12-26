@@ -18,7 +18,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, Layers, MoreHorizontal, Plus, Star, Sticker, Trash2 } from "lucide-react";
+import { Check, ClipboardPaste, Copy, FileJson, FileText, FilePlus2, KeyRound, Layers, MoreHorizontal, Plus, Star, Trash2 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
 import { parseCredentialBlock } from "@/lib/clavis/dotenv";
@@ -28,7 +28,7 @@ import { isDocumentGroup } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
 import { allTags, formatDateTime, formatSavedStamp, groupMemberKeys, sharedCountMap } from "./derive";
 import { DocumentPanel } from "./group-editor/document-panel";
-import { EntryIconPicker, EntryIconPickerTrigger } from "./editors/entry-icon-picker";
+import { EntryIconPicker } from "./editors/entry-icon-picker";
 import { useInlineEditGuard, type InlineEditGuard } from "./editors/inline-guard";
 import { InlineTitle } from "./editors/inline-title";
 import { GroupMemberRow } from "./group-editor/group-member-row";
@@ -387,18 +387,26 @@ export function GroupEditor(props: GroupEditorProps) {
       onKeyDown={handleKeyDown}
     >
       <header className="flex items-center" style={{ gap: "var(--space-3)" }}>
-        <EntryTile kind="group" isSecret={false} icon={draft.icon} iconName={draft.iconName} lg />
-        {/* UX Round 5 (U53): the ONE icon trigger — the retired Smile +
-            Shapes pair collapsed into it; the panel below carries the
-            Emoji|Icon choice first, then the chosen grid. */}
-        <EntryIconPickerTrigger
-          onClick={() => setIconPickerOpen((v) => !v)}
-          ariaLabel={t.editorFields.icon}
-          title={t.editorFields.iconPickHint}
-          disabled={readOnly}
-        >
-          <Ix icon={Sticker} size="md" />
-        </EntryIconPickerTrigger>
+        {/* UX Round 15 (the owner's ask, mirrored from the item editor's
+            heading): the tile IS the picker's trigger — the retired 34px
+            Sticker trigger died; the panel below opens on the tile's
+            click, same hint words on its title. */}
+        <EntryTile
+          kind="group"
+          isSecret={false}
+          icon={draft.icon}
+          iconName={draft.iconName}
+          lg
+          asButton={
+            readOnly
+              ? undefined
+              : {
+                  onClick: () => setIconPickerOpen((v) => !v),
+                  ariaLabel: t.editorFields.icon,
+                  title: t.editorFields.iconPickHint,
+                }
+          }
+        />
         {/* S7 (the S6-scoped decision the last session left here): the
             group/document sidebar title adopts editors/inline-title.tsx —
             the SAME click-to-edit affordance the item sidebar has (one

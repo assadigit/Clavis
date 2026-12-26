@@ -231,14 +231,13 @@ describe("ItemEditor full-modal variant (v1.12.0)", () => {
       />,
     );
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    /* Two launch affordances: the header's always-visible expand button
-       (long values push the footer below the fold) and the footer's
-       labeled button. */
-    /* U2 (UX Round 2 S1): the header affordance is now the LABELED glass
-   button ("Fullscreen edit"); the icon-only name is gone. */
-    await user.click(screen.getByRole("button", { name: "Fullscreen edit" }));
+    /* UX Round 15 (ghj.png): ONE launch affordance — the header cluster's
+       icon-only Pen (the labeled U2 button and the footer's own launch
+       both retired; the tooltip carries the words). */
+    const pen = screen.getByTitle("Open the full editor — every field, more room");
+    await user.click(pen);
     expect(onOpenFullEditor).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: "Full editor" }));
+    await user.click(pen);
     expect(onOpenFullEditor).toHaveBeenCalledTimes(2);
   });
 
@@ -684,16 +683,19 @@ describe("Item editor — §129 polish (R1b/R2/R3)", () => {
     const header = copy.closest("header");
     expect(header).not.toBeNull();
     expect(header!.contains(menu)).toBe(true);
-    /* The footer keeps ONLY the Save/Saved line + the Full editor launch
-       (the ⋯'s verbs — Duplicate, the exports, Delete — moved with the
-       menu; the footer carries none of them). */
+    /* UX Round 15 (ghj.png): the footer keeps ONLY the Save/Saved line —
+       the fullscreen launch is the header cluster's icon-only Pen now
+       (one verb, one home; the footer's own labeled button retired). */
     const footer = copy.closest("footer");
     expect(footer).toBeNull();
-    const fullEditor = screen.getByRole("button", { name: currentStrings().editorFields.fullEditor });
-    const footerBar = fullEditor.closest("footer");
+    const pen = screen.getByTitle(currentStrings().editorFields.fullEditorTitle);
+    expect(header!.contains(pen)).toBe(true);
+    expect(pen.closest("footer")).toBeNull();
+    const footerBar = document.querySelector("footer");
     expect(footerBar).not.toBeNull();
     expect(footerBar!.className).not.toContain("flex-wrap");
     expect(footerBar!.contains(menu)).toBe(false);
+    expect(footerBar!.contains(pen)).toBe(false);
     expect(screen.queryByTitle(currentStrings().editorFields.duplicateTitle)).not.toBe(footerBar);
   });
 });
@@ -814,12 +816,11 @@ describe("Item editor — §130 (the owner's two-bug round)", () => {
     const { rerender } = render(
       <ItemEditor mode="create" state={state()} call={call} readOnly={false} onDone={vi.fn()} onSelectEntry={vi.fn()} deleteEntry={vi.fn()} onCancelCreate={vi.fn()} onOpenFullEditor={onOpenFullEditor} />,
     );
-    /* Inline create: the header expand + the footer's labeled launch. */
-    /* U2: the labeled header button now. */
-    const expand = screen.getByRole("button", { name: currentStrings().editorFields.fullscreenEdit });
-    expect(expand).toBeTruthy();
-    expect(screen.getByRole("button", { name: currentStrings().editorFields.fullEditor })).toBeTruthy();
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(expand);
+    /* Inline create: the header's icon-only Pen launch (UX Round 15 —
+        the labeled U2 button and the footer's own launch both retired). */
+    const pen = screen.getByTitle(currentStrings().editorFields.fullEditorTitle);
+    expect(pen.closest("header")).not.toBeNull();
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(pen);
     expect(onOpenFullEditor).toHaveBeenCalledTimes(1);
 
     /* The manager flips the variant on the same instance — mounted as the

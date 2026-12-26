@@ -266,59 +266,46 @@ describe("U46 — a copy button per custom field (the copyText verb)", () => {
   });
 });
 
-describe("U48 — the heading's copy button", () => {
-  it("rides the inline header, calls the verb with the NAME (secret:false) + the ✓ beat", async () => {
-    const { call } = setup();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+describe("U48 — the heading's copy button (UX Round 15: the name-copy twin DIED)", () => {
+  it("the inline header carries NO name copy — the cluster's value Copy is the row's ONE copy affordance", async () => {
+    setup();
     await screen.findByRole("heading", { name: "FAKE GitHub token" });
-    const btn = screen.getByTitle(en.editorFields.copyNameTitle);
-    expect(btn.getAttribute("aria-label")).toBe(en.editorFields.copyNameAria("FAKE GitHub token"));
-    await user.click(btn);
-    await waitFor(() => {
-      expect(call).toHaveBeenCalledWith("copyText", { text: "FAKE GitHub token", secret: false });
-    });
-    await waitFor(() => {
-      expect(screen.getByTitle(en.editorFields.copyNameTitle).getAttribute("aria-label")).toBe(
-        en.editorFields.copiedNameAria("FAKE GitHub token"),
-      );
-    });
+    /* UX Round 15 (ghj.png — the owner's "two copy buttons, remove the one
+       next to the heading"): the U48 name-copy seat is GONE; the only
+       heading copy is the cluster's value Copy at the row's right end. */
+    expect(screen.queryByTitle("Copy name")).toBeNull();
+    const clusterCopy = screen.getByTitle(en.editorFields.copyTitle);
+    expect(clusterCopy.closest("header")).not.toBeNull();
   });
 
-  it("the header row's budget: the title carries a CONTENT flex basis and the Fullscreen button yields (the S4 capture finds, pinned)", async () => {
-    /* Two defects the S4 captures caught, both fixed this session:
-       (a) the S3 note-comment shipped UNBRACED — a bare slash-star comment
-           at JSX child position renders as literal TEXT (the source
-           comment painted inside the editor);
-       (b) the inline header at the DEFAULT 360px detail column squeezed
-           the title to ~25px (pre-existing), and U48's button would have
-           taken it to 0 — the budget now shares the squeeze between the
-           title's content basis and the Fullscreen label's yield. */
+  it("the header row's budget: the title keeps its CONTENT flex basis; the launch is the icon-only Pen (UX Round 15)", async () => {
+    /* The S4 capture find stays pinned (the title's content basis); U2's
+       labeled "Fullscreen edit" launch died with UX Round 15 — the header
+       launch is the cluster's icon-only Pen, its words live on the
+       tooltip alone. */
     setup();
     const heading = await screen.findByRole("heading", { name: "FAKE GitHub token" });
     expect(heading.style.flex).toBe("1 1 auto");
-    const fullscreen = screen.getByRole("button", { name: en.editorFields.fullscreenEdit });
-    expect(fullscreen.style.flexShrink).toBe("");
-    expect(fullscreen.style.minWidth).toBe("0px");
-    /* (a) the leak pin: no source-comment residue ever paints again. */
+    const pen = screen.getByTitle(en.editorFields.fullEditorTitle);
+    expect(pen.closest("header")).not.toBeNull();
+    /* icon-only: the launch words never paint as text. */
+    expect(pen.textContent).not.toContain("editor");
+    /* the leak pin: no source-comment residue ever paints again. */
     expect(document.body.textContent).not.toMatch(/\/\*\s*UX Round/);
     expect(document.body.textContent).not.toContain("guard rides the caller");
   });
 
-  it("rides the MODAL header's own title row (both variants, one affordance)", async () => {
-    const { call } = setup({ variant: "modal" });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it("the MODAL header's own title row carries the cluster — no name-copy twin there either (UX Round 15)", async () => {
+    setup({ variant: "modal" });
     await screen.findByRole("dialog");
-    const btn = screen.getByTitle(en.editorFields.copyNameTitle);
-    expect(btn.closest('[role="dialog"]')).not.toBeNull();
-    await user.click(btn);
-    await waitFor(() => {
-      expect(call).toHaveBeenCalledWith("copyText", { text: "FAKE GitHub token", secret: false });
-    });
+    expect(screen.queryByTitle("Copy name")).toBeNull();
+    const clusterCopy = screen.getByTitle(en.editorFields.copyTitle);
+    expect(clusterCopy.closest('[role="dialog"]')).not.toBeNull();
   });
 
   it("a create form renders NO heading copy (the heading is the static \"New item\" placeholder)", async () => {
     setup({ mode: "create" });
     await screen.findByRole("heading", { name: en.editorFields.newItem });
-    expect(screen.queryByTitle(en.editorFields.copyNameTitle)).toBeNull();
+    expect(screen.queryByTitle("Copy name")).toBeNull();
   });
 });

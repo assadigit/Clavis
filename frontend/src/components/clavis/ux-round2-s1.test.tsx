@@ -298,28 +298,29 @@ describe("S1 M4 (U1): the Value field's Plain/Rich toggle", () => {
   });
 });
 
-describe("S1 M5 (U2): the labeled Fullscreen edit button", () => {
-  it("the header affordance renders the labeled glass button; the row hover stays icon-only", async () => {
+describe("S1 M5 (U2 → UX Round 15): the launch is the header cluster's icon-only Pen", () => {
+  it("the header affordance is the icon-only Pen; the labeled shapes and the footer launch are gone", async () => {
     const editor = await read("src/components/clavis/item-editor.tsx");
-    /* The labeled glass button with the dictionary key + Maximize2. */
-    expect(editor).toMatch(/variant="glass"\s*\n\s*icon=\{Maximize2\}\s*\n\s*label=\{t\.editorFields\.fullscreenEdit\}/);
-    /* The pre-U2 icon-only header shape is gone from the editor. */
-    expect(editor).not.toMatch(/aria-label=\{t\.editorFields\.openFullEditorAria\}/);
-    /* Hotfix 2: the ROW affordance is RETIRED (the owner's ask — the
-       full-screen icon was redundant beside the row's own open); the
-       source carries neither the aria seat nor the glyph. */
+    /* The icon-only Pen rides the heading cluster; its words live on the
+       fullEditorTitle tooltip (ghj.png — the owner's ask). */
+    expect(editor).toMatch(/icon=\{Pencil\}/);
+    expect(editor).not.toMatch(/fullscreenEdit/);
+    expect(editor).not.toMatch(/Maximize2/);
+    /* Hotfix 2 stays: the ROW affordance is RETIRED. */
     const row = await read("src/components/clavis/entry-list/entry-list-row.tsx");
     expect(row).not.toMatch(/openFullAria/);
     expect(row).not.toMatch(/Maximize2/);
     /* CRLF self-proofs. */
-    expect(crlfProof(editor)).toMatch(/label=\{t\.editorFields\.fullscreenEdit\}/);
+    expect(crlfProof(editor)).not.toMatch(/label=\{t\.editorFields\.fullscreenEdit\}/);
     expect(crlfProof(row)).not.toMatch(/Maximize2/);
   });
 
-  it("the key exists in BOTH dictionaries (en + fa)", async () => {
+  it("the labeled keys left BOTH dictionaries (en + fa) with the round's sweep", async () => {
     const en = await read("src/lib/clavis/locales/en.ts");
     const fa = await read("src/lib/clavis/locales/fa.ts");
-    expect(en).toMatch(/fullscreenEdit: "Fullscreen edit",/);
-    expect(fa).toMatch(/fullscreenEdit: "ویرایش تمام‌صفحه",/);
+    expect(en).not.toMatch(/fullscreenEdit/);
+    expect(fa).not.toMatch(/fullscreenEdit/);
+    expect(en).toMatch(/fullEditorTitle: "Open the full editor — every field, more room",/);
+    expect(fa).toMatch(/fullEditorTitle: "باز کردن ویرایشگر کامل — همهٔ فیلدها، جای بیشتر",/);
   });
 });

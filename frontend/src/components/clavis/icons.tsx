@@ -141,6 +141,7 @@ export function EntryTile({
   iconName,
   lg,
   style,
+  asButton,
 }: {
   kind: "item" | "group";
   isSecret: boolean;
@@ -150,6 +151,17 @@ export function EntryTile({
   iconName?: string;
   lg?: boolean;
   style?: CSSProperties;
+  /** UX Round 15 (the owner's ask): the DETAIL heading's tile is the
+   *  icon/emoji picker's trigger itself — the retired 34px Sticker button
+   *  beside it died. Present → the SAME tile renders as a <button> (the
+   *  tile's own look, plus cursor + the focusable ring); absent → the
+   *  span every other seat renders, byte-identical. */
+  asButton?: {
+    onClick: () => void;
+    ariaLabel: string;
+    title: string;
+    disabled?: boolean;
+  };
 }) {
   /* The validation set is the ONLY render gate — a stray name never
      renders (it renders the next step in the chain instead). The brand
@@ -157,19 +169,38 @@ export function EntryTile({
      renders BrandGlyph inside the SAME bordered rounded-square tile. */
   const brandSlug = resolveBrandSlug(iconName);
   const glyph = resolveIconGlyph(iconName);
+  const dataLg = { "data-lg": lg ? ("true" as const) : undefined };
+  const glyphChain =
+    brandSlug !== undefined ? (
+      <BrandGlyph slug={brandSlug} size={lg ? "md" : "sm"} />
+    ) : glyph ? (
+      <Ix icon={glyph} size={lg ? "md" : "sm"} />
+    ) : icon ? (
+      <span className="clavis-icon-emoji" data-lg={lg ? "true" : undefined}>
+        {icon}
+      </span>
+    ) : (
+      <EntryTypeIcon kind={kind} isSecret={isSecret} size={lg ? "md" : "sm"} />
+    );
+  if (asButton) {
+    return (
+      <button
+        type="button"
+        className="clavis-icon-tile clavis-focusable"
+        {...dataLg}
+        onClick={asButton.onClick}
+        aria-label={asButton.ariaLabel}
+        title={asButton.title}
+        disabled={asButton.disabled}
+        style={{ ...style, cursor: "pointer" }}
+      >
+        {glyphChain}
+      </button>
+    );
+  }
   return (
-    <span className="clavis-icon-tile" data-lg={lg ? "true" : undefined} style={style}>
-      {brandSlug !== undefined ? (
-        <BrandGlyph slug={brandSlug} size={lg ? "md" : "sm"} />
-      ) : glyph ? (
-        <Ix icon={glyph} size={lg ? "md" : "sm"} />
-      ) : icon ? (
-        <span className="clavis-icon-emoji" data-lg={lg ? "true" : undefined}>
-          {icon}
-        </span>
-      ) : (
-        <EntryTypeIcon kind={kind} isSecret={isSecret} size={lg ? "md" : "sm"} />
-      )}
+    <span className="clavis-icon-tile" {...dataLg} style={style}>
+      {glyphChain}
     </span>
   );
 }

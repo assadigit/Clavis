@@ -452,10 +452,13 @@ const { digits } = useLocale();
           U14 (UX Round 2): the glyph reads ACCENT BLUE in both themes (the
           row's one colored action — grey read as disabled next to the
           accent star); the copied ✓ keeps its success-green beat and the
-          S5 quiet-at-idle treatment is untouched (§129 R5). */}
+          S5 quiet-at-idle treatment is untouched (§129 R5). UX Round 15
+          (the owner's shadow sweep): A1's --shadow-action elevation died
+          — the row stays flat (the ONE shadowed button in the app is the
+          detail heading cluster's Copy). */}
       <button
         type="button"
-        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon clavis-action-shadow"
+        className="clavis-btn clavis-btn-ghost clavis-focusable clavis-row-action clavis-btn-icon"
         aria-label={copied ? t.listRow.copiedAria(row.name) : row.kind === "group" ? t.listRow.copyAriaGroup(row.name) : t.listRow.copyAriaItem(row.name)}
         title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
@@ -466,9 +469,8 @@ const { digits } = useLocale();
              never grows the row; a 40-44px box would bleed into the
              neighbors — the spec's own "never exceed the row height"
              wins). The whole square is the hit target (padding grows,
-             not just the glyph), and the pale --shadow-action elevation
-             lifts it off the row's flat whisper. The ghost/bare siblings
-             (favorite, chevron) stay flat. */
+             not just the glyph). The ghost/bare siblings (favorite,
+             chevron) stay flat. */
           padding: "var(--space-2)",
           minWidth: "var(--btn-min-h)",
           minHeight: "var(--btn-min-h)",

@@ -265,12 +265,6 @@ export const en = {
      * falls back to the row number (removeField's own convention). */
     copyFieldValueAria: (name: string) => `Copy ${name} value`,
     copiedFieldValueAria: (name: string) => `Copied ${name} value`,
-    /* UX Round 4 S4 (U48): the heading's copy affordance — beside the
-     * click-to-edit title in both editor variants, copying the draft
-     * name (a name is never secret-class). */
-    copyNameTitle: "Copy name",
-    copyNameAria: (name: string) => `Copy ${name}`,
-    copiedNameAria: (name: string) => `Copied ${name}`,
     visibility: "Value visibility in the app",
     visibilityMasked: "Masked",
     visibilityMaskedNote: "Today's rules (dots)",
@@ -282,10 +276,11 @@ export const en = {
     visibilityHintFull: "The value shows as-is in lists, the popup and member rows — your explicit choice.",
     nameRequired: "Give the item a name first.",
     loadFailed: "Reopen the item — it could not be loaded.",
-    fullEditor: "Full editor",
+    /* UX Round 15: the heading's fullscreen launch is the icon-only Pen —
+     * the labeled key (U2) and the footer's own "Full editor" both died
+     * with it; the title words live on fullEditorTitle (the Pen's
+     * tooltip). */
     fullEditorTitle: "Open the full editor — every field, more room",
-    /* U2 (UX Round 2 S1): the header's labeled launch — "Fullscreen edit". */
-    fullscreenEdit: "Fullscreen edit",
     copyTitle: "Copy value",
     duplicate: "Duplicate",
     duplicateTitle: "Duplicate item",
