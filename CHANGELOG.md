@@ -1,3 +1,14 @@
+# D1 lands — the desktop semantic color system (the dark rework + the token contract)
+
+## 2026-12-27 — the design-system program's first change session
+
+- **The dark theme is re-pointed end-to-end** (frontend/src/design-tokens.css only — zero component changes): layered cool-slate surfaces with a restrained blue undertone (canvas `#0F141C` → panel `#1B232F` → raised `#252F3D`, well `#141B26`, the lines retuned), the dark blue now the #175DDC family's DEEP fills — the signature `#175DDC` itself on primary CTAs with white text, selected rows a deep blue `#1E3A65` with the brand-300 bar, a light family tint `#8FB6F5` as the accessible foreground — and the fluorescent `#6BF178` replaced by the restrained emerald (the dark Save CTAs and ON toggles now carry light's exact `#00873C`/`#00732F` greens with white text; small green text `#4CC98D`). Filled status CTAs (success + danger) now carry the same saturated fills with white on-text in both themes.
+- **The light theme is byte-identical** (two stale contrast comments corrected only) — `#175DDC`, the §161 greens, every light value untouched.
+- **The semantic token contract is documented and planted** as an alias layer over the legacy names (brand / surface / text / border / status / control / state families) — zero renames, zero consumer churn; D3's rollout migrates seats onto it. The record: docs/design-system/d1-token-contract.md.
+- **The contrast gate grew 61 → 81 pairs** (the D0-audit coverage gaps closed: the member well, the faded editor fill both themes, the raised surface, plus the subtle status trio both themes) — every D1 surface gated from birth, nothing loosened. All 81 pass WCAG AA.
+- **Gates:** token lint clean, contrast **81/81**, string lint clean, vitest **783/783** (773 + 10 new D1 pins; six BW-era value pins re-pinned to the documented D1 values), build clean. 16 both-theme harness captures at the D0 baseline's dimensions (docs/assets/2026-12-27-d1-*), pixel-verified (dominants = the new tokens; the retired values own no region; light nearly identical to baseline) + a VLM spot review: dark mode reads "cool slate, not charcoal, no navy", the Save CTA "dramatically calmer" than the old neon, the light theme visually unchanged.
+- **No spacing work, no component redesign, no mobile work** — D1's scope held; D2 (entry-list spacing) is next. DECISIONS §186 carries the calls.
+
 # The design-system program opens — D0 Desktop Current-State Audit
 
 ## 2026-12-26 (night) — investigation session, nothing user-facing changes

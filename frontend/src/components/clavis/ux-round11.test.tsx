@@ -222,7 +222,9 @@ describe("Round 11 — the content editors' faint-blue frame", () => {
   it("the rich area + the plain frame class ride the ONE --editor-border token, both themes", async () => {
     const tokens = await read("src/design-tokens.css");
     expect(tokens).toMatch(/--editor-border: #CFDFF7;/);
-    expect(tokens).toMatch(/--editor-border: #354262;/);
+    /* D1 (2026-12-27): the dark frame re-tuned with the slate ramp
+       (#31405F — still the one blue-tinted frame token). */
+    expect(tokens).toMatch(/--editor-border: #31405F;/);
     const css = await read("src/globals.css");
     for (const t of [css, crlfProof(css)] as const) {
       expect(t).toMatch(/border: 1px solid var\(--editor-border\)/);

@@ -83,10 +83,14 @@ describe("U26 — the pastel active token family (source-pinned, CRLF-proof)", (
        the file's comments mention html.solid without one. */
     const solid = tokens.split("html.solid {")[1] ?? "";
     for (const t of [solid, crlfProof(solid)] as const) {
-      expect(t).toMatch(/--color-active-soft: #2E4266;/);
-      expect(t).toMatch(/--color-active-soft-strong: #3A5180;/);
-      expect(t).toMatch(/--text-on-active: #C9DDFB;/);
-      expect(t).toMatch(/--text-on-active-strong: #D3E2FC;/);
+      /* D1 (2026-12-27): the ON-chip family re-pointed to the DEEP
+         brand-blue family — #24457C resting / #2C4F8C hover with the pale
+         family-blue text pair (7.2:1 / 6.6:1); the desaturated-navy
+         #2E4266/#3A5180 + #C9DDFB/#D3E2FC retired. */
+      expect(t).toMatch(/--color-active-soft: #24457C;/);
+      expect(t).toMatch(/--color-active-soft-strong: #2C4F8C;/);
+      expect(t).toMatch(/--text-on-active: #D3E2FC;/);
+      expect(t).toMatch(/--text-on-active-strong: #DDE9FF;/);
       expect(t).toMatch(/--color-active-icon: #79A1E9;/);
     }
   });

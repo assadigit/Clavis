@@ -109,8 +109,10 @@ describe("U6 — the token wiring (source-pinned, jsdom-safe the §138 way)", ()
       expect(s).not.toMatch(/--glass-bg:\s*#FFFFFF;/);
       /* The canvas stays the pre-round value (the pair sits on it). */
       expect(s).toMatch(/--backdrop-base:\s*#F3F6F9;/);
-      /* The dark theme's surface token keeps the dark panel value. */
-      expect(s).toMatch(/--surface-card:\s*#202733;/);
+      /* The dark theme's surface token — D1 (2026-12-27) re-pointed the
+         dark panel to the layered-slate ramp's panel step (#1B232F on the
+         #0F141C canvas; the BW #202733 pair retired). */
+      expect(s).toMatch(/--surface-card:\s*#1B232F;/);
     }
   });
 

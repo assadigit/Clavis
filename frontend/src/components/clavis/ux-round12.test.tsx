@@ -115,11 +115,13 @@ function family(input: Element | HTMLTextAreaElement | HTMLInputElement): string
 /* ---- layer 1 — the token + the family rule ---- */
 
 describe("Round 12 — the faint-blue frame is the WHOLE input family's", () => {
-  it("the --editor-border token lives in both themes, unchanged", async () => {
+  it("the --editor-border token lives in both themes (light unchanged; dark re-tuned by D1)", async () => {
     const tokens = await read("src/design-tokens.css");
     for (const t of [tokens, crlfProof(tokens)] as const) {
       expect(t).toMatch(/--editor-border: #CFDFF7;/);
-      expect(t).toMatch(/--editor-border: #354262;/);
+      /* D1 (2026-12-27): re-tuned to the new slate — still the blue-tinted
+         input-family frame, one clear blue step off the #394556 neutral. */
+      expect(t).toMatch(/--editor-border: #31405F;/);
     }
   });
 

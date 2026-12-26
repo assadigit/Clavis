@@ -278,7 +278,9 @@ describe("UX Round 14 A2 — the picker trigger's square border (the twins die)"
          used border widths to whole pixels, so the spec's 1.5px lever
          renders 1px — the token carries the color pair both themes. */
       expect(t).toMatch(/--glass-border-strong: var\(--gray-300\);/);
-      expect(t).toMatch(/--glass-border-strong: #4E5A6A;/);
+      /* D1 (2026-12-27): the dark strong line re-tuned with the slate ramp
+         (one visible step above the #394556 family line, as before). */
+      expect(t).toMatch(/--glass-border-strong: #4C5A6E;/);
       expect(t).not.toMatch(/--border-strong-w/);
     }
   });

@@ -25,6 +25,15 @@
  * composite over an unknown base, so the script cannot measure them — such
  * a pair is a real coverage gap, never a silent pass.
  *
+ * D1 (2026-12-27, the design-system program's token round): the list grew
+ * 61 → 81 — every surface D1 touched or created is gated now: the three
+ * subtle status backgrounds (--status-*-subtle-bg) in BOTH themes, and the
+ * D0-audit coverage gaps on the dark side: the member well (--well-bg),
+ * the faded editor fill (--surface-editor-faded, light + dark) and the
+ * raised surface (--solid-surface-raised, dark). Dark pairs resolve against
+ * the html.solid block alone — the parser's standalone-hex rule, which is
+ * why the D1 dark tokens are literal hex definitions in design-tokens.css.
+ *
  * Usage:
  *   node scripts/check-contrast.mjs
  *
@@ -129,14 +138,16 @@ function contrast(fg, bg) {
 /* ---- pair list & runner ------------------------------------------------- */
 
 /**
- * The pairs the app actually uses — 15 per theme (30 total, v1.3.1).
+ * The pairs the app actually uses — 81 total after D1 (40 light + 41 dark).
  * Surfaces: panels (--glass-bg), selected rows (--glass-bg-selected), the
  * canvas (--backdrop-base), primary buttons normal + hover, danger buttons
- * normal + hover. Add a pair whenever a new text/background combination
- * lands in the design tokens. `large: true` loosens the threshold from
- * 4.5:1 to 3:1 (WCAG AA large-text definition: ≥24px regular, or ≥18.66px
- * bold). Clavis body text is at most --text-lg (16px), so every pair is
- * treated as normal text by default.
+ * normal + hover, the D1 subtle status backgrounds, and the D0-audit gap
+ * surfaces (the faded editor fill both themes, the dark member well and
+ * raised keycap surface). Add a pair whenever a new text/background
+ * combination lands in the design tokens. `large: true` loosens the
+ * threshold from 4.5:1 to 3:1 (WCAG AA large-text definition: ≥24px
+ * regular, or ≥18.66px bold). Clavis body text is at most --text-lg
+ * (16px), so every pair is treated as normal text by default.
  */
 const PAIRS = [
   // Light theme
@@ -201,6 +212,19 @@ const PAIRS = [
   // (WCAG 1.4.11, 3:1) like the pinned star's. The off-state keeps the
   // neutral --control-track (bounded by the glass border, never gated).
   { theme: "root",  fg: "--color-switch-knob",     bg: "--color-switch-on",          label: "toggle knob on green track (light) — non-text", large: true },
+  // D1 (2026-12-27): the subtle status surfaces, light side — text and
+  // muted text must hold AA on each (no consumer yet; the gate owns them
+  // from birth so a future seat can never land ungated).
+  { theme: "root",  fg: "--text",                  bg: "--status-success-subtle-bg",  label: "text on success subtle surface (light)" },
+  { theme: "root",  fg: "--text-muted",           bg: "--status-success-subtle-bg",  label: "muted text on success subtle surface (light)" },
+  { theme: "root",  fg: "--text",                  bg: "--status-warning-subtle-bg",  label: "text on warning subtle surface (light)" },
+  { theme: "root",  fg: "--text-muted",           bg: "--status-warning-subtle-bg",  label: "muted text on warning subtle surface (light)" },
+  { theme: "root",  fg: "--text",                  bg: "--status-info-subtle-bg",      label: "text on info subtle surface (light)" },
+  { theme: "root",  fg: "--text-muted",           bg: "--status-info-subtle-bg",      label: "muted text on info subtle surface (light)" },
+  // D1: the faded editor fill as a background, light side (the D0 audit's
+  // coverage gap #2 — editor text pairs measured the card, not the fill).
+  { theme: "root",  fg: "--text",                  bg: "--surface-editor-faded",      label: "text on faded editor fill (light)" },
+  { theme: "root",  fg: "--text-muted",            bg: "--surface-editor-faded",      label: "muted text on faded editor fill (light)" },
   // Dark theme
   { theme: "solid", fg: "--text",                  bg: "--glass-bg",          label: "text on panel (dark)" },
   { theme: "solid", fg: "--text-muted",            bg: "--glass-bg",          label: "muted text on panel (dark)" },
@@ -237,6 +261,23 @@ const PAIRS = [
   // UX Round 5 (U50): the dark theme's one green on-fill pair (the
   // secret-red track died with the token — DECISIONS §157).
   { theme: "solid", fg: "--color-switch-knob",     bg: "--color-switch-on",          label: "toggle knob on green track (dark) — non-text", large: true },
+  // D1 (2026-12-27): the D0-audit coverage gaps, dark side — the member
+  // well (#2), the faded editor fill (#2) and the raised keycap surface
+  // (#3) as backgrounds, plus the subtle status surfaces (light's mirrors
+  // above). Every pair resolves in-block: the D1 dark tokens are standalone
+  // hex definitions (the parser's rule).
+  { theme: "solid", fg: "--text",                  bg: "--well-bg",                  label: "text on member well (dark)" },
+  { theme: "solid", fg: "--text-muted",            bg: "--well-bg",                  label: "muted text on member well (dark)" },
+  { theme: "solid", fg: "--text",                  bg: "--surface-editor-faded",      label: "text on faded editor fill (dark)" },
+  { theme: "solid", fg: "--text-muted",            bg: "--surface-editor-faded",      label: "muted text on faded editor fill (dark)" },
+  { theme: "solid", fg: "--text",                  bg: "--solid-surface-raised",      label: "text on raised surface (dark)" },
+  { theme: "solid", fg: "--text-muted",            bg: "--solid-surface-raised",      label: "muted text on raised surface (dark)" },
+  { theme: "solid", fg: "--text",                  bg: "--status-success-subtle-bg",  label: "text on success subtle surface (dark)" },
+  { theme: "solid", fg: "--text-muted",           bg: "--status-success-subtle-bg",  label: "muted text on success subtle surface (dark)" },
+  { theme: "solid", fg: "--text",                  bg: "--status-warning-subtle-bg",  label: "text on warning subtle surface (dark)" },
+  { theme: "solid", fg: "--text-muted",           bg: "--status-warning-subtle-bg",  label: "muted text on warning subtle surface (dark)" },
+  { theme: "solid", fg: "--text",                  bg: "--status-info-subtle-bg",      label: "text on info subtle surface (dark)" },
+  { theme: "solid", fg: "--text-muted",           bg: "--status-info-subtle-bg",      label: "muted text on info subtle surface (dark)" },
 ];
 
 function main() {

@@ -1,12 +1,26 @@
 /* ==========================================================================
-   CLAVIS DESIGN TOKENS — Bitwarden design system edition
-   Values mirror bitwarden/clients `libs/components/src/tw-theme.css` so Clavis
-   matches the Bitwarden look exactly: white surfaces, 1px borders, flat
-   panels, brand blue #175DDC, Inter.
+   CLAVIS DESIGN TOKENS — Bitwarden design system edition + the D1 semantic
+   layer (2026-12-27, the design-system program's token round).
+   Light (`:root`) still mirrors bitwarden/clients `libs/components/src/tw-theme.css`
+   so Clavis matches the Bitwarden look exactly: near-white surfaces, 1px
+   borders, flat panels, brand blue #175DDC, Inter — byte-identical through D1
+   (the only light additions are the status-subtle trio + the alias layer).
+   Dark (`html.solid`) is the D1 rework of the BW dark import, per the
+   owner's direction: layered cool slate surfaces with a restrained blue
+   undertone (canvas → panel → raised, real separation), filled
+   active/selected states from the DEEP end of the #175DDC family with
+   accessible foregrounds (the light #65ABFF fill + dark text construction
+   is retired), and a measured restrained emerald for success (the
+   fluorescent #6BF178/#89F493 family is gone). Every value below is
+   measured in scripts/check-contrast.mjs — the WCAG AA gate.
    RULE: the app must NEVER hard-code a color. Every color comes from a
    variable here. The previous token names are kept so every component and
-   recipe keeps working; "glass" tokens now drive FLAT surfaces.
-   Theme: light by default; `html.solid` selects the Bitwarden dark theme
+   recipe keeps working; "glass" tokens now drive FLAT surfaces. On top of
+   the legacy names, the D1 SEMANTIC CONTRACT (bottom of :root) gives every
+   role a documented family name (brand / surface / text / border / status /
+   control / state) — aliases only, zero new values, so D3's component
+   rollout can migrate consumers without touching definitions.
+   Theme: light by default; `html.solid` selects the dark theme
    (was "solid mode" — repurposed as the Dark mode toggle).
    ========================================================================== */
 
@@ -40,13 +54,13 @@
   --color-primary-strong: var(--brand-700); /* #1A41AC — button hover/pressed */
   --color-secondary: #F3F6F9;               /* BW background-alt — the app canvas */
   --color-accent: var(--brand-600);
-  --color-accent-text: var(--brand-600);    /* 4.7:1 on white */
+  --color-accent-text: var(--brand-600);    /* 5.6:1 on the near-white card (measured; the old "4.7:1 on white" note was stale) */
   --color-neutral: var(--gray-300);         /* borders when disabled, quiet fills */
 
   /* ---- Text ---- */
   --text: #1B2029;                          /* BW text-main — 15.6:1 on white */
   --text-muted: #57647F;                    /* BW text-muted, darkened for AA — 5.9:1 on white, 4.68:1 on selected rows (v1.3.1) */
-  --text-on-primary: #FFFFFF;               /* on #175DDC = 4.7:1 */
+  --text-on-primary: #FFFFFF;               /* on #175DDC = 5.8:1 (measured; the old 4.7 note was stale) */
   --text-on-accent: #FFFFFF;
 
   /* ---- Status colors (never rely on color alone: pair with icon + label) ---- */
@@ -72,6 +86,15 @@
      surface with the deep danger text (the "filled with pastel red" ask);
      hover goes solid danger-fill + on-primary text. */
   --danger-soft-bg: #F9E2E4;
+  /* D1 (2026-12-27, the semantic status contract): the subtle status
+     surfaces — quiet tinted backgrounds for status seats that are not
+     filled CTAs (the danger family already had its pastel above). Values
+     are measured and gated in check-contrast (text + muted on each, both
+     themes). No consumer yet — D3's rollout adopts them; the tokens exist
+     so a future subtle status seat cannot invent a one-off hex. */
+  --status-success-subtle-bg: #E4F5EB;
+  --status-warning-subtle-bg: #FDF3D8;
+  --status-info-subtle-bg: var(--brand-50);
   /* UX Round 3 S3 (U26, the active-state pastel blue): one brand-hue
      family for things that are ON (tabs, preset chips, selector active
      options, mode toggles) — tinted, desaturated, lighter than
@@ -160,10 +183,15 @@
   --well-bg: var(--backdrop-base);               /* faint recessed tint on white cards */
   --well-border: var(--gray-200);                /* 1px bound so the list reads as one object */
 
-  /* ---- Dark theme surfaces (html.solid) ---- */
-  --solid-surface: #202733;                      /* BW dark background */
-  --solid-surface-raised: #26303E;
-  --solid-border: #3D4756;
+  /* ---- Dark theme surfaces (html.solid) ----
+     D1: the trio's :root values are ALIASES now — the light theme never
+     consumes them (both consumers sit under html.solid rules), so the
+     root entries carry the light equivalents only for the semantic
+     contract's --surface-elevated alias; html.solid overrides all three
+     with the dark slate values (below) that the recipes actually use. */
+  --solid-surface: var(--surface-card);
+  --solid-surface-raised: var(--gray-50);
+  --solid-border: var(--glass-border);
 
   /* ---- Controls ---- */
   --control-track: var(--gray-200);              /* unchecked toggle track */
@@ -270,6 +298,104 @@
   --motion-popup-in: 100ms;  /* popup fade/scale-in. Must never delay the popup */
   --motion-toast: 150ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ==========================================================================
+     D1 SEMANTIC TOKEN CONTRACT (2026-12-27) — the documented role layer.
+     Every family name below is an ALIAS over the legacy definitions above:
+     zero new values, zero renames. Components keep consuming the legacy
+     names today; D3's rollout migrates the seats it touches onto these.
+     The layer lives in :root only and rides the cascade — html.solid
+     overrides the underlying core tokens, so each alias picks up the dark
+     value at use time with no duplication here. The one exception: the
+     --status-*-subtle-bg trio carries real values in BOTH blocks (above
+     and inside html.solid — the solid block must resolve standalone for
+     check-contrast's parser; that is the parser's documented rule).
+     ========================================================================== */
+
+  /* Brand — the one blue identity: the primary fill, its deeper
+     hover/pressed step, the subtle brand-tinted surface, the accessible
+     brand foreground for text/icons, and the focus ring. */
+  --brand-primary: var(--color-primary);
+  --brand-primary-hover: var(--color-primary-strong);
+  --brand-primary-pressed: var(--color-primary-strong);  /* hover and pressed share the strong step today; the contract reserves the split */
+  --brand-subtle: var(--glass-bg-selected);
+  --brand-foreground: var(--color-accent-text);
+  --brand-focus-ring: var(--focus-ring);
+
+  /* Surface — the layered stack. app = the canvas (deepest), card = the
+     panel surface (--surface-card above IS the card role; likewise
+     --surface-editor-faded for the editor role), elevated = keycaps and
+     raised seats, inset = the recessed member well, hover = the
+     translucent row wash, selected = the deep brand fill, overlay = the
+     modal scrim. Sidebar, list and detail columns are deliberately
+     unified on the panel surface today — the aliases exist so a future
+     split diverges without touching consumers. */
+  --surface-app: var(--backdrop-base);
+  --surface-sidebar: var(--glass-bg);
+  --surface-list: var(--glass-bg);
+  --surface-detail: var(--glass-bg);
+  --surface-elevated: var(--solid-surface-raised);
+  --surface-inset: var(--well-bg);
+  --surface-hover: var(--glass-bg-hover);
+  --surface-selected: var(--glass-bg-selected);
+  --surface-overlay: var(--overlay-scrim);
+
+  /* Text — one foreground ramp. --text IS the primary role; secondary and
+     muted ride --text-muted today (the contract records the split point for
+     a future quieter tier); disabled = placeholders; inverse = on-filled
+     text. */
+  --content-primary: var(--text);
+  --content-secondary: var(--text-muted);
+  --content-muted: var(--text-muted);
+  --content-disabled: var(--gray-400);
+  --content-inverse: var(--text-on-primary);
+
+  /* Border — the 1px line family: the default control line, the strong
+     avatar/heading line, the quiet row hairline, and the blue-tinted
+     input-family frame (the editor frame is the focus-adjacent accent
+     line of the whole input family). */
+  --border-default: var(--glass-border);
+  --border-strong: var(--glass-border-strong);
+  --border-control: var(--glass-border);
+  --border-subtle: var(--divider);
+  --border-accent: var(--editor-border);
+
+  /* Status — success (emerald), warning (amber), danger (red), info
+     (brand blue). fg = the text tier, fill = the solid CTA fill with its
+     on-text, subtle = the quiet tinted background. Warning deliberately
+     carries no fill: no warning-filled CTA exists, and amber fills need
+     per-use measuring — a future one must be gated before it lands. */
+  --status-success-fg: var(--color-success-text);
+  --status-success-fill: var(--color-success-fill);
+  --status-success-fill-strong: var(--color-success-fill-strong);
+  --status-success-on: var(--text-on-success);
+  --status-danger-fg: var(--color-danger-text);
+  --status-danger-fill: var(--color-danger-fill);
+  --status-danger-fill-strong: var(--color-danger-fill-strong);
+  --status-danger-on: var(--text-on-primary);
+  --status-danger-subtle-bg: var(--danger-soft-bg);
+  --status-warning-fg: var(--color-warning-text);
+  --status-info-fg: var(--color-accent-text);
+  --status-info-fill: var(--color-primary);
+  --status-info-on: var(--text-on-primary);
+
+  /* Control — the toggle family and the selection marker. */
+  --control-track-off: var(--control-track);
+  --control-track-on: var(--color-switch-on);
+  --control-thumb: var(--color-switch-knob);
+  --control-selection-bar: var(--selected-bar);
+
+  /* State — the transient states. hover = the row wash; active = the ON
+     chip family (tabs, presets, toggled selectors) with its own fg;
+     selected = the deep brand fill; disabled = the quiet line;
+     focus-visible = the ring. */
+  --state-hover: var(--glass-bg-hover);
+  --state-active: var(--color-active-soft);
+  --state-active-strong: var(--color-active-soft-strong);
+  --state-active-fg: var(--text-on-active);
+  --state-selected: var(--glass-bg-selected);
+  --state-disabled: var(--color-neutral);
+  --state-focus-visible: var(--focus-ring);
 }
 
 /* Respect OS motion setting */
@@ -278,98 +404,125 @@
 }
 
 /* ==========================================================================
-   DARK THEME — Bitwarden dark tokens (bitwarden/clients .theme_dark).
-   Selected by the "solid" class on <html> (Settings → Appearance → Dark mode).
+   DARK THEME — the D1 rework (2026-12-27, the design-system program's D1).
+   History: the v1.3.x era imported bitwarden/clients .theme_dark verbatim
+   (light #65ABFF primary + dark on-text, #6BF178 success, BW charcoal
+   surfaces). D1 re-points the block to the owner's direction — see the
+   header. This block resolves STANDALONE to hex literals for
+   check-contrast's parser: every value below is a literal or an in-block
+   var chain, never a cross-block reference (the parser's rule; the
+   --color-active-icon and switch-family precedents established it).
+   Selected by the "solid" class on <html> (Settings → Appearance → Dark
+   mode).
    ========================================================================== */
 html.solid {
-  --color-primary: #65ABFF;                      /* BW dark primary-600 */
-  --color-primary-strong: #AAC3EF;               /* BW dark primary-700 (lighter) */
-  --color-secondary: #121A27;                    /* BW dark background-alt */
-  --color-accent: #65ABFF;
-  --color-accent-text: #65ABFF;                  /* ~7:1 on dark surfaces */
-  --color-neutral: #525B6A;
+  --color-primary: #175DDC;                  /* the signature blue itself now fills the dark CTAs — white on it 5.8:1 (the exact light pairing; the light #65ABFF fill + dark-text construction is retired) */
+  --color-primary-strong: #1A41AC;           /* hover/pressed deepens (brand-700's value; white 8.8:1) — same motion as light */
+  --color-secondary: #0F141C;                /* the canvas value */
+  --color-accent: #175DDC;
+  --color-accent-text: #8FB6F5;              /* the accessible brand foreground: a light tint of the family (7.7:1 panel, 5.5:1 selected, 9.0:1 canvas) */
+  --color-neutral: #46536A;                   /* the mid slate line: quiet borders, the drag-handle glyph, scrollbar thumb */
 
-  --text: #F3F6F9;                               /* BW dark text-main */
-  --text-muted: #A0B2CF;                         /* BW dark text-muted, lifted a step for AA headroom (S8's visual pass, the "dim but legible" note) — 6.98:1 on panels, 5.35:1 on selected rows, 8.12:1 on canvas, 5.82:1 on the match highlight (v1.3.1 had lightened to #97A8C5 = 6.23/4.78; body text stays the ceiling at 13.84:1, muted reads clearly secondary) */
-  --text-on-primary: #121A27;                    /* dark text on the light-blue button */
-  --text-on-accent: #121A27;
+  --text: #F3F6F9;                           /* unchanged — 14.6:1 on the new panel */
+  --text-muted: #A0B2CF;                     /* unchanged — 7.4:1 panel, 8.6:1 canvas, 5.3:1 selected, 8.0:1 well */
+  --text-on-primary: #FFFFFF;                /* white on the deep fills — the filled-CTA on-text unifies with light */
+  --text-on-accent: #FFFFFF;
 
-  --color-success-text: #6BF178;                 /* BW dark success-600 */
-  /* U6 (S4): the success fill, dark theme — the lightened green fill with
-     the dark on-text (the dark primary pattern: #65ABFF/#121A27). 12.0:1
-     resting, 14.5:1 on the lighter hover. */
-  --color-success-fill: #6BF178;
-  --color-success-fill-strong: #89F493;
-  --text-on-success: #121A27;
-  --color-danger-fill: #E05468;                   /* lightened for AA — dark on-primary text = 4.69:1 (v1.3.1) */
-  --color-danger-fill-strong: #E56E7F;            /* U10: the solid danger hover, lightened once more (5.3:1) */
-  --color-danger-text: #FF4E63;                  /* BW dark danger-600 */
-  --color-warning-text: #FFBF00;
-  --danger-soft-bg: #382129;                      /* pastel danger resting fill, dark */
-  /* UX Round 3 S3 (U26): the active-state family, dark theme — a
-     desaturated brand-navy chip fill with light pastel-blue text
-     (7.3:1 resting, 6.0:1 on the lighter hover fill); icon = the U24
-     star's pastel fill (brand-300, 5.8:1 on the panel — WCAG 1.4.11
-     non-text). Distinct in kind from the selected-row fill (#2A3A52 +
-     the inset bar): modes carry their own text pair, rows carry the
-     bar. */
-  --color-active-soft: #2E4266;
-  --color-active-soft-strong: #3A5180;
-  --text-on-active: #C9DDFB;
-  --text-on-active-strong: #D3E2FC;
-  /* brand-300's value (#79A1E9) — the scale is a :root definition, and
-     the solid block resolves standalone (check-contrast's parser). */
+  --color-success-text: #4CC98D;              /* the restrained emerald's text tier — 7.6:1 on the panel (was fluorescent #6BF178 at 10.4:1; the margin traded for calm, AA kept wide) */
+  /* D1: the success fill, dark side — the SAME emerald as light (§161's
+     green-600/green-700 values) with WHITE on-text: the deep fill
+     replaces the neon #6BF178/#89F493 pair + dark text. The dark theme's
+     CTAs read calm and unmistakably green; the light greens stay
+     byte-identical. */
+  --color-success-fill: #00873C;             /* green-600's value — the dark Save CTA fill (white 4.63:1, the §161 pairing); standalone literal for the parser */
+  --color-success-fill-strong: #00732F;       /* green-700's value — hover deepens (white 6.0:1) */
+  --text-on-success: #FFFFFF;
+  --color-danger-fill: #CB263A;               /* red-600's value — the filled danger CTAs carry the same deep red as light (white 5.4:1); the lightened #E05468/#E56E7F pair retired with the dark on-text */
+  --color-danger-fill-strong: #951B2A;      /* red-700's value — hover (white 8.5:1) */
+  --color-danger-text: #FF4E63;              /* unchanged — the small danger text tier (4.9:1 on the new panel) */
+  --color-warning-text: #FFBF00;             /* unchanged — 9.6:1 on the new panel */
+  --danger-soft-bg: #382129;                 /* pastel danger resting fill, unchanged (danger text on it 4.6:1) */
+  /* The D1 status contract, dark side (text/muted on each: 15.0/7.5,
+     14.1/7.1, 14.5/7.3). */
+  --status-success-subtle-bg: #12241C;
+  --status-warning-subtle-bg: #2C2415;
+  --status-info-subtle-bg: #16233C;
+  /* UX Round 3 S3 (U26): the active-state family, dark theme — D1 re-points
+     the ON-chip fills to the DEEP brand-blue family (brighter than the
+     selected-row fill by one step, as before) with pale family-blue text
+     (7.2:1 resting, 6.6:1 hover). A MODE is not an action: primary CTAs
+     keep --color-primary, and selection keeps --glass-bg-selected + the
+     bar. Modes carry their own text pair, rows carry the bar. */
+  --color-active-soft: #24457C;
+  --color-active-soft-strong: #2C4F8C;
+  --text-on-active: #D3E2FC;
+  --text-on-active-strong: #DDE9FF;
+  /* brand-300's value (#79A1E9) — unchanged; the scale is a :root
+     definition and the solid block resolves standalone (check-contrast's
+     parser). 6.1:1 non-text on the new panel. */
   --color-active-icon: #79A1E9;
-  /* S3: the search-match highlight, dark theme — a deep amber ink:
-     --text 11.5:1, --text-muted 5.2:1 on it (AA both; light rides
-     :root's #F5EFAE). */
+  /* S3: the search-match highlight, dark theme — the deep amber ink,
+     unchanged (text 11.5:1, muted 5.8:1 on it; light rides :root's
+     #F5EFAE). */
   --match-hl-bg: #3A3410;
-  /* UX Round 11: the editor border, dark side — the same very faint blue
-     tint one step off the gray border (#3D4756), deep-navy family. The
-     --hl-* content palette stays :root's pastels (content, not chrome). */
-  --editor-border: #354262;
+  /* UX Round 11: the editor border, dark side — re-tuned to the new slate:
+     still the blue-tinted input-family frame, one clear blue step off the
+     #394556 neutral line. The --hl-* content palette stays :root's
+     pastels (content, not chrome). */
+  --editor-border: #31405F;
 
-  --backdrop-base: #121A27;
+  --backdrop-base: #0F141C;                  /* the canvas — deepest cool slate (hsl 217 30% 8.4%) */
   --backdrop-image: none;
 
-  /* U6 (S4): the card surface token, dark theme — the panels' own value
-     (nothing moves in dark; the token exists so the light near-white and
-     the dark panel stay one seam). */
-  --surface-card: #202733;
-  --surface-editor-faded: #19202D;            /* Round 8: the editor card's faded fill, dark side */
+  /* The layered slate ramp: canvas #0F141C (L* 6) → panel #1B232F
+     (L* 13.5) → raised #252F3D (L* 19) — real separation at every step
+     (the BW pair sat ~6.4 L* apart; the rework sits 7.3 canvas→panel,
+     5.6 panel→raised), hue 215-217 at 24-31% saturation: cool slate with
+     a restrained blue undertone — never the navy cast of the BW import,
+     never flat charcoal. */
+  --surface-card: #1B232F;
+  --surface-editor-faded: #171F2B;            /* the faded editor fill — between canvas and panel, as in light (muted 7.7:1 on it) */
   --glass-bg: var(--surface-card);               /* panels */
-  --glass-bg-hover: rgba(170, 195, 239, 0.10);   /* BW dark hover-default */
-  --glass-bg-selected: #2A3A52;
-  --glass-border: #3D4756;
+  --glass-bg-hover: rgba(121, 161, 233, 0.12);  /* the brand-300 wash — over the panel it composites to ~#263246; rgba stays unmeasurable by the parser by design (D4 owns composite checks) */
+  /* D1: the selected row — the DEEP brand fill (hsl 216 54% 26%): text
+     10.5:1, muted 5.3:1, accent 5.5:1 on it; the desaturated navy
+     #2A3A52 + #65ABFF bar construction is retired. */
+  --glass-bg-selected: #1E3A65;
+  --glass-border: #394556;
   /* UX Round 14 (A2): the strong avatar line, dark side — one visible
-     step above the family's #3D4756, never loud. */
-  --glass-border-strong: #4E5A6A;
+     step above the family's #394556, never loud. */
+  --glass-border-strong: #4C5A6E;
   --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.40), 0 4px 16px rgba(0, 0, 0, 0.32);
   --overlay-shadow: 0 12px 32px rgba(0, 0, 0, 0.50);
   /* UX Round 14 (A1): the action elevation flips to the darker pair —
      softer than the panel --glass-shadow (a click affordance, not a
      floating surface). */
   --shadow-action: var(--shadow-action-dark);
-  --selected-bar: #65ABFF;
+  /* brand-300's value — the light family tint as the 3px bar on the deep
+     fill (4.4:1 against it; fill + bar + text contrast signal selection,
+     never color alone). */
+  --selected-bar: #79A1E9;
 
-  --well-bg: #1A222E;                             /* recessed below the #202733 panel */
+  --well-bg: #141B26;                        /* the recessed member well — below the panel, above the canvas (muted 8.0:1 on it) */
   --well-border: var(--divider);
 
-  --solid-surface: #202733;
-  --solid-surface-raised: #26303E;
-  --solid-border: #3D4756;
+  --solid-surface: #1B232F;
+  --solid-surface-raised: #252F3D;           /* keycaps + the glass-button hover fill (muted 6.3:1 on it) */
+  --solid-border: #394556;
 
-  --control-track: #3D4756;
-  /* UX Round 5 (U50, DECISIONS §157): the dark-theme switch family — the
-     lightened green ON fill alone (the dark success fill's own value;
-     dark knob 12.04:1). The U45 secret light-red died at the owner's ask
-     (green actives everywhere); the block resolves standalone for
-     check-contrast's parser (the --color-active-icon precedent). */
-  --color-switch-on: #6BF178;
-  --color-switch-knob: #121A27;
-  --divider: #2C3542;
+  --control-track: #394556;                  /* the off track rides the neutral line */
+  /* UX Round 5 (U50, DECISIONS §157) held the family to two tokens; D1
+     (DECISIONS §186) re-points the dark side: the ON track is green-600's
+     value — the same restrained emerald as light — with the WHITE knob
+     (4.63:1 non-text, the exact light pairing; the dark knob on the neon
+     #6BF178 died with the neon). Every ON toggle is the conventional
+     green, both themes, one identity; the block resolves standalone for
+     check-contrast's parser. */
+  --color-switch-on: #00873C;
+  --color-switch-knob: #FFFFFF;
+  --divider: #2A3444;
   --overlay-scrim: rgba(0, 0, 0, 0.55);
-  --focus-ring: 0 0 0 3px rgba(101, 171, 255, 0.35);
+  --focus-ring: 0 0 0 3px rgba(121, 161, 233, 0.40);  /* the brand-300 family ring — the lighter tint where visibility requires it */
 }
 
 /* Reference surface recipe (copy this recipe, do not invent variants) */

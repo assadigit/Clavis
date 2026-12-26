@@ -178,10 +178,14 @@ describe("U45 + U50 — the toggle family (EVERY on-toggle speaks the green)", (
          and NO secret value may creep back. */
       expect(s).not.toMatch(/--color-switch-secret/);
       /* The dark block overrides on + knob (the solid block resolves
-         standalone for the contrast parser). */
+         standalone for the contrast parser). D1 (2026-12-27, DECISIONS
+         §186) re-pointed the dark side: the ON track is the restrained
+         emerald — green-600's value, the same green as light — with the
+         WHITE knob (4.63:1 non-text, the exact light pairing; the neon
+         #6BF178 + dark knob died). */
       const solid = s.match(/html\.solid\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-      expect(solid).toMatch(/--color-switch-on:\s*#6BF178;/);
-      expect(solid).toMatch(/--color-switch-knob:\s*#121A27;/);
+      expect(solid).toMatch(/--color-switch-on:\s*#00873C;/);
+      expect(solid).toMatch(/--color-switch-knob:\s*#FFFFFF;/);
       expect(solid).not.toMatch(/--color-switch-secret/);
     }
   });
@@ -195,7 +199,11 @@ describe("U45 + U50 — the toggle family (EVERY on-toggle speaks the green)", (
          CTA pair joined the gate. */
       /* Round 11: 55 → 61 — the six --hl-ink × --hl-* content-highlight
       pairs join (the highlight family's AA gate). */
-      expect(pairCount).toBe(61);
+      /* D1 (2026-12-27): 61 → 81 — every D1 surface joins the gate: the
+      three subtle status backgrounds both themes, the faded editor fill
+      both themes, the dark member well + raised surface (the D0 audit's
+      coverage gaps #2/#3 closed). */
+      expect(pairCount).toBe(81);
       expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-on"/);
       expect(s).not.toMatch(/--color-switch-secret/);
     }
