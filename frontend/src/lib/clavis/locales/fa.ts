@@ -529,6 +529,9 @@ export const fa: Strings = {
     contextOpen: "باز کردن",
     contextRename: "تغییر نام",
     contextRemove: "حذف",
+    /* دور پانزدهم — تغییر نام در خودِ ردیف. */
+    renamedToast: (name) => `به «${name}» تغییر نام یافت.`,
+    renameEmpty: "نخست نامی بنویسید.",
     /* حالت جدید مالک (۲۰۲۶-۱۲-۲۳): افزودن ورود. */
     newLogin: "افزودن ورود",
     newLoginNote: "نام کاربری، گذرواژه، وب‌سایت…",

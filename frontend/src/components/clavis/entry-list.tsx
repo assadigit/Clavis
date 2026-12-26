@@ -32,7 +32,7 @@ import {
 import { EntryTile, Ix } from "./icons";
 import { EmptyFavoritesIllustration, EmptyRecentIllustration, EmptySearchIllustration, EmptySharedIllustration, EmptyTrashIllustration } from "./empty-illustrations";
 import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
-import { EntryListRow, type EntryRowData } from "./entry-list/entry-list-row";
+import { EntryListRow, type EntryRowData, type RowRenameState } from "./entry-list/entry-list-row";
 import { RowContextMenu } from "./entry-list/row-context-menu";
 import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
@@ -54,6 +54,10 @@ export interface EntryListProps {
   /* UX Round 14 (A7): the row context menu's Remove seam (the manager's
    *  existing delete flow — its confirm rides the same verb). */
   deleteEntry?: (kind: "item" | "group", id: string) => void;
+  /* UX Round 15: a FOLDER row's Remove seam — the manager's category
+   *  delete flow (the sidebar's own: the verb + the toast + the open
+   *  folder view resets when the deleted folder was showing). */
+  deleteFolder?: (id: string) => void;
   onOpenSettings: () => void;
   readOnly: boolean;
   /** Instant copy: returns true when the value actually reached the clipboard. */
@@ -111,6 +115,7 @@ export function EntryList({
   onSelect,
   onCreate,
   deleteEntry,
+  deleteFolder,
   onOpenSettings,
   readOnly,
   copyEntry,
@@ -132,41 +137,92 @@ export function EntryList({
      — Open / Rename / Remove with icons. ROWS ONLY, never inputs: the
      delegation rides the list containers, and a right-click that misses a
      row (an input, the chrome) falls through to the native menu. The
-     verbs ride the row's own seams: Open = the row's select, Rename =
-     select + the editor's inline-title focus (the click-to-edit title),
+     verbs ride the row's own seams: Open = the row's select, Rename = the
+     ROW'S OWN inline input (UX Round 15, the owner's ask — the name
+     edits in place on the main list, no detour through the detail title),
      Remove = the manager's existing deleteEntry (its confirm stays). */
-  const [ctxMenu, setCtxMenu] = useState<{ sel: { kind: "item" | "group"; id: string }; x: number; y: number } | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<{ sel: { kind: "item" | "group" | "folder"; id: string }; domId: string; x: number; y: number } | null>(null);
+  /* UX Round 15: the row's inline rename — which row is editing (null =
+     none). The commit routes by kind: updateItem / updateGroup /
+     renameCategory (folders speak the sidebar's own verb). */
+  const [renaming, setRenaming] = useState<{ kind: RowRenameState["kind"]; id: string; domId: string; draft: string } | null>(null);
   function handleRowContextMenu(e: React.MouseEvent) {
     const rowEl = (e.target as HTMLElement).closest('[id^="clavis-list-row-"]');
     if (!rowEl) return; /* not a row: the native menu stands */
     e.preventDefault();
-    const kind = (rowEl.getAttribute("data-clavis-kind") ?? "item") as "item" | "group";
+    const kind = (rowEl.getAttribute("data-clavis-kind") ?? "item") as "item" | "group" | "folder";
     const id = rowEl.getAttribute("data-clavis-id") ?? "";
     if (id === "") return;
-    setCtxMenu({ sel: { kind, id }, x: e.clientX, y: e.clientY });
+    setCtxMenu({ sel: { kind, id }, domId: rowEl.id, x: e.clientX, y: e.clientY });
+  }
+  /* The row's own name (items/groups live only; folders from the
+     categories) — the rename seed and the unchanged-name short-circuit. */
+  function nameOf(sel: { kind: "item" | "group" | "folder"; id: string }): string | null {
+    if (sel.kind === "folder") return data.categories.find((c) => c.id === sel.id)?.name ?? null;
+    if (sel.kind === "item") return data.items.find((i) => i.id === sel.id && !i.deletedAt)?.name ?? null;
+    return data.groups.find((g) => g.id === sel.id && !g.deletedAt)?.name ?? null;
   }
   function contextOpen() {
     if (!ctxMenu) return;
-    onSelect(ctxMenu.sel);
+    const { kind, id } = ctxMenu.sel;
+    if (kind === "folder") return; /* folders render no Open item */
+    onSelect({ kind, id });
     setCtxMenu(null);
   }
   function contextRename() {
     if (!ctxMenu) return;
-    onSelect(ctxMenu.sel);
+    /* UX Round 15 (the owner's ask): the ROW edits in place — the input
+       swaps into the row itself (the sidebar folder's own U39 pattern),
+       never a detour through the detail panel's title. */
+    const sel = ctxMenu.sel;
     setCtxMenu(null);
-    /* The editor's own click-to-edit title — one beat for the detail to
-       mount, then the title's edit arms (select-on-open, the standard
-       rename gesture). Groups speak their editor's own name field. */
-    window.setTimeout(() => {
-      (document.querySelector("[data-clavis-inline-title]") as HTMLElement | null)?.click();
-    }, 120);
+    const name = nameOf(sel);
+    if (name === null) return;
+    setRenaming({ kind: sel.kind, id: sel.id, domId: ctxMenu.domId, draft: name });
+  }
+  async function commitRowRename() {
+    /* Reads `renaming` at call time (the input's blur/Enter fires it once;
+       the state clears first so a second blur cannot double-commit). */
+    if (!renaming) return;
+    const { kind, id } = renaming;
+    const name = renaming.draft.trim();
+    setRenaming(null);
+    if (name === "") {
+      toast.error(t.entryList.renameEmpty);
+      return;
+    }
+    if (name === nameOf({ kind, id })) return;
+    const res =
+      kind === "folder"
+        ? await call("renameCategory", { id, name })
+        : kind === "item"
+          ? await call("updateItem", { id, patch: { name } })
+          : await call("updateGroup", { id, patch: { name } });
+    if (res.ok) toast.success(t.entryList.renamedToast(name));
   }
   function contextRemove() {
     if (!ctxMenu) return;
     const { sel } = ctxMenu;
     setCtxMenu(null);
+    if (sel.kind === "folder") {
+      /* UX Round 15: a FOLDER row's Remove rides the manager's category
+         delete seam (the sidebar's own flow — toast + the view reset if
+         the deleted folder was open). */
+      deleteFolder?.(sel.id);
+      return;
+    }
     deleteEntry?.(sel.kind, sel.id);
   }
+  /* The rename hooks threaded to the rows (one object; each row renders
+     the input only when its own id matches). */
+  const renameState: RowRenameState | null = renaming
+    ? {
+        ...renaming,
+        onChange: (v) => setRenaming((r) => (r ? { ...r, draft: v } : r)),
+        onCommit: () => void commitRowRename(),
+        onCancel: () => setRenaming(null),
+      }
+    : null;
   /* U3: the pre-collapse snapshot — what the tree showed before the
    *  flatten; the second click restores it (the toggle's memory,
    *  component state only). */
@@ -444,10 +500,16 @@ export function EntryList({
           metadata-only by construction, so it carries no hint). */}
       <header className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
         {/* UX Round 14 (A7): the row context menu — portaled to body, so
-            its render seat is the always-present header row. */}
+            its render seat is the always-present header row. UX Round 15
+            (the owner's ask): Rename edits the ROW in place (the input
+            swap, no detour through the detail title); a FOLDER row speaks
+            Rename/Remove only (its own click verb is the expand toggle —
+            "Open" would say nothing it doesn't). */}
         {ctxMenu ? (
           <RowContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={() => setCtxMenu(null)} ariaLabel={t.entryList.contextMenuAria}>
-            <MenuItem icon={Maximize2} label={t.entryList.contextOpen} onClick={contextOpen} />
+            {ctxMenu.sel.kind !== "folder" ? (
+              <MenuItem icon={Maximize2} label={t.entryList.contextOpen} onClick={contextOpen} />
+            ) : null}
             <MenuItem icon={Pencil} label={t.entryList.contextRename} onClick={contextRename} disabled={readOnly} />
             <MenuItem icon={Trash2} label={t.entryList.contextRemove} danger onClick={contextRemove} disabled={readOnly} />
           </RowContextMenu>
@@ -703,6 +765,7 @@ export function EntryList({
           sortMode={sortMode}
           collapsed={collapsed}
           onToggle={onToggle}
+          rename={renameState}
         />
         </div>
       ) : (
@@ -737,6 +800,7 @@ export function EntryList({
               onSelect={onSelect}
               copyEntry={copyEntry}
               togglePin={togglePin}
+              rename={renameState?.domId === `clavis-list-row-${i}` ? renameState : undefined}
             />
           ))}
           {results.length === 0 ? (

@@ -203,14 +203,16 @@ describe("UX Round 14 A1 — the row copy button's grown box", () => {
     }
   });
 
-  it("the DOM: the row copy carries the shadow seat class — the favorite stays flat", () => {
+  it("the DOM: the row copy is FLAT now (UX Round 15's shadow sweep) — the favorite stays flat", () => {
     mountRow();
     const row = document.querySelector('[role="listitem"]');
     expect(row).toBeTruthy();
     const copy = row?.querySelector("button.clavis-row-action.clavis-btn-icon") as HTMLElement;
     expect(copy).toBeTruthy();
-    /* The elevation + the square family both ride the copy button. */
-    expect(copy.className).toContain("clavis-action-shadow");
+    /* UX Round 15 (the owner's shadow sweep): the row copy lost A1's
+       elevation — the ONE shadowed button left in the app is the detail
+       heading cluster's Copy. The square family stays. */
+    expect(copy.className).not.toContain("clavis-action-shadow");
     expect(copy.className).toContain("clavis-btn-icon");
     /* The favorite (a bare row action) carries NEITHER — its whisper is
        the design (the spec's own exclusion list). */
@@ -233,17 +235,14 @@ describe("UX Round 14 A2 — the picker trigger's square border (the twins die)"
     }
   });
 
-  it("the Sticker glyph rides the md step at every trigger seat (the ~34px square: md 16 + space-2 16 + border 2)", async () => {
+  it("UX Round 15: the Sticker trigger DIED — the TILE itself is the picker's trigger in both editors", async () => {
     const item = await read("src/components/clavis/item-editor.tsx");
     const group = await read("src/components/clavis/group-editor.tsx");
-    for (const t of [item, group] as const) {
-      const plain = t.replace(/\r?\n/g, "\n");
-      const count = (plain.match(/icon=\{Sticker\} size="md"/g) ?? []).length;
-      expect(count).toBeGreaterThan(0);
-    }
-    /* No sm-tier Sticker survives anywhere. */
     for (const t of [item, group, crlfProof(item), crlfProof(group)] as const) {
-      expect(t).not.toMatch(/icon=\{Sticker\} size="sm"/);
+      /* No Sticker trigger anywhere; the tile carries asButton (the
+         owner's ask: clicking the avatar reaches the picker). */
+      expect(t).not.toMatch(/icon=\{Sticker\}/);
+      expect(t).toMatch(/asButton=\{[\s\S]{0,80}readOnly[\s\S]{0,220}onClick: \(\) => setIconPickerOpen/);
     }
   });
 
@@ -251,19 +250,17 @@ describe("UX Round 14 A2 — the picker trigger's square border (the twins die)"
     mountEditor();
     /* The editor gates on the value fetch — wait for the heading. */
     expect(await screen.findByRole("heading", { name: "FAKE GitHub token" })).toBeTruthy();
-    /* The trigger (aria = t.editorFields.icon → "Icon", the title carries
-       the pick hint). */
-    const trigger = document.querySelector('button[aria-label="Icon"]') as HTMLElement;
+    /* UX Round 15: the TILE is the trigger (aria "Icon", the pick-hint
+       title) — the retired 34px Sticker button is gone. */
+    const trigger = document.querySelector('button.clavis-icon-tile[aria-label="Icon"]') as HTMLElement;
     expect(trigger).toBeTruthy();
-    expect(trigger.className).toContain("clavis-btn-icon");
-    /* The lg tile: the stronger line + the elevation are CSS rules — the
-       DOM truth is the data-lg seat itself (the rule is pinned below). */
-    const tile = document.querySelector('.clavis-icon-tile[data-lg="true"]');
-    expect(tile).toBeTruthy();
-    /* The heading's name-copy button carries the shadow seat. */
-    const heading = tile?.closest("header");
+    expect(trigger.getAttribute("data-lg")).toBe("true");
+    /* The heading's name-copy twin DIED — the ONE shadowed button left
+       in the app is the cluster's value Copy. */
+    const heading = trigger.closest("header");
     const nameCopy = heading?.querySelector("button.clavis-action-shadow");
     expect(nameCopy).toBeTruthy();
+    expect(nameCopy?.getAttribute("title")).toBe("Copy value");
     /* The custom-field row copies stay FLAT (a seat class, never a
        family rule). */
     const fieldCopy = document.querySelector(
@@ -274,9 +271,10 @@ describe("UX Round 14 A2 — the picker trigger's square border (the twins die)"
     }
     const css = await read("src/globals.css");
     for (const t of [css, crlfProof(css)] as const) {
-      expect(t).toMatch(
-        /\.clavis-icon-tile\[data-lg="true"\] \{[^}]*border-color: var\(--glass-border-strong\);[^}]*box-shadow: var\(--shadow-action\);/s,
-      );
+      /* UX Round 15 (the shadow sweep): the lg tile's box-shadow rule is
+         GONE; the strong border line stays (A2's color-step). */
+      expect(t).toMatch(/\.clavis-icon-tile\[data-lg="true"\] \{[^}]*border-color: var\(--glass-border-strong\);/s);
+      expect(t).not.toMatch(/\.clavis-icon-tile\[data-lg="true"\] \{[^}]*box-shadow: var\(--shadow-action\);/s);
     }
     const tokens = await read("src/design-tokens.css");
     for (const t of [tokens, crlfProof(tokens)] as const) {
@@ -488,10 +486,10 @@ describe("UX Round 14 A8 — the cluster rides the heading, not the footer", () 
     expect(header).not.toBeNull();
     expect(header!.contains(menu!)).toBe(true);
     expect(copy!.closest("footer")).toBeNull();
-    /* The cluster's shape language: the Copy wears A1's elevation, the ⋯
-       wears the square family + the elevation. */
+    /* UX Round 15 (the shadow sweep): the Copy wears the ONE remaining
+       elevation; the ⋯ keeps the square family, FLAT. */
     expect(copy!.className).toContain("clavis-action-shadow");
-    expect(menu!.className).toContain("clavis-action-shadow");
+    expect(menu!.className).not.toContain("clavis-action-shadow");
     expect(menu!.className).toContain("clavis-btn-icon");
   });
 
@@ -634,12 +632,15 @@ describe("UX Round 14 A7 — the right-click context menu (rows only, never inpu
       expect(t).toMatch(/data-clavis-kind/);
       /* Both containers carry it: the tree wrapper + the flat list. */
       expect(t).toMatch(/onContextMenu=\{handleRowContextMenu\}/g as never) ?? true;
-      /* The verbs: Open = the row's select; Rename = select + the title's
-         click-to-edit; Remove = the existing deleteEntry seam (guarded,
-         optional prop). */
-      expect(t).toMatch(/contextOpen[\s\S]{0,400}?onSelect\(ctxMenu\.sel\)/);
-      expect(t).toMatch(/querySelector\("\[data-clavis-inline-title\]"\)/);
+      /* The verbs: Open = the row's select; Rename = the ROW'S OWN inline
+         input (UX Round 15 — the retired inline-title detour died);
+         Remove = the existing deleteEntry seam (guarded, optional prop),
+         the FOLDER branch rides the category delete seam. */
+      expect(t).toMatch(/contextOpen[\s\S]{0,400}?onSelect\(\{ kind, id \}\)/);
+      expect(t).not.toMatch(/querySelector\("\[data-clavis-inline-title\]"\)/);
+      expect(t).toMatch(/setRenaming\(\{ kind: sel\.kind, id: sel\.id, domId: ctxMenu\.domId, draft: name \}\)/);
       expect(t).toMatch(/deleteEntry\?\.\(sel\.kind, sel\.id\)/);
+      expect(t).toMatch(/deleteFolder\?\.\(sel\.id\)/);
       /* The menu items carry the icons (Open/Rename/Remove) and the
          dictionary's words — never a literal. */
       expect(t).toMatch(/icon=\{Maximize2\} label=\{t\.entryList\.contextOpen\}/);

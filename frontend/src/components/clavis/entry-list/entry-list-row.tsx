@@ -68,6 +68,59 @@ export interface TreeRowHooks {
   transition?: string;
 }
 
+/** UX Round 15 (the owner's ask — "the name should have been able to rename
+ *  inline on the main list"): the row's inline rename state, owned by the
+ *  list (EntryList) and threaded to the row; when the id matches, the row's
+ *  name column renders an input in place of the name (Enter commits,
+ *  Escape cancels, blur commits — the sidebar folder's own U39 pattern). */
+export interface RowRenameState {
+  kind: "item" | "group" | "folder";
+  id: string;
+  /** The right-clicked row's OWN DOM id (clavis-list-row-N) — an item can
+   *  render TWICE in the tree (a folder child AND a group member); the
+   *  rename belongs to the ONE row the owner right-clicked, so the input
+   *  renders on that instance alone (two autoFocus inputs would steal
+   *  each other's focus and the blur-commit would cancel the edit). */
+  domId: string;
+  draft: string;
+  onChange: (v: string) => void;
+  onCommit: () => void;
+  onCancel: () => void;
+}
+
+/** The rename input — one shape for the entry rows and the tree's folder
+ *  rows (the sidebar's U39 inline-title pattern, same-row swap). */
+export function RowRenameInput({ rename, ariaLabel }: { rename: RowRenameState; ariaLabel: string }) {
+  return (
+    <input
+      autoFocus
+      className="glass-input"
+      value={rename.draft}
+      dir="auto"
+      spellCheck={false}
+      aria-label={ariaLabel}
+      title={ariaLabel}
+      style={{ fontSize: "var(--text-sm)", padding: "var(--space-1) var(--space-2)", minWidth: 0, flex: "1 1 auto" }}
+      /* The row root's onMouseDown preventDefault would steal the focus —
+         the input swallows the event first (the copy button's own trick). */
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => rename.onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          rename.onCommit();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          rename.onCancel();
+        }
+      }}
+      onBlur={() => rename.onCommit()}
+    />
+  );
+}
+
 export interface EntryRowData {
   kind: "item" | "group";
   id: string;
@@ -136,6 +189,7 @@ export function EntryListRow({
   copyEntry,
   togglePin,
   tree,
+  rename,
 }: {
   row: EntryRowData;
   index: number;
@@ -151,6 +205,9 @@ export function EntryListRow({
    *  item rows only — group rows never see the button. */
   /** v1.18.0 (§61): the tree rendering hooks — absent in the flat list. */
   tree?: TreeRowHooks;
+  /** UX Round 15: this row's inline rename state (present only when THIS
+   *  row is the one being renamed). */
+  rename?: RowRenameState;
 }) {
   const t = useStrings();
 const { digits } = useLocale();
@@ -207,6 +264,12 @@ const { digits } = useLocale();
     >
       {tree?.leading}
       <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} iconName={row.iconName} />
+      {rename ? (
+        /* UX Round 15 (the owner's ask): the row's OWN inline rename — the
+           name column swaps for the input (Enter commits, Escape cancels,
+           blur commits; the chips/counts hide while renaming). */
+        <RowRenameInput rename={rename} ariaLabel={t.common.rename} />
+      ) : (
       <span
         className="flex min-w-0 flex-1 flex-col"
         style={{
@@ -410,6 +473,7 @@ const { digits } = useLocale();
           </span>
         ) : null}
       </span>
+      )}
       {row.shared > 0 ? (
         <span
           className="flex items-center t-muted"

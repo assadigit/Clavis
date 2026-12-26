@@ -604,6 +604,10 @@ export const en = {
     contextOpen: "Open",
     contextRename: "Rename",
     contextRemove: "Remove",
+    /* UX Round 15 (the row's inline rename — the owner's ask): the
+     * commit toast + the empty-name refusal. */
+    renamedToast: (name: string) => `Renamed to “${name}”.`,
+    renameEmpty: "Give it a name first.",
     /* The owner's round-7 mode (2026-12-23): New → Add Login. */
     newLogin: "Add Login",
     newLoginNote: "Username, password, website…",

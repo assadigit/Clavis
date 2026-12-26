@@ -24,7 +24,7 @@ import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import { EntryTypeIcon, Ix } from "../icons";
-import { EntryListRow } from "./entry-list-row";
+import { EntryListRow, RowRenameInput, type RowRenameState } from "./entry-list-row";
 import { useStrings } from "@/lib/clavis/i18n";
 import { acceptsDrop, type DragDescriptor, type DropTarget, type TreeRow as TreeRowData } from "./tree";
 
@@ -46,6 +46,10 @@ export interface TreeRowViewProps {
   /** Live drag state for the drop-target highlight. */
   activeDrag: DragDescriptor | null;
   overId: string | null;
+  /** UX Round 15: the row inline-rename state (the list owns it; this row
+   *  renders the input when its own id matches — folders and entries
+   *  alike). */
+  rename?: RowRenameState;
 }
 
 /** The drag descriptor a row carries (its entry id, not its position). */
@@ -126,7 +130,7 @@ function Grip({
 }
 
 export function TreeRowView(props: TreeRowViewProps) {
-  const { row, index, readOnly, selected, onToggle, registerRef, activeDrag, overId } = props;
+  const { row, index, readOnly, selected, onToggle, registerRef, activeDrag, overId, rename } = props;
   const t = useStrings();
   const dragDesc = dragOf(row);
   const target = targetOf(row);
@@ -205,6 +209,13 @@ export function TreeRowView(props: TreeRowViewProps) {
         aria-expanded={row.expanded}
         aria-current={selected ? "true" : undefined}
         tabIndex={-1}
+        /* UX Round 15 (the owner's ask): the folder rows join the
+           delegated context menu — the row's identity rides the same
+           data-clavis-* contract the entry rows speak (kind "folder"),
+           so Rename edits the row in place and Remove rides the category
+           delete seam. */
+        data-clavis-kind="folder"
+        data-clavis-id={row.id}
         data-droptarget={highlight ? "true" : undefined}
         data-dragging={drag.isDragging ? "true" : undefined}
         className="glass-row clavis-focusable flex cursor-pointer items-center"
@@ -214,14 +225,20 @@ export function TreeRowView(props: TreeRowViewProps) {
       >
         {chevron}
         <EntryTypeIcon kind="category" isSecret={false} size="sm" style={{ color: "var(--text-muted)" }} />
-        {/* S5: the count rides INLINE beside the heading ("Prompts · 2
-            entries" — MASTER-SPEC "close to folder heading, reduce the
-            gap"), one line: the folder reads as the group header its
-            entries hang under, distinct from the two-line entry rows.
-            The middot is punctuation only (the string lint's symbol
-            exemption — the count words themselves stay the dictionary's
-            tree.folderCount, byte-identical for the popup's reuse) and
-            aria-hidden so screen readers read name then count. */}
+        {/* UX Round 15 (the owner's ask): the folder row's OWN inline
+            rename — the input swaps the name line in place (the same
+            gesture the entry rows speak). Below: the S5 count INLINE
+            beside the heading ("Prompts · 2 entries" — MASTER-SPEC
+            "close to folder heading, reduce the gap"), one line: the
+            folder reads as the group header its entries hang under,
+            distinct from the two-line entry rows. The middot is
+            punctuation only (the string lint's symbol exemption — the
+            count words themselves stay the dictionary's tree.folderCount,
+            byte-identical for the popup's reuse) and aria-hidden so
+            screen readers read name then count. */}
+        {rename ? (
+          <RowRenameInput rename={rename} ariaLabel={t.common.rename} />
+        ) : (
         <span className="flex min-w-0 flex-1 items-baseline" style={{ gap: "var(--space-2)", minWidth: 0 }}>
           <span className="min-w-0 truncate" dir="auto" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
             {row.name}
@@ -234,6 +251,7 @@ export function TreeRowView(props: TreeRowViewProps) {
             <span aria-hidden>·</span> {t.tree.folderCount(row.count)}
           </span>
         </span>
+        )}
         {grip}
       </div>
     );
@@ -251,6 +269,7 @@ export function TreeRowView(props: TreeRowViewProps) {
       onSelect={props.onSelect}
       copyEntry={props.copyEntry}
       togglePin={props.togglePin}
+      rename={rename?.domId === `clavis-list-row-${index}` ? rename : undefined}
       tree={{
         level: row.depth + 1,
         expanded: row.expandable ? row.expanded : undefined,

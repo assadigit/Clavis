@@ -38,13 +38,20 @@ export function RowContextMenu({
 }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  /* UX Round 15 (66.png — the owner's find): the panel div carries the ref
+     useDismiss RETURNS (its own internal ref) — `menuRef` never attached,
+     so the measure below never ran (size stayed null, w/h = 0) and the
+     flip/clamp math rendered the menu at the RAW pointer point, clipping
+     at the window's bottom edge (the screenshot's cut-off third item).
+     The measure reads the attached ref now; `menuRef` stays as useDismiss's
+     "extra" inside-check target (harmless — the primary ref covers it). */
   const ref = useDismiss(true, onClose, menuRef);
 
   /* Measure once per mount (menu children are static per usage) — jsdom
      reports 0×0, which still counts as measured, so tests see a panel. */
   useLayoutEffect(() => {
-    if (!menuRef.current) return;
-    const el = menuRef.current;
+    if (!ref.current) return;
+    const el = ref.current;
     setSize({ w: el.offsetWidth, h: el.offsetHeight });
   }, []);
 

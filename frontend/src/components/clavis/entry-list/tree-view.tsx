@@ -34,6 +34,7 @@ import type { ListFilter, Selection } from "../app-types";
 import { buildTreeRows, resolveDrop, type DragDescriptor, type DropTarget, type SortMode } from "./tree";
 import { useStrings } from "@/lib/clavis/i18n";
 import { TreeRowView } from "./tree-row";
+import type { RowRenameState } from "./entry-list-row";
 import { Ix } from "../icons";
 import { GripVertical } from "lucide-react";
 
@@ -57,6 +58,9 @@ export interface TreeViewProps {
   /** U3: the toggle the rows, the keyboard and the hover-expand speak —
    *  the same onToggle TreeView owned before the lift. */
   onToggle: (id: string) => void;
+  /** UX Round 15: the row inline-rename state — the list owns it; each
+   *  row renders the input when its own id matches. */
+  rename?: RowRenameState | null;
 }
 
 /** Resting the pointer on a collapsed folder's drop target this long
@@ -153,6 +157,7 @@ export function TreeView({
   sortMode,
   collapsed,
   onToggle,
+  rename,
 }: TreeViewProps) {
   const t = useStrings();
   const data = state.data;
@@ -454,6 +459,7 @@ export function TreeView({
               }}
               activeDrag={activeDrag}
               overId={overId}
+              rename={rename?.domId === `clavis-list-row-${i}` ? rename : undefined}
             />
           </Fragment>
         ))}

@@ -354,6 +354,24 @@ export function Manager(props: ManagerProps) {
     [call]
   );
 
+  /* UX Round 15 (the tree's folder rows join the context menu): the
+     category delete seam the sidebar's own flow speaks, lifted here so
+     the row menu rides the same verb + toast + open-view reset. The M3
+     pass (the delete-with-undo rule) upgrades the toast's shape. */
+  const deleteFolder = useCallback(
+    async (id: string) => {
+      const data = state.data;
+      const name = data.categories.find((c) => c.id === id)?.name ?? "";
+      const hasChildren = data.categories.some((c) => c.parentId != null && c.parentId === id);
+      const res = await call("deleteCategory", { id });
+      if (res.ok) {
+        toast(hasChildren ? t.sidebar.deletedCategoryWithSubs(name) : t.sidebar.deletedCategory(name));
+        if (filter.view === "category" && filter.categoryId === id) setFilter({ view: "all" });
+      }
+    },
+    [call, state.data.categories, t, filter, setFilter]
+  );
+
   /* The mobile drawer was removed in UI-audit round 1 Phase 9 (F-021): the
      manager window cannot be resized below 800 DIP, so a <768px layout was
      unreachable in practice (only a high-DPI scaling edge case could show
@@ -661,6 +679,8 @@ export function Manager(props: ManagerProps) {
                 onOpenEditor={(sel) => requestLeave(() => openFullEditor(sel))}
                 call={call}
                 width={listWidth}
+                deleteFolder={deleteFolder}
+                deleteEntry={deleteEntry}
               />
               {/* U25 (S3): the list|detail boundary — this handle owns the
                   ENTRY LIST's width. */}
