@@ -485,7 +485,14 @@ export function EntryList({
            the list is the flexible column. */
         width: width !== undefined ? `min(100%, ${width}px)` : `min(100%, ${LIST_WIDTH_DEFAULT}px)`,
         ...(width !== undefined ? { flexShrink: 1, minWidth: "var(--col-list-min)" } : {}),
-        padding: "var(--space-2)",
+        /* D2 (the design-system program's spacing round): the list column's
+           padding goes 8px-all-sides → 8px block / 12px INLINE (--space-3,
+           the pack's list horizontal padding 12 / vertical 8): the rows'
+           12px inline rhythm and the column frame now agree, and the tree
+           content clears the 1px column divider by the same step the rows
+           clear their content. The block padding stays 8 (the vertical air
+           the toolbar and the list top already carry). */
+        padding: "var(--space-2) var(--space-3)",
         gap: "var(--space-2)",
         overflow: "hidden",
         borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120): trailing side in RTL */,
@@ -519,6 +526,15 @@ export function EntryList({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={isTrash ? t.search.trash : t.search.managerPlaceholder}
           ariaLabel={t.entryList.searchAria}
+          /* D2 (the spacing round): the search box rides the ~42px toolbar
+             row (--toolbar-min-h) — the pack's toolbar target. The row's
+             other members: the LABELED triggers (New/Clear) ride the same
+             token below; the icon-only squares (Collapse/Sort) keep their
+             compact 32px boxes (growing them to 42 squares was measured
+             live and OVERFLOWS the 240px list floor — the floor budget
+             stays byte-identical to pre-D2). --btn-min-h stays 36 for the
+             whole app (the D0 audit's interplay warning honored). */
+          inputStyle={{ minHeight: "var(--toolbar-min-h)" }}
         >
           {!isTrash ? (
             <Menu
@@ -528,7 +544,7 @@ export function EntryList({
               triggerTitle={t.entryList.newTitle}
               align="end"
               disabled={readOnly}
-              triggerStyle={{ flexShrink: 0 }}
+              triggerStyle={{ flexShrink: 0, minHeight: "var(--toolbar-min-h)" }}
             >
               <MenuItem
                 icon={Key}
@@ -605,7 +621,19 @@ export function EntryList({
               ariaLabel={t.entryList.clearRecentsTitle}
               onClick={() => void clearRecents()}
               disabled={readOnly || !hasRecents}
-              style={{ flexShrink: 0 }}
+              /* D2 (the spacing round): the label may ELLIPSIZE at
+                 sub-fit widths (U36's own button-label pattern — the row
+                 degrades gracefully at the 240px list floor instead of
+                 clipping the button's trailing edge off the column; at
+                 every normal width the label renders whole: the row only
+                 shrinks it once the search input is already at its own
+                 floor). The New trigger and the icon squares keep their
+                 flexShrink: 0 — the primary verb and the fixed squares
+                 never degrade. minWidth 0 + the label's own U36 ellipsis
+                 guard let the button's box itself shrink below the
+                 nowrap label (the automatic minimum would otherwise hold
+                 it at the full string's width). */
+              style={{ minHeight: "var(--toolbar-min-h)", minWidth: 0 }}
             />
           ) : null}
           {/* U3 (UX Round 2, S2): Collapse all — the glass icon trigger

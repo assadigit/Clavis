@@ -190,15 +190,17 @@ describe("UX Round 14 A1 — the --shadow-action tokens (source)", () => {
 /* ── A1 — the row copy box grows (source + DOM) ───────────────────────── */
 
 describe("UX Round 14 A1 — the row copy button's grown box", () => {
-  it("the glyph steps to md, the padding to space-2, and the box caps at --btn-min-h (the row's own height)", async () => {
+  it("the glyph rides md; D2 (the design-system spacing round) re-pins the box to the 32px --space-6 visual control with the compact padding", async () => {
     const src = await read("src/components/clavis/entry-list/entry-list-row.tsx");
     for (const t of [src, crlfProof(src)] as const) {
-      /* The 36px square = the tree row's own height: the biggest box
-         that never grows the row (a 40-44px box would bleed into the
-         neighbors — the spec's "never exceed the row height" wins). */
-      expect(t).toMatch(/minWidth: "var\(--btn-min-h\)",/);
-      expect(t).toMatch(/minHeight: "var\(--btn-min-h\)",/);
-      expect(t).toMatch(/padding: "var\(--space-2\)",\s*minWidth: "var\(--btn-min-h\)"/);
+      /* A1 drew the 36px square against the 36px row ("never exceed the
+         row height"); D2's rows are 46px and the pack's copy target is a
+         32px visual control — the box rides --space-6 (the scale's own
+         32) with the md glyph centered and the space-1 padding keeping
+         the stack under the box. */
+      expect(t).toMatch(/minWidth: "var\(--space-6\)",/);
+      expect(t).toMatch(/minHeight: "var\(--space-6\)",/);
+      expect(t).toMatch(/padding: "var\(--space-1\)",\s*minWidth: "var\(--space-6\)"/);
       expect(t).toMatch(/icon=\{copied \? Check : Copy\} size="md"/);
     }
   });

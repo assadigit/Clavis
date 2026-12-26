@@ -412,8 +412,27 @@ export function TreeView({
         style={{ overflowY: "auto", flex: 1, minHeight: 0, paddingBottom: "var(--space-1)" }}
         onKeyDown={onKeyDown}
       >
-        {rows.map((row, i) => (
-          <Fragment key={row.key}>
+        {rows.map((row, i) => {
+          /* D2 (the design-system program's spacing round): the 12px
+                (--space-3) GROUP SEPARATION — a row STARTS a section when it
+                is a folder, a top-level group header, or the first row
+                after a group's member run (the row above is a member);
+                the separation rides that row's block start, logical for
+                RTL. Rows inside a section stay flush with their 1px
+                hairlines (restrained separators, the pack's own rule);
+                the very first row never carries it. */
+          const prev = rows[i - 1];
+          const sectionStart =
+            i > 0 &&
+            (row.rowKind === "folder" ||
+              (row.rowKind === "group" && row.memberOf === null) ||
+              /* the member run ABOVE this row ended (prev is a member, this
+                 row is not one of its siblings) — a member row itself never
+                 carries the separation: its section began at its group's
+                 header, and members stay flush under it. */
+              (prev.rowKind !== "folder" && prev.memberOf !== null && row.memberOf === null));
+          return (
+            <Fragment key={row.key}>
             {/* Folder drags show the insert-between line above every folder
                 row — the gap IS the reorder target (moveCategory). */}
             {activeDrag !== null && activeDrag.kind === "folder" && !readOnly && row.rowKind === "folder" ? (
@@ -460,10 +479,12 @@ export function TreeView({
               }}
               activeDrag={activeDrag}
               overId={overId}
+              sectionStart={sectionStart}
               rename={rename?.domId === `clavis-list-row-${i}` ? rename : undefined}
             />
           </Fragment>
-        ))}
+          );
+        })}
         {rows.length === 0 ? (
           /* The 2026-12-26 artist commission (IL-05): an open folder with
              nothing inside gains the waiting-folder illustration above

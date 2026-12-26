@@ -260,7 +260,41 @@
      stretched. The OTHER Save-family CTAs (the group editor, both
      document editors, the modal editor) keep the lg treatment above. */
   --btn-save-w: 140px;
-  --tree-row-min-h: 36px;
+  /* ---- D2 (2026-12-27, the design-system program's spacing round) —
+     the tree/list height family. The pack's measured targets, landed as
+     tokens so every row, header and the toolbar ride one seam each:
+
+     --tree-row-min-h 36 → 46 (the A/B: 44 vs 46 measured identical
+     density at the default 1000×680 — 13 visible rows each vs 16 at 36;
+     at the 800×520 minimum 46 shows 9 vs 44's 10 — one row at the rare
+     floor is not a density constraint, so the pack's 46 default stands).
+     Geometry is DETERMINISTIC now: the row's content stack (the 34px
+     tile + 2×--space-1 padding + 2px border = 44) sits at/below every
+     floor, so rows render the token height in long lists AND short
+     ones — the pre-D2 squeeze quirk (rows shrinking to the floor when
+     the list scrolled, growing to natural ~54px when it didn't) dies
+     with the floor-now-bigger-than-content construction.
+     --tree-header-min-h — the group/folder HEADER rows' own floor (the
+     pack's ~42px group headers) — group headers keep the 32px tile so
+     their content stack (32 + 8 + 2 = 42) meets the floor EXACTLY and
+     headers sit visibly tighter than the 46px entry rows beneath them.
+     --toolbar-min-h — the list toolbar's [search][New][Clear][…row —
+     the input and the LABELED triggers (New/Clear) ride it; the
+     icon-only squares (Collapse/Sort) stay their compact 32px selves
+     (growing them to 42 squares OVERFLOWS the 240px list floor —
+     measured live; the floor budget is byte-identical to pre-D2 as
+     shipped). --btn-min-h stays 36 UNTOUCHED (the D0 audit's interplay
+     warning: one shared button height for the whole app, the toolbar
+     carries its own). */
+  --tree-row-min-h: 46px;
+  --tree-header-min-h: 42px;
+  --toolbar-min-h: 42px;
+  /* The tree ENTRY rows' icon tile — the pack's ~34px entry icon
+     container, one step over the shared 32px family tile (headers and
+     the flat/search rows keep 32; the tile is a per-seat style pass in
+     entry-list-row.tsx, not a global .clavis-icon-tile change, so the
+     member wells, trash rows and flat query rows stay byte-identical). */
+  --tree-tile: 34px;
   /* UX Round 3 S3 (U25): the manager's fluid columns — the drag handle's
      hit strip (the spec's ~6px), the entry list's FLOOR (its clamp
      minimum; flex-shrink rides on top so a too-small window degrades

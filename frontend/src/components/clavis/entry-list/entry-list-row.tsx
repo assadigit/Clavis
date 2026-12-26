@@ -66,6 +66,10 @@ export interface TreeRowHooks {
   droptarget?: boolean;
   transform?: string;
   transition?: string;
+  /** D2 (the spacing round): this row starts a SECTION (folder, top-level
+   *  group header, or the first row after a member run) — the 12px group
+   *  separation (--space-3) rides its block start, logical so RTL mirrors. */
+  sectionStart?: boolean;
 }
 
 /** UX Round 15 (the owner's ask — "the name should have been able to rename
@@ -221,7 +225,16 @@ const { digits } = useLocale();
 
   const rowStyle: CSSProperties = {
     gap: "var(--space-3)",
-    padding: "var(--space-2) var(--space-3)",
+    /* D2 (the spacing round): the TREE rows' vertical padding halves
+       (space-2 → space-1) so the content stack (tile + padding + 1px
+       borders) sits UNDER the height floors below — rows render the
+       token height deterministically in long lists AND short ones (the
+       pre-D2 squeeze — rows shrinking to the floor when the list
+       scrolled, growing to natural ~54px when it didn't — dies with the
+       floor-bigger-than-content construction). The FLAT rows keep their
+       byte-identical 8px/12px padding (a different surface, the D0
+       audit's own boundary). */
+    padding: tree ? "var(--space-1) var(--space-3)" : "var(--space-2) var(--space-3)",
     /* U7 (UX Round 2, S2): the indent step halves (space-2 → space-1 per
        level) with a floor at depth 3 — a two-word name (~14 chars) at
        depth 1 buys back the width it needs at the default 1000×680. The
@@ -230,10 +243,22 @@ const { digits } = useLocale();
       tree && tree.indent > 0
         ? `calc(var(--space-3) + ${Math.min(tree.indent, 3)} * var(--space-1))`
         : undefined,
-    /* §129 R5: tree rows ride the taller --tree-row-min-h; the flat list's
-       rows stay exactly as they were (the tree-only hooks carry the
-       change). */
-    minHeight: tree ? "var(--tree-row-min-h)" : "calc(var(--space-4) + var(--space-4))",
+    /* D2: the tree's two-tier heights — the group HEADER rows ride
+       --tree-header-min-h (the pack's ~42px header target, content stack
+       32px tile + 2×4 padding + 2px border = 42 exactly, deterministic)
+       and the ITEM rows ride --tree-row-min-h (46; the 34px --tree-tile
+       stack = 44 ≤ 46). The flat list's rows stay exactly as they were
+       (the tree-only hooks carry the change; §129 R5's taller-tree
+       intent, now two-tier). */
+    minHeight: tree
+      ? row.kind === "group"
+        ? "var(--tree-header-min-h)"
+        : "var(--tree-row-min-h)"
+      : "calc(var(--space-4) + var(--space-4))",
+    /* D2: the section separation — 12px (--space-3) above section-start
+       rows (folders, group headers, the first row after a member run);
+       the rows within a group stay flush with their 1px hairlines. */
+    ...(tree?.sectionStart ? { marginBlockStart: "var(--space-3)" } : {}),
     borderRadius: 0,
     transform: tree?.transform,
     transition: tree?.transition,
@@ -263,7 +288,20 @@ const { digits } = useLocale();
       onClick={() => onSelect({ kind: row.kind, id: row.id })}
     >
       {tree?.leading}
-      <EntryTile kind={row.kind} isSecret={row.isSecret} icon={row.icon} iconName={row.iconName} />
+      {/* D2 (the spacing round): the tree's ITEM rows grow the tile to the
+          pack's ~34px entry-icon target (--tree-tile) — the roomier step
+          that centers in the 46px row (5px air a side). GROUP header rows
+          keep the shared 32px family tile (their 42px header stack lands
+          exactly), and the FLAT rows keep it byte-identically (a different
+          surface, the D0 audit's own boundary) — a per-seat style pass,
+          never a global .clavis-icon-tile change. */}
+      <EntryTile
+        kind={row.kind}
+        isSecret={row.isSecret}
+        icon={row.icon}
+        iconName={row.iconName}
+        style={tree && row.kind === "item" ? { width: "var(--tree-tile)", height: "var(--tree-tile)" } : undefined}
+      />
       {rename ? (
         /* UX Round 15 (the owner's ask): the row's OWN inline rename — the
            name column swaps for the input (Enter commits, Escape cancels,
@@ -526,18 +564,22 @@ const { digits } = useLocale();
         aria-label={copied ? t.listRow.copiedAria(row.name) : row.kind === "group" ? t.listRow.copyAriaGroup(row.name) : t.listRow.copyAriaItem(row.name)}
         title={row.kind === "group" ? t.listRow.copyBlockTitle : t.listRow.copyTitle}
         style={{
-          /* UX Round 14 (A1, 1.png — the owner's black square): the copy
-             affordance grows to the drawn size — the glyph steps to md,
-             the padding to space-2, and the box caps at --btn-min-h
-             (36px = the tree row's own height, the biggest square that
-             never grows the row; a 40-44px box would bleed into the
-             neighbors — the spec's own "never exceed the row height"
-             wins). The whole square is the hit target (padding grows,
-             not just the glyph). The ghost/bare siblings (favorite,
-             chevron) stay flat. */
-          padding: "var(--space-2)",
-          minWidth: "var(--btn-min-h)",
-          minHeight: "var(--btn-min-h)",
+          /* D2 (the design-system program's spacing round): the copy box
+             steps DOWN to the pack's 32px visual control — --space-6,
+             the scale's own 32 — with the md glyph centered (8px air a
+             side, the Windows-standard 32px command square) and the
+             COMPACT padding (space-1) so the stack (4+16+4+2px borders =
+             26) sits under the box: the 32px box is honest, not
+             overridden by its own padding. The whole square stays the
+             hit target. UX Round 14 (A1, 1.png) drew the 36px square
+             against the 36px row ("never exceed the row height") — the
+             D2 rows are 46px, so the 32px box clears that ceiling with
+             room to spare; the rows' breathing room now comes from the
+             height floors, not the button box. The ghost/bare siblings
+             (favorite, chevron) stay flat and untouched. */
+          padding: "var(--space-1)",
+          minWidth: "var(--space-6)",
+          minHeight: "var(--space-6)",
           color: copied ? "var(--color-success-text)" : "var(--color-accent-text)",
           flexShrink: 0,
         }}
@@ -551,7 +593,7 @@ const { digits } = useLocale();
         }}
       >
         {/* UX Round 14 (A1): the glyph rides the md step — the box's own
-            tier (md = 16px inside the 36px square; the ✓ beat and the
+            tier (md = 16px centered in the 32px square; the ✓ beat and the
             accent-blue reading are unchanged). */}
         <Ix icon={copied ? Check : Copy} size="md" />
       </button>

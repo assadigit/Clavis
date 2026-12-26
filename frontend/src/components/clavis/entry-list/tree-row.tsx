@@ -37,6 +37,12 @@ export interface TreeRowViewProps {
   index: number;
   readOnly: boolean;
   selected: boolean;
+  /** D2 (the design-system program's spacing round): this row STARTS a
+   *  section (a folder, a top-level group header, or the first row after
+   *  a group's member run) — the row above is a member or this is a
+   *  header, so the 12px group separation rides this row's block start
+   *  (--space-3 through the tree hooks, never a raw margin). */
+  sectionStart?: boolean;
   onToggle: (id: string) => void;
   onSelect: (sel: { kind: "item" | "group"; id: string }) => void;
   copyEntry: (kind: "item" | "group", id: string) => Promise<boolean>;
@@ -188,14 +194,23 @@ export function TreeRowView(props: TreeRowViewProps) {
   if (row.rowKind === "folder") {
     const style: CSSProperties = {
       gap: "var(--space-3)",
-      padding: "var(--space-2) var(--space-3)",
+      /* D2 (the spacing round): the tree rows' vertical padding halves
+         (space-2 → space-1) — the breathing room now comes from the
+         DETERMINISTIC height floors below (the content stack must sit
+         under the floor so rows render the token height in long AND
+         short lists — the squeeze quirk dies). Horizontal padding
+         stays space-3 (the 12px inline rhythm, unchanged). */
+      padding: "var(--space-1) var(--space-3)",
       /* U7 (UX Round 2, S2): the indent step halves (space-2 → space-1 per
          level) with a floor at depth 3 — the name buys back width at every
          depth without flattening the nesting cue. Logical (§120). */
       paddingInlineStart: `calc(var(--space-3) + ${Math.min(row.depth, 3)} * var(--space-1))`,   /* logical (§120) */
-      /* §129 R5: folder rows ride the tree's taller --tree-row-min-h with
-         the 4px inner gap, matching the entry rows beside them. */
-      minHeight: "var(--tree-row-min-h)",
+      /* D2: folder rows ride the HEADER floor (--tree-header-min-h, the
+         pack's ~42px group-header target) — the folder reads as the
+         section header its entries hang under, a touch tighter than the
+         46px entry rows (§129 R5's taller-tree intent, now two-tier). */
+      minHeight: "var(--tree-header-min-h)",
+      ...(props.sectionStart ? { marginBlockStart: "var(--space-3)" } : {}),
       borderRadius: 0,
       transform: CSS.Transform.toString(drag.transform),
       opacity: drag.isDragging ? 0.85 : undefined,
@@ -283,6 +298,9 @@ export function TreeRowView(props: TreeRowViewProps) {
         dragging: drag.isDragging,
         droptarget: highlight,
         transform: CSS.Transform.toString(drag.transform),
+        /* D2: the 12px section separation rides this row's block start
+           (folders, group headers, the row after a member run). */
+        sectionStart: props.sectionStart,
       }}
     />
   );

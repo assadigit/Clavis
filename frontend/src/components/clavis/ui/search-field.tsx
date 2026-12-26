@@ -9,7 +9,7 @@
  */
 "use client";
 
-import type { KeyboardEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Ix } from "../icons";
 
@@ -22,6 +22,7 @@ export function SearchField({
   onKeyDown,
   id,
   children,
+  inputStyle,
 }: {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -31,6 +32,13 @@ export function SearchField({
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
   id?: string;
   children?: ReactNode;
+  /** D2 (the design-system program's spacing round): an optional style
+   *  pass onto the input itself — the manager's list toolbar passes
+   *  { minHeight: var(--toolbar-min-h) } so the search box rides the
+   *  ~42px toolbar row. Absent (the manage-items modal's seat) renders
+   *  byte-identically as before: the toolbar carries its own height, the
+   *  modal is a different surface (the D0 audit's own boundary). */
+  inputStyle?: CSSProperties;
 }) {
   return (
     <div className="relative flex min-w-0 flex-1 items-center" style={{ gap: "var(--space-2)" }}>
@@ -65,6 +73,7 @@ export function SearchField({
           fontSize: "var(--text-sm)",
           fontFamily: "var(--font-ui)",
           color: "var(--text)",
+          ...inputStyle,
         }}
       />
       {children}
