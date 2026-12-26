@@ -232,7 +232,7 @@ export function MenuItem({
       onClick={onClick}
     >
       {icon ? (
-        <Ix icon={icon} size="sm" style={danger ? { color: "var(--color-danger-text)" } : undefined} />
+        <Ix icon={icon} size="sm" style={danger ? { color: "var(--status-danger-fg)" } : undefined} />
       ) : null}
       <span style={{ whiteSpace: "nowrap" }}>
         <span style={{ display: "block" }}>{label}</span>

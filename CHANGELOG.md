@@ -1,5 +1,9 @@
 # D2 lands — the desktop entry-list spacing (the comfort round)
 
+## 2026-12-28 — the design-system D3 round: the component rollout (alias consumption only)
+
+The third design-system session migrates the desktop component seats onto the D1 semantic contract (brand/surface/text/border/status/control/state) — names only, zero value changes, zero spacing work, no mobile. The two raw-scale escapes in globals.css die into the elevated alias; the status-subtle trio lands at its natural seats (the standing warnings + the up-to-date line); the popup rides the recipes and stays at parity by construction. Every guard green (803/803 tests, 81/81 contrast, lints, builds) and the 16 D2-scene captures are pixel-identical (0.00/255). The migration map: docs/design-system/d3-migration-map.md.
+
 ## 2026-12-27 — the design-system program's second change session
 
 - **The entry list breathes — measured, not guessed:** entry rows 36 → **46px**, group/folder header rows **42px** (the two-tier tree), the toolbar row **42px**, the entry icon tile **34px** on item rows, the row copy action **36 → 32px** (the Windows-standard command square, still the whole-box hit target), the list column padding **12px inline / 8px block**, and a **12px group separation** between sections (folders, group blocks, the row after a member run — members stay flush under their header; plain items keep their 1px hairlines). Everything through tokens (`--tree-row-min-h`, the new `--tree-header-min-h` / `--toolbar-min-h` / `--tree-tile`, the existing 4px scale) — zero raw px outside the token file, zero colors touched (the palette rides byte-stable: contrast 81/81, the same pairs).

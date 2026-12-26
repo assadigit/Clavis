@@ -175,7 +175,7 @@ function SharedChip({ t }: { t: ReturnType<typeof useStrings> }) {
     <span
       className="glass-chip inline-flex items-center"
       title={t.listRow.sharedTitle}
-      style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--color-accent-text)", flexShrink: 0, lineHeight: 1.2 }}
+      style={{ gap: "calc(var(--space-1) / 2)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", color: "var(--brand-foreground)", flexShrink: 0, lineHeight: 1.2 }}
     >
       <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)" }} />
       {t.listRow.shared}

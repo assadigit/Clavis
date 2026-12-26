@@ -495,7 +495,7 @@ export function EntryList({
         padding: "var(--space-2) var(--space-3)",
         gap: "var(--space-2)",
         overflow: "hidden",
-        borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120): trailing side in RTL */,
+        borderInlineEnd: "1px solid var(--border-default)"   /* logical (§120): trailing side in RTL */,
       }}
     >
       {/* §129 R4 (the PC polish round): ONE flex row — the search input and

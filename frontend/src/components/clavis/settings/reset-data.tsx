@@ -109,9 +109,11 @@ export function StartFromScratchCard({
             label={t.resetData.alsoReset}
           />
         </div>
+        {/* D3: the erase-flow's cannot-undo warning adopts the contract's
+            warning-subtle surface (the quiet amber wash, gated since D1). */}
         <p
           className="t-warning flex items-center"
-          style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)" }}
+          style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)", padding: "var(--space-2) var(--space-3)", background: "var(--status-warning-subtle-bg)", borderRadius: "var(--radius-row)" }}
         >
           <Ix icon={AlertTriangle} size="sm" />
           {t.resetData.cannotUndo}

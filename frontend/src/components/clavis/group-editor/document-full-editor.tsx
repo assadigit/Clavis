@@ -199,7 +199,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         ariaLabel={t.docPanel.dirtyTitle(group.name)}
         title={
           <span className="flex min-w-0 items-center" style={{ gap: "var(--space-2)" }}>
-            <Ix icon={FileText} size="md" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
+            <Ix icon={FileText} size="md" style={{ color: "var(--brand-foreground)", flexShrink: 0 }} />
             <span className="truncate" dir="auto">
               {group.name}
             </span>

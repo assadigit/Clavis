@@ -81,7 +81,7 @@ export function CopyTextButton({
       style={{
         padding: "var(--space-1)",
         flexShrink: 0,
-        color: copied ? "var(--color-success-text)" : "var(--color-accent-text)",
+        color: copied ? "var(--status-success-fg)" : "var(--brand-foreground)",
       }}
       onClick={(e) => {
         e.stopPropagation();

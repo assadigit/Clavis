@@ -99,7 +99,7 @@ export function CategorySelect({
       >
         {/* v1.4.0: nested categories show their full path ("Projects / Hibana")
             so same-named children stay distinguishable. */}
-        <span className="truncate" style={{ color: "var(--text)" }}>
+        <span className="truncate" style={{ color: "var(--content-primary)" }}>
           {current ? categoryPathLabel(categories, current.id) : t.categorySelect.noCategory}
         </span>
         <Ix icon={ChevronDown} size="sm" style={{ color: "var(--text-muted)" }} />

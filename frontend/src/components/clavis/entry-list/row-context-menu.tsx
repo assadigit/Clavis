@@ -98,8 +98,8 @@ export function RowContextMenu({
         zIndex: 80,
         minWidth: "calc(var(--space-6) * 4)",
         padding: "var(--space-1)",
-        background: "var(--glass-bg)",
-        border: "1px solid var(--glass-border)",
+        background: "var(--surface-list)",
+        border: "1px solid var(--border-default)",
         borderRadius: "var(--radius-row)",
         boxShadow: "var(--overlay-shadow)",
       }}

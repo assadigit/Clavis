@@ -133,7 +133,7 @@ export function QuickAddForm({ groupId, call, readOnly, onAdded }: QuickAddFormP
         />
         {looksLikeUrl ? (
           <span className="flex items-center t-muted" style={{ gap: "calc(var(--space-1) / 2)", fontSize: "var(--text-xs)" }}>
-            <Link2 size="var(--text-xs)" style={{ color: "var(--color-accent-text)" }} />
+            <Link2 size="var(--text-xs)" style={{ color: "var(--brand-foreground)" }} />
             {t.quickAdd.linkNote}
           </span>
         ) : null}

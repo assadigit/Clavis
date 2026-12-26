@@ -160,13 +160,13 @@ export function TagInput({
               key={m}
               type="button"
               className="clavis-menu-item"
-              style={i === highlight ? { background: "var(--glass-bg-hover)" } : undefined}
+              style={i === highlight ? { background: "var(--surface-hover)" } : undefined}
               onMouseDown={(e) => {
                 e.preventDefault();
                 commit(m);
               }}
             >
-              <Ix icon={Hash} size="sm" style={{ color: "var(--color-accent-text)" }} />
+              <Ix icon={Hash} size="sm" style={{ color: "var(--brand-foreground)" }} />
               {m}
             </button>
           ))}

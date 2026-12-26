@@ -124,7 +124,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
       width="min(720px, calc(100vw - var(--space-6)))"
       title={
         <span className="flex items-center" style={{ gap: "var(--space-2)" }}>
-          <Ix icon={Layers} size="md" style={{ color: "var(--color-accent-text)" }} />
+          <Ix icon={Layers} size="md" style={{ color: "var(--brand-foreground)" }} />
           {t.manageItems.title}
         </span>
       }
@@ -153,7 +153,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
             className="clavis-members-box flex flex-col items-center"
             style={{ gap: "var(--space-2)", padding: "var(--space-4)", textAlign: "center" }}
           >
-            <Ix icon={Layers} size="lg" style={{ color: "var(--color-accent-text)" }} />
+            <Ix icon={Layers} size="lg" style={{ color: "var(--brand-foreground)" }} />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
               {t.manageItems.noItems}
             </span>
@@ -197,7 +197,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                       key={i.id}
                       type="button"
                       className="glass-chip clavis-focusable inline-flex items-center"
-                      style={{ gap: "var(--space-1)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", cursor: "pointer", color: "var(--color-accent-text)", maxWidth: "100%" }}
+                      style={{ gap: "var(--space-1)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)", cursor: "pointer", color: "var(--brand-foreground)", maxWidth: "100%" }}
                       title={t.manageItems.addSharedAria(i.name)}
                       aria-label={t.manageItems.addSharedTitle(i.name)}
                       onClick={() => void addSharedNow(i.id, i.name)}
@@ -260,8 +260,8 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                         width: "var(--text-xl)",
                         height: "var(--text-xl)",
                         borderRadius: "var(--radius-row)",
-                        border: "1px solid var(--glass-border)",
-                        background: on ? "var(--color-primary)" : "var(--glass-bg)",
+                        border: "1px solid var(--border-default)",
+                        background: on ? "var(--brand-primary)" : "var(--surface-list)",
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -269,7 +269,7 @@ export function ManageItemsModal(props: ManageItemsModalProps) {
                       }}
                     >
                       {on ? (
-                        <Ix icon={Check} size="sm" style={{ color: "var(--text-on-primary)", width: "var(--text-sm)", height: "var(--text-sm)" }} />
+                        <Ix icon={Check} size="sm" style={{ color: "var(--content-inverse)", width: "var(--text-sm)", height: "var(--text-sm)" }} />
                       ) : null}
                     </span>
                     {it?.icon ? (

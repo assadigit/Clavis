@@ -506,14 +506,14 @@ export function PopupRows({
         {/* Folders drill instead of copying (v1.11.0 §51) — the glyph says
             which: chevron for folders, clipboard for everything else. */}
         {row.kind === "category" ? (
-          <Ix icon={ChevronRight} size="sm" style={{ color: i === selIdx ? "var(--color-accent-text)" : "var(--text-muted)" }} />
+          <Ix icon={ChevronRight} size="sm" style={{ color: i === selIdx ? "var(--brand-foreground)" : "var(--text-muted)" }} />
         ) : (
           /* UX Round 6 (A1): the conventional copy glyph (the overlapping
              squares) at the smPlus step — the glyph swap's third surface. */
           <Ix
             icon={Copy}
             size="smPlus"
-            style={{ color: i === selIdx ? "var(--color-accent-text)" : "var(--text-muted)" }}
+            style={{ color: i === selIdx ? "var(--brand-foreground)" : "var(--text-muted)" }}
           />
         )}
       </div>
@@ -559,7 +559,7 @@ export function PopupRows({
             style={{ gap: "var(--space-2)", padding: "var(--space-1) var(--space-2)", minHeight: "var(--clavis-row-h)", cursor: "pointer" }}
             onClick={() => onCreateItem()}
           >
-            <Ix icon={Search} size="sm" style={{ color: "var(--color-accent-text)" }} />
+            <Ix icon={Search} size="sm" style={{ color: "var(--brand-foreground)" }} />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
               {t.nothing.emptyPopup}
             </span>

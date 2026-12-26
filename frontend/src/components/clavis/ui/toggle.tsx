@@ -50,11 +50,13 @@ export function Toggle({
           width: "calc(var(--space-5) + var(--space-4))",
           height: "calc(var(--space-4) + var(--space-1))",
           borderRadius: "var(--radius-chip)",
-          border: "1px solid var(--glass-border)",
+          border: "1px solid var(--border-default)",
           /* UX Round 5 (U50): the ON track is ALWAYS the switch family's
              green — never the CTA blue, never the retired U45 light red
-             (the owner asked for green actives, full stop). */
-          background: checked ? "var(--color-switch-on)" : "var(--control-track)",
+             (the owner asked for green actives, full stop). D3: the
+             contract's control names (--control-track-on/-thumb); the
+             OFF branch keeps --control-track (the round-4-s4 census pin). */
+          background: checked ? "var(--control-track-on)" : "var(--control-track)",
           display: "inline-flex",
           alignItems: "center",
           padding: "calc(var(--space-1) / 2)",
@@ -67,14 +69,14 @@ export function Toggle({
             width: "var(--space-4)",
             height: "var(--space-4)",
             borderRadius: "var(--radius-chip)",
-            background: "var(--color-switch-knob)",
+            background: "var(--control-thumb)",
             transform: checked ? "translateX(calc(var(--space-4) + var(--space-1)))" : "translateX(0)",
             transition: `transform var(--motion-toast) var(--ease)`,
           }}
         />
       </span>
       <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
-        <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)", color: "var(--text)" }}>{label}</span>
+        <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)", color: "var(--content-primary)" }}>{label}</span>
         {note ? (
           <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
             {note}
@@ -112,17 +114,17 @@ export function CheckBox({
           width: "var(--text-lg)",
           height: "var(--text-lg)",
           borderRadius: "var(--radius-row)",
-          border: "1px solid var(--glass-border)",
-          background: checked ? "var(--color-primary)" : "var(--glass-bg)",
+          border: "1px solid var(--border-default)",
+          background: checked ? "var(--brand-primary)" : "var(--surface-list)",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
         }}
       >
-        {checked ? <Ix icon={Check} size="sm" style={{ color: "var(--text-on-primary)", width: "var(--text-sm)", height: "var(--text-sm)" }} /> : null}
+        {checked ? <Ix icon={Check} size="sm" style={{ color: "var(--content-inverse)", width: "var(--text-sm)", height: "var(--text-sm)" }} /> : null}
       </span>
-      <span style={{ fontSize: "var(--text-sm)", color: "var(--text)" }}>{label}</span>
+      <span style={{ fontSize: "var(--text-sm)", color: "var(--content-primary)" }}>{label}</span>
     </button>
   );
 }

@@ -242,7 +242,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
     <section
       aria-label={t.settings.ariaLabel}
       className="clavis-col clavis-scroll flex flex-col"
-      style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "var(--space-5)", gap: "var(--space-4)", borderInlineStart: "1px solid var(--glass-border)"   /* logical (§120) */, background: "var(--glass-bg)" }}
+      style={{ flex: 1, minWidth: 0, overflowY: "auto", padding: "var(--space-5)", gap: "var(--space-4)", borderInlineStart: "1px solid var(--border-default)"   /* logical (§120) */, background: "var(--surface-list)" }}
     >
       {/* ---------------- U17: the tab strip ---------------- */}
       <div
@@ -506,7 +506,10 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                   <ImportFlows state={state} call={call} readOnly={readOnly} />
                   <Btn variant="glass" icon={Files} label={t.settings.exportMarkdown} onClick={() => void onExportAllMarkdown()} title={t.settings.exportMarkdownTitle} />
                 </div>
-                <p className="t-warning flex items-center" style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)" }}>
+                {/* D3: the plaintext-export warning adopts the contract's
+                    warning-subtle surface (the quiet amber wash, gated
+                    since D1); icon + label carry the meaning. */}
+                <p className="t-warning flex items-center" style={{ gap: "var(--space-2)", margin: 0, fontSize: "var(--text-xs)", padding: "var(--space-2) var(--space-3)", background: "var(--status-warning-subtle-bg)", borderRadius: "var(--radius-row)" }}>
                   <Ix icon={AlertTriangle} size="sm" />
                   {t.export.plaintextWarning}
                 </p>

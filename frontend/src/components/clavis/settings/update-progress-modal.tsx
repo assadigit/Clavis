@@ -141,7 +141,7 @@ export function UpdateProgressModal() {
                      the card's inline bar share the success fill. */
                   width: `${Math.max(2, Math.min(100, stage?.pct ?? 0))}%`,
                   height: "100%",
-                  background: "var(--color-success-fill)",
+                  background: "var(--status-success-fill)",
                   transition: "width var(--motion-toast) var(--ease)",
                 }}
               />

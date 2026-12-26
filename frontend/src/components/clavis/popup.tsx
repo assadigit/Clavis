@@ -412,7 +412,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 style={{
                   gap: "var(--space-2)",
                   padding: "var(--space-1) var(--space-2)",
-                  borderBottom: "1px solid var(--glass-border)",
+                  borderBottom: "1px solid var(--border-default)",
                 }}
               >
                 <button
@@ -428,7 +428,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 <Ix
                   icon={locGroup ? Layers : Folder}
                   size="sm"
-                  style={{ color: "var(--color-accent-text)", flexShrink: 0 }}
+                  style={{ color: "var(--brand-foreground)", flexShrink: 0 }}
                 />
                 {/* v1.11.0 §51: the whole path, not just the leaf — deep
                     stacks stay orientable at 440 DIP. */}
@@ -440,7 +440,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 </span>
               </div>
             ) : null}
-            <div style={{ padding: "var(--space-2) var(--space-3)", borderBottom: "1px solid var(--glass-border)" }}>
+            <div style={{ padding: "var(--space-2) var(--space-3)", borderBottom: "1px solid var(--border-default)" }}>
               <input
                 ref={inputRef}
                 autoFocus
@@ -461,7 +461,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 style={{
                   fontFamily: "var(--font-ui)",
                   fontSize: "var(--text-md)",
-                  color: "var(--text)",
+                  color: "var(--content-primary)",
                   width: "100%",
                   padding: "var(--space-1) var(--space-2)",
                 }}
@@ -487,7 +487,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
             <footer
               className="flex items-center"
               style={{
-                borderTop: "1px solid var(--glass-border)",
+                borderTop: "1px solid var(--border-default)",
                 padding: "var(--space-1) var(--space-2)",
                 gap: "var(--space-2)",
               }}

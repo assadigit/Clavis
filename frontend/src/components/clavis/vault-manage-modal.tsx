@@ -102,7 +102,7 @@ export function VaultManageModal(props: VaultManageModalProps) {
                 style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", flexWrap: "wrap" }}
                 data-testid={`vault-row-${v.id}`}
               >
-                <Ix icon={Layers} size="sm" style={{ color: isActive ? "var(--color-accent-text)" : "var(--text-muted)", flexShrink: 0 }} />
+                <Ix icon={Layers} size="sm" style={{ color: isActive ? "var(--brand-foreground)" : "var(--text-muted)", flexShrink: 0 }} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
                     <span dir="auto" className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
@@ -111,7 +111,7 @@ export function VaultManageModal(props: VaultManageModalProps) {
                     {isActive ? (
                       <span
                         className="glass-chip"
-                        style={{ fontSize: "var(--text-xs)", padding: "0 var(--space-2)", flexShrink: 0, color: "var(--color-accent-text)" }}
+                        style={{ fontSize: "var(--text-xs)", padding: "0 var(--space-2)", flexShrink: 0, color: "var(--brand-foreground)" }}
                       >
                         {t.vault.activeChip}
                       </span>

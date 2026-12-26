@@ -137,7 +137,7 @@ function GapStrip({ id, target, overId }: { id: string; target: DropTarget; over
           height: hot ? "var(--drop-line-hot)" : "var(--drop-line)",
           width: "100%",
           borderRadius: "var(--radius-chip)",
-          background: hot ? "var(--color-accent-text)" : "var(--glass-border)",
+          background: hot ? "var(--brand-foreground)" : "var(--border-default)",
           opacity: hot ? 1 : 0.7,
           transition: "height var(--motion-toast) ease, background var(--motion-toast) ease, opacity var(--motion-toast) ease",
         }}

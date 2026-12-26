@@ -11,9 +11,11 @@ export type FileChoice = "reuse" | "keepBoth";
 export function ChoicePair({ value, onChange }: { value: FileChoice; onChange: (c: FileChoice) => void }) {
   const t = useStrings();
   const style = (active: boolean): React.CSSProperties => ({
-    background: active ? "var(--color-primary)" : "var(--glass-bg)",
-    color: active ? "var(--text-on-primary)" : "var(--text)",
-    borderColor: active ? "transparent" : "var(--glass-border)",
+    /* D3: the active segment is the brand-fill state — the contract's
+       brand/surface/border names (values identical through the aliases). */
+    background: active ? "var(--brand-primary)" : "var(--surface-list)",
+    color: active ? "var(--content-inverse)" : "var(--content-primary)",
+    borderColor: active ? "transparent" : "var(--border-default)",
   });
   return (
     <span className="flex items-center" style={{ gap: "var(--space-1)", flexShrink: 0 }} role="group" aria-label={t.dataTools.conflictsAria}>

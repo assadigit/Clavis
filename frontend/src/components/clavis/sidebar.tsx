@@ -94,7 +94,10 @@ function NavRow({ icon, label, count, active, onClick }: NavRowProps) {
       className="glass-row clavis-focusable flex w-full items-center"
       style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", cursor: "pointer", textAlign: "start" }}
     >
-      <Ix icon={icon} size="sm" style={{ color: active ? "var(--color-accent-text)" : "var(--text-muted)" }} />
+      {/* D3: the selected nav row's marker icon rides the contract's
+          brand-foreground name (selection = fill via the recipe + this
+          icon + the medium weight — never color alone). */}
+      <Ix icon={icon} size="sm" style={{ color: active ? "var(--brand-foreground)" : "var(--text-muted)" }} />
       <span className="flex-1 truncate" style={{ fontSize: "var(--text-sm)", fontWeight: active ? "var(--weight-medium)" : "var(--weight-regular)" }}>
         {label}
       </span>
@@ -316,7 +319,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
               style={{
                 padding: "var(--space-1)",
                 flexShrink: 0,
-                color: isPinned ? "var(--color-accent-text)" : "var(--text-muted)",
+                color: isPinned ? "var(--brand-foreground)" : "var(--text-muted)",
               }}
               onClick={() => {
                 void call("setCategoryPinned", { id: c.id, pinned: !isPinned });
@@ -416,7 +419,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
         padding: "var(--space-3)",
         gap: "var(--space-1)",
         overflowY: "auto",
-        borderInlineEnd: "1px solid var(--glass-border)"   /* logical (§120) */
+        borderInlineEnd: "1px solid var(--border-default)"   /* logical (§120) */
       }}
     >
       <VaultSwitcher
@@ -488,7 +491,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
         </>
       ) : null}
 
-      <div style={{ marginTop: "auto", paddingTop: "var(--space-3)", borderTop: "1px solid var(--glass-border)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+      <div style={{ marginTop: "auto", paddingTop: "var(--space-3)", borderTop: "1px solid var(--border-default)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
         <NavRow
           icon={Trash2}
           label={t.sidebar.trash}

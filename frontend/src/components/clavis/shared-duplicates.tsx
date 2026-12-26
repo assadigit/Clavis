@@ -47,7 +47,7 @@ function GroupChips({ names }: { names: string[] }) {
             className="glass-chip inline-flex items-center"
             style={{ gap: "var(--space-1)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)" }}
           >
-            <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", color: "var(--color-accent-text)" }} />
+            <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", color: "var(--brand-foreground)" }} />
             {n}
           </span>
         ))
@@ -77,7 +77,7 @@ function ClusterCard({
       aria-label={t.sharedHome.duplicateAria(cluster.name)}
     >
       <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
-        <Ix icon={Key} size="sm" style={{ color: "var(--color-accent-text)" }} />
+        <Ix icon={Key} size="sm" style={{ color: "var(--brand-foreground)" }} />
         <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>
           {cluster.name}
         </span>
@@ -173,7 +173,7 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
     >
       <header className="flex flex-col" style={{ gap: "var(--space-2)" }}>
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
-          <Ix icon={Link2} size="lg" style={{ color: "var(--color-accent-text)" }} />
+          <Ix icon={Link2} size="lg" style={{ color: "var(--brand-foreground)" }} />
           <h2 style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>
             {t.sharedHome.title}
           </h2>
@@ -206,7 +206,7 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
           </p>
         ) : clusters.length === 0 ? (
           <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) 0" }}>
-            <Ix icon={Check} size="sm" style={{ color: "var(--color-accent-text)" }} />
+            <Ix icon={Check} size="sm" style={{ color: "var(--brand-foreground)" }} />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
               {t.sharedHome.noDuplicates}
             </span>
@@ -253,7 +253,7 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
             <ul className="flex flex-col" style={{ gap: "var(--space-1)", margin: "0 0 var(--space-3) 0", padding: 0, listStyle: "none" }}>
               {confirming.groupNames.map((n) => (
                 <li key={n} className="glass-row flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}>
-                  <Ix icon={Link2} size="sm" style={{ color: "var(--color-accent-text)" }} />
+                  <Ix icon={Link2} size="sm" style={{ color: "var(--brand-foreground)" }} />
                   <span style={{ fontSize: "var(--text-sm)" }}>{n}</span>
                 </li>
               ))}

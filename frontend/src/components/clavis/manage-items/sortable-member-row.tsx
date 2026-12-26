@@ -88,7 +88,7 @@ export function SortableMemberRow({
         </button>
       ) : (
         <span aria-hidden style={{ display: "inline-flex", padding: "var(--space-1)" }}>
-          <Ix icon={GripVertical} size="md" style={{ color: "var(--color-neutral)" }} />
+          <Ix icon={GripVertical} size="md" style={{ color: "var(--state-disabled)" }} />
         </span>
       )}
       {icon ? (
@@ -106,7 +106,7 @@ export function SortableMemberRow({
           gap: "calc(var(--space-1) / 2)",
           flexShrink: 0,
           alignSelf: "stretch",
-          borderInlineStart: "1px solid var(--glass-border)",   /* logical (§120) */
+          borderInlineStart: "1px solid var(--border-default)",   /* logical (§120) */
           paddingInlineStart: "var(--space-2)",
         }}
       >
@@ -142,7 +142,7 @@ export function SortableMemberRow({
           aria-label={t.manageItems.removeAria(name)}
           title={t.manageItems.removeFromGroup}
           className="clavis-btn clavis-btn-ghost clavis-row-action clavis-btn-icon"
-          style={{ padding: "var(--space-1)", color: "var(--color-danger-text)" }}
+          style={{ padding: "var(--space-1)", color: "var(--status-danger-fg)" }}
         >
           <Ix icon={X} size="sm" />
         </button>

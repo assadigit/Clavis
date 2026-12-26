@@ -533,7 +533,7 @@ export function Manager(props: ManagerProps) {
     if (liveCount === 0) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center" style={{ gap: "var(--space-3)", padding: "var(--space-5)", textAlign: "center" }}>
-          <Ix icon={Key} size="lg" style={{ color: "var(--color-accent-text)" }} />
+          <Ix icon={Key} size="lg" style={{ color: "var(--brand-foreground)" }} />
           <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>{t.welcome.title}</p>
           <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", maxWidth: "calc(var(--space-6) * 15)", lineHeight: "var(--leading-relaxed)" }}>
             {t.welcome.detailLead}{" "}
@@ -594,10 +594,10 @@ export function Manager(props: ManagerProps) {
             can never become drags. */}
         <header
           className="clavis-titlebar flex select-none items-center justify-between"
-          style={{ height: "calc(var(--space-5) * 2)", padding: "0 var(--space-2)", borderBottom: "1px solid var(--glass-border)", background: "var(--glass-bg)", flexShrink: 0 }}
+          style={{ height: "calc(var(--space-5) * 2)", padding: "0 var(--space-2)", borderBottom: "1px solid var(--border-default)", background: "var(--surface-list)", flexShrink: 0 }}
         >
           <div className="flex items-center" style={{ gap: "var(--space-2)", minWidth: 0 }}>
-            <Ix icon={Key} size="md" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
+            <Ix icon={Key} size="md" style={{ color: "var(--brand-foreground)", flexShrink: 0 }} />
             {/* inline-block as a guard: the drag runtime bounds-checks
                 against clientWidth, which is 0 for inline elements. A flex
                 child is blockified anyway, but this keeps the title
@@ -646,9 +646,12 @@ export function Manager(props: ManagerProps) {
           <div
             className="flex flex-wrap items-center"
             role="alert"
-            style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-4)", borderBottom: "1px solid var(--glass-border)", background: "var(--glass-bg)", flexShrink: 0 }}
+            /* D3: the standing read-only warning adopts the contract's
+               warning-subtle surface (the quiet amber wash, gated since
+               D1); icon + label carry the meaning, never color alone. */
+            style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-4)", borderBottom: "1px solid var(--border-default)", background: "var(--status-warning-subtle-bg)", flexShrink: 0 }}
           >
-            <Ix icon={Lock} size="sm" style={{ color: "var(--color-warning-text)" }} />
+            <Ix icon={Lock} size="sm" style={{ color: "var(--status-warning-fg)" }} />
             <span className="t-warning" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
               {t.shell.readOnly}
             </span>
@@ -735,7 +738,7 @@ export function Manager(props: ManagerProps) {
               <aside
                 aria-label={t.shell.detailsAria}
                 className="clavis-detail-col clavis-col flex flex-col"
-                style={{ flex: 1, minWidth: "var(--col-detail-min)", overflow: "hidden", background: "var(--glass-bg)" }}
+                style={{ flex: 1, minWidth: "var(--col-detail-min)", overflow: "hidden", background: "var(--surface-detail)" }}
               >
                 {detailContent()}
               </aside>

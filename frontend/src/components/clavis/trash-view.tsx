@@ -45,7 +45,7 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
   return (
     <div className="clavis-scroll flex flex-col" style={{ gap: "var(--space-3)", overflowY: "auto", padding: "var(--space-4)", flex: 1, minHeight: 0 }}>
       <header className="flex items-center" style={{ gap: "var(--space-3)" }}>
-        <Ix icon={Trash2} size="lg" style={{ color: "var(--color-accent-text)" }} />
+        <Ix icon={Trash2} size="lg" style={{ color: "var(--brand-foreground)" }} />
         <div className="flex-1">
           <h2 style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>{t.trashView.title}</h2>
           <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>

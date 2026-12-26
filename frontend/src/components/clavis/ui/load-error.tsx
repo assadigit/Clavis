@@ -32,7 +32,7 @@ export function LoadErrorPanel({
             className="glass-panel relative flex flex-col items-center text-center"
             style={{ gap: "var(--space-3)", padding: "var(--space-6)", width: "min(560px, calc(100vw - var(--space-6)))" }}
           >
-            <Ix icon={AlertTriangle} size="md" style={{ color: "var(--color-danger-text)" }} />
+            <Ix icon={AlertTriangle} size="md" style={{ color: "var(--status-danger-fg)" }} />
             <span style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>
               {title}
             </span>

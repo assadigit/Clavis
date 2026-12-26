@@ -48,7 +48,7 @@ function entryName(state: ClavisState, kind: "item" | "group", id: string): stri
 function FullMessage({ title, text }: { title: string; text: string }) {
   return (
     <div className="clavis-app-shell fixed inset-0 flex flex-col items-center justify-center" style={{ gap: "var(--space-3)", padding: "var(--space-5)", textAlign: "center" }}>
-      <Ix icon={AlertTriangle} size="xl" style={{ color: "var(--color-accent-text)" }} />
+      <Ix icon={AlertTriangle} size="xl" style={{ color: "var(--brand-foreground)" }} />
       <h1 style={{ margin: 0, fontSize: "var(--text-xl)", fontWeight: "var(--weight-semibold)" }}>{title}</h1>
       <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", maxWidth: "calc(var(--space-6) * 18)" }}>
         {text}
@@ -63,9 +63,11 @@ function RecoveredBanner({ text, onDismiss }: { text: string; onDismiss: () => v
     <div
       className="glass-panel fixed left-1/2 top-0 flex -translate-x-1/2 flex-wrap items-center justify-center"
       role="alert"
-      style={{ zIndex: 90, margin: "var(--space-3)", maxWidth: "calc(100vw - var(--space-6))", gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}
+      /* D3: the standing recovered-data warning adopts the contract's
+         warning-subtle surface (the quiet amber wash, gated since D1). */
+      style={{ zIndex: 90, margin: "var(--space-3)", maxWidth: "calc(100vw - var(--space-6))", gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", background: "var(--status-warning-subtle-bg)" }}
     >
-      <Ix icon={ShieldAlert} size="sm" style={{ color: "var(--color-warning-text)" }} />
+      <Ix icon={ShieldAlert} size="sm" style={{ color: "var(--status-warning-fg)" }} />
       <span className="t-warning" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
         {t.shell.recovered}
       </span>
@@ -89,9 +91,11 @@ function ShortcutConflictBanner({ text, onDismiss }: { text: string; onDismiss: 
     <div
       className="glass-panel fixed left-1/2 bottom-0 flex -translate-x-1/2 flex-wrap items-center justify-center"
       role="alert"
-      style={{ zIndex: 90, margin: "var(--space-3)", maxWidth: "calc(100vw - var(--space-6))", gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}
+      /* D3: the shortcut-conflict warning — the same warning-subtle
+         surface as the recovered banner (one standing-warning family). */
+      style={{ zIndex: 90, margin: "var(--space-3)", maxWidth: "calc(100vw - var(--space-6))", gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", background: "var(--status-warning-subtle-bg)" }}
     >
-      <Ix icon={AlertTriangle} size="sm" style={{ color: "var(--color-warning-text)" }} />
+      <Ix icon={AlertTriangle} size="sm" style={{ color: "var(--status-warning-fg)" }} />
       <span className="t-warning" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
         {t.shell.shortcut}
       </span>

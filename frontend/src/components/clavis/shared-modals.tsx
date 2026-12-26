@@ -19,7 +19,7 @@ function GroupList({ groups }: { groups: Group[] }) {
           className="glass-row flex items-center"
           style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}
         >
-          <Ix icon={Link2} size="sm" style={{ color: "var(--color-accent-text)" }} />
+          <Ix icon={Link2} size="sm" style={{ color: "var(--brand-foreground)" }} />
           <span style={{ fontSize: "var(--text-sm)" }}>{g.name}</span>
         </li>
       ))}

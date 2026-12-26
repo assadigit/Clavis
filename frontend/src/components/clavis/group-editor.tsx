@@ -607,7 +607,7 @@ export function GroupEditor(props: GroupEditorProps) {
 
           {members.length === 0 ? (
             <div className="clavis-members-box flex flex-col items-center" style={{ gap: "var(--space-2)", padding: "var(--space-4)", textAlign: "center" }}>
-              <Ix icon={Layers} size="lg" style={{ color: "var(--color-accent-text)" }} />
+              <Ix icon={Layers} size="lg" style={{ color: "var(--brand-foreground)" }} />
               <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                 {t.groupEditor.noItems}
               </span>
@@ -643,7 +643,7 @@ export function GroupEditor(props: GroupEditorProps) {
               data-selected={createMode === "items" ? "true" : "false"}
               style={{ flex: "1 1 calc(var(--space-6) * 6)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start", padding: "var(--space-3)", cursor: "pointer", textAlign: "start" }}
             >
-              <Ix icon={KeyRound} size="md" style={{ color: createMode === "items" ? "var(--color-accent-text)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
+              <Ix icon={KeyRound} size="md" style={{ color: createMode === "items" ? "var(--brand-foreground)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
               <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
                 <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>{t.groupEditor.modeItems}</span>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
@@ -660,7 +660,7 @@ export function GroupEditor(props: GroupEditorProps) {
               data-selected={createMode === "document" ? "true" : "false"}
               style={{ flex: "1 1 calc(var(--space-6) * 6)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start", padding: "var(--space-3)", cursor: "pointer", textAlign: "start" }}
             >
-              <Ix icon={FilePlus2} size="md" style={{ color: createMode === "document" ? "var(--color-accent-text)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
+              <Ix icon={FilePlus2} size="md" style={{ color: createMode === "document" ? "var(--brand-foreground)" : "var(--text-muted)", flexShrink: 0, marginTop: 2 }} />
               <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)", minWidth: 0 }}>
                 <span style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>{t.groupEditor.modeDocument}</span>
                 <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
@@ -690,8 +690,8 @@ export function GroupEditor(props: GroupEditorProps) {
                 {t.groupEditor.envHintLead} <span className="t-mono">{t.groupEditor.envHintMono1}</span>{t.groupEditor.envHintMid} <span className="t-mono">{t.groupEditor.envHintMono2}</span>{t.groupEditor.envHintOr} <span className="t-mono">{t.groupEditor.envHintMono3}</span> {t.groupEditor.envHintTail} <span className="t-mono">#</span> {t.groupEditor.envHintComments}
               </FieldHint>
               {envPreview && envText.trim() !== "" ? (
-                <div className="glass-row flex flex-wrap items-center" style={{ gap: "calc(var(--space-1) / 2)", padding: "var(--space-2) var(--space-3)", border: "1px solid var(--glass-border)" }} aria-live="polite">
-                  <Ix icon={Layers} size="sm" style={{ color: "var(--color-accent-text)" }} />
+                <div className="glass-row flex flex-wrap items-center" style={{ gap: "calc(var(--space-1) / 2)", padding: "var(--space-2) var(--space-3)", border: "1px solid var(--border-default)" }} aria-live="polite">
+                  <Ix icon={Layers} size="sm" style={{ color: "var(--brand-foreground)" }} />
                   {envPreview.creds.length === 0 ? (
                     <span className="t-warning" style={{ fontSize: "var(--text-xs)" }}>
                       {t.groupEditor.envNoCreds}
@@ -738,7 +738,7 @@ export function GroupEditor(props: GroupEditorProps) {
               <FieldHint>{t.groupEditor.docPasteHint}</FieldHint>
               {docPreview ? (
                 <div className="glass-row flex flex-wrap items-center" style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", border: "1px solid var(--glass-border)" }} aria-live="polite">
-                  <Ix icon={FilePlus2} size="sm" style={{ color: "var(--color-accent-text)" }} />
+                  <Ix icon={FilePlus2} size="sm" style={{ color: "var(--brand-foreground)" }} />
                   <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)" }}>
                     {t.doc.stats(docPreview.chars)}
                   </span>
@@ -771,7 +771,7 @@ export function GroupEditor(props: GroupEditorProps) {
           paddingInline: "var(--space-4)",
           paddingTop: "var(--space-3)",
           paddingBottom: "var(--space-3)",
-          borderTop: "1px solid var(--glass-border)",
+          borderTop: "1px solid var(--border-default)",
           background: "var(--glass-bg)",
         }}
       >
@@ -865,7 +865,7 @@ export function GroupEditor(props: GroupEditorProps) {
               />
               <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("group-md", group.id)} />
               <MenuItem icon={FileText} label={t.editorFields.exportText} onClick={() => downloadExport("group-txt", group.id)} />
-              <div aria-hidden style={{ borderTop: "1px solid var(--glass-border)", margin: "var(--space-1) 0" }} />
+              <div aria-hidden style={{ borderTop: "1px solid var(--border-default)", margin: "var(--space-1) 0" }} />
               <MenuItem
                 icon={Trash2}
                 label={t.groupEditor.deleteGroup}

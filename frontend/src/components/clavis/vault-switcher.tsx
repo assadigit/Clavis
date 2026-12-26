@@ -163,7 +163,7 @@ export function VaultSwitcher({ active, vaults, onSwitch, onCreate, onManage, re
         }}
         data-testid="vault-switcher-row"
       >
-        <Ix icon={Layers} size="sm" style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
+        <Ix icon={Layers} size="sm" style={{ color: "var(--brand-foreground)", flexShrink: 0 }} />
         <span
           className="flex-1 truncate"
           dir="auto"
@@ -206,7 +206,7 @@ export function VaultSwitcher({ active, vaults, onSwitch, onCreate, onManage, re
                       onClick={() => choose(item)}
                       onMouseEnter={() => setFocusIdx(i)}
                     >
-                      <Ix icon={Layers} size="sm" style={{ color: isActive ? "var(--color-accent-text)" : "var(--text-muted)" }} />
+                      <Ix icon={Layers} size="sm" style={{ color: isActive ? "var(--brand-foreground)" : "var(--text-muted)" }} />
                       <span dir="auto" className="flex-1 truncate" style={{ display: "block" }}>
                         {item.v.name}
                       </span>
@@ -218,7 +218,7 @@ export function VaultSwitcher({ active, vaults, onSwitch, onCreate, onManage, re
                             fontSize: "var(--text-xs)",
                             padding: "0 var(--space-2)",
                             flexShrink: 0,
-                            color: "var(--color-accent-text)",
+                            color: "var(--brand-foreground)",
                           }}
                           data-testid="vault-active-chip"
                         >

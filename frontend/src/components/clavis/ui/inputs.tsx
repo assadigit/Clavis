@@ -13,7 +13,7 @@ export const inputStyle: CSSProperties = {
   fontSize: "var(--text-sm)",
   fontFamily: "var(--font-ui)",
   fontWeight: "var(--weight-regular)",
-  color: "var(--text)",
+  color: "var(--content-primary)",
   width: "100%",
 };
 
@@ -89,7 +89,7 @@ export function FieldHint({ children, id }: { children: ReactNode; id?: string }
 export function SectionHeader({ icon, title }: { icon: LucideIcon; title: string }) {
   return (
     <div className="flex items-center" style={{ gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
-      <Ix icon={icon} size="md" style={{ color: "var(--color-accent-text)" }} />
+      <Ix icon={icon} size="md" style={{ color: "var(--brand-foreground)" }} />
       <h2 style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>{title}</h2>
     </div>
   );

@@ -72,7 +72,7 @@ export function SearchField({
           paddingInlineStart: "calc(var(--space-3) + var(--text-lg) + var(--space-1))",   /* logical (§120) */
           fontSize: "var(--text-sm)",
           fontFamily: "var(--font-ui)",
-          color: "var(--text)",
+          color: "var(--content-primary)",
           ...inputStyle,
         }}
       />

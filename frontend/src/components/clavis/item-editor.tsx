@@ -518,7 +518,7 @@ export function ItemEditor(props: ItemEditorProps) {
     <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
       {currentGroup ? (
         <span className="glass-chip inline-flex items-center" style={{ gap: "var(--space-1)", padding: "calc(var(--space-1) / 2) var(--space-2)", fontSize: "var(--text-xs)" }}>
-          <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", color: "var(--color-accent-text)" }} />
+          <Ix icon={Link2} size="sm" style={{ width: "var(--text-xs)", height: "var(--text-xs)", color: "var(--brand-foreground)" }} />
           {t.editorFields.editingWithin(currentGroup.name)}
         </span>
       ) : null}
@@ -894,7 +894,7 @@ export function ItemEditor(props: ItemEditorProps) {
               style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)", cursor: "pointer" }}
               onClick={() => onSelectEntry({ kind: "group", id: g.id })}
             >
-              <Ix icon={Link2} size="sm" style={{ color: "var(--color-accent-text)" }} />
+              <Ix icon={Link2} size="sm" style={{ color: "var(--brand-foreground)" }} />
               <span className="flex-1 truncate" style={{ fontSize: "var(--text-sm)" }}>
                 {g.name}
               </span>
@@ -971,7 +971,7 @@ export function ItemEditor(props: ItemEditorProps) {
         />
         <MenuItem icon={FileText} label={t.editorFields.exportMarkdown} onClick={() => downloadExport("item-md", item.id)} />
         <MenuItem icon={FileText} label={t.editorFields.exportText} onClick={() => downloadExport("item-txt", item.id)} />
-        <div aria-hidden style={{ borderTop: "1px solid var(--glass-border)", margin: "var(--space-1) 0" }} />
+        <div aria-hidden style={{ borderTop: "1px solid var(--border-default)", margin: "var(--space-1) 0" }} />
         <MenuItem icon={Trash2} label={t.editorFields.deleteItem} danger onClick={onDeleteClick} disabled={readOnly} />
       </Menu>
     </>

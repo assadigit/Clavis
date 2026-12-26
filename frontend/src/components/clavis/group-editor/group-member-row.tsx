@@ -187,7 +187,7 @@ export function GroupMemberRow({ item, valueKey, sharedCount, call, readOnly, on
           style={{ padding: "var(--space-1)", flexShrink: 0 }}
           onClick={() => void call("openUrl", { url })}
         >
-          <Ix icon={ExternalLink} size="sm" style={{ color: "var(--color-accent-text)" }} />
+          <Ix icon={ExternalLink} size="sm" style={{ color: "var(--brand-foreground)" }} />
         </button>
       ) : null}
 

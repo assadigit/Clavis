@@ -178,7 +178,7 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
         aria-label={t.loginEditor.credentialsAria}
       >
         <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
-          <KeyRound size={16} style={{ color: "var(--color-accent-text)", flexShrink: 0 }} />
+          <KeyRound size={16} style={{ color: "var(--brand-foreground)", flexShrink: 0 }} />
           <FieldLabel>{t.loginEditor.credentials}</FieldLabel>
         </div>
         <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
@@ -283,7 +283,7 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
         ) : null}
       </section>
 
-      <footer className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)", position: "sticky", bottom: "0", marginInline: "calc(-1 * var(--space-4))", paddingInline: "var(--space-4)", paddingTop: "var(--space-3)", paddingBottom: "var(--space-3)", borderTop: "1px solid var(--glass-border)", background: "var(--glass-bg)" }}>
+      <footer className="flex flex-nowrap items-center" style={{ gap: "var(--space-2)", position: "sticky", bottom: "0", marginInline: "calc(-1 * var(--space-4))", paddingInline: "var(--space-4)", paddingTop: "var(--space-3)", paddingBottom: "var(--space-3)", borderTop: "1px solid var(--border-default)", background: "var(--surface-list)" }}>
         <Btn
           variant="success"
           icon={KeyRound}

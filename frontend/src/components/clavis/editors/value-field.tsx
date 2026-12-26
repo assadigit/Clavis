@@ -145,7 +145,7 @@ export function ValueField({
                 title={disabled ? t.valueField.editReadOnlyTitle : t.valueField.editAria}
                 disabled={disabled}
                 onClick={() => setEditing(true)}
-                style={{ padding: "var(--space-1)", flexShrink: 0, color: "var(--color-accent-text)" }}
+                style={{ padding: "var(--space-1)", flexShrink: 0, color: "var(--brand-foreground)" }}
               >
                 <Ix icon={Pencil} size="sm" />
               </button>

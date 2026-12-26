@@ -133,9 +133,15 @@ export function UpdateCard({
       </span>
     );
   else if (checked)
+    /* D3: the up-to-date line adopts the contract's success-subtle
+       surface (the quiet emerald wash, gated since D1) — the flow's
+       terminal success state; the ✓ glyph + words carry the meaning. */
     status = (
-      <span className="flex items-center" style={{ gap: "var(--space-2)" }}>
-        <Ix icon={Check} size="sm" style={{ color: "var(--color-success-text, var(--color-accent-text))" }} />
+      <span
+        className="t-success flex items-center"
+        style={{ gap: "var(--space-2)", padding: "var(--space-1) var(--space-2)", background: "var(--status-success-subtle-bg)", borderRadius: "var(--radius-chip)" }}
+      >
+        <Ix icon={Check} size="sm" />
         {t.updater.upToDate(info?.latest ?? currentVersion)}
       </span>
     );
@@ -196,7 +202,7 @@ export function UpdateCard({
                  matches the modal's bar (one flow, one color). */
               width: `${Math.max(2, Math.min(100, progress.pct))}%`,
               height: "100%",
-              background: "var(--color-success-fill)",
+              background: "var(--status-success-fill)",
               /* F-024 (UI-audit round 1 Phase 7): the one hardcoded transition
                  goes through the motion tokens — the reduced-motion block
                  zeroes --motion-* and this stops animating accordingly. */
