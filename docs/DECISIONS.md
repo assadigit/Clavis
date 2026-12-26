@@ -978,3 +978,10 @@ The owner's follow-up directives over the same day's commission: **(1)** the emp
 
 Revisit: at the owner's device checklist (the 2.75× step against their own eyes); the phone's mirror rides its own repo's lane (same round, its own version).
 
+
+
+### §182 — v1.50.0 flies the empty-state upgrade (2026-12-26; the owner's ggg.png/hhh.png order)
+
+The §181 tree flew: the four-place stamp per §125 (r19_version_stamp.py, the release.yml guard agrees), the annotated tag v1.50.0 at the stamp commit 1e5f343, and the tag-driven release.yml (windows-latest) — CI green on the push (run 51963009018), the Release run green first firing (run 51963023958), **Release live** with both artifacts: Clavis-Portable-1.50.0.exe (23,031,296 bytes, sha256 8ed7f0558e41f2334b2cd6143ca1b9bb73be946cce83972d5fe50efa2f67967d) + Clavis-Setup-1.50.0.exe (16,271,450 bytes, sha256 654d707c1634d5bdd11f61b897fca8d566852cfc7dae38e8f22ae90df70503ec), both re-downloaded and byte-verified against the release's own listing; the title + notes patched from scripts/r19_release_notes_v1.50.0.md; releases/latest → v1.50.0. The exe grew ~6.5 MB (the 1024 px masters — the enlargement's accepted cost, §181). The phone's twin lane (its repo's §161/§162, its v0.43.0/vc49) flew the same day — the upgrade serves BOTH apps. The human smoke test on a clean Windows machine is the one step this flight cannot do (DEVELOPMENT.md's own note).
+
+Revisit: at the owner's device checklist (the 2.75× step against their own eyes, the right-panel hero both themes); at the phone's own flight record in its repo.
