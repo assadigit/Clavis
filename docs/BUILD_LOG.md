@@ -506,3 +506,11 @@ Tagged from 1e1f1dd's tree plus the four-place stamp (§125): app.go, clavis.nsi
 - **The genuine defect:** the shared row's name at 0px (see DECISIONS §190) — fixed, re-verified live (name 24px+), after-captures taken, zero title-less bands in the scan.
 - **Gates on the change tree (bun 1.3.14 / Node 24.23.0):** token lint clean · contrast **87/87** · string lint clean (112/6) · jsx lint clean · vitest **807/807** · build clean (2.71s). Go gates deferred to CI (zero Go files touched, the §143 precedent).
 - Session records: DECISIONS §190; the report at `docs/design-system/d5-verification-report.md`; the pack's SESSION_TRACKER D5 → COMPLETE.
+
+## 2026-12-26 night — v1.51.0 flies the design-system programme (the release round)
+
+- **Scope:** the release of D0–D5 (the dark rework + the spacing + the accessibility pass + the VLM round's fix). Version 1.50.1 → 1.51.0, the four-place stamp byte-safe (`scripts/r21_version_stamp.py`, 4 files / 5 lines), the paste-ready notes at `scripts/r21_release_notes_v1.51.0.md`.
+- **The CI catch before the tag:** the D5 commits (7ff4d9b/5d17e3e) showed CI red on windows-latest — `find-bare-jsx-comments.mjs`'s absolute-path import of TypeScript broke Node's ESM loader on Windows (ERR_UNSUPPORTED_ESM_URL_SCHEME 'd:'). The D4 session had only verified on Linux. Fixed with `pathToFileURL` (377223a; POSIX unchanged); **CI green** (frontend: build + vitest 807/807 + token lint + contrast 87/87 + string lint + jsx lint; Go: fmt/vet/tests/release build/scans).
+- **The Release run (tag v1.51.0):** green FIRST FIRING on windows-latest — the guard agreed (tag = app.go = NSIS = types.ts = winres), frontend built, syso embedded, production build, NSIS + WebView2 bootstrapper, both assets published.
+- **Verified here:** both artifacts re-downloaded — Portable 23,034,880 bytes sha256 ed89bb08…, Setup 16,272,374 bytes sha256 461b9a5c… (PE32+ GUI / NSIS installer; the family sizes); the release notes patched from the paste-ready file; releases/latest → v1.51.0. **Not verified here:** the human smoke test on a clean Windows machine (the owner's, as every release before; §191).
+- §191 is the ledger entry; the programme (D0–D5) is closed and accepted — the mobile programme (M0) is unblocked.

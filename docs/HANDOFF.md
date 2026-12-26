@@ -1,3 +1,19 @@
+## Session 2026-12-26 night — v1.51.0 RELEASED; the desktop programme closed and accepted; M0 unblocked (the owner's release order)
+
+**Goal (written per AGENTS §2.6):** the owner's order — release the new desktop version now that the desktop sessions are finished, then the mobile side begins.
+
+**Status: Done and verified live (the release artifacts byte-verified; the human Windows smoke test stays the owner's).** The flight: the four-place stamp byte-safe (r21_version_stamp.py, 4 files / 5 lines, §125); CI caught a REAL red on the D5 commits before the tag — the D4 bare-JSX scanner's absolute-path import broke Node's ESM loader on windows-latest (ERR_UNSUPPORTED_ESM_URL_SCHEME 'd:'; Linux-only verification at D4) — fixed with pathToFileURL (377223a), CI green; the tag v1.51.0; the Release run green FIRST FIRING; both artifacts re-downloaded and byte-verified (Portable 23,034,880 B sha256 ed89bb08…; Setup 16,272,374 B sha256 461b9a5c…); the notes patched from scripts/r21_release_notes_v1.51.0.md; releases/latest → v1.51.0. The in-app self-updater will offer v1.51.0 on the next check.
+
+**Decisions made:** DECISIONS §191 (the release; the owner's D5 acceptance + M0 unblock; the minor-bump call; the Windows-CI lesson).
+
+**Next:** the MOBILE programme begins (M0 — the audit/parity round, in the Clavis-mobile repository). The next-session prompt:
+
+```
+Read AGENTS.md in the repo root first and follow it for the whole session. Then read, in order: Clavis-Design-System-Implementation-Pack/README_FIRST.md, Clavis-Design-System-Implementation-Pack/GENERAL_RULES/AGENT_OPERATING_RULES.md, Clavis-Design-System-Implementation-Pack/SPECS/00_MASTER_PLAN.md, Clavis-Design-System-Implementation-Pack/SPECS/sessions/M0_MOBILE_AUDIT_PARITY.md, the desktop record docs/design-system/d5-verification-report.md (the owner-accepted D5 report), and this repository's own AGENTS.md/README/DECISIONS/HANDOFF. This is M0 only — the mobile current-state audit and desktop-parity mapping: audit the existing packages/tokens system, map the desktop D1 contract onto the mobile token package, record the security invariants that must not move (strict clavis-data.json compatibility, AES-256-GCM at rest with OS-keystore/keychain-wrapped key, manual import/export as the only sync, the redaction boundary), and produce the audit report. No implementation yet. Work in the Clavis-mobile repository.
+```
+
+---
+
 ## Session 2026-12-26 — D5 DESKTOP VLM VERIFICATION & FINISH COMPLETE (the design-system program's fifth session; the desktop programme's finish)
 
 **Goal (written per AGENTS §2.6):** the owner's D5 directive — the VLM review per the pack's protocol on the D4 capture set (secret-inspected first), concrete defects with region/severity/evidence/correction, genuine defects fixed through the token file with DECISIONS entries, after-captures, the owner-facing verification report, every guard green, ledgers updated, committed and pushed. No mobile work.

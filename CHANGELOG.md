@@ -1,3 +1,9 @@
+# v1.51.0 flies the design-system programme (2026-12-26 night)
+
+## 2026-12-26 night — the release: D0–D5 accepted, v1.51.0 out, M0 unblocked
+
+The owner accepted the D5 report and ordered the release. The four-place stamp went in byte-safe (§125 pattern, 4 files / 5 lines); one real catch en route: the D5 commits showed CI red on windows-latest — the D4 bare-JSX scanner's absolute-path TypeScript import breaks Node's ESM loader on Windows (ERR_UNSUPPORTED_ESM_URL_SCHEME 'd:', verified on Linux only at D4). Fixed with pathToFileURL (377223a), CI green, and then the flight: the tag v1.51.0, the Release run green first firing on a real windows-latest runner, both artifacts re-downloaded and byte-verified (Portable 23,034,880 bytes sha256 ed89bb08…; Setup 16,272,374 bytes sha256 461b9a5c…), the notes patched from the paste-ready file (scripts/r21_release_notes_v1.51.0.md), releases/latest → v1.51.0. The desktop design-system programme is closed and accepted; the mobile programme (M0) is unblocked per the owner's go-ahead. DECISIONS §191.
+
 # D5 lands — the desktop VLM verification round (the programme's finish)
 
 ## 2026-12-26 — the design-system D5 round: the VLM pass, the one genuine fix, the owner report
