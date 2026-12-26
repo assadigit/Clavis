@@ -4,7 +4,7 @@ Update this file at the end of each session. Do not mark a session complete with
 
 | Session | Scope | Status | Commit | Tests | VLM | Notes |
 |---|---|---|---|---|---|---|
-| D0 | Desktop audit | NOT STARTED | — | — | — | |
+| D0 | Desktop audit | COMPLETE | audit commit (see docs/design-system/audit/desktop-current-state.md) | all frontend gates green (773/773 vitest, 61/61 contrast, token lint, string lint, build) | n/a (baseline captures only, 16 screenshots docs/assets/2026-12-26-d0-baseline-*) | audit-only session; no app code changed; Go gates deferred to CI (no Go toolchain locally) |
 | D1 | Desktop semantic tokens | NOT STARTED | — | — | — | |
 | D2 | Desktop spacing/list | NOT STARTED | — | — | — | |
 | D3 | Desktop component rollout | NOT STARTED | — | — | — | |

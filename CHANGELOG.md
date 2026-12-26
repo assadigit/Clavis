@@ -1,3 +1,12 @@
+# The design-system program opens — D0 Desktop Current-State Audit
+
+## 2026-12-26 (night) — investigation session, nothing user-facing changes
+
+- **The Clavis Design System & UX Implementation Pack is in the repo** (extracted at the root from the owner's ZIP — 21 files: SPECS, GENERAL_RULES, TESTS, VISUAL_CONCEPTS; the ZIP stays; no app file touched).
+- **D0 — the desktop audit is done**, at `docs/design-system/audit/desktop-current-state.md`: the current architecture, the full live token map (light + dark) with a consumer census, the blue findings (light brand blue `#175DDC` already exact; the dark blue re-pointing direction), the green findings (light `#00873C`/`#00732F` stay; the dark fluorescent `#6BF178` confirmed as the rework target with 10–12:1 contrast headroom), the dark surface map (BW charcoal → layered cool slate direction), the contrast-gate coverage gaps, the measured spacing table (36px tree rows, 32px icon tiles, 12px icon gap, 37.5px toolbar — vs the pack's 44–46px / ~42px targets), a 16-screenshot before-state set both themes (synthetic data only), the risk list and the evidence-based D1→D5 sequence.
+- **Nothing was redesigned yet** — D0 is the planning round; D1 (the semantic color system) is the first change session. Baseline gates all green before any program change: contrast 61/61 AA, vitest 773/773, token/string lint clean, builds clean (Go gates in CI).
+- 16 before-screenshots at `docs/assets/2026-12-26-d0-baseline-*` for the program's before/after comparisons.
+
 # The seat-size tune-down — every empty-state illustration walks back ~18%
 
 ## 2026-12-26 (the evening round)
