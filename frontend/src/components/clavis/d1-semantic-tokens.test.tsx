@@ -109,7 +109,10 @@ describe("D1 — the layered cool-slate ramp", () => {
       expect(s).toMatch(/--surface-editor-faded:\s*#171F2B;/);
       expect(s).toMatch(/--glass-border:\s*#394556;/);
       expect(s).toMatch(/--glass-border-strong:\s*#4C5A6E;/);
-      expect(s).toMatch(/--divider:\s*#2A3444;/);
+      /* 455.png (DECISIONS §192): the dark hairline stepped down to a
+         whisper — the light theme's own panel relationship, restored. */
+      expect(s).toMatch(/--divider:\s*#222C3A;/);
+      expect(s).not.toMatch(/--divider:\s*#2A3444;/);
       /* The blue-tinted input-family frame, one clear blue step off the
          neutral line. */
       expect(s).toMatch(/--editor-border:\s*#31405F;/);

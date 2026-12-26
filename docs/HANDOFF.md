@@ -1,3 +1,15 @@
+## Session 2026-12-26 night — 455.png: the dark row hairlines step down to a whisper (the owner's out-of-band dark-mode report)
+
+**Goal (written per AGENTS §2.6):** the owner's report — the lines separating items carry too much visibility in dark mode ("visual clutter and noise"), light mode is fine; reduce the opacity/contrast of the between-item separating lines only, not the structural borders.
+
+**Status: Done in code and pushed — not deployed (a dev-session; the app ships from tags).** Root cause, measured: the dark `--divider` `#2A3444` sat +8.0 L* over the panel `#1B232F` (1.26:1 — a 59% relative step where the approved light hairline steps 6% at 1.16:1), and above the raised tier `#252F3D`, so the hairlines out-shouted real elevation. The fix is one dark-block token edit (`--divider: #2A3444 → #222C3A`, hue-215 cool slate, +4.2 L* / 1.12:1) — the light theme byte-untouched, every structural border untouched; the entry-list hairlines and the member well's quiet bound ride the token. Verified on the FAKE-data dev harness: the before/after dark-manager A/B differs in exactly 0.35% of pixels — every changed pixel a hairline swapping old→new, zero unexplained, all 9 row separators moved; light + dark-popup captures non-blank. Gates: vitest 807/807 (the D1 pin re-pinned), contrast 87/87, token lint clean, tsc+vite build clean, d4-alpha-audit hairline row 1.26→1.12 (report-only; §189 decorative stance unchanged). DECISIONS §192 is the ledger; the contract doc's dark value map updated.
+
+**What I checked (this machine, bun 1.3.14 / Node 24.23.0):** everything above. **Not verified:** the real Windows desktop (no Windows here — the owner's device owns the live look) and the Go gates (zero Go files touched, the §143 precedent).
+
+**Next:** unchanged — the MOBILE programme (M0, in the Clavis-mobile repository) per the owner's unblock. This fix rides the next desktop release tag when the owner orders one.
+
+---
+
 ## Session 2026-12-26 night — v1.51.0 RELEASED; the desktop programme closed and accepted; M0 unblocked (the owner's release order)
 
 **Goal (written per AGENTS §2.6):** the owner's order — release the new desktop version now that the desktop sessions are finished, then the mobile side begins.

@@ -52,7 +52,7 @@ The status-subtle trio (`--status-success/warning/info-subtle-bg`) carries real 
 | Raised / keycap | (light: `--gray-50`) | **`#252F3D`** | `#26303E` |
 | Well (inset) | canvas | **`#141B26`** | `#1A222E` |
 | Faded editor fill | `#F8F9FB` | **`#171F2B`** | `#19202D` |
-| Border / strong / divider | `#D5DDE8` / `#B4C2D4` / `#E6ECF2` | **`#394556` / `#4C5A6E` / `#2A3444`** | `#3D4756` / `#4E5A6A` / `#2C3542` |
+| Border / strong / divider | `#D5DDE8` / `#B4C2D4` / `#E6ECF2` | **`#394556` / `#4C5A6E` / `#222C3A`** (divider stepped down from `#2A3444` in the 455.png fix, DECISIONS §192) | `#3D4756` / `#4E5A6A` / `#2C3542` |
 | Editor (blue) frame | `#CFDFF7` | **`#31405F`** — one clear blue step off `#394556` | `#354262` |
 | Success text | `#00732F` | **`#4CC98D`** (7.6:1 on panel) | `#6BF178` (10.4:1 — fluorescent) |
 | Success fill / hover | `#00873C` / `#00732F` | **`#00873C` / `#00732F`** — light's exact greens, white on-text | `#6BF178` / `#89F493` + dark text |

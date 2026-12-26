@@ -554,7 +554,17 @@ html.solid {
      check-contrast's parser. */
   --color-switch-on: #00873C;
   --color-switch-knob: #FFFFFF;
-  --divider: #2A3444;
+  /* 455.png (the owner's dark-hairline report; DECISIONS §192): the dark
+     hairline steps DOWN #2A3444 → #222C3A — the old value sat at +8.0 L*
+     over the panel (1.26:1, a 59% relative jump — 10× light's 6%, and
+     ABOVE the raised tier #252F3D, so the row hairlines read as clutter);
+     the new value restores the light theme's own relationship (5.9 L* /
+     1.16:1 there; 4.2 L* / 1.12:1 here — a hairline must whisper, and
+     the dark ramp's ordering panel 13.5 < hairline 17.7 < raised 19.1
+     holds again). Same cool-slate family, hue 215; still two clear
+     steps under the control line #394556. The 1.4.11 verdict is
+     unchanged (§189: decorative). */
+  --divider: #222C3A;
   --overlay-scrim: rgba(0, 0, 0, 0.55);
   --focus-ring: 0 0 0 3px rgba(121, 161, 233, 0.75);  /* the brand-300 family ring — D4 (§189): the alpha 0.40→0.75 so the 3px halo's change-of-appearance measures ≥3.05:1 against EVERY real surface (panel/canvas/selected/raised/well/faded), the pack's F.5 "focus indicators must be visible" made measured; the hue stays brand-300 */
 }

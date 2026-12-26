@@ -1,3 +1,9 @@
+# The dark row hairlines quiet down (455.png)
+
+## 2026-12-26 night — the owner's out-of-band dark-mode fix: the between-item lines stop shouting
+
+The owner reported the lines separating list items read as "visual clutter and noise" in dark mode while light looks fine (455.png). Measured before touching anything: the dark hairline `#2A3444` sat at +8.0 L* over the panel `#1B232F` (1.26:1 — a 59% relative jump where the approved light theme steps 6%), and it even sat ABOVE the raised tier `#252F3D`, so a whisper-line out-shouted a real elevation step. The fix is one dark-block token: `--divider: #2A3444 → #222C3A` (+4.2 L*, 1.12:1 — the light theme's own hairline-relationship restored; same cool-slate hue 215 family; the ramp's ordering panel < hairline < raised holds again). Only between-item lines moved — the entry-list hairlines and the member well's quiet bound — every structural border (columns, controls, inputs, keycaps) is untouched, and the light theme is byte-identical. Verified: the harness A/B diff is exactly the 9 hairline rows (0.35% of pixels, every change the old→new value, zero unexplained); vitest 807/807, contrast 87/87, token lint clean, build clean; the D1 pin re-pinned. DECISIONS §192.
+
 # v1.51.0 flies the design-system programme (2026-12-26 night)
 
 ## 2026-12-26 night — the release: D0–D5 accepted, v1.51.0 out, M0 unblocked
