@@ -16,7 +16,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Smile } from "lucide-react";
+import { Smile, X } from "lucide-react";
 import { Ix } from "../icons";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { EmojiEntry, EmojiGroup } from "./emoji-types";
@@ -41,11 +41,46 @@ const RECENTS_MAX = 24;
 
 /* One dataset load per page: the panel unmounts on close, but the 400 KB
    chunk is fetched exactly once (the in-flight/loaded promise is cached at
-   module level — reopening shows the grid on the next frame). */
+   module level — reopening shows the grid on the next frame).
+ *
+ * UX Round 15 (j.png — the owner's find, "some emojis are missing, instead
+ * a weird rectangle appears"): the Unicode 15.1 dataset carries codepoints
+ * the machine's emoji font may not have (older Segoe UI Emoji builds), and
+ * those render as tofu boxes. The load passes every emoji through a canvas
+ * glyph probe: measure each one's rendered width against a known-
+ * unsupported baseline (a private-use codepoint no font carries); an
+ * equal width means no glyph exists on THIS machine — filtered out. No
+ * hardcoded list: the filter is honest per machine, and an empty-group
+ * sweep keeps the tabs honest too. */
+function supportsGlyph(ctx: CanvasRenderingContext2D, emoji: string, tofuWidth: number): boolean {
+  return Math.abs(ctx.measureText(emoji).width - tofuWidth) > 0.5;
+}
+
+function filterUnsupported(groups: EmojiGroup[]): EmojiGroup[] {
+  try {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return groups;
+    /* The probe size is a JS number, not a CSS literal (the token lint
+       owns px strings); 16px is the canvas probe's own convention. */
+    const probeSize = 16;
+    ctx.font = `${probeSize}px sans-serif`;
+    const tofu = ctx.measureText("\uE000").width; /* PUA: no font carries it */
+    if (tofu <= 0) return groups;
+    return groups
+      .map((g) => ({ ...g, emojis: g.emojis.filter((e) => supportsGlyph(ctx, e.emoji, tofu)) }))
+      .filter((g) => g.emojis.length > 0);
+  } catch {
+    return groups; /* no canvas (tests, SSR): the dataset stands */
+  }
+}
+
 let datasetPromise: Promise<EmojiGroup[]> | null = null;
 function loadDataset(): Promise<EmojiGroup[]> {
   if (!datasetPromise) {
-    datasetPromise = import("unicode-emoji-json/data-by-group.json").then((m) => m.default as EmojiGroup[]);
+    datasetPromise = import("unicode-emoji-json/data-by-group.json")
+      .then((m) => m.default as EmojiGroup[])
+      .then(filterUnsupported);
   }
   return datasetPromise;
 }
@@ -148,15 +183,32 @@ export function EmojiPanel({ onInsert, onClose, flip, embed }: { onInsert: (emoj
 
   return (
     <div className="clavis-emoji-panel" data-flip={flip === true ? "true" : "false"} data-embed={embed === true ? "true" : undefined} role="dialog" aria-label={t.emojiPicker.pickerAria}>
-      <input
-        type="search"
-        className="glass-input"
-        aria-label={t.emojiPicker.searchAria}
-        placeholder={t.emojiPicker.searchPlaceholder}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        style={{ fontSize: "var(--text-sm)", padding: "var(--space-1) var(--space-2)" }}
-      />
+      <div className="flex items-center" style={{ gap: "var(--space-1)" }}>
+        <input
+          type="search"
+          className="glass-input"
+          aria-label={t.emojiPicker.searchAria}
+          placeholder={t.emojiPicker.searchPlaceholder}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          style={{ fontSize: "var(--text-sm)", padding: "var(--space-1) var(--space-2)", minWidth: 0, flex: "1 1 auto" }}
+        />
+        {/* UX Round 15 (j.png — the owner's ask): the panel's close ✕.
+            The EMBED seat hides its own (the entry picker's header ✕
+            covers the whole unified panel). */}
+        {embed ? null : (
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
+            aria-label={t.emojiPicker.close}
+            title={t.emojiPicker.close}
+            onClick={onClose}
+            style={{ padding: "var(--space-1)", flexShrink: 0 }}
+          >
+            <Ix icon={X} size="sm" />
+          </button>
+        )}
+      </div>
       {groups === null ? (
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", padding: "var(--space-2)" }} role="status">
           {t.emojiPicker.loading}

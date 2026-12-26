@@ -28,6 +28,8 @@
 "use client";
 
 import { useState } from "react";
+import { X } from "lucide-react";
+import { Ix } from "../icons";
 import { EmojiPanel } from "./emoji-picker";
 import { IconPicker } from "./icon-picker";
 import { useStrings } from "@/lib/clavis/i18n";
@@ -40,54 +42,13 @@ import { useStrings } from "@/lib/clavis/i18n";
 /** The two kinds the unified panel switches between. */
 export type EntryIconKind = "emoji" | "icon";
 
-/** UX Round 5 (U53): the one trigger — the editors' headers carry THIS
- * glyph where the Smile + Shapes pair used to sit. The aria/title ride
- * the caller's props (the editors own their strings and their disabled
- * state); children is the glyph (Sticker in both editors today). */
-export function EntryIconPickerTrigger({
-  onClick,
-  ariaLabel,
-  title,
-  disabled,
-  children,
-}: {
-  onClick: () => void;
-  ariaLabel: string;
-  title: string;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      /* UX Round 14 (A2, 2.png — the avatar twins): the trigger joins the
-         clavis-btn-icon family — a SQUARE rounded-border box (the 6px icon
-         tier), never the generic button's rectangle — at the space-2
-         padding tier it lands ~34px beside the lg tile's 48: the pair
-         reads "big identity, small edit pencil". The aria/title contract
-         is verbatim; the S8 ring-clearance margin rides on. */
-      className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"
-      onClick={onClick}
-      aria-label={ariaLabel}
-      title={title}
-      disabled={disabled}
-      /* S8 (the visual pass): the title's full-width focus ring keeps its
-         3px clearance on each side — the constant --space-1 margin rides
-         the trigger itself now (the retired Smile button's own rule,
-         state-constant across the title's display and edit shapes). */
-      style={{ padding: "var(--space-2)", flexShrink: 0, marginInlineEnd: "var(--space-1)" }}
-    >
-      {children}
-    </button>
-  );
-}
-
 export function EntryIconPicker({
   initialKind,
   seedBrands = false,
   onPickEmoji,
   onPickIcon,
   onClear,
+  onClose,
 }: {
   /** Seeds the segmented choice from the entry's current glyph. */
   initialKind: EntryIconKind;
@@ -102,6 +63,9 @@ export function EntryIconPicker({
   onPickIcon: (name: string) => void;
   /** The one clear — removes both stored fields. */
   onClear: () => void;
+  /** UX Round 15 (j.png — the owner's ask): the panel's close ✕ — closes
+   *  the unified panel without touching the draft (both kinds). */
+  onClose?: () => void;
 }) {
   const t = useStrings();
   const [kind, setKind] = useState<EntryIconKind>(initialKind);
@@ -111,7 +75,8 @@ export function EntryIconPicker({
           (clavis-mode-group + the U55 hairline), a radiogroup for the
           keyboard/screen-reader path. Presentation state only: switching
           never touches the draft. */}
-      <div className="clavis-mode-group" role="radiogroup" aria-label={t.editorFields.iconKindAria}>
+      <div className="flex items-center justify-between" style={{ gap: "var(--space-2)", minWidth: 0 }}>
+        <div className="clavis-mode-group" role="radiogroup" aria-label={t.editorFields.iconKindAria} style={{ flex: "1 1 auto", minWidth: 0 }}>
         <button
           type="button"
           role="radio"
@@ -130,6 +95,20 @@ export function EntryIconPicker({
         >
           <span className="clavis-btn-label">{t.iconPicker.title}</span>
         </button>
+        </div>
+        {onClose ? (
+          /* UX Round 15 (j.png): the unified panel's own close ✕. */
+          <button
+            type="button"
+            className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
+            aria-label={t.emojiPicker.close}
+            title={t.emojiPicker.close}
+            onClick={onClose}
+            style={{ padding: "var(--space-1)", flexShrink: 0 }}
+          >
+            <Ix icon={X} size="sm" />
+          </button>
+        ) : null}
       </div>
       {kind === "emoji" ? (
         /* The emoji panel's own pick() calls onInsert then onClose — the

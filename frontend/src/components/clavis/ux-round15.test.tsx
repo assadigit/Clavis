@@ -271,10 +271,10 @@ describe("UX Round 15 M3 — the owner's delete rule (every deletion carries UND
     await waitFor(() => {
       expect(toast).toHaveBeenCalled();
     });
-    const arg = (toast as { mock: { calls: unknown[][] } }).mock.calls.at(-1)!;
+    const arg = (toast as unknown as { mock: { calls: unknown[][] } }).mock.calls.at(-1)!;
     expect(typeof arg[0]).toBe("string");
     expect(arg[0]).toContain("Credentials");
-    const opts = arg[1] as { duration: number; closeButton: boolean; action: { label: string } };
+    const opts = arg[1] as { duration: number; closeButton: boolean; action: { label: string; onClick: () => void } };
     expect(opts.duration).toBe(5000);
     expect(opts.closeButton).toBe(true);
     expect(opts.action.label).toBe("Undo");

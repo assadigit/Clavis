@@ -225,14 +225,10 @@ describe("UX Round 14 A1 — the row copy button's grown box", () => {
 /* ── A2 — the avatar family: the picker trigger joins the icon tier ───── */
 
 describe("UX Round 14 A2 — the picker trigger's square border (the twins die)", () => {
-  it("the trigger joins the clavis-btn-icon family at the space-2 tier (source)", async () => {
+  it("UX Round 15: the Sticker trigger component itself is DELETED (the tile is the trigger)", async () => {
     const src = await read("src/components/clavis/editors/entry-icon-picker.tsx");
-    for (const t of [src, crlfProof(src)] as const) {
-      expect(t).toMatch(
-        /className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"/,
-      );
-      expect(t).toMatch(/padding: "var\(--space-2\)"/);
-    }
+    expect(src).not.toMatch(/EntryIconPickerTrigger/);
+    expect(src).not.toMatch(/clavis-btn-icon/);
   });
 
   it("UX Round 15: the Sticker trigger DIED — the TILE itself is the picker's trigger in both editors", async () => {

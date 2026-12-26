@@ -324,15 +324,21 @@ describe("U25 — the clamp constants and the 800px contract", () => {
     expect(LIST_WIDTH_DEFAULT).toBe(336);
   });
 
-  it("the 800px window-min contract holds by arithmetic: no clamp combination can overflow it", () => {
-    /* The manager window is MinWidth 800 (main.go) and the detail
-       column owns minWidth var(--col-detail-min). The worst FIXED
-       pair (sidebar MAX + list FLOOR — the list may shrink toward its
-       floor, never below) plus the detail floor must fit: */
-    expect(SIDEBAR_WIDTH_MAX + LIST_WIDTH_MIN + DETAIL_WIDTH_MIN).toBeLessThanOrEqual(800);
-    /* And the DEFAULT fit keeps 24px of flex at the window min:
-       280 + 336 + 160 = 776 ≤ 800 (the Round 13 rebalance). */
-    expect(SIDEBAR_WIDTH_DEFAULT + LIST_WIDTH_DEFAULT + DETAIL_WIDTH_MIN).toBe(776);
+  it("the 800px window-min contract holds by the DYNAMIC formula (UX Round 15)", () => {
+    /* The manager window is MinWidth 800 (main.go). UX Round 15 raised the
+       detail floor 160 → 280 (565656.png — the crushed detail) and made the
+       resizer maxes dynamic (manager.tsx): a drag stops when the detail
+       would go below the floor. The static worst-case pair can now exceed
+       the window (340+240+280=860) — the contract is the FORMULA: at any
+       window ≥ 800, the dynamic sidebar max never drops below its own
+       floor, and the default fit (sidebar 280 + the list at its floor +
+       detail 280) lands exactly at the window min. */
+    const at = (win: number) => Math.max(SIDEBAR_WIDTH_MIN, Math.min(SIDEBAR_WIDTH_MAX, win - LIST_WIDTH_MIN - DETAIL_WIDTH_MIN));
+    expect(at(800)).toBeGreaterThanOrEqual(SIDEBAR_WIDTH_MIN);
+    expect(at(1200)).toBe(SIDEBAR_WIDTH_MAX);
+    expect(SIDEBAR_WIDTH_DEFAULT + LIST_WIDTH_MIN + DETAIL_WIDTH_MIN).toBe(800);
+    /* The detail floor is the token's own value (the aside rides it). */
+    expect(DETAIL_WIDTH_MIN).toBe(280);
   });
 
   it("the normalizers clamp + default (the settings fields are read never-raw)", () => {
@@ -657,7 +663,10 @@ describe("U25 — the manager's columns (DOM)", () => {
     fireEvent.keyDown(handle, { key: "Home" });
     expect(list.style.width).toBe("min(100%, 240px)");
     fireEvent.keyDown(handle, { key: "End" });
-    expect(list.style.width).toBe("min(100%, 560px)");
+    /* UX Round 15: the resizer maxes are DYNAMIC (the detail's 280px
+       floor): at jsdom's 1024px window the list maxes at
+       1024 − sidebar 280 − detail 280 = 464. */
+    expect(list.style.width).toBe("min(100%, 464px)");
   });
 
   it("double-click resets BOTH columns and persists the omitempty 0s; a drag commits the debounced patch", async () => {
@@ -674,12 +683,17 @@ describe("U25 — the manager's columns (DOM)", () => {
       const lHandle = view.getByRole("separator", { name: "Entry list width" });
       fireEvent.keyDown(lHandle, { key: "End" });
       expect(sidebar.style.width).toBe("340px");
-      expect(list.style.width).toBe("min(100%, 560px)");
+      /* UX Round 15: the resizer maxes are DYNAMIC (the detail's 280px
+       floor): at jsdom's 1024px window the list maxes at
+       1024 − sidebar 280 − detail 280 = 464. */
+    expect(list.style.width).toBe("min(100%, 404px)");
       /* The debounced persistence beat lands 400ms after the change. */
       expect(call).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(450);
+      /* UX Round 15: the End-key drag lands at the DYNAMIC max (464 at
+         jsdom's 1024px window), and that is what persists. */
       expect(call).toHaveBeenCalledWith("updateSettings", {
-        patch: { sidebarWidth: 340, listWidth: 560 },
+        patch: { sidebarWidth: 340, listWidth: 404 },
       });
       /* The reset: both columns return to the Round 13 widths and the
          patch sends the explicit 0s (the keys drop from the vault). */

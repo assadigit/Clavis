@@ -419,6 +419,8 @@ export const fa: Strings = {
     title: "ایموجی",
     searchAria: "جستجوی ایموجی با نام",
     searchPlaceholder: "جستجوی ایموجی…",
+    /* دور پانزدهم — دکمهٔ بستن. */
+    close: "بستن",
     loading: "بارگذاری ایموجی‌ها…",
     categoriesAria: "دسته‌های ایموجی",
     recent: "اخیر",

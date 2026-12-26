@@ -814,14 +814,18 @@ export function ItemEditor(props: ItemEditorProps) {
           onClick={() => setVisOpen((v) => !v)}
           aria-expanded={visOpen}
           disabled={readOnly}
-          style={{ padding: "calc(var(--space-1) / 2) var(--space-2)" }}
+          /* UX Round 15 (the owner's ask): the base .clavis-btn's
+             weight-medium read BOLD next to the panel's regular text —
+             the disclosure drops to regular (the mode word beside it
+             rides the same row). */
+          style={{ padding: "calc(var(--space-1) / 2) var(--space-2)", fontWeight: "var(--weight-regular)" }}
         >
           {/* Round 9 (the owner's ask): the visibility disclosure drops its
               border box — the bare affordance family, like the note's. */}
           <Ix icon={visOpen ? ChevronDown : ChevronRight} size="sm" />
           {t.editorFields.visibility}
           <span aria-hidden>·</span>
-          <span className="t-text" style={{ fontWeight: "var(--weight-medium)" }}>
+          <span className="t-text" style={{ fontWeight: "var(--weight-regular)" }}>
             {draft.visibility === "partial"
               ? t.editorFields.visibilityPartial
               : draft.visibility === "full"
@@ -1219,6 +1223,7 @@ export function ItemEditor(props: ItemEditorProps) {
                       applyDiscrete((d) => ({ ...d, icon: "", iconName: "" }));
                       setIconPickerOpen(false);
                     }}
+                    onClose={() => setIconPickerOpen(false)}
                   />
                 </div>
               ) : null}

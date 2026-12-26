@@ -485,6 +485,8 @@ export const en = {
     title: "Emoji",
     searchAria: "Search emoji by name",
     searchPlaceholder: "Search emoji…",
+    /* UX Round 15 (j.png): the picker panels' close ✕. */
+    close: "Close",
     loading: "Loading emojis…",
     /* §125: the Unicode emoji dataset's own taxonomy word (like the CLDR
      * GROUP_TABS, dataset vocabulary — not the folder container; fa says

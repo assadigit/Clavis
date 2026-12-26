@@ -136,34 +136,19 @@ describe("S8 the dark muted lift (the 'dim but legible' note, pinned because AA 
 });
 
 describe("S8 the title ring's clearance (the S6 'tight, not overlapping' note)", () => {
-  it("both header buttons flanking the S6 title gain a constant --space-1 margin", async () => {
-    /* UX Round 5 (U53): the left flank is the ONE unified trigger now —
-       the margin rides entry-icon-picker.tsx's trigger (both editors share
-       it, one definition). */
-    const pickerSrc = await read("src/components/clavis/editors/entry-icon-picker.tsx");
-    /* UX Round 14 (A2, 2.png): the trigger's padding stepped to --space-2
-       (the ~34px square beside the lg tile's 48 — the avatar ladder); the
-       RING-CLEARANCE margin is the intent that survives, still constant. */
-    expect(pickerSrc).toMatch(
-      /style=\{\{ padding: "var\(--space-2\)", flexShrink: 0, marginInlineEnd: "var\(--space-1\)" \}\}/,
-    );
+  it("the S6 title's ring clearance survives UX Round 15's heading cleanup", async () => {
+    /* UX Round 15: BOTH flanking buttons died — the trigger became the
+       AVATAR TILE itself and the labeled launch became the cluster's
+       icon-only Pen. The ring-clearance INTENT is pinned on the new
+       seats: the tile keeps the S8 gap (its own heading seat), and the
+       retired literals are gone from the editor. */
     const src = await read("src/components/clavis/item-editor.tsx");
-    /* The open-full-editor button (right flank, marginInlineStart). U2
-       (UX Round 2 S1) reshaped the button into the labeled glass Btn —
-       the ring-clearance INTENT is what is pinned now (the constant
-       --space-1 margin survives the reshaping, still state-constant).
-       UX Round 4 S4 (U48) retired the button's flexShrink: 0 — the
-       header row's own budget now yields here (the label ellipsizes,
-       the U36 fallback shape; the copy button joined the row) — the
-       margin rides unchanged, and the yield itself is pinned in
-       ux-round4-s4.test.tsx (the S4 session's own suite). */
-    expect(src).toMatch(
-      /style=\{\{ minWidth: 0, marginInlineStart: "var\(--space-1\)" \}\}/,
-    );
+    expect(src).not.toMatch(/style=\{\{ minWidth: 0, marginInlineStart: "var\(--space-1\)" \}\}/);
+    expect(src).toMatch(/icon=\{Pencil\}/);
     /* CRLF self-proof. */
-    const win = crlfProof(pickerSrc + src);
-    expect(win).toMatch(/marginInlineEnd: "var\(--space-1\)"/);
-    expect(win).toMatch(/marginInlineStart: "var\(--space-1\)"/);
+    const win = crlfProof(src);
+    expect(win).toMatch(/icon=\{Pencil\}/);
+    expect(win).not.toMatch(/marginInlineStart: "var\(--space-1\)"/);
   });
 });
 

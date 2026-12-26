@@ -31,10 +31,17 @@ export const LIST_WIDTH_MIN = 240;
 export const LIST_WIDTH_MAX = 560;
 export const LIST_WIDTH_DEFAULT = 336;
 
-/** The detail column's floor — today's detail width at the 800px window
- *  min (the --col-detail-min token's value; the arithmetic pin rides
- *  ux-round3-s3.test.tsx). */
-export const DETAIL_WIDTH_MIN = 160;
+/** The detail column's floor. UX Round 15 (565656.png — the owner's ask):
+ *  the old 160px floor let the sidebar+list clamps crush the detail into
+ *  a broken render ("Pla…/Ri…" tabs, overlapping controls). The floor
+ *  rises to 280px — the honest minimum for the doc editor's own rows —
+ *  and the RESIZER maxes went DYNAMIC (manager.tsx): a drag stops when
+ *  the detail would go below this floor, so no column can over-extend
+ *  into another's ruin. The 800px window-min contract is the dynamic
+ *  formula now: sidebar max = window - LIST_MIN - DETAIL_MIN (at 800:
+ *  280 ≥ the sidebar's own floor), and the stored widths re-clamp at
+ *  render (ux-round3-s3.test.tsx pins the new arithmetic). */
+export const DETAIL_WIDTH_MIN = 280;
 
 /** The keyboard's arrow step (the spec's ±8px — --space-2's value). */
 export const COLUMN_KEY_STEP = 8;

@@ -12,6 +12,7 @@ import { platform } from "@/desktop/platform";
 import type { Creating, ListFilter, Selection } from "./app-types";
 import { ColumnResizer } from "./column-resizer";
 import {
+  DETAIL_WIDTH_MIN,
   LIST_WIDTH_DEFAULT,
   LIST_WIDTH_MAX,
   LIST_WIDTH_MIN,
@@ -110,6 +111,21 @@ export function Manager(props: ManagerProps) {
    * the last change), normalized + clamped by column-sizes.ts. */
   const [sidebarWidth, setSidebarWidth] = useState(() => normalizeSidebarWidth(state.data.settings.sidebarWidth));
   const [listWidth, setListWidth] = useState(() => normalizeListWidth(state.data.settings.listWidth));
+  /* UX Round 15 (565656.png): the live window width — the resizer maxes
+     clamp DYNAMICALLY so no drag can push the detail column below its
+     280px floor (jsdom reports 1024; 0 = unknown → the static clamps). */
+  const [winWidth, setWinWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
+  useEffect(() => {
+    const onResize = () => setWinWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const dynSidebarMax = winWidth > 0 ? Math.max(SIDEBAR_WIDTH_MIN, Math.min(SIDEBAR_WIDTH_MAX, winWidth - LIST_WIDTH_MIN - DETAIL_WIDTH_MIN)) : SIDEBAR_WIDTH_MAX;
+  const dynListMax = winWidth > 0 ? Math.max(LIST_WIDTH_MIN, Math.min(LIST_WIDTH_MAX, winWidth - Math.min(sidebarWidth, dynSidebarMax) - DETAIL_WIDTH_MIN)) : LIST_WIDTH_MAX;
+  /* Stored widths re-clamp at render (a shrunken window degrades the
+     columns gracefully, never into a broken detail). */
+  const effSidebarWidth = Math.min(sidebarWidth, dynSidebarMax);
+  const effListWidth = Math.min(listWidth, dynListMax);
   /* The LATEST widths, ref-shaped: the debounce must fire with the values
    * at FIRE time, not the closure at SCHEDULE time (a keyboard step right
    * after a drag would otherwise persist the pre-step numbers — the
@@ -653,7 +669,7 @@ export function Manager(props: ManagerProps) {
             onSwitchVault={requestVaultSwitch}
             onCreateVault={doVaultCreate}
             onManageVaults={() => setManagingVaults(true)}
-            width={sidebarWidth}
+            width={effSidebarWidth}
           />
           {/* U25 (S3): the sidebar|list boundary — the drag handle owns the
               sidebar's width (it also rides beside the Settings view, where
@@ -661,9 +677,9 @@ export function Manager(props: ManagerProps) {
           <ColumnResizer
             ariaLabel={t.shell.resizeSidebarAria}
             hint={t.shell.resizeHint}
-            width={sidebarWidth}
+            width={effSidebarWidth}
             min={SIDEBAR_WIDTH_MIN}
-            max={SIDEBAR_WIDTH_MAX}
+            max={dynSidebarMax}
             onLive={setSidebarWidth}
             onCommit={persistWidths}
             onReset={resetColumnWidths}
@@ -693,7 +709,7 @@ export function Manager(props: ManagerProps) {
                 togglePin={togglePin}
                 onOpenEditor={(sel) => requestLeave(() => openFullEditor(sel))}
                 call={call}
-                width={listWidth}
+                width={effListWidth}
                 deleteFolder={deleteFolder}
                 deleteEntry={deleteEntry}
               />
@@ -702,9 +718,9 @@ export function Manager(props: ManagerProps) {
               <ColumnResizer
                 ariaLabel={t.shell.resizeListAria}
                 hint={t.shell.resizeHint}
-                width={listWidth}
+                width={effListWidth}
                 min={LIST_WIDTH_MIN}
-                max={LIST_WIDTH_MAX}
+                max={dynListMax}
                 onLive={setListWidth}
                 onCommit={persistWidths}
                 onReset={resetColumnWidths}

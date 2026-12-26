@@ -244,7 +244,7 @@
      680 ≤ 800. */
   --col-resize-hit: 6px;
   --col-list-min: 240px;
-  --col-detail-min: 160px;
+  --col-detail-min: 280px; /* UX Round 15: the crushed-detail floor (was 160px) */
   --radius-panel: 12px;   /* cards, dialogs, floating panels */
   --radius-row: 8px;     /* buttons, inputs, rows, menus */
   --radius-icon: 6px;    /* Round 9 (the bb.png ask): the icon-only boxes'
