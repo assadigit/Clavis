@@ -16,7 +16,13 @@ const frontendDir = join(root, "src");
 
 // The TypeScript compiler lives in the frontend's node_modules.
 const tsPath = join(root, "node_modules", "typescript", "lib", "typescript.js");
-const ts = (await import(tsPath)).default;
+/* D5r (the release round): a bare absolute path breaks Node's ESM loader on
+   Windows (ERR_UNSUPPORTED_ESM_URL_SCHEME "Received protocol 'd:'") — the
+   CI runner is windows-latest and the vitest pin spawns this script. A
+   pathToFileURL conversion is the portable form; on POSIX it is the same
+   file URL the loader already accepted (the CI red on 7ff4d9b was this). */
+const { pathToFileURL } = await import("node:url");
+const ts = (await import(pathToFileURL(tsPath).href)).default;
 
 function walkDir(dir, out) {
   for (const name of readdirSync(dir)) {
