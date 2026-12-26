@@ -1,3 +1,11 @@
+## Session 2026-12-26 (the evening round) — THE SEAT-SIZE TUNE-DOWN: the illustrations walk back ~18% (v1.50.1)
+
+**Goal (written per AGENTS §2.6):** the owner's follow-up — the enlarged empty-state illustrations read slightly too big; every seat walks back 15–20% (the desktop only; the phone's lane untouched unless the owner asks).
+
+**Status: IN PROGRESS.**
+
+---
+
 ## Session 2026-12-26 (the same day, follow-up) — THE EMPTY-STATE UPGRADE: 2.75× enlargement + the three replacement artworks + the right-panel hero (v1.50.0)
 
 **Goal (written per AGENTS §2.6):** the owner's follow-up directives — (1) the empty-state illustrations are too small (`ggg.png`) and must sit 2.5–3× larger; (2) the right panel's no-selection state needs its own artwork (`hhh.png`, above "Nothing selected"); (3) the uploaded update pack's instructions (the corrected vault, the premium glass keys, the right-panel hero — light + dark each) — and the changes take effect on BOTH the desktop and the phone.

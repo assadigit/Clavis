@@ -174,28 +174,28 @@ describe("the commission's component — EmptyIllustration", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("the default slot is the enlargement round's 264px step (the owner's 2.5-3x directive, 2.75x)", () => {
+  it("the default slot is the §183 tune-down's 216px step (the owner's 15-20% walk-back, ~18%)", () => {
     render(<EmptyIllustration name="search" />);
     const art = document.querySelector(".clavis-empty-art") as HTMLElement;
-    expect(art.style.width).toBe("264px");
-    expect(art.style.height).toBe("264px");
+    expect(art.style.width).toBe("216px");
+    expect(art.style.height).toBe("216px");
   });
 
-  it("the welcome seat's hero rides the 352px step (128 × 2.75)", () => {
-    render(<EmptyIllustration name="all" px={352} />);
+  it("the welcome seat rides the §183 tune-down's 288px step (128 × 2.25)", () => {
+    render(<EmptyIllustration name="all" px={288} />);
     const art = document.querySelector(".clavis-empty-art") as HTMLElement;
-    expect(art.style.width).toBe("352px");
-    expect(art.style.height).toBe("352px");
+    expect(art.style.width).toBe("288px");
+    expect(art.style.height).toBe("288px");
   });
 
-  it("the right panel's no-selection hero mounts at the pack's top suggestion (180px)", () => {
-    render(<EmptyIllustration name="nothing-selected" px={180} />);
+  it("the right panel's no-selection hero rides the §183 tune-down too (148px)", () => {
+    render(<EmptyIllustration name="nothing-selected" px={148} />);
     const { light, dark } = seatArt("nothing-selected");
     expect(light.getAttribute("alt")).toBe("");
     expect(dark.getAttribute("aria-hidden")).toBe("true");
     const art = document.querySelector(".clavis-empty-art") as HTMLElement;
-    expect(art.style.width).toBe("180px");
-    expect(art.style.height).toBe("180px");
+    expect(art.style.width).toBe("148px");
+    expect(art.style.height).toBe("148px");
   });
 });
 

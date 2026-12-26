@@ -548,9 +548,10 @@ export function Manager(props: ManagerProps) {
         {/* The 2026-12-26 artwork round (§181): the small Key glyph
             above "Nothing selected" becomes the artist's glass/acrylic
             no-selection hero (empty-nothing-selected, the pack's own
-            150-180 px suggestion, taken at the top). The heading, helper
-            text and the two buttons below are untouched. */}
-        <EmptyIllustration name="nothing-selected" px={180} />
+            150-180 px suggestion, taken at the top). The evening
+            tune-down (§183) walks it back ~18% to 148 px. The heading,
+            helper text and the two buttons below are untouched. */}
+        <EmptyIllustration name="nothing-selected" px={148} />
         <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>{t.nothing.selected}</p>
         <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)", maxWidth: "calc(var(--space-6) * 15)" }}>
           {t.nothing.selectedBody}

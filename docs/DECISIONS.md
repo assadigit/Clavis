@@ -985,3 +985,14 @@ Revisit: at the owner's device checklist (the 2.75× step against their own eyes
 The §181 tree flew: the four-place stamp per §125 (r19_version_stamp.py, the release.yml guard agrees), the annotated tag v1.50.0 at the stamp commit 1e5f343, and the tag-driven release.yml (windows-latest) — CI green on the push (run 51963009018), the Release run green first firing (run 51963023958), **Release live** with both artifacts: Clavis-Portable-1.50.0.exe (23,031,296 bytes, sha256 8ed7f0558e41f2334b2cd6143ca1b9bb73be946cce83972d5fe50efa2f67967d) + Clavis-Setup-1.50.0.exe (16,271,450 bytes, sha256 654d707c1634d5bdd11f61b897fca8d566852cfc7dae38e8f22ae90df70503ec), both re-downloaded and byte-verified against the release's own listing; the title + notes patched from scripts/r19_release_notes_v1.50.0.md; releases/latest → v1.50.0. The exe grew ~6.5 MB (the 1024 px masters — the enlargement's accepted cost, §181). The phone's twin lane (its repo's §161/§162, its v0.43.0/vc49) flew the same day — the upgrade serves BOTH apps. The human smoke test on a clean Windows machine is the one step this flight cannot do (DEVELOPMENT.md's own note).
 
 Revisit: at the owner's device checklist (the 2.75× step against their own eyes, the right-panel hero both themes); at the phone's own flight record in its repo.
+
+
+### §183 — the seat-size tune-down: every empty-state illustration walks back ~18% (2026-12-26 evening; the owner's "slightly too big" round)
+
+The owner's follow-up to §181's enlargement: the art now reads slightly too big — every seat walks back **15–20%**, and the round takes the band's middle at ~18%: the list seats **264 → 216 px**, the welcome vault **352 → 288 px**, the right-panel hero **180 → 148 px**. 216 and 288 land exactly at 2.25× the pre-commission footprints (96/128 px) — the 2.75× step relaxes while the enlargement's gain stays; 148 keeps the hero's proportion inside the band. Everything else rides the §179/§181 contract unchanged: the 1024 px masters stay in service (a 288 px seat at 2× DPI asks 576 device px — still past the 384 renders' ceiling, so no switch back to the retired renders), theme STATE picks the art, no treatments, decorative a11y, every seat's words/layout/spacing untouched.
+
+- The desktop only, the owner's word ("take effect for desktop version") — the phone's v0.43.0 keeps the 2.75× step until the owner asks for its mirror.
+- The three size pins in empty-illustrations.test.tsx re-pin at 216/288/148 (the tests mirror the seats' real px).
+- Gates on the tuned tree: tsc+vite, vitest **773/773**, token lint, contrast 61/61, string lint 112/0; the Go gates in CI (no Go logic touched — the stamp's app.go constant line only).
+
+Revisit: at the owner's device checklist (the ~18% step against their own eyes); the phone's seat sizes at its next mirror round (the owner's word).

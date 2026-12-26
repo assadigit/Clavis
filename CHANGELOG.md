@@ -1,3 +1,12 @@
+# The seat-size tune-down — every empty-state illustration walks back ~18%
+
+## 2026-12-26 (the evening round)
+
+- **Every empty-state illustration sits slightly smaller** (the owner's "slightly too big" 15–20% directive, taken at ~18%): the list seats 264 → **216 px**, the first-run welcome vault 352 → **288 px**, the right panel's no-selection hero 180 → **148 px**. 216 and 288 are exactly 2.25× the pre-commission footprints (96/128 px) — the 2.75× step relaxes, the enlargement's gain stays.
+- **Nothing else moves**: the same 1024 px masters serve (a 288 px seat at 2× DPI still asks 576 device px — past the 384 renders' ceiling, so no asset switch back), theme STATE picks the art, no treatments, decorative a11y, and every seat's words, layout and spacing are untouched (the §179/§181 contract rides whole).
+- **The desktop only** — the owner's word; the phone's seat sizes are its own lane.
+- Gates on the tuned tree: tsc+vite, vitest **773/773** (the three size pins re-pinned at 216/288/148), token lint, contrast 61/61, string lint 112/0 (the Go gates in CI — no Go logic touched).
+
 # The empty-state upgrade — the enlargement (2.75×), the three replacement artworks, the right-panel hero
 
 ## 2026-12-26 (later the same day) — the owner's ggg.png/hhh.png follow-up round
