@@ -1,3 +1,11 @@
+# D4 lands — the accessibility verification round
+
+## 2026-12-26 — the design-system D4 round: automated + accessibility verification (and the owner's urgent dropdown-text fix)
+
+The fourth design-system session is the verification round the D0 audit queued: the composite-alpha audit (the hover/focus rgba measured over their real composited surfaces), the disabled-state audit at the actual rendered values, the WCAG 1.4.11 boundary evaluation on every 1px line, and the fuller screenshot matrix (32 captures — the 16 D3 scenes + the adoption seats' runtime records + the hover/focus/disabled state matrix). Two genuine findings fixed through the token file: **the focus ring's alpha rises to 0.75 both themes** (it measured 1.46:1/2.11:1 change-of-appearance — a suggestion, not an indicator; now ≥3.05:1 on every real surface) and **the disabled dim rises 0.5 → 0.7** (light CTA labels had measured 1.5:1). The contrast gate grew 81 → **87 pairs** (the six ring-composite hexes). Every guard green: 807/807 tests, 87/87 contrast, lints, builds.
+
+Plus the owner's urgent out-of-band report (987.png — visible `/* UX Round 11… */` text at the folder dropdown's bottom): a JSX comment written in children position without braces, rendering as literal text in the running app. Fixed, and the new `lint:jsx` AST gate (CI + vitest) makes the whole bug class unshippable. DECISIONS §189.
+
 # D2 lands — the desktop entry-list spacing (the comfort round)
 
 ## 2026-12-28 — the design-system D3 round: the component rollout (alias consumption only)

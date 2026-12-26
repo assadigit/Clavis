@@ -203,7 +203,12 @@ describe("U45 + U50 — the toggle family (EVERY on-toggle speaks the green)", (
       three subtle status backgrounds both themes, the faded editor fill
       both themes, the dark member well + raised surface (the D0 audit's
       coverage gaps #2/#3 closed). */
-      expect(pairCount).toBe(81);
+      /* D4 (2026-12-26, §189): 81 → 87 — the focus ring's composited
+      hexes join the gate (the D0-audit gap #1: the alpha composite the
+      parser could never measure, pinned as fixed hexes at the 0.75
+      alpha: panel/canvas/selected × both themes — the ring's
+      change-of-appearance floor, ≥3:1, owned forever). */
+      expect(pairCount).toBe(87);
       expect(s).toMatch(/fg:\s*"--color-switch-knob",\s*bg:\s*"--color-switch-on"/);
       expect(s).not.toMatch(/--color-switch-secret/);
     }

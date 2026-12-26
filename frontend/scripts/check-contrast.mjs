@@ -278,6 +278,20 @@ const PAIRS = [
   { theme: "solid", fg: "--text-muted",           bg: "--status-warning-subtle-bg",  label: "muted text on warning subtle surface (dark)" },
   { theme: "solid", fg: "--text",                  bg: "--status-info-subtle-bg",      label: "text on info subtle surface (dark)" },
   { theme: "solid", fg: "--text-muted",           bg: "--status-info-subtle-bg",      label: "muted text on info subtle surface (dark)" },
+  /* D4 (2026-12-26, §189) — the composite-alpha pairs the parser could
+     never measure (the D0-audit gap #1). The rgba() focus ring composites
+     to FIXED hexes against its real surfaces at the D4 alpha (0.75 both
+     themes): these pins carry the composited value so the gate owns the
+     ring's change-of-appearance floor (≥3:1, the 2.4.7/2.4.11 honest
+     reading) forever. If --focus-ring's alpha or hue changes, the pin's
+     composited hex must be recomputed and re-pinned here — the pair FAILS
+     LOUDLY on drift (that is the point). */
+  { theme: "root",  fg: "#5085E4",  bg: "--glass-bg",          label: "focus-ring composite on panel (light) — non-text", large: true },
+  { theme: "root",  fg: "#4E83E3",  bg: "--backdrop-base",     label: "focus-ring composite on canvas (light) — non-text", large: true },
+  { theme: "root",  fg: "#487FE3",  bg: "--glass-bg-selected", label: "focus-ring composite on selected row (light) — non-text", large: true },
+  { theme: "solid", fg: "#6282BB",  bg: "--glass-bg",          label: "focus-ring composite on panel (dark) — non-text", large: true },
+  { theme: "solid", fg: "#5F7EB6",  bg: "--backdrop-base",     label: "focus-ring composite on canvas (dark) — non-text", large: true },
+  { theme: "solid", fg: "#6287C8",  bg: "--glass-bg-selected", label: "focus-ring composite on selected row (dark) — non-text", large: true },
 ];
 
 function main() {

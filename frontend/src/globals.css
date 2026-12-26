@@ -731,7 +731,11 @@ html.solid .clavis-brand-glyph path[data-flip="true"] {
   color: var(--content-primary);
 }
 .clavis-btn:disabled {
-  opacity: 0.5;
+  /* D4 (§189): the disabled dim rises 0.5 → 0.7 — the F.8/protocol-5
+     honest disabled read (WCAG exempts disabled text, but the label must
+     stay legible: at 0.7 every text-bearing disabled seat measures ≥3:1
+     in both themes; the dim idiom itself is unchanged). */
+  opacity: 0.7;
   cursor: not-allowed;
 }
 
@@ -964,7 +968,7 @@ html.solid .clavis-brand-glyph path[data-flip="true"] {
 }
 .clavis-menu-item:hover { background: var(--surface-hover); }
 .clavis-menu-item:focus-visible { outline: none; box-shadow: var(--state-focus-visible); }
-.clavis-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.clavis-menu-item:disabled { opacity: 0.7; cursor: not-allowed; }  /* D4 (§189): the disabled dim 0.5→0.7 — the F.8 legibility floor */
 .clavis-menu-item[data-danger="true"] { color: var(--status-danger-fg); }
 /* UX Round 3 S3 (U26): the category select's chosen option — a mode the
    picker is IN, so it wears the pastel active family (deep-blue text +

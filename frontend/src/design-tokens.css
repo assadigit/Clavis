@@ -206,7 +206,7 @@
   --color-switch-knob: #FFFFFF;
   --divider: var(--gray-100);                    /* hairline between list rows */
   --overlay-scrim: rgba(15, 23, 43, 0.45);       /* behind modals / popup */
-  --focus-ring: 0 0 0 3px rgba(23, 93, 220, 0.25);
+  --focus-ring: 0 0 0 3px rgba(23, 93, 220, 0.75);  /* D4 (§189): the alpha 0.25→0.75 — the 3px halo's change-of-appearance now measures ≥3.05:1 against every real surface (panel/canvas/selected/raised/well/faded), the pack's F.5 "focus indicators must be visible" made measured; the hue stays the signature blue */
 
   /* ---- Typography (Bitwarden uses Inter — already bundled) ---- */
   /* UX Round 2 S4 (U16, "Vazirmatn everywhere"): Vazirmatn rides BOTH
@@ -556,7 +556,7 @@ html.solid {
   --color-switch-knob: #FFFFFF;
   --divider: #2A3444;
   --overlay-scrim: rgba(0, 0, 0, 0.55);
-  --focus-ring: 0 0 0 3px rgba(121, 161, 233, 0.40);  /* the brand-300 family ring — the lighter tint where visibility requires it */
+  --focus-ring: 0 0 0 3px rgba(121, 161, 233, 0.75);  /* the brand-300 family ring — D4 (§189): the alpha 0.40→0.75 so the 3px halo's change-of-appearance measures ≥3.05:1 against EVERY real surface (panel/canvas/selected/raised/well/faded), the pack's F.5 "focus indicators must be visible" made measured; the hue stays brand-300 */
 }
 
 /* Reference surface recipe (copy this recipe, do not invent variants) */

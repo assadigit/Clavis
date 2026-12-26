@@ -38,7 +38,7 @@ export function Toggle({
         gap: "var(--space-3)",
         cursor: disabled ? "not-allowed" : "pointer",
         textAlign: "start",   /* logical (§120) */
-        opacity: disabled ? 0.5 : 1,
+        opacity: disabled ? 0.7 : 1,  /* D4 (§189): the disabled dim 0.5→0.7 — the F.8 legibility floor (globals.css's own .clavis-btn/:menu-item disabled rides the same value) */
         background: "transparent",
         border: "none",
         padding: 0,

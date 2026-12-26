@@ -140,7 +140,9 @@ describe("D1 — the light theme is preserved (byte-identical core)", () => {
       expect(s).toMatch(/--text:\s*#1B2029;/);
       expect(s).toMatch(/--text-muted:\s*#57647F;/);
       expect(s).toMatch(/--editor-border:\s*#CFDFF7;/);
-      expect(s).toMatch(/--focus-ring:\s*0 0 0 3px rgba\(23, 93, 220, 0\.25\);/);
+      /* D4 (§189) re-pins the light ring to the measured alpha: 0.25→0.75
+         (the change-of-appearance ≥3.05:1 on every real surface). */
+      expect(s).toMatch(/--focus-ring:\s*0 0 0 3px rgba\(23, 93, 220, 0\.75\);/);
       expect(s).toMatch(/--glass-bg-hover:\s*rgba\(26, 65, 172, 0\.08\);/);
       expect(s).toMatch(/--color-danger-fill:\s*var\(--red-600\);/);
     }

@@ -44,6 +44,13 @@ jobs:
       # scripts/check-strings.mjs.
       - name: "String lint (no English literals)"
         run: bun run lint:strings
+      # D4 (§189): a JSX comment written in children position without
+      # braces renders as literal visible text in the running app (the
+      # owner's 987.png report — category-select's add-category row).
+      # scripts/find-bare-jsx-comments.mjs walks the TS AST and fails on
+      # any comment the runtime would render.
+      - name: "JSX comment lint (no visible comments)"
+        run: bun run lint:jsx
       # UI-audit round 1 Phase 12 (F-016): WCAG AA contrast gate. Parses
       # src/design-tokens.css :root + html.solid and asserts every pair in
       # scripts/check-contrast.mjs meets 4.5:1 (or 3:1 for large text).
