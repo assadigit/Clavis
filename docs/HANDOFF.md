@@ -1,3 +1,15 @@
+## Session 2026-12-26 — UX ROUND 15 BUILT (the owner's nine corrections): five milestones, all pushed; NO release (the owner's own working order)
+
+**Goal (written per AGENTS §2.6):** the owner's correction round over ghj/565656/66/j.png — fix the heading, the shadows, the context menu, the min-widths, the tofu, the delete rule, the mode buttons; both apps (the phone its own lane).
+
+**Status: DONE IN CODE, NOT DEPLOYED (no version stamp, no tag, no release — the owner's own working order).** All nine asks landed in five pushed milestones: **M1** `d430997` (the heading: the name-copy twin dies, the icon-only Pen replaces the labeled launch, the avatar tile IS the picker trigger in both editors, ONE shadowed button left) · **M2** `767ed2c` (the context menu: the viewport clamp measures the attached ref, inline rename ON THE ROW for items/groups/folders, Remove actually deletes — the manager never wired deleteEntry into the list, the A7 seam was a silent no-op; behavior tests replace the source-regex pins) · **M3** `4a41464` (the delete rule: Go-side category undo, every deletion toast carries UNDO + close + 5s) · **M4+M5** `96c2ba2` (the canvas tofu probe, both pickers' close ✕, the 280px detail floor + dynamic resizer maxes, the un-bold, the bare note pill, the compact Plain/Rich pair). Gates on the final tree: tsc+vite, vitest **759/759**, token lint, contrast 61/61, string lint, gofmt, vet, go test 10/10. The audit + spec: docs/audits/2026-12-26-ux-round-15.md + docs/specs/ux-round-15.md; the decisions: DECISIONS **§177**.
+
+**Known boundaries (honest):** the release flight (stamp/tag/Release workflow) is the owner's own order away — say the word. The BEFORE/AFTER VLM captures for the touched seats have NOT been retaken this session (the round-15 verification is the behavior-test suite + the gates; the harness captures ride the release session per the round-14 precedent). The phone mirror is its own lane (the mobile repo's §157 audit). The tofu probe's width heuristic is verified by construction, not by a live Windows render (the owner's machine is the final word). The A7-era "pins" were source regexes — ux-round15.test.tsx now carries the real interaction tests.
+
+**Next session:** the release flight (v1.48.0) on the owner's word, then the owner's device checklist (the heading row, the row rename, the delete-undo toast, the tofu grid, the 280px floor at a dragged column). Read AGENTS.md (the shared discipline) + this file + DECISIONS §177 + the round-15 spec first.
+
+---
+
 ## Session 2026-12-25 (wrap-up) — ROUND 14 COMPLETE + FLOWN: v1.47.0
 
 **Goal:** the owner's directive — finish everything, release, push.

@@ -1,6 +1,17 @@
+# UX Round 15 — the owner's correction round (ghj/565656/66/j.png)
+
+## 2026-12-26 — nine corrections, all built and pushed (NO release — the owner's own working order)
+
+- **The detail heading (ghj.png):** the name-copy twin beside the title DIES (one copy affordance — the cluster's value Copy, the owner's drawn square); the labeled "Fullscreen edit" becomes the cluster's icon-only **Pen** (the footer's own launch retires); the **avatar tile IS the picker trigger** (the 34px Sticker button dies, in both editors); the shadow sweep leaves exactly ONE shadowed button (the cluster's Copy).
+- **The context menu (66.png):** the viewport clip FIXES (the panel measured a ref that never attached — the flip never ran); **Rename edits the row in place** (items, groups AND folders — Enter commits through updateItem/updateGroup/renameCategory, Escape cancels, blur commits); **Remove actually deletes now** (the manager never wired deleteEntry into the list — the A7 seam was a silent no-op); folder rows join the menu (Rename/Remove; their click verb stays the expand toggle, so no "Open" item lies).
+- **The delete rule:** every deletion (item, group, folder) shows a toast with **UNDO + a close button + 5s**; the folder delete restores EXACTLY through the new Go undo token (children re-parented back, entries re-filed); trash purges carry close-only (permanent — the recorded boundary).
+- **The emoji picker (j.png):** unsupported glyphs (the tofu rectangles) filter out at load through a canvas glyph probe — per machine, no hardcoded list; both picker panels carry a **close ✕**.
+- **The layout (565656.png):** the detail column floors at **280px** with dynamic resizer maxes — no column can over-extend into another's ruin; "Value visibility in the app" un-bolds; the note pill goes bare (the editor's frame is the bordered object); the Plain/Rich pair drops to its compact 24px rhythm (its compact CSS was cascade-dead — the full 36px button was winning).
+- Gates on the final tree: tsc+vite, vitest **759/759**, token lint, contrast 61/61, string lint 112/0, gofmt, vet, go test 10/10. The phone mirror is its own lane (the mobile repo's §157 audit).
+
 # v1.46.0 — the icon-library gap-fill: the brand pack 43→105, priority-tiered (Gmail first)
 
-## 2026-12-25 — UX Round 14: the desktop build (v1.46.0 stays latest; NO release this session)
+## 2026-12-25 — UX Round 14: the desktop build (the round closed and FLEW as v1.47.0 the same day)
 
 - **A1/A2 (the shapes):** the row copy button grows to the 36px square (the row's own height, zero row growth) with the pale new `--shadow-action` elevation (light .06/.08, dark .28/.35); the avatar twins die — the picker trigger is square at 34px, the heading's lg tile is the prominent 48px one (the stronger `--glass-border-strong` line + the same shadow).
 - **A8/A5 (the heading):** the Copy+⋯ cluster moved from the sticky footer to the detail heading's top-right (both variants; the footer keeps only Save/Saved + Full editor); the meta line gains the live "Note" indicator (glyph + word, opens the note editor in place).

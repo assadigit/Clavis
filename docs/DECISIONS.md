@@ -927,3 +927,18 @@ The flight: the four-place stamp (r16_version_stamp.py, byte-safe per §125) + t
 
 Revisit: the owner's eyeball on the 36px copy box + the pale shadow at real zoom; A7's captures (the round's A7/A11 rode DOM pins + the suite, no fresh VLM captures — the budget closed them out honestly); the phone mirror (v0.40.0) per the working order.
 
+### §177 — UX Round 15 (2026-12-26, the owner's ghj/565656/66/j.png correction round): the audit's finds, the root causes the round proved, and the shape calls
+
+The owner's nine corrections to Round 14's landings. The audit (docs/audits/2026-12-26-ux-round-15.md) + spec (docs/specs/ux-round-15.md) are the contract; the build landed in five milestones, all pushed.
+
+- **The A7 Remove was a silent no-op (the M2 find)**: the manager never passed `deleteEntry` into the EntryList mount — round 14 wired the seam into the editors but not the list. The round-14 "pins" were source-regex matches, so nothing behavior-tested the path. M2 wires it and replaces the regex pins with real interaction tests (ux-round15.test.tsx).
+- **The A7 viewport clip was a dead ref**: RowContextMenu measured `menuRef` (never attached — the panel carries the ref useDismiss RETURNS), so the flip/clamp math never ran and the menu rendered at the raw pointer point. The measure reads the attached ref now.
+- **The inline rename is pinned to the right-clicked row INSTANCE** (domId seat): an item renders twice in the tree (a folder child AND a group member) — matching by id alone mounted two autoFocus inputs, the second stole the first's focus, and the blur-commit cancelled the whole edit instantly. One instance, one input.
+- **The Plain/Rich pair's compact rules were cascade-dead**: the later single-class `.clavis-btn` (36px `--btn-min-h`, `--text-sm`, space-2×4 padding) won on equal specificity — the pair rendered at the FULL button rhythm (the owner's "too big"). A compound `.clavis-btn.clavis-mode` rule pins the compact shape: a 24px floor (33% smaller, inside the asked 30-50% band).
+- **The delete rule's shape**: every deletion toast carries UNDO (where a verb exists) + a close button + 5s (was 8s, no close). `deleteCategory` joins the undo ring on the Go side — the snapshot is a VALUE copy (the categories slice's backing array is reused in place; a pointer into it was overwritten by the survivors — caught by the new restore-exactly test). Trash purges carry close-only, NO undo — the tombstones are gone; the trash WAS the undo (the recorded boundary).
+- **The shadow sweep**: `--shadow-action` survives on exactly ONE button — the heading cluster's Copy (the owner's drawn square). The lg tile, the row copies and the ⋯ trigger went flat; overlay shadows (menus/modals/toasts) are structural depth and stay.
+- **The tofu probe filters per machine**: a canvas glyph probe (width against a private-use baseline) drops every codepoint the machine's emoji font cannot render — no hardcoded list, honest everywhere.
+- **The min-width contract is the FORMULA now**: DETAIL_WIDTH_MIN 160→280 + dynamic resizer maxes (a drag stops when the detail would go below its floor) + stored widths re-clamp at render. The static worst-case pair (340+240+280=860 > 800) is fine — the 800px window-min contract holds by arithmetic of the dynamic clamp (ux-round3-s3.test.tsx).
+- **The footer's own Full editor retired** with the heading Pen (one verb, one home); the modal's body trigger row died with the tile-as-trigger (both editors); the U48 name-copy twin died in both variants.
+
+Revisit: the phone mirror is its own lane (the mobile repo's §157 carries the audit); at the release flight (the owner's word); if the tofu probe's width heuristic misfires on any machine (the fallback is the unfiltered dataset).
