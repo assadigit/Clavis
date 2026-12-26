@@ -6,6 +6,7 @@
 - **Nothing else moves**: the same 1024 px masters serve (a 288 px seat at 2× DPI still asks 576 device px — past the 384 renders' ceiling, so no asset switch back), theme STATE picks the art, no treatments, decorative a11y, and every seat's words, layout and spacing are untouched (the §179/§181 contract rides whole).
 - **The desktop only** — the owner's word; the phone's seat sizes are its own lane.
 - Gates on the tuned tree: tsc+vite, vitest **773/773** (the three size pins re-pinned at 216/288/148), token lint, contrast 61/61, string lint 112/0 (the Go gates in CI — no Go logic touched).
+- **FLEW as v1.50.1** the same evening: CI green (run 51968313231), the Release run green first firing (run 51968317085), both artifacts byte-verified (Portable 23,031,296 bytes, Setup 16,271,445 bytes), the notes patched from scripts/r20_release_notes_v1.50.1.md, releases/latest → v1.50.1 (DECISIONS §184).
 
 # The empty-state upgrade — the enlargement (2.75×), the three replacement artworks, the right-panel hero
 

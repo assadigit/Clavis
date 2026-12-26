@@ -1,8 +1,12 @@
-## Session 2026-12-26 (the evening round) — THE SEAT-SIZE TUNE-DOWN: the illustrations walk back ~18% (v1.50.1)
+## Session 2026-12-26 (the evening round) — THE SEAT-SIZE TUNE-DOWN FLOWN: every illustration walks back ~18% (v1.50.1)
 
 **Goal (written per AGENTS §2.6):** the owner's follow-up — the enlarged empty-state illustrations read slightly too big; every seat walks back 15–20% (the desktop only; the phone's lane untouched unless the owner asks).
 
-**Status: IN PROGRESS.**
+**Status: DONE AND VERIFIED RELEASED — v1.50.1 FLOWN: CI green on the push (run 51968313231, the Go gates on the exact stamped tree included), the Release run green first firing (run 51968317085), Release live with both artifacts re-downloaded and byte-verified (Portable 23,031,296 bytes sha256 323839d9…, Setup 16,271,445 bytes sha256 85c05db7…), the title + notes patched from scripts/r20_release_notes_v1.50.1.md, releases/latest → v1.50.1 (DECISIONS §184's flight record).** The tune: the band's middle at ~18% — the list seats 264 → 216 px, the welcome vault 352 → 288 px, the right-panel hero 180 → 148 px (216/288 land exactly at 2.25× the pre-commission footprints — the enlargement's gain stays). Three numbers change, nothing else: the same 1024 px masters serve (a 288 px seat at 2× DPI still asks 576 device px — past the 384 renders' ceiling), theme STATE picks the art, no treatments, decorative a11y, every seat's words/layout/spacing untouched. The three size pins re-pin at 216/288/148. The desktop only, the owner's word — the phone's v0.43.0 keeps the 2.75× step until its owner-ordered mirror.
+
+**Known boundaries (honest):** the Go gates ran in CI (no Go logic touched — the stamp's app.go constant line only); the human Windows smoke test is the owner's (DEVELOPMENT.md's own note); the in-situ capture refresh (the harness seeds) was not retaken this round — the tune is three CSS numbers whose render the §181 captures already frame, and the owner's eyes on v1.50.1 are the fast check.
+
+**Next session:** the owner's device checklist (the ~18% step against their own eyes); the phone's seat-size mirror only if the owner asks for it.
 
 ---
 
