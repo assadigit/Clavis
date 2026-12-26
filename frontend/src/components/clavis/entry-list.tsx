@@ -29,8 +29,8 @@ import {
   metaLine,
   sharedCountMap,
 } from "./derive";
-import { EntryTile, Ix } from "./icons";
-import { EmptyFavoritesIllustration, EmptyRecentIllustration, EmptySearchIllustration, EmptySharedIllustration, EmptyTrashIllustration } from "./empty-illustrations";
+import { EntryTile } from "./icons";
+import { EmptyIllustration } from "./empty-illustrations";
 import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
 import { EntryListRow, type EntryRowData, type RowRenameState } from "./entry-list/entry-list-row";
 import { RowContextMenu } from "./entry-list/row-context-menu";
@@ -727,9 +727,9 @@ export function EntryList({
                the trash's own empty can. Centered, quiet, both themes. */
             <div className="flex flex-col items-center" style={{ gap: "var(--space-2)", padding: "var(--space-4) var(--space-3)", textAlign: "center" }}>
               {query.trim() === "" ? (
-                <EmptyTrashIllustration label={t.entryList.trashEmpty} />
+                <EmptyIllustration name="trash" />
               ) : (
-                <EmptySearchIllustration label={t.nothing.found} />
+                <EmptyIllustration name="search" />
               )}
               <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                 {query.trim() === "" ? t.entryList.trashEmpty : t.nothing.found}
@@ -739,7 +739,11 @@ export function EntryList({
         </div>
       ) : liveCount === 0 ? (
         <div className="flex flex-col items-center" style={{ padding: "var(--space-5) var(--space-4)", gap: "var(--space-3)", textAlign: "center", flex: 1, justifyContent: "center" }}>
-          <Ix icon={Key} size="lg" style={{ color: "var(--color-accent-text)" }} />
+          {/* The 2026-12-26 artist commission: the empty vault's welcome
+              seat — the stately-key-in-vault illustration replaces the old
+              Key glyph (the brief's IL-01, the first-run promise). The
+              title, hint and buttons are untouched below it. */}
+          <EmptyIllustration name="all" px={128} />
           <p style={{ margin: 0, fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>
             {t.welcome.listTitle}
           </p>
@@ -818,7 +822,7 @@ export function EntryList({
                 style={{ gap: "var(--space-2)", padding: "var(--space-4) var(--space-3)", textAlign: "center" }}
                 data-clavis-empty-state="favorites"
               >
-                <EmptyFavoritesIllustration label={t.nothing.favorites} />
+                <EmptyIllustration name="favorites" />
                 <span className="flex flex-col" style={{ gap: "calc(var(--space-1) / 2)" }}>
                   <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                     {t.nothing.favorites}
@@ -838,10 +842,10 @@ export function EntryList({
                     the queried no-results gets the magnifier; the Recent
                     view the bare clock; the Shared view the two keys. */}
                 {(() => {
-                  if (query.trim() !== "") return <EmptySearchIllustration label={t.search.noResultsFor(query.trim())} />;
-                  if (filter.view === "recent") return <EmptyRecentIllustration label={t.entryList.nothingUsed} />;
-                  if (filter.view === "shared") return <EmptySharedIllustration label={t.entryList.noShared} />;
-                  return <EmptySearchIllustration label={t.nothing.found} />;
+                  if (query.trim() !== "") return <EmptyIllustration name="search" />;
+                  if (filter.view === "recent") return <EmptyIllustration name="recent" />;
+                  if (filter.view === "shared") return <EmptyIllustration name="shared" />;
+                  return <EmptyIllustration name="search" />;
                 })()}
                 <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
                   {/* S3: a queried list with zero rows is the EXPLICIT

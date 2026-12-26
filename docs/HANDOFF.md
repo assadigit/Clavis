@@ -1,3 +1,15 @@
+## Session 2026-12-26 — THE ILLUSTRATION COMMISSION LANDS: the seven empty states gain the artist's brand set (the phone mirrors in its own lane)
+
+**Goal (written per AGENTS §2.6):** the owner's directive — integrate the delivered illustration pack (Clavis-Illustrations.zip, uploaded to the root) into Clavis desktop and Clavis mobile; the brief (the December 2026 PDF) is the contract: seven states, theme-state selection, no treatments, layout untouched.
+
+**Status: DONE AND PUSHED (desktop); the phone mirrors next in its own repo's lane.** The build (this repo): the 384 px renders served from `frontend/public/illustrations/{light,dark}/`; `EmptyIllustration` (empty-illustrations.tsx, the Round 8 SVGs retire) mounts both theme variants and `globals.css`'s `html.solid` rules show one — the theme STATE picks the art, never a surface sniff; the seven seats wired (welcome 128 px — the Key glyph retires; recent/favorites/shared/trash/search at the SVGs' exact 96 px; the tree's open-folder empty a NEW art seat above its line); decorative a11y (alt="" + aria-hidden); 13 new pins (empty-illustrations.test.tsx) + the harness seeds (`?seed=empty` / `?seed=seats`) for the capture vehicle. The zip filed at `docs/assets/artist/2026-12-26-Clavis-Illustrations.zip`; the mapping + verification record at `docs/assets/artist/2026-12-26-illustration-integration.md`; DECISIONS §179.
+
+**Known boundaries (honest):** the desktop's folder seat (`rows.length === 0`) fires only on the vanished-category edge (the delete paths reset the view first — defensive, unchanged from its text-only days; the REAL folder-empty seat is the phone's TreeList); the artist-level finds recorded in §179 (blue-gray body softening on folder/trash/search at 96 px; the pale favorites star on light) — the art ships untouched per the brief's no-treatment rule; the human Windows smoke test is the owner's; the Go gates ran in CI (the sandbox has no Go toolchain; no Go file changed).
+
+**Next session:** the phone's mirrors (the mobile repo — the same pack, its own lane), then the owner's device checklist.
+
+---
+
 ## Session 2026-12-26 — UX ROUND 15 BUILT (the owner's nine corrections): five milestones, all pushed; NO release (the owner's own working order)
 
 **Goal (written per AGENTS §2.6):** the owner's correction round over ghj/565656/66/j.png — fix the heading, the shadows, the context menu, the min-widths, the tofu, the delete rule, the mode buttons; both apps (the phone its own lane).

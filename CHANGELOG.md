@@ -1,3 +1,14 @@
+# The illustration commission lands — the seven empty states gain the artist's brand set
+
+## 2026-12-26 — the pack wired into the manager (the phone mirrors in its own repo)
+
+- **The seven seats and their art** (the December 2026 brief's inventory): the empty vault's welcome loses the little Key glyph for the **vault illustration** (128 px); **Recent** the clock, **Favorites** the star, **Shared** the two keys, **Trash** the bin (all at the old SVGs' exact 96 px footprint); any queried no-results the **magnifier**; the tree's open-folder empty gains the **folder** art above its line — a NEW seat on both platforms. The Round 8 inline SVGs retire.
+- **Theme-true, treatment-free**: both light/ and dark/ variants mount and the app's own theme state (`html.solid`, the Dark-mode toggle's class) shows exactly one — never a background-color sniff, so a future dark palette still swaps correctly. No background plate, filter, tint, blend or opacity; `object-fit: contain`, transparent, original ratio.
+- **Decorative a11y** (the brief's contract): the art is `alt=""` + hidden from screen readers — the hint line beside every seat already carries the words.
+- **384 px renders only** on the desktop (the seats are 96-128 CSS px; the pre-scaled files cover every Windows DPI, the exe grows 1.8 MB not 8 — the 1024 px masters stay archived in `docs/assets/artist/`).
+- **Verified**: 12 in-situ harness captures both themes at the rendered size (VLM-passed, `docs/assets/2026-12-26-ill-*`); the 42-cell multi-hue compositing gate over four dark hues + two light surfaces (objective edge metrics + VLM); the theme swap and asset loading DOM-verified live. Honest finds recorded (§179): on saturated blue-gray the folder/trash/search dark bodies soften (accents survive); the favorites star is the palest on light — both artist-level, the art ships untouched.
+- Gates on the final tree: tsc+vite, vitest **772/772** (13 new pins), token lint, contrast 61/61, string lint 112/0 (the Go gates in CI — no Go file changed).
+
 # UX Round 15 — the owner's correction round (ghj/565656/66/j.png)
 
 ## 2026-12-26 — nine corrections (the round closed and FLEW as v1.48.0 the same day)

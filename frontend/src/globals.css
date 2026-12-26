@@ -1326,3 +1326,36 @@ html.solid .clavis-keycap { background: var(--solid-surface-raised); }
 .clavis-tool-bar .clavis-btn-ghost + .clavis-btn-ghost {
   margin-inline-start: 0;
 }
+
+/* ==========================================================================
+   The empty-state illustration art (the 2026-12-26 artist commission —
+   the Round 8 inline SVGs retire). Transparent PNGs served from
+   public/illustrations/{light,dark}/; BOTH variants mount and the
+   THEME — html.solid, the app's own theme state applyTheme() flips —
+   shows exactly one, so a live Dark-mode toggle swaps the art with no
+   JS. Never a surface-color sniff: the dark palette may change, the
+   theme class is the truth. contain keeps the square art whole; no
+   background plate, no filter, no tint, no opacity — the material
+   highlights must stay as the artist drew them (the brief's rule).
+   ========================================================================== */
+.clavis-empty-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.clavis-empty-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.clavis-empty-art-dark {
+  display: none;
+}
+html.solid .clavis-empty-art-light {
+  display: none;
+}
+html.solid .clavis-empty-art-dark {
+  display: block;
+}

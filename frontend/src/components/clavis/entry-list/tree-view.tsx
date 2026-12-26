@@ -36,6 +36,7 @@ import { useStrings } from "@/lib/clavis/i18n";
 import { TreeRowView } from "./tree-row";
 import type { RowRenameState } from "./entry-list-row";
 import { Ix } from "../icons";
+import { EmptyIllustration } from "../empty-illustrations";
 import { GripVertical } from "lucide-react";
 
 export interface TreeViewProps {
@@ -464,7 +465,12 @@ export function TreeView({
           </Fragment>
         ))}
         {rows.length === 0 ? (
-          <div className="flex items-center" style={{ gap: "var(--space-2)", padding: "var(--space-3)" }}>
+          /* The 2026-12-26 artist commission (IL-05): an open folder with
+             nothing inside gains the waiting-folder illustration above
+             the existing hint line — a NEW art seat on both platforms
+             (the brief), the words and the tree layout untouched. */
+          <div className="flex flex-col items-center" style={{ gap: "var(--space-2)", padding: "var(--space-4) var(--space-3)", textAlign: "center" }}>
+            <EmptyIllustration name="folder" />
             <span className="t-muted" style={{ fontSize: "var(--text-sm)" }}>
               {t.tree.nothingYet}
             </span>

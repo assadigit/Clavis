@@ -514,12 +514,52 @@ function seedGithubHits(v: HarnessVault) {
   }
 }
 
+/** The 2026-12-26 artist commission's capture seeds (the empty-state
+ *  illustration round's VLM gate): `?seed=empty` swaps the StarterVault
+ *  shape in (three folders, zero entries) so the liveCount === 0 welcome
+ *  seat renders; `?seed=seats` keeps exactly ONE never-used, unpinned,
+ *  unshared item plus an empty Scratch folder so the Recent / Favorites /
+ *  Shared / Trash empties and any queried no-results all render with
+ *  liveCount > 0 (the branch they actually fire under). The default FAKE
+ *  dataset stays untouched (the reproduce-first mandate, seedGithubHits'
+ *  own precedent). */
+function seedEmptySeats(v: HarnessVault, mode: "empty" | "seats") {
+  const base = emptyVaultShape();
+  if (mode === "seats") {
+    base.data.categories = [
+      { id: "sc1", name: "Credentials", sortOrder: 0 },
+      { id: "sc-scratch", name: "Scratch", sortOrder: 1 },
+    ];
+    base.data.items = [
+      fakeItem({
+        id: "fake-seat-1",
+        name: "FAKE Seat login",
+        key: "SEAT_LOGIN",
+        categoryId: "sc1",
+        isSecret: true,
+        useCount: 0,
+        lastUsedAt: null,
+      }),
+    ];
+    v.values = new Map([["fake-seat-1", "FAKE-seat-value-0000"]]);
+  } else {
+    v.values = new Map();
+  }
+  v.fields = new Map();
+  v.docs = new Map();
+  v.undo = new Map();
+  v.state = { ...base, vault: v.state.vault, vaults: v.state.vaults };
+}
+
 function HarnessRoot() {
   const vaultRef = useRef<HarnessVault>(
     (() => {
       const v = makeVault();
-      if (new URLSearchParams(window.location.search).get("seed") === "github") {
+      const seed = new URLSearchParams(window.location.search).get("seed");
+      if (seed === "github") {
         seedGithubHits(v);
+      } else if (seed === "empty" || seed === "seats") {
+        seedEmptySeats(v, seed);
       }
       return v;
     })(),
