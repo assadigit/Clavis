@@ -996,3 +996,10 @@ The owner's follow-up to §181's enlargement: the art now reads slightly too big
 - Gates on the tuned tree: tsc+vite, vitest **773/773**, token lint, contrast 61/61, string lint 112/0; the Go gates in CI (no Go logic touched — the stamp's app.go constant line only).
 
 Revisit: at the owner's device checklist (the ~18% step against their own eyes); the phone's seat sizes at its next mirror round (the owner's word).
+
+
+### §184 — v1.50.1 flies the seat-size tune-down (2026-12-26 evening; the owner's "slightly too big" round)
+
+The §183 tree flies: the four-place stamp per §125 (r20_version_stamp.py, byte-safe — 4 files / 5 lines / version bytes only; the release.yml guard agrees), the annotated tag v1.50.1 at the stamp commit, and the tag-driven release.yml (windows-latest) — the full frontend build re-verified on the stamped tree before the flight. The paste-ready notes: scripts/r20_release_notes_v1.50.1.md. A pure visual tuning build: no asset, data or migration change (the 1024 px masters stay in service); the phone's lane untouched this round (the owner's word — the desktop only). The human smoke test on a clean Windows machine is the one step this flight cannot do (DEVELOPMENT.md's own note).
+
+Revisit: the flight record (CI run, Release run, both artifacts' digests, releases/latest) patched into this entry after the run lands, per the §182 pattern.
