@@ -30,13 +30,16 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
 
   async function purge(kind: "item" | "group", id: string, name: string) {
     const res = await call("purgeEntry", { kind, id });
-    if (res.ok) toast(t.trash.purged(name));
+    /* UX Round 15 (the owner's delete rule): the purge's done toast
+       carries a close button but NO undo — the tombstones are gone, the
+       trash WAS the undo (the recorded boundary). */
+    if (res.ok) toast(t.trash.purged(name), { duration: 5000, closeButton: true });
   }
 
   async function empty() {
     if (entries.length === 0) return;
     const res = await call("emptyTrash");
-    if (res.ok) toast.success(t.trash.emptied);
+    if (res.ok) toast.success(t.trash.emptied, { duration: 5000, closeButton: true });
   }
 
   return (

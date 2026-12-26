@@ -236,6 +236,21 @@ type undoRecord struct {
 	Item        *Item
 	Group       *Group
 	Memberships []membership
+	// UX Round 15 (the owner's delete rule — every deletion carries an
+	// undo): the CATEGORY branch. Category is the deleted folder's own
+	// snapshot; CatChildIDs are the subfolders that were re-parented up
+	// (undo re-files them under the restored folder); CatEntries are the
+	// items/groups that were unfiled (undo re-files them).
+	Category    *Category
+	CatChildIDs []string
+	CatEntries  []catEntryMove
+}
+
+/** One unfiled entry of a deleted category (its kind + id, so undo can
+ * re-file it). UX Round 15. */
+type catEntryMove struct {
+	Kind EntryKind
+	ID   string
 }
 
 type backupKind string
@@ -1646,6 +1661,34 @@ func (s *Store) UndoDelete(token string) error {
 				g.ItemIDs = append(g.ItemIDs[:at], append([]string{saved.ID}, g.ItemIDs[at:]...)...)
 			}
 		}
+	} else if rec.Kind == KindCategory {
+		/* UX Round 15 (the owner's delete rule): the folder restores
+		   exactly — itself, its re-parented children, its unfiled
+		   entries. A child re-created meanwhile keeps its own parent
+		   (never force-filed); a deleted entry is skipped (its own
+		   trash rules own it). */
+		saved := *rec.Category
+		if s.data.categoryByID(saved.ID) == nil {
+			s.data.Categories = append(s.data.Categories, saved)
+		}
+		for _, childID := range rec.CatChildIDs {
+			if c := s.data.categoryByID(childID); c != nil && c.ParentID != nil && *c.ParentID != saved.ID {
+				back := saved.ID
+				c.ParentID = &back
+			}
+		}
+		for _, m := range rec.CatEntries {
+			back := saved.ID
+			if m.Kind == KindItem {
+				if it := s.findItem(m.ID); it != nil && it.DeletedAt == nil {
+					it.CategoryID = &back
+				}
+			} else if m.Kind == KindGroup {
+				if g := s.findGroup(m.ID); g != nil && g.DeletedAt == nil {
+					g.CategoryID = &back
+				}
+			}
+		}
 	} else {
 		saved := *rec.Group
 		saved.DeletedAt = nil
@@ -1658,10 +1701,12 @@ func (s *Store) UndoDelete(token string) error {
 	if err := s.saveLocked(kindDaily); err != nil {
 		return err
 	}
-	/* v1.4.1: undo is an intentional un-delete — forget the tombstone. */
+	/* v1.4.1: undo is an intentional un-delete — forget the tombstone.
+	   UX Round 15: a CATEGORY record has no tombstone (DeleteCategory
+	   never adds one) — the removal is the item/group branches' own. */
 	if rec.Kind == KindItem {
 		s.removeTombLocked(rec.Item.ID)
-	} else {
+	} else if rec.Kind == KindGroup {
 		s.removeTombLocked(rec.Group.ID)
 	}
 	return nil
@@ -1956,16 +2001,43 @@ func (s *Store) SetCategoryPinned(id string, pinned bool) error {
 // DeleteCategory keeps its items (they become uncategorized) and lifts its
 // subcategories one level up — to the deleted category's own parent, or the
 // top level. No subcategory is ever deleted by side effect.
-func (s *Store) DeleteCategory(id string) error {
+func (s *Store) DeleteCategory(id string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.assertWritable(); err != nil {
-		return err
+		return "", err
 	}
 	victim := s.data.categoryByID(id)
 	if victim == nil {
-		return notFound("Category", id)
+		return "", notFound("Category", id)
 	}
+	/* UX Round 15 (the owner's delete rule): the category delete joins the
+	   undo ring — the snapshot plus the collateral (the re-parented
+	   children, the unfiled entries) restore exactly on UndoDelete. */
+	token := s.newID()
+	/* The snapshot is a VALUE copy — the filtering below reuses the
+	   categories slice's backing array in place, so a pointer into it
+	   would be overwritten by the survivors (DeleteEntry's own pattern:
+	   snapshot := *item). */
+	victimCopy := *victim
+	record := undoRecord{Kind: KindCategory, Category: &victimCopy}
+	for _, c := range s.data.Categories {
+		if c.ParentID != nil && *c.ParentID == id {
+			record.CatChildIDs = append(record.CatChildIDs, c.ID)
+		}
+	}
+	for _, it := range s.data.Items {
+		if it.CategoryID != nil && *it.CategoryID == id {
+			record.CatEntries = append(record.CatEntries, catEntryMove{Kind: KindItem, ID: it.ID})
+		}
+	}
+	for _, g := range s.data.Groups {
+		if g.CategoryID != nil && *g.CategoryID == id {
+			record.CatEntries = append(record.CatEntries, catEntryMove{Kind: KindGroup, ID: g.ID})
+		}
+	}
+	s.undoRing[token] = record
+	s.trackUndo(token)
 	orphan := victim.ParentID // where the children go
 	cats := s.data.Categories[:0]
 	for _, c := range s.data.Categories {
@@ -1988,7 +2060,10 @@ func (s *Store) DeleteCategory(id string) error {
 			s.data.Groups[i].CategoryID = nil
 		}
 	}
-	return s.saveLocked(kindDaily)
+	if err := s.saveLocked(kindDaily); err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 // UpdateSettings applies a partial settings patch (§5.9).

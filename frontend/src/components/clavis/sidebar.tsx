@@ -361,11 +361,34 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
                 onClick={async () => {
                   const res = await call("deleteCategory", { id: c.id });
                   if (res.ok) {
-                    toast(
-                      hasChildren
-                        ? t.sidebar.deletedCategoryWithSubs(c.name)
-                        : t.sidebar.deletedCategory(c.name)
-                    );
+                    /* UX Round 15 (the owner's delete rule): the folder
+                       delete carries UNDO + a close button + the 5s beat
+                       — the same shape deleteEntry's toast speaks. */
+                    if (res.undoToken) {
+                      toast(
+                        hasChildren
+                          ? t.sidebar.deletedCategoryWithSubs(c.name)
+                          : t.sidebar.deletedCategory(c.name),
+                        {
+                          duration: 5000,
+                          closeButton: true,
+                          action: {
+                            label: t.undo.action,
+                            onClick: () => {
+                              void call("undoDelete", { undoToken: res.undoToken }).then((r) => {
+                                if (r.ok) toast.success(t.trash.restored(c.name));
+                              });
+                            },
+                          },
+                        }
+                      );
+                    } else {
+                      toast(
+                        hasChildren
+                          ? t.sidebar.deletedCategoryWithSubs(c.name)
+                          : t.sidebar.deletedCategory(c.name)
+                      );
+                    }
                     if (filter.view === "category" && filter.categoryId === c.id) setFilter({ view: "all" });
                   }
                 }}

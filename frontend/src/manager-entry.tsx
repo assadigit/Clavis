@@ -265,8 +265,12 @@ function ManagerRoot() {
       void call("deleteEntry", { kind, id }).then((res) => {
         if (res.ok && res.undoToken) {
           const t = currentStrings();
+          /* UX Round 15 (the owner's delete rule): the toast carries UNDO
+             + a close button + a shorter beat (8s was "too long" — 5s,
+             the undo-snackbar convention). */
           toast(t.shell.deleteToast(name), {
-            duration: 8000,
+            duration: 5000,
+            closeButton: true,
             action: {
               label: t.undo.action,
               onClick: () => {

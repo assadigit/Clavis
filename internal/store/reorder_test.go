@@ -16,7 +16,7 @@ func reorderFixture(t *testing.T) (*fixture, [4]string) {
 	// the fixture's own A/B/C/A1 are the whole world — the reorder
 	// expectations below count sibling slots from zero.
 	for _, name := range []string{"Credentials", "Prompts", "Notes"} {
-		if err := f.s.DeleteCategory(catID(t, f.s, name)); err != nil {
+		if _, err := f.s.DeleteCategory(catID(t, f.s, name)); err != nil {
 			t.Fatalf("DeleteCategory %s: %v", name, err)
 		}
 	}

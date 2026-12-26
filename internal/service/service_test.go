@@ -102,6 +102,30 @@ func TestDispatchPassthroughActions(t *testing.T) {
 		t.Fatal("undoDelete did not restore")
 	}
 
+	// UX Round 15 (the owner's delete rule): the CATEGORY delete carries
+	// an undoToken through the same seam — the folder restores exactly.
+	catRes := dispatchJSON(t, s, "createCategory", `{"name":"Projects"}`)
+	catID, _ := catRes["id"].(string)
+	if catID == "" {
+		t.Fatalf("createCategory failed: %v", catRes["error"])
+	}
+	catDel := dispatchJSON(t, s, "deleteCategory", `{"id":"`+catID+`"}`)
+	catToken, _ := catDel["undoToken"].(string)
+	if catDel["ok"] != true || catToken == "" {
+		t.Fatalf("deleteCategory did not carry an undoToken: %v", catDel["error"])
+	}
+	catUndo := dispatchJSON(t, s, "undoDelete", `{"undoToken":"`+catToken+`"}`)
+	if catUndo["ok"] != true {
+		t.Fatalf("category undoDelete failed: %v", catUndo["error"])
+	}
+	for _, c := range s.Store.State().Data.Categories {
+		if c.ID == catID {
+			goto restored
+		}
+	}
+	t.Fatal("category undoDelete did not restore")
+restored:
+
 	// The state envelope (GetState) carries the store snapshot + flag.
 	env := s.GetState()
 	if env.UIState.Items[0].Name != "GitHub token" || env.AppVersion != "test" {

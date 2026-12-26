@@ -92,6 +92,7 @@ function state(): ClavisState {
 function setup() {
   const call = vi.fn(async (action: string) => {
     if (action === "getValue") return { ok: true, status: 200, value: "FAKE-VALUE-1234567890" };
+    if (action === "deleteCategory") return { ok: true, status: 200, undoToken: "fake-cat-token" };
     return { ok: true, status: 200 };
   }) as unknown as CallFn;
   const deleteEntry = vi.fn();
@@ -251,6 +252,37 @@ describe("UX Round 15 M2 — the row context menu (behavior, not source regexes)
     expect(call).not.toHaveBeenCalledWith("updateItem", expect.anything());
     const { toast } = await import("sonner");
     expect(toast.error).toHaveBeenCalled();
+  });
+});
+
+describe("UX Round 15 M3 — the owner's delete rule (every deletion carries UNDO)", () => {
+  it("a FOLDER delete via the sidebar's ⋯ menu shows the UNDO toast (close button, 5s)", async () => {
+    const { call } = setup();
+    const user = userEvent.setup();
+    /* The sidebar's folder row ⋯ menu → Delete. */
+    const menuTrigger = await screen.findByTitle("Folder options for Credentials");
+    await user.click(menuTrigger);
+    const deleteItem = await screen.findByRole("menuitem", { name: "Delete" });
+    await user.click(deleteItem);
+    await waitFor(() => {
+      expect(call).toHaveBeenCalledWith("deleteCategory", { id: "c1" });
+    });
+    const { toast } = await import("sonner");
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalled();
+    });
+    const arg = (toast as { mock: { calls: unknown[][] } }).mock.calls.at(-1)!;
+    expect(typeof arg[0]).toBe("string");
+    expect(arg[0]).toContain("Credentials");
+    const opts = arg[1] as { duration: number; closeButton: boolean; action: { label: string } };
+    expect(opts.duration).toBe(5000);
+    expect(opts.closeButton).toBe(true);
+    expect(opts.action.label).toBe("Undo");
+    /* The owner's rule, verified: the UNDO click rides the token. */
+    opts.action.onClick();
+    await waitFor(() => {
+      expect(call).toHaveBeenCalledWith("undoDelete", { undoToken: "fake-cat-token" });
+    });
   });
 });
 

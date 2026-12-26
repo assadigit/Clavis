@@ -730,10 +730,13 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 		}
 	case "deleteCategory":
 		{
-			if err := s.Store.DeleteCategory(getStr(p, "id")); err != nil {
+			/* UX Round 15 (the owner's delete rule): the folder delete
+			   carries an undoToken like deleteEntry's. */
+			token, err := s.Store.DeleteCategory(getStr(p, "id"))
+			if err != nil {
 				return FailErr(err)
 			}
-			return s.done(nil)
+			return s.done(map[string]any{"undoToken": token})
 		}
 	case "openUrl":
 		{

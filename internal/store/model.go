@@ -325,8 +325,9 @@ type VaultData struct {
 type EntryKind string
 
 const (
-	KindItem  EntryKind = "item"
-	KindGroup EntryKind = "group"
+	KindItem     EntryKind = "item"
+	KindGroup    EntryKind = "group"
+	KindCategory EntryKind = "category" // UX Round 15: the undo ring's own kind (never a verb payload)
 )
 
 // BackupInfo describes one file inside backups/.

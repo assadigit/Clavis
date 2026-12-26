@@ -314,7 +314,7 @@ func TestCategoryLifecycle(t *testing.T) {
 	if err := f.s.UpdateItem(a.ID, ItemPatch{CategoryID: &cat.ID}); err != nil {
 		t.Fatalf("UpdateItem: %v", err)
 	}
-	if err := f.s.DeleteCategory(cat.ID); err != nil {
+	if _, err := f.s.DeleteCategory(cat.ID); err != nil {
 		t.Fatalf("DeleteCategory: %v", err)
 	}
 	st := f.s.State()
@@ -1055,6 +1055,58 @@ func TestCreateCategoryDepthCap(t *testing.T) {
 	}
 }
 
+// UX Round 15 (the owner's delete rule): a deleted folder restores
+// EXACTLY through the undo token — itself, its promoted children (back
+// under it), and its unfiled entries (re-filed).
+func TestDeleteCategoryUndoRestoresExactly(t *testing.T) {
+	f := newFixture(t)
+	top, _ := f.s.CreateCategory("Projects", nil)
+	mid, _ := f.s.CreateCategory("Client work", &top.ID)
+	leaf, _ := f.s.CreateCategory("Hibana", &mid.ID)
+	it := mustItem(t, f.s, "i-mid", "v")
+	if err := f.s.UpdateItem(it.ID, ItemPatch{CategoryID: &mid.ID}); err != nil {
+		t.Fatalf("UpdateItem: %v", err)
+	}
+	g, err := f.s.CreateGroup(NewGroup{Name: "g-mid", CategoryID: &mid.ID})
+	if err != nil {
+		t.Fatalf("CreateGroup: %v", err)
+	}
+
+	token, err := f.s.DeleteCategory(mid.ID)
+	if err != nil {
+		t.Fatalf("DeleteCategory: %v", err)
+	}
+	// The deleted shape: mid gone, leaf lifted to top, both entries unfiled.
+	if f.s.data.categoryByID(mid.ID) != nil {
+		t.Fatal("deleted category must be gone before undo")
+	}
+	if p := parentOf(t, f.s, leaf.ID); p == nil || *p != top.ID {
+		t.Errorf("orphaned child should lift, got %v", p)
+	}
+	if item := f.s.findItem(it.ID); item.CategoryID != nil {
+		t.Error("item should be unfiled before undo")
+	}
+	if grp := f.s.findGroup(g.ID); grp.CategoryID != nil {
+		t.Error("group should be unfiled before undo")
+	}
+
+	if err := f.s.UndoDelete(token); err != nil {
+		t.Fatalf("UndoDelete: %v", err)
+	}
+	if f.s.data.categoryByID(mid.ID) == nil {
+		t.Fatal("undo must restore the category")
+	}
+	if p := parentOf(t, f.s, leaf.ID); p == nil || *p != mid.ID {
+		t.Errorf("undo must re-file the child under the restored folder, got %v", p)
+	}
+	if item := f.s.findItem(it.ID); item.CategoryID == nil || *item.CategoryID != mid.ID {
+		t.Error("undo must re-file the item under the restored folder")
+	}
+	if grp := f.s.findGroup(g.ID); grp.CategoryID == nil || *grp.CategoryID != mid.ID {
+		t.Error("undo must re-file the group under the restored folder")
+	}
+}
+
 func TestDeleteCategoryPromotesChildren(t *testing.T) {
 	f := newFixture(t)
 	top, _ := f.s.CreateCategory("Projects", nil)
@@ -1069,7 +1121,7 @@ func TestDeleteCategoryPromotesChildren(t *testing.T) {
 
 	// Delete the MIDDLE category: its child lifts to top's level; the item in
 	// the deleted category becomes uncategorized; nothing else is deleted.
-	if err := f.s.DeleteCategory(mid.ID); err != nil {
+	if _, err := f.s.DeleteCategory(mid.ID); err != nil {
 		t.Fatalf("DeleteCategory: %v", err)
 	}
 	if p := parentOf(t, f.s, leaf.ID); p == nil || *p != top.ID {
@@ -1097,7 +1149,7 @@ func TestDeleteCategoryPromotesChildren(t *testing.T) {
 	}
 
 	// Deleting a TOP category sends its grandchildren to the top level.
-	if err := f.s.DeleteCategory(top.ID); err != nil {
+	if _, err := f.s.DeleteCategory(top.ID); err != nil {
 		t.Fatalf("DeleteCategory top: %v", err)
 	}
 	if p := parentOf(t, f.s, leaf.ID); p != nil {
@@ -1105,7 +1157,7 @@ func TestDeleteCategoryPromotesChildren(t *testing.T) {
 	}
 
 	// Deleting the LEAF itself uncategorizes only its own items.
-	if err := f.s.DeleteCategory(leaf.ID); err != nil {
+	if _, err := f.s.DeleteCategory(leaf.ID); err != nil {
 		t.Fatalf("DeleteCategory leaf: %v", err)
 	}
 	st2 := f.s.State()
