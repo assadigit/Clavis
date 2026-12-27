@@ -110,12 +110,34 @@ function NavRow({ icon, label, count, active, onClick }: NavRowProps) {
   );
 }
 
-function SectionTitle({ children, action }: { children: string; action?: React.ReactNode }) {
+function SectionTitle({ children, action, onTitleClick, titleAria }: { children: string; action?: React.ReactNode; onTitleClick?: () => void; titleAria?: string }) {
+  /* hh.png (the owner's ask): the FOLDERS heading itself is clickable — it
+     opens the full folder tree in the main view. Plain span when no
+     click rides (the Tags heading, the read-only sidebar). */
+  const label = (
+    <span
+      className="t-muted"
+      style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", letterSpacing: "var(--tracking-label)", textTransform: "uppercase" }}
+    >
+      {children}
+    </span>
+  );
   return (
     <div className="flex items-center justify-between" style={{ padding: "0 var(--space-3)", minHeight: "var(--text-xl)" }}>
-      <span className="t-muted" style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", letterSpacing: "var(--tracking-label)", textTransform: "uppercase" }}>
-        {children}
-      </span>
+      {onTitleClick ? (
+        <button
+          type="button"
+          className="clavis-btn clavis-btn-ghost clavis-btn-bare clavis-focusable"
+          onClick={onTitleClick}
+          aria-label={titleAria ?? children}
+          title={titleAria ?? children}
+          style={{ padding: "var(--space-1) 0", textTransform: "uppercase" }}
+        >
+          {label}
+        </button>
+      ) : (
+        label
+      )}
       {action}
     </div>
   );
@@ -161,6 +183,60 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
   const trashCount = deletedEntries(data).length;
   const tree = categoryTree(data);
   const sCounts = subtreeCounts(data);
+  /* hh.png (the owner's rule): the sidebar lists at most 5 folders —
+     favorites (pinned) first; the remaining slots go to the most
+     commonly used + recent folders; everything else stays reachable in
+     the main tree (the FOLDERS heading click). Folders carry no usage
+     stamps of their own, so the ranking derives from each folder's
+     subtree entries (the tree's own recent-* precedent). */
+  const SIDEBAR_FOLDER_CAP = 5;
+  const folderStamps = new Map<string, { use: number; last: number }>();
+  for (const c of data.categories) folderStamps.set(c.id, { use: 0, last: 0 });
+  const childIdsOf = new Map<string, string[]>();
+  for (const c of data.categories) {
+    const p = c.parentId ?? "";
+    if (!childIdsOf.has(p)) childIdsOf.set(p, []);
+    childIdsOf.get(p)!.push(c.id);
+  }
+  for (const e of [...liveItems(data), ...liveGroups(data)]) {
+    if (e.categoryId != null) {
+      const s = folderStamps.get(e.categoryId);
+      if (s) {
+        s.use += e.useCount ?? 0;
+        s.last = Math.max(s.last, Date.parse(e.lastUsedAt ?? "") || 0);
+      }
+    }
+  }
+  /* Roll the leaves up: a parent inherits its children's use + recency. */
+  const rollUp = (id: string): { use: number; last: number } => {
+    const s = folderStamps.get(id) ?? { use: 0, last: 0 };
+    for (const ch of childIdsOf.get(id) ?? []) {
+      const cs = rollUp(ch);
+      s.use += cs.use;
+      s.last = Math.max(s.last, cs.last);
+    }
+    return s;
+  };
+  const flatFolders: CatNode[] = [];
+  const walkCats = (ns: CatNode[]) => ns.forEach((n) => { flatFolders.push(n); walkCats(n.children); });
+  walkCats(tree);
+  const folderOrder = new Map(flatFolders.map((n, i) => [n.cat.id, i] as const));
+  const cappedFolders = (() => {
+    const pinned = flatFolders.filter((n) => n.cat.pinned === true).slice(0, SIDEBAR_FOLDER_CAP);
+    const pinnedSet = new Set(pinned.map((n) => n.cat.id));
+    const rest = flatFolders
+      .filter((n) => !pinnedSet.has(n.cat.id))
+      .sort((a, b) => {
+        const sa = rollUp(a.cat.id);
+        const sb = rollUp(b.cat.id);
+        return (
+          sb.last - sa.last ||
+          sb.use - sa.use ||
+          (folderOrder.get(a.cat.id) ?? 0) - (folderOrder.get(b.cat.id) ?? 0)
+        );
+      });
+    return [...pinned, ...rest].slice(0, SIDEBAR_FOLDER_CAP);
+  })();
   const catNameOf = (id: string | null): string =>
     id ? (data.categories.find((c) => c.id === id)?.name ?? "") : "";
   const tags = allTags(data);
@@ -226,7 +302,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
     if (res.ok) toast.success(t.sidebar.renamedToast(name));
   }
 
-  const renderCatNode = (node: CatNode): React.ReactNode => {
+  const renderCatNode = (node: CatNode, nested = true): React.ReactNode => {
     const c = node.cat;
     const active = filter.view === "category" && filter.categoryId === c.id;
     const isCollapsed = collapsed.has(c.id);
@@ -399,7 +475,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
             </Menu>
           ) : null}
         </div>
-        {!isCollapsed ? node.children.map(renderCatNode) : null}
+        {!isCollapsed && nested ? node.children.map((ch) => renderCatNode(ch)) : null}
       </div>
     );
   };
@@ -449,6 +525,8 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
 
       <div style={{ height: "var(--space-2)" }} />
       <SectionTitle
+        onTitleClick={() => pick(filter.view === "all" ? { view: "all" } : { view: "all" })}
+        titleAria={t.sidebar.showAllFolders}
         action={
           readOnly ? null : (
             <button
@@ -469,7 +547,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
       >
         {t.sidebar.categories}
       </SectionTitle>
-      {tree.map(renderCatNode)}
+      {cappedFolders.map((n) => renderCatNode({ ...n, depth: 0 }, false))}
 
       {tags.length > 0 ? (
         <>

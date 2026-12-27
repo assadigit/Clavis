@@ -386,7 +386,10 @@ export function buildTreeRows(
   };
   const root = find(tree);
   if (!root) return out; // deleted while viewed — nothing to show
-  /* Re-root depths: the folder sits at 0 regardless of its sidebar depth. */
+  /* hh.png (the owner's ask): a sidebar folder click opens the folder's
+     CONTENTS — the folder itself is NOT re-shown as the first row (the
+     sidebar already names the view; the breadcrumb-less tree drills
+     straight into the children and the folder's own entries). */
   const emitRooted = (node: CatNode, depth: number, siblingIndex: number) => {
     const c = node.cat;
     const hasEntries =
@@ -408,7 +411,8 @@ export function buildTreeRows(
       emitEntries(c.id, depth + 1, `f:${c.id}`);
     }
   };
-  emitRooted(root, 0, 0);
+  orderedChildren(root.children).forEach((ch, i) => emitRooted(ch, 0, i));
+  emitEntries(root.cat.id, 0, `f:${root.cat.id}`);
   return out;
 }
 

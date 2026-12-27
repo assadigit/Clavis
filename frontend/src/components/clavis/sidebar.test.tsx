@@ -90,7 +90,7 @@ afterEach(() => {
 });
 
 describe("Sidebar category tree", () => {
-  it("renders subcategories under their parent, with a disclosure chevron on parents only", () => {
+  it("renders the capped flat folder list (hh.png: ≤5 rows, favorites/most-used), chevron only on parents with children", () => {
     setup();
     expect(screen.getByText("Projects")).toBeTruthy();
     expect(screen.getByText("Hibana")).toBeTruthy();
@@ -109,13 +109,14 @@ describe("Sidebar category tree", () => {
     expect(leaf?.textContent).toContain("1");
   });
 
-  it("collapses and expands via the chevron", async () => {
+  it("the chevron flips the tree's expand state (hh.png: the flat sidebar rows stay)", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setup();
     const chevron = screen.getByRole("button", { name: "Collapse Projects" });
     await user.click(chevron);
-    expect(screen.queryByText("Hibana")).toBeNull();
-    expect(screen.queryByText("Younblock")).toBeNull();
+    /* The flat list keeps its rows; only the expand state flips (the
+       main tree view owns the collapse). */
+    expect(screen.getByText("Hibana")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Expand Projects" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Expand Projects" }));
     expect(screen.getByText("Hibana")).toBeTruthy();

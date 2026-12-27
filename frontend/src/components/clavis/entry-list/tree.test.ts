@@ -176,10 +176,9 @@ describe("buildTreeRows — the All view", () => {
 });
 
 describe("buildTreeRows — a rooted category view", () => {
-  it("roots at the folder (depth 0) and shows only its subtree", () => {
+  it("opens the folder's CONTENTS (hh.png — the folder itself is not re-shown as the first row)", () => {
     const rows = buildTreeRows(vault(), { view: "category", categoryId: "w" }, new Set());
     expect(rowKeys(rows)).toEqual([
-      "folder:w",
       "folder:srv",
       "group:g3@f:srv",
       "item:i5@f:srv",
@@ -187,7 +186,7 @@ describe("buildTreeRows — a rooted category view", () => {
       "folder:zz",
       "group:g4@f:w",
     ]);
-    expect(rowDepths(rows)).toEqual([0, 1, 2, 2, 2, 1, 1]);
+    expect(rowDepths(rows)).toEqual([0, 1, 1, 1, 0, 0]);
   });
 
   it("returns nothing for a missing root (deleted while viewed)", () => {

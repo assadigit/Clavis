@@ -559,6 +559,9 @@ export const en = {
   /* ---- the sidebar (§3.4; mobile: tabs.* where shared) ---- */
   sidebar: {
     navAria: "Clavis navigation",
+    /* hh.png (the owner's ask): the FOLDERS heading opens the full folder
+     * tree in the main view. */
+    showAllFolders: "Show the folders tree",
     all: "All",
     recent: "Recent",
     favorites: "Favorites",

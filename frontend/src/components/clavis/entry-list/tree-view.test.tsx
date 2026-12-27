@@ -194,10 +194,10 @@ describe("the tree view (empty query, All view)", () => {
     expect(screen.getAllByRole("button", { name: /^Drag / }).length).toBeGreaterThan(0);
   });
 
-  it("a category view roots at the folder (Work first, Servers nested, no Credentials rows)", () => {
+  it("a category view opens the folder's contents — the folder row itself is gone (hh.png)", () => {
     setup({ view: "category" });
     const items = screen.getAllByRole("treeitem");
-    expect(items[0]!.textContent).toContain("Work");
+    expect(items[0]!.textContent).not.toContain("Work");
     expect(items.some((el) => (el.textContent ?? "").includes("Credentials"))).toBe(false);
     expect(items.some((el) => (el.textContent ?? "").includes("FAKE Prod SSH"))).toBe(true);
   });
