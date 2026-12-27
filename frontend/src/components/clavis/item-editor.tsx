@@ -601,7 +601,7 @@ export function ItemEditor(props: ItemEditorProps) {
         onStripRequest={() => setValueStripConfirm(true)}
         disabled={readOnly}
         showLast4={showLast4}
-        rows={variant === "modal" ? 12 : undefined}
+        rows={variant === "modal" ? 14 : undefined}
         id={`clavis-item-value${idSuffix}`}
         visibility={draft.visibility === "masked" ? undefined : draft.visibility}
       />

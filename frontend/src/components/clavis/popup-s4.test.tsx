@@ -408,7 +408,8 @@ describe("Popup secret handling — the red line + one-click copy (S4 M3)", () =
     await user.click(row);
     await act(async () => { await vi.advanceTimersByTimeAsync(20); });
     expect(spy).toHaveBeenCalledWith("copy", { kind: "item", id: "fake-item-1" });
-    expect(document.body.textContent).toContain("Copied");
+    /* The copied row names its entry (the owner's ask). */
+    expect(document.body.textContent).toContain("Grafana token copied!");
   });
 
   it("Enter still copies the SELECTED row in the results state (the keyboard path unchanged)", async () => {

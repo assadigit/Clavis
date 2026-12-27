@@ -264,7 +264,7 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={readOnly || saving}
-              rows={12}
+              rows={14}
               spellCheck={false}
               aria-label={t.docPanel.contentAria}
               placeholder={t.docPanel.pastePlaceholder}
@@ -278,7 +278,7 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
               disabled={readOnly || saving}
               ariaLabel={t.docPanel.contentLabel}
               placeholder={t.docPanel.richPlaceholder}
-              rows={12}
+              rows={14}
             />
           )}
           {/* UX Round 6 (A5): the rich mode's helper sentence DIES here —

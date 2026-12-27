@@ -112,6 +112,8 @@ describe("Popup row-keyed selection (S2)", () => {
     await user.keyboard("{Enter}"); // copy Alpha (the selected row)
     await act(async () => { await vi.advanceTimersByTimeAsync(20); });
     expect(spy).toHaveBeenCalledWith("copy", { kind: "item", id: "i1" });
-    expect(container.textContent).toContain("Copied");
+    /* The copied row names its entry (the owner's ask) — "Alpha item
+       copied!", not the bare count-free "Copied". */
+    expect(container.textContent).toContain("Alpha item copied!");
   });
 });

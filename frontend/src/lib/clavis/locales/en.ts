@@ -155,6 +155,10 @@ export const en = {
     copiedSecretNote: "Copied — kept out of clipboard history.",
     label: "Copied",
     labelLines: (n: number) => `Copied ${n} ${n === 1 ? "line" : "lines"}`,
+    /* The popup's copied row says WHAT was copied (the owner's ask): the
+     * entry's own heading, so the user knows exactly what is on the
+     * clipboard — items and whole groups alike. */
+    labelEntry: (name: string) => `${name} copied!`,
     formatted: "Formatted copy ready — paste keeps the styling.",
     formattedFallback: "Formatted copy is unavailable here — copied the plain text instead.",
   },

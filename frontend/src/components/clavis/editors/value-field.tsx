@@ -203,7 +203,7 @@ export function ValueField({
             spellCheck={false}
             aria-label={t.valueField.ariaLabel}
             placeholder={t.valueField.placeholder}
-            rows={rows ?? 6}
+            rows={rows ?? 8}
             onChange={onChange}
             /* UX Round 11: the content editors' faint-blue frame (the rich
                area's own token border — one object in both modes). */
@@ -217,7 +217,7 @@ export function ValueField({
             disabled={disabled}
             ariaLabel={t.valueField.ariaLabel}
             placeholder={t.valueField.placeholder}
-            rows={rows ?? 6}
+            rows={rows ?? 8}
           />
         )}
         {/* UX Round 11 (the owner's ask): the rich hint sentence DIES here —

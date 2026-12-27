@@ -138,7 +138,7 @@ export function NoteField({
         spellCheck={false}
         aria-label={t.editorFields.note}
         placeholder={t.editorFields.notePlaceholder}
-        rows={variant === "modal" ? 10 : 4}
+        rows={variant === "modal" ? 12 : 6}
         onChange={(e) => onChange(e.target.value)}
         /* UX Round 11: the content editors' faint-blue frame (the rich
            area's own token border — one object in both modes). */
@@ -152,7 +152,7 @@ export function NoteField({
         disabled={disabled}
         ariaLabel={t.editorFields.note}
         placeholder={t.editorFields.notePlaceholder}
-        rows={variant === "modal" ? 10 : 4}
+        rows={variant === "modal" ? 12 : 6}
       />
     );
 

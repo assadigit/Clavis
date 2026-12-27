@@ -131,7 +131,7 @@ function ToolDivider() {
   return <span aria-hidden className="clavis-tool-sep" />;
 }
 
-export function RichTextEditor({ value, onChange, disabled, ariaLabel, placeholder, rows = 12, id }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, disabled, ariaLabel, placeholder, rows = 14, id }: RichTextEditorProps) {
   const t = useStrings();
   /* The toolbar labels are locale state; the tool definitions are not. */
   const toolLabels: Record<string, string> = {

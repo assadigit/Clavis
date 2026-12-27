@@ -209,7 +209,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     onReportSelection(row && row.kind !== "category" ? { kind: row.kind, id: row.id } : null);
   }, [rows, selIdx, onReportSelection]);
 
-  async function doCopy(kind: "item" | "group", id: string, rowKey: string) {
+  async function doCopy(kind: "item" | "group", id: string, rowKey: string, name: string) {
     if (busy || copied) return;
     setBusy(true);
     /* The backend writes the clipboard (with the §5.2 privacy formats when
@@ -219,8 +219,10 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     if (res.ok) {
       if (res.copied) {
         const m = currentStrings();
-        const label =
-          kind === "group" && res.lineCount != null ? m.copy.labelLines(res.lineCount) : m.copy.label;
+        /* The copied row names its entry (the owner's ask): "GitHub token
+           copied!" — the user knows exactly what is on the clipboard, for
+           items and whole groups alike. */
+        const label = m.copy.labelEntry(name);
         setCopied({ rowKey, label });
         if (res.containsSecret) {
           /* HOTFIX U59 (2026-12-22, DECISIONS §160): 1600ms — the
@@ -253,7 +255,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
       enter({ kind: "category", id: row.id });
       return;
     }
-    doCopy(row.kind, row.id, rowKeyOf(row));
+    doCopy(row.kind, row.id, rowKeyOf(row), row.name);
   }
 
   /* Hover/click/key movement all land on a row key — never a bare index
@@ -296,7 +298,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     if (mod && e.key === "Enter") {
       e.preventDefault();
       /* Inside a group view, Ctrl+Enter copies the whole group (§3.3b). */
-      if (locGroup) doCopy("group", locGroup.id, `group:${locGroup.id}`);
+      if (locGroup) doCopy("group", locGroup.id, `group:${locGroup.id}`, locGroup.name);
       else activate(selIdx);
       return;
     }

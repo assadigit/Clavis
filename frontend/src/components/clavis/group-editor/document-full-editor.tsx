@@ -241,7 +241,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 disabled={readOnly || saving}
-                rows={24}
+                rows={26}
                 spellCheck={false}
                 aria-label={t.docPanel.contentAria}
                 placeholder={t.docPanel.pastePlaceholder}
@@ -255,7 +255,7 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
                 disabled={readOnly || saving}
                 ariaLabel={t.docPanel.contentLabel}
                 placeholder={t.docPanel.richPlaceholder}
-                rows={24}
+                rows={26}
               />
             )}
             {/* UX Round 6 (A5): the richHint sentence dies here too — the
