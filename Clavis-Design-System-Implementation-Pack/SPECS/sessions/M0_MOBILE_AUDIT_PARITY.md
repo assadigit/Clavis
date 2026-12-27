@@ -14,6 +14,7 @@
 6. Map each approved desktop semantic role to mobile token role.
 7. Identify native platform differences: safe areas, keyboard, touch targets, gestures, scroll, bottom navigation/sheets.
 8. Record security and data invariants before any visual work.
+9. **Audit the separator hairlines (the post-D5 addition, desktop v1.51.1 / desktop DECISIONS §192, owner's 455.png report):** find the mobile token(s) that draw the 1px lines BETWEEN list items (list rows, setting rows, member lists — NOT structural borders), measure each against its real surface in BOTH themes, and flag any that over-contrast. The desktop's measured rule: a between-item hairline must stay under the raised-surface tier and hold roughly the light theme's own relative step (~1.1–1.2:1, a ≤6% relative jump); the desktop's dark hairline at 1.26:1 / +59% read as "visual clutter and noise" to the owner and was stepped down (#2A3444 → #222C3A on panel #1B232F). Record the mobile numbers in the parity matrix — M1 decides the fix from the audit's evidence.
 
 ## Checkpoints
 - M0.1: Desktop D5 completion verified.

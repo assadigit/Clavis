@@ -1,3 +1,9 @@
+# v1.51.1 flies the dark-hairline hotfix; the mobile programme inherits the hairline rule (2026-12-26 night)
+
+## 2026-12-26 night — the release of §192 + the mobile-spec graft
+
+The owner ordered the release and asked that the new dark-hairline rule reach the Clavis-mobile design-system spec waiting at M0. Both landed. **The flight:** the byte-safe stamp (hf3_version_stamp.py, 4 files / 5 lines); all gates green on the stamped bytes (vitest 807/807, contrast 87/87, the three lints, build); CI green on the stamped main BEFORE the tag (the §191 Windows lesson); the tag v1.51.1; the Release run green; both artifacts re-downloaded and byte-verified; the notes patched from scripts/hf3_release_notes_v1.51.1.md; releases/latest → v1.51.1 — the self-updater offers it on the next check. **The mobile graft:** the pack's master plan dark-mode block, M0's audit agenda (new item 9: measure the mobile list-separator tokens, both themes, flag over-contrast) and M1's agenda (new item 9: quiet the flagged hairlines from the audit's evidence, boundary pairs in the gate) now carry the measured rule — a between-item hairline stays under the raised tier and holds ~the light theme's own relative step (~1.1–1.2:1); structural borders are never lowered. The §192 numbers travel as the reference, not as hex to copy: mobile audits its own tokens against its own surfaces. DECISIONS §193.
+
 # The dark row hairlines quiet down (455.png)
 
 ## 2026-12-26 night — the owner's out-of-band dark-mode fix: the between-item lines stop shouting

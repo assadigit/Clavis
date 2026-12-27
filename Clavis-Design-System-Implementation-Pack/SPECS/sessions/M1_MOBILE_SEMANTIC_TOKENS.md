@@ -11,6 +11,7 @@
 6. Replace fluorescent-feeling dark green with restrained emerald, guided by measured contrast.
 7. Keep token naming and exports typed and stable.
 8. Update token lint and contrast gate inputs, without disabling checks.
+9. **Quiet the between-item separator hairlines where the M0 audit flagged them (the post-D5 addition, desktop v1.51.1 / desktop DECISIONS §192, owner's 455.png report):** the token(s) drawing the 1px lines between list items must hold roughly the light theme's own relative step over their surface (~1.1–1.2:1) and stay UNDER the raised/elevated surface tier in both themes — in dark mode especially, a hairline at ~1.26:1 / +59% relative reads as clutter (the owner's words). Keep the between-item separator a distinct, quieter role from structural borders; do not lower structural borders. Desktop's shipped reference: dark hairline `#222C3A` on panel `#1B232F` (1.12:1, under raised `#252F3D`); light `#E6ECF2` on `#FCFCFD` (1.16:1, unchanged). Add the measured hairline↔surface pairs to `check:contrast`'s boundary/non-text list (report-only decorative records are fine — the desktop's §189/§192 stance) so drift fails loudly.
 
 ## Checkpoints
 - M1.1: Token API and current consumers audited.

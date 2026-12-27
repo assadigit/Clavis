@@ -39,9 +39,10 @@ M4 includes final parity matrix and documentation. Do not begin mobile until Des
 
 ### Dark mode
 - User dislikes current dark-mode hue and fluorescent-looking green.
-- Explore neutral mineral/midnight slate surfaces with restrained blue undertones.
+- Explore neutral mineral/midnight slate surfaces with restrained blue undertone.
 - Do not use the generated visual concept as an excuse to introduce glass blur, gradients, glow, shadows or visual effects where the current product design system intentionally uses flat surfaces.
 - Preserve established component geometry and product character unless audit identifies a clear UX issue.
+- **Separator hairlines (added after desktop v1.51.1, owner's 455.png report, desktop DECISIONS §192):** the 1px lines that separate list items must read as whispers, never clutter. In dark mode a hairline that measures ~1.26:1 against its panel (an ~8 L* step, a ~59% relative jump) reads as visual noise — the owner-approved light theme sits at 1.16:1 (a ~6% relative step). Rule: a between-item hairline stays under the theme's raised/elevated surface tier in both themes, and its relative step over the panel should match light mode's own relationship (~1.1–1.2:1). Structural borders (columns, controls, inputs, cards) are a different role and are NOT lowered. The desktop's shipped answer for reference: dark `--divider` `#2A3444` → `#222C3A` on panel `#1B232F` (hue-215 cool slate). Mobile M1 must audit its own list-separator token against this rule and quiet it if it over-contrasts.
 
 ### Spacing
 Desktop initial design target to evaluate:
