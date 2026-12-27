@@ -145,6 +145,10 @@ func (c *Clavis) reapplySettingsConsumers(st *store.Store) {
 		}
 	}
 	_ = c.syncAutostart(settings.StartWithWindows) // same tolerance as boot
+	/* Each vault remembers its own theme: the native window backgrounds
+	   follow the switched vault's SolidMode (b.png — the corner wedges
+	   would otherwise keep the previous vault's theme). */
+	c.ApplyThemeBackground(settings.SolidMode)
 }
 
 // emitDataChanged broadcasts the §40 seam — both windows re-fetch, so the

@@ -216,8 +216,8 @@ func main() {
 		DisableResize:    true,
 		URL:              "/popup.html",
 		BackgroundType:   application.BackgroundTypeSolid,
-		BackgroundColour: application.NewRGBA(0xFF, 0xFF, 0xFF, 0xFF), /* popup panel: white (Bitwarden light) */
-		HideOnFocusLost:  true,                                        // §3.3b: hides when it loses focus
+		BackgroundColour: themePopupBackground(settings.SolidMode), /* the panel's own surface per theme (b.png: the Win11 corner wedges) */
+		HideOnFocusLost:  true,                                     // §3.3b: hides when it loses focus
 		Windows: application.WindowsWindow{
 			HiddenOnTaskbar: true,       // no taskbar entry
 			ExStyle:         0x00000080, // WS_EX_TOOLWINDOW — skip Alt-Tab
@@ -246,8 +246,8 @@ func main() {
 		Frameless:        true,
 		URL:              "/manager.html",
 		BackgroundType:   application.BackgroundTypeSolid,
-		BackgroundColour: application.NewRGBA(0xF3, 0xF6, 0xF9, 0xFF), /* --backdrop-base (Bitwarden canvas) */
-		Hidden:           hidden,                                      // --hidden (autostart): tray only (§3.1)
+		BackgroundColour: themeManagerBackground(settings.SolidMode), /* --backdrop-base per theme (b.png) */
+		Hidden:           hidden,                                     // --hidden (autostart): tray only (§3.1)
 	}
 	if mgrX >= 0 || mgrY >= 0 {
 		managerOpts.X = mgrX
@@ -266,6 +266,10 @@ func main() {
 	tray := wireTray(app, svc)
 
 	svc.SetRuntime(app, popup, manager, tray)
+	/* b.png (the dark-edges report): record the boot theme as the one the
+	   windows already carry (their creation colours came from the same
+	   settings) — the Dispatch watcher now flips them on any change. */
+	svc.ApplyThemeBackground(settings.SolidMode)
 
 	/* v1.30.2 (§131, the boot round): the tray health watch — v1.33.0
 	   (UX Round 3 §3.11 U32) rebuilt its answer: broadcasts still

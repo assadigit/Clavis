@@ -29,6 +29,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"clavis/internal/clipboard"
@@ -84,6 +85,12 @@ type Clavis struct {
 	upLastAt   time.Time
 	upLastOK   bool
 	upNextAuto time.Time
+
+	/* winSolid is the theme the windows' native backgrounds currently
+	   carry (app_theme.go, the b.png dark-edges fix). The Dispatch
+	   watcher compares against the store's SolidMode and repaints on a
+	   flip through any path — toggle, import, restore, reset. */
+	winSolid atomic.Bool
 
 	/* v1.30.2 (§131, the boot round): the tray health seam — rebuilds
 	   are serialized here, and the shell's tray reference is swapped
@@ -201,6 +208,15 @@ func (c *Clavis) Dispatch(action, payloadJSON string) map[string]any {
 	   don't move the version and emit nothing. */
 	if ok, _ := res["ok"].(bool); ok && c.core.Store.Version() != before && c.app != nil {
 		c.app.Event.Emit("clavis:data-changed")
+		/* b.png (the dark-edges report): a SolidMode flip through ANY
+		   path — the Appearance toggle, an imported/restored backup,
+		   a reset — must repaint the native window backgrounds; the
+		   Win11 corner wedges otherwise keep the old theme's colour.
+		   The comparison is a cheap locked bool read (Store.SolidMode),
+		   never the full state snapshot. */
+		if solid := c.core.Store.SolidMode(); solid != c.winSolid.Load() {
+			c.ApplyThemeBackground(solid)
+		}
 	}
 	return res
 }

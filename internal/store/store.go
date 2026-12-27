@@ -2066,6 +2066,16 @@ func (s *Store) DeleteCategory(id string) (string, error) {
 	return token, nil
 }
 
+// SolidMode answers the theme flag alone — the shell's window-background
+// watcher (app.go, the b.png dark-edges fix) polls it after every
+// version-moving dispatch and must not pay the full State() snapshot
+// (whose backup scan rides along).
+func (s *Store) SolidMode() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.data.Settings.SolidMode
+}
+
 // UpdateSettings applies a partial settings patch (§5.9).
 func (s *Store) UpdateSettings(patch SettingsPatch) error {
 	s.mu.Lock()
