@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, GitMerge, Key, Link2, RefreshCw } from "lucide-react";
-import { sharedItems } from "./derive";
+import { groupsContaining, sharedItems } from "./derive";
 import { Ix } from "./icons";
 import { Btn, Modal } from "./ui-bits";
 import { maskFromLast4 } from "./derive";
@@ -123,6 +123,8 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
   const [clusters, setClusters] = useState<SharedDuplicateCluster[] | null>(null);
   const [confirming, setConfirming] = useState<SharedDuplicateCluster | null>(null);
   const [merging, setMerging] = useState(false);
+  /* The owner's 66.png ask: the one-click Unshare's in-flight row. */
+  const [unsharingId, setUnsharingId] = useState<string | null>(null);
 
   const scan = useCallback(async () => {
     const res = await call("detectSharedDuplicates");
@@ -141,6 +143,21 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
       alive = false;
     };
   }, [call, state]);
+
+  /* The direct Unshare (the owner's 66.png ask): a minimal patch that
+     only flips the flag — the fresh state in the response empties both
+     the Shared list and the sidebar count live, and the item stays in
+     every group that references it (the flag only drives the Shared
+     view, DECISIONS §44). */
+  async function unshare(id: string, name: string) {
+    if (readOnly || unsharingId !== null) return;
+    setUnsharingId(id);
+    const res = await call("updateItem", { id, patch: { shared: false } });
+    setUnsharingId(null);
+    if (res.ok) {
+      toast.success(t.sharedHome.unsharedToast(name));
+    }
+  }
 
   async function merge(cluster: SharedDuplicateCluster) {
     if (merging || readOnly) return;
@@ -185,6 +202,44 @@ export function SharedHome({ state, call, readOnly }: SharedHomeProps) {
           ) : null}
         </p>
       </header>
+
+      {/* The owner's 66.png ask, made direct: every shared credential in
+          one list with a one-click Unshare — no editor round-trip, no
+          modal chain, no "did the save land?" ambiguity. */}
+      <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.sharedHome.yourShared}>
+        <span className="t-muted" style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-medium)", letterSpacing: "var(--tracking-label)", textTransform: "uppercase" }}>
+          {t.sharedHome.yourShared}
+        </span>
+        {sharedItems(state.data).length === 0 ? (
+          <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
+            {t.sharedHome.noneYet}
+          </p>
+        ) : (
+          sharedItems(state.data).map((i) => (
+            <div
+              key={i.id}
+              className="glass-row flex flex-wrap items-center justify-between"
+              style={{ gap: "var(--space-2)", padding: "var(--space-2) var(--space-3)" }}
+              aria-label={t.sharedHome.duplicateAria(i.name)}
+            >
+              <span className="flex min-w-0 flex-1 flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
+                <Ix icon={Link2} size="sm" style={{ color: "var(--brand-foreground)", flexShrink: 0 }} />
+                <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-medium)" }}>
+                  {i.name}
+                </span>
+                <GroupChips names={groupsContaining(state.data, i.id).map((g) => g.name)} />
+              </span>
+              <Btn
+                variant="ghost"
+                label={t.sharedHome.unshare}
+                title={t.sharedHome.unshareTitle(i.name)}
+                onClick={() => void unshare(i.id, i.name)}
+                disabled={readOnly || unsharingId !== null}
+              />
+            </div>
+          ))
+        )}
+      </section>
 
       <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.sharedHome.duplicatesAria}>
         <div className="flex items-center justify-between" style={{ gap: "var(--space-2)" }}>

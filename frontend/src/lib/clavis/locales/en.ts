@@ -792,6 +792,14 @@ export const en = {
     title: "Shared credentials",
     lead: "Define a credential once — a GitHub token that works for every project — and add it to any number of groups. Change it once and every group updates.",
     youHave: (n: number) => `You have ${n} ${n === 1 ? "shared credential" : "shared credentials"} so far.`,
+    /* The owner's 66.png ask, made direct: the overview lists every shared
+     * credential with a one-click Unshare — no editor round-trip, no modal
+     * chain. */
+    yourShared: "Your shared credentials",
+    noneYet: "Nothing shared yet — mark an item “Shared” in its editor and it lands here.",
+    unshare: "Unshare",
+    unshareTitle: (name: string) => `Remove “${name}” from the shared list — it stays in every group`,
+    unsharedToast: (name: string) => `“${name}” is no longer shared — it stays in every group.`,
     duplicates: "Detected duplicates",
     duplicatesAria: "Detected duplicates",
     scanAgain: "Scan again",
