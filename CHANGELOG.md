@@ -1,3 +1,13 @@
+## 2026-12-27/28 — the owner's eight-reports round (five fixes, one spec, two diagnosed)
+
+- **a.png:** every rich-text editing surface +2 lines (inline Content 6→8, note 4→6, document panel 12→14, full editor 24→26; the plain twins move with them) — less compact, more modern, still token-based.
+- **b.png:** dark-mode white corner wedges fixed — the native window backgrounds follow the theme (popup #1B232F / manager #0F141C dark), re-applied on toggle, import, restore, reset and vault switch (new app_theme.go + Store.SolidMode(); pinned by app_theme_test.go).
+- **Mini-mode copy feedback:** the copied row names its entry — "GitHub token copied!" (new copy.labelEntry, en+fa).
+- **66.png:** the Shared view's overview grows a one-click Unshare per shared credential (it stays in every group); the unsave chain pinned green end-to-end (shared-unshare.test.tsx).
+- **hh.png:** a sidebar folder click opens the folder's CONTENTS (the folder row no longer re-shadows them), the FOLDERS heading opens the full tree, and the sidebar lists at most 5 folders — favorites first, else most-used + recent; the rest live in the main tree.
+- **Spec'd:** the Security protocol (app lock + idle re-lock + encrypted backups) — docs/specs/security-protocol.md, the next build lane.
+- **Diagnosed:** the portable double-icon and ghost-icon/dead-shortcut taskbar reports — root causes + the seven-step fix plan recorded in HANDOFF (the §131/§132 regression window, the probe's overflow false-Missing, the main-thread Shell_NotifyIcon blocks, the missing quit-path NIM_DELETE).
+
 # v1.51.1 flies the dark-hairline hotfix; the mobile programme inherits the hairline rule (2026-12-26 night)
 
 ## 2026-12-26 night — the release of §192 + the mobile-spec graft
