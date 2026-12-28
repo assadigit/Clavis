@@ -69,6 +69,14 @@ type StateEnvelope struct {
 	   (the lock screen and the settings UI read this pair). */
 	Locked      bool `json:"locked"`
 	LockEnabled bool `json:"lockEnabled"`
+	/* The at-rest vault encryption round (S1): VaultSealed says the live
+	   clavis-data.json sniffed as a CLAVIS-VAULT1 envelope; VaultKeyLost
+	   is the DPAPI unwrap failure — its own screen, never the corruption
+	   banner (KeyLostReason carries the sentence). Metadata, redaction-
+	   safe: file shape and state markers, never secrets. */
+	VaultSealed   bool    `json:"vaultSealed"`
+	VaultKeyLost  bool    `json:"vaultKeyLost"`
+	KeyLostReason *string `json:"keyLostReason,omitempty"`
 }
 
 // uiField is the redacted state view of one custom field: the NAME only
@@ -225,6 +233,9 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 		OSTransparency:  transparencyOn,
 		Vault:           st.Vault,
 		Vaults:          vaults,
+		VaultSealed:     st.VaultSealed,
+		VaultKeyLost:    st.VaultKeyLost,
+		KeyLostReason:   st.KeyLostReason,
 	}
 }
 
@@ -253,6 +264,12 @@ func lockedState(st store.State, enabled bool) StateEnvelope {
 		Vaults:      []store.VaultMeta{},
 		Locked:      true,
 		LockEnabled: enabled,
+		/* The at-rest markers cross in the locked shape too (metadata, not
+		   data — a key-lost vault that is also locked renders its lock
+		   screen first, then the key-loss screen post-unlock). */
+		VaultSealed:   st.VaultSealed,
+		VaultKeyLost:  st.VaultKeyLost,
+		KeyLostReason: st.KeyLostReason,
 	}
 }
 
@@ -273,6 +290,11 @@ type Service struct {
 	   wires the real boot state through SecurityBootLock after the
 	   vault opens. */
 	lock lockState
+
+	/* The at-rest round's pending seal (vault_seal.go): the envelope
+	   key + the recovery password, RAM only, between vaultSeal and the
+	   commit/cancel. The zero value is "no seal pending". */
+	seal pendingSeal
 
 	// writeClipboard is a test seam over clipboard.WriteText (nil = real).
 	writeClipboard func(text string, secret bool) bool
@@ -1158,6 +1180,38 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			   settings block with the idle window crosses in both
 			   shapes — this verb exists for the timer's single read). */
 			return map[string]any{"ok": true, "idleMinutes": s.securityIdleMinutes()}
+		}
+	/* ---- the at-rest vault encryption's verbs (docs/specs/at-rest-
+	   vault-encryption.md §4) — vault_seal.go owns the choreography.
+	   They sit OUTSIDE the locked gate by the spec's own call ("the 423
+	   refusals are unchanged" — the five value-bearing verbs): the
+	   envelope key is not vault content, and an in-session caller can
+	   unwrap the DPAPI blob directly anyway (same Windows user) — the
+	   at-rest boundary is the disk, not this process's memory. The lock
+	   keeps guarding the CONTENT exactly as before. */
+	case "vaultSeal":
+		{
+			return s.vaultSeal(p)
+		}
+	case "vaultSealCommit":
+		{
+			return s.vaultSealCommit(p)
+		}
+	case "vaultSealCancel":
+		{
+			return s.vaultSealCancel()
+		}
+	case "vaultUnseal":
+		{
+			return s.vaultUnseal()
+		}
+	case "vaultRecover":
+		{
+			return s.vaultRecover(p)
+		}
+	case "vaultRecoveryKeyExport":
+		{
+			return s.vaultRecoveryKeyExport(p)
 		}
 	default:
 		return Fail("Unknown action: "+action, 400)
