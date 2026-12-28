@@ -7,11 +7,13 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"clavis/internal/backupcrypto"
 	"clavis/internal/service"
 	"clavis/internal/store"
 	"clavis/internal/system"
@@ -74,6 +76,81 @@ func (c *Clavis) ExportSave(what, id string) map[string]any {
 		return service.Fail("Clavis could not write the file.", 400)
 	}
 	return map[string]any{"ok": true, "savedPath": path}
+}
+
+/* ExportEncrypted — the security protocol's encrypted-backup export
+ * (docs/specs/security-protocol.md, scope item 4): today's exact backup
+ * JSON, sealed in the CLAVIS-ENC1 envelope under the password the
+ * FRONTEND chose (the user's custom password, or the one Clavis
+ * generated and showed once), written to the dialog's path with the
+ * .cvx suffix. The password crosses through this binding's arguments
+ * ONLY — never a log, never a toast, never an event payload — and the
+ * generated one comes from the GenerateEncryptedPassword binding below,
+ * so Clavis itself never persists a backup password anywhere.
+ */
+func (c *Clavis) ExportEncrypted(password string) map[string]any {
+	if password == "" {
+		return service.Fail("An encrypted backup needs a password.", 400)
+	}
+	body, err := c.core.Store.ExportBackupString()
+	if err != nil {
+		return service.Fail("Could not build the backup.", 400)
+	}
+	sealed, err := backupcrypto.Encrypt([]byte(body), password)
+	if err != nil {
+		return service.Fail("Could not encrypt the backup: "+err.Error(), 500)
+	}
+	filename := strings.TrimSuffix(
+		store.BackupExportFilename(c.core.Store.ActiveVault().ID, time.Now()),
+		".json") + ".cvx"
+	dlg := c.app.Dialog.SaveFile().
+		SetFilename(filename).
+		AddFilter("Encrypted Clavis backup", "*.cvx").
+		CanCreateDirectories(true)
+	if c.manager != nil && c.manager.IsVisible() {
+		dlg = dlg.AttachToWindow(c.manager)
+	}
+	path, _ := dlg.PromptForSingleSelection()
+	if path == "" {
+		return map[string]any{"ok": false, "canceled": true}
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".cvx") {
+		path += ".cvx"
+	}
+	if err := os.WriteFile(path, sealed, 0o644); err != nil {
+		return service.Fail("Clavis could not write the file.", 400)
+	}
+	return map[string]any{"ok": true, "savedPath": path}
+}
+
+/* GenerateEncryptedPassword — the "generate" choice's one-time
+ * password (backupcrypto.GeneratePassword's binding): 20 characters of
+ * crypto/rand over the safe alphabet, handed to the frontend to show
+ * ONCE with its copy button. Clavis keeps no copy. */
+func (c *Clavis) GenerateEncryptedPassword() map[string]any {
+	pw, err := backupcrypto.GeneratePassword()
+	if err != nil {
+		return service.Fail("Could not generate a password.", 500)
+	}
+	return map[string]any{"ok": true, "password": pw}
+}
+
+/* DecryptEncryptedBackup — the import half: the frontend read a .cvx
+ * file, the user typed its password, and this binding answers the
+ * PLAINTEXT backup JSON inside (the existing importBackupPreview /
+ * importBackup verbs then run unchanged). The password crosses the same
+ * argument-only seam as ExportEncrypted's. A wrong password answers
+ * the one GCM error; a non-encrypted file answers its own marker so the
+ * frontend can fall back to the plaintext path. */
+func (c *Clavis) DecryptEncryptedBackup(content, password string) map[string]any {
+	plain, err := backupcrypto.Decrypt([]byte(content), password)
+	if err != nil {
+		if errors.Is(err, backupcrypto.ErrNotEncrypted) {
+			return map[string]any{"ok": false, "notEncrypted": true}
+		}
+		return service.Fail("That password did not open the backup.", 400)
+	}
+	return map[string]any{"ok": true, "json": string(plain)}
 }
 
 func kindOf(what string) string {
