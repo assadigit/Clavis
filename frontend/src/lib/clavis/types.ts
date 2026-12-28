@@ -182,6 +182,14 @@ export interface Settings {
   sidebarWidth?: number;
   listWidth?: number;
   managerBounds: ManagerBounds | null;
+  /** The security protocol (docs/specs/security-protocol.md): the app
+   *  lock's state fields. The Go fields are omitempty — a pre-lock vault
+   *  carries none of them, so every read goes through `?? false` / `?? 0`.
+   *  The PIN verifier (securityPinHash) NEVER crosses to the webview in
+   *  ANY snapshot (Go strips it, locked or unlocked); these three are
+   *  the metadata the UI renders. */
+  securityLockEnabled?: boolean;
+  securityIdleMinutes?: number;
 }
 
 export interface VaultData {
@@ -223,6 +231,13 @@ export interface ClavisState {
   /** v1.23.0: the active vault and the registry list (plain metadata). */
   vault: VaultMeta;
   vaults: VaultMeta[];
+  /** The security protocol (docs/specs/security-protocol.md): the lock
+   *  markers. locked=true means the data blocks above are EMPTY (a
+   *  locked envelope crosses no vault content) and the window renders
+   *  its lock screen; lockEnabled says a PIN exists. The pair is absent
+   *  in the fake-data harness states (never locked). */
+  locked?: boolean;
+  lockEnabled?: boolean;
 }
 
 export interface ImportConflict {

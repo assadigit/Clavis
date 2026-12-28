@@ -331,6 +331,9 @@
   /* ---- Motion ---- */
   --motion-popup-in: 100ms;  /* popup fade/scale-in. Must never delay the popup */
   --motion-toast: 150ms;
+  /* The security protocol's wrong-PIN shake (lock-screen.tsx) — one
+     micro-motion token so the reduced-motion zeroing catches it too. */
+  --motion-micro: 300ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* ==========================================================================
@@ -434,7 +437,7 @@
 
 /* Respect OS motion setting */
 @media (prefers-reduced-motion: reduce) {
-  :root { --motion-popup-in: 0ms; --motion-toast: 0ms; }
+  :root { --motion-popup-in: 0ms; --motion-toast: 0ms; --motion-micro: 0ms; }
 }
 
 /* ==========================================================================

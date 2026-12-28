@@ -28,6 +28,7 @@ import { applyTheme } from "@/components/clavis/glass";
 import { Manager } from "@/components/clavis/manager";
 import { Ix } from "@/components/clavis/icons";
 import { LoadErrorPanel, useMaximized } from "@/components/clavis/ui-bits";
+import { LockScreen } from "@/components/clavis/lock-screen";
 import { platform } from "@/desktop/platform";
 import { currentStrings, LocaleProvider, useStrings } from "@/lib/clavis/i18n";
 
@@ -233,6 +234,36 @@ function ManagerRoot() {
     };
   }, []);
 
+  /* ---- the security protocol's idle re-lock (docs/specs/security-
+     protocol.md, scope item 3): the Manager window is the always-alive
+     one, so it owns the timer. Any pointer/key activity in EITHER
+     webview resets the window through the shared event seam (the popup
+    's own wrapper calls securityLockNow on its verbs when idle, so the
+     two windows can never disagree for long); after SecurityIdleMinutes
+     of standby the Manager fires securityLockNow — Go flips the lock,
+     emits clavis:locked, both windows cover, and the popup hides (Go's
+     watcher). 0 (or the lock off) disarms the timer. ---- */
+  useEffect(() => {
+    const idleMinutes = state?.data.settings.securityIdleMinutes ?? 0;
+    const lockOn = state?.lockEnabled ?? state?.locked ?? false;
+    if (!lockOn || !idleMinutes || state?.locked) return;
+    let timer = 0;
+    const arm = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void apiCall("securityLockNow", {});
+      }, idleMinutes * 60_000);
+    };
+    arm();
+    window.addEventListener("pointerdown", arm, true);
+    window.addEventListener("keydown", arm, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", arm, true);
+      window.removeEventListener("keydown", arm, true);
+    };
+  }, [state?.data.settings.securityIdleMinutes, state?.lockEnabled, state?.locked]);
+
   /* ---- Ctrl+N inside the Manager too ---- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -353,6 +384,12 @@ function ManagerRoot() {
       <div className={maximized ? "clavis-desk-manager is-max" : "clavis-desk-manager"}>
         <div className="clavis-window-frame clavis-desk-frame">{body}</div>
       </div>
+      {/* The security protocol's manager-side lock screen (docs/specs/
+          security-protocol.md): the locked envelope carries no data, so
+          the Manager renders the gate over whatever shell was there.
+          Unlock rides securityVerifyPin; the fresh state flips the
+          window back (the call() seam below). */}
+      {state?.locked ? <LockScreen call={call} variant="manager" /> : null}
       <Toaster position="bottom-center" duration={4000} />
     </>
   );

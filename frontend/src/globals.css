@@ -902,6 +902,21 @@ html.solid .clavis-brand-glyph path[data-flip="true"] {
 /* Reduced-motion lives in design-tokens.css: it zeroes --motion-popup-in,
    so no literal 0ms override is needed here (UI-audit round 1 Phase 8). */
 
+/* ---- The lock screen's wrong-PIN shake (docs/specs/security-protocol.md) ----
+   A short horizontal jolt on the input wrapper; --motion-micro keeps it
+   inside the reduced-motion zeroing (the same var family the pop-in
+   rides, so no literal ms here either). */
+@keyframes clavis-shake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(calc(var(--space-1) * -1)); }
+  40%      { transform: translateX(var(--space-1)); }
+  60%      { transform: translateX(calc(var(--space-1) / -2)); }
+  80%      { transform: translateX(calc(var(--space-1) / 2)); }
+}
+.clavis-shake {
+  animation: clavis-shake var(--motion-micro) var(--ease);
+}
+
 /* ---- Custom scrollbar for long lists ---- */
 .clavis-scroll {
   scrollbar-width: thin;

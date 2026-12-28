@@ -290,9 +290,9 @@ describe("U17 — the tabbed Settings (a11y + memory)", () => {
     renderSettings();
     const list = screen.getByRole("tablist", { name: "Settings sections" });
     expect(list.getAttribute("role")).toBe("tablist");
-    const tabs = [screen.getByRole("tab", { name: "General" }), screen.getByRole("tab", { name: "Data" }), screen.getByRole("tab", { name: "About" })];
+    const tabs = [screen.getByRole("tab", { name: "General" }), screen.getByRole("tab", { name: "Data" }), screen.getByRole("tab", { name: "Security" }), screen.getByRole("tab", { name: "About" })];
     /* Only the ACTIVE tab is tabbable (the roving tabindex); inactive are -1. */
-    expect(tabs.map((tb) => tb.tabIndex)).toEqual([0, -1, -1]);
+    expect(tabs.map((tb) => tb.tabIndex)).toEqual([0, -1, -1, -1]);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
     expect(tabs[1].getAttribute("aria-selected")).toBe("false");
     /* The panel exists once, wired to the active tab's id/controls. */
@@ -307,10 +307,13 @@ describe("U17 — the tabbed Settings (a11y + memory)", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("tab", { name: "General" }));
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "General" }));
-    /* Right: General → Data → About → wraps to General. */
+    /* Right: General → Data → Security → About → wraps to General (the
+       Security tab is the security protocol's 4th). */
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Data" }).getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Data" }));
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Security" }).getAttribute("aria-selected")).toBe("true");
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "About" }).getAttribute("aria-selected")).toBe("true");
     await user.keyboard("{ArrowRight}");

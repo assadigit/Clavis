@@ -876,6 +876,10 @@ export const fa: Strings = {
     tabGeneral: "عمومی",
     tabData: "داده‌ها",
     tabAbout: "درباره",
+    /* پروتکل امنیتی (docs/specs/security-protocol.md): تب چهارم — کارت قفل
+     * برنامه (فعال/تغییر/حذف رمز، قفل مجدد پس از بی‌کاری) و کارت پشتیبان
+     * رمنگاری‌شده. */
+    tabSecurity: "امنیت",
     tabsAria: "بخش‌های تنظیمات",
     /* U11 (S4): پیوند GitHub در تب «درباره» — از درز بازکردن بیرونیِ §40. */
     githubRepo: "مخزن GitHub",
@@ -886,6 +890,47 @@ export const fa: Strings = {
         : n < 1024 * 1024
           ? `${(n / 1024).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} کیلوبایت`
           : `${(n / (1024 * 1024)).toFixed(1).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])} مگابایت`,
+    /* رشته‌های تب امنیت (مشخصات پروتکل امنیت): کارت قفل + کارت پشتیبان
+     * رمنگاری‌شده. خطاهای فعل‌های قفل از Go بی‌واسطه می‌آیند؛ این‌ها
+     * پوسته و پیام‌های خودِ رابط‌اند. */
+    securityTitle: "قفل برنامه",
+    securityNote: "پیش از باز شدن Clavis، یک رمز یا گذرواژه بپرسد. تا باز نشود، هم پنجرهٔ جست‌وجوی سریع و هم پنجرهٔ اصلی صفحهٔ قفل را نشان می‌دهند و چیزی رونوشت یا آشکار نمی‌شود.",
+    securityEnabled: "قفل روشن است",
+    securityPinLabel: "رمز یا گذرواژه",
+    securityPinPlaceholder: "حداقل ۴ نویسه",
+    securityConfirmLabel: "دوباره بنویسید",
+    securitySetPin: "روشن کردن قفل",
+    securityChangePin: "تغییر رمز",
+    securityRemovePin: "برداشتن قفل",
+    securityIdleLabel: "قفل مجدد پس از چند دقیقه بی‌کاری",
+    securityIdleNever: "هرگز",
+    securityOldPinLabel: "رمز کنونی",
+    securityWrongPin: "آن رمز نادرست است.",
+    securityLockedToast: "Clavis قفل شد.",
+    securityBackupTitle: "پشتیبان‌های رمنگاری‌شده",
+    securityBackupNote: "پروندهٔ پشتیبان (CLAVIS-ENC1، AES-256) زیر یک گذرواژه مهر شود. پروندهٔ پشتیبانِ دزدیده‌شده بدون آن بی‌فایده است. گذرواژه هیچ‌جا ذخیره نمی‌شود — اگر گم شود، پشتیبان باز نمی‌شود.",
+    securityBackupExport: "ساختن پشتیبان رمنگاری‌شده",
+    securityBackupCustom: "خودم گذرواژه‌ام را می‌نویسم",
+    securityBackupGenerate: "یک گذرواژهٔ قوی برایم بساز",
+    securityBackupPassword: "گذرواژهٔ پشتیبان",
+    securityBackupConfirm: "دوباره بنویسید",
+    securityBackupMistmatch: "دو گذرواژه یکسان نیستند.",
+    securityGeneratedOnceTitle: "گذرواژهٔ پشتیبان شما — یک‌بار نمایش داده می‌شود",
+    securityGeneratedOnceBody: "همین حالا آن‌را جایی امن رونوشت کنید. Clavis نگهش نمی‌دارد و بدون آن، پروندهٔ پشتیبان باز نمی‌شود.",
+    securityGeneratedCopied: "گذرواژه رونوشت شد!",
+    securityBackupDone: (name: string) => `پشتیبان رمنگاری‌شده ذخیره شد: ${name}`,
+    securityEncryptedImportLead: "این پشتیبان با گذرواژه محافظت می‌شود. گذرواژه‌ای که با آن مهر شده را بنویسید:",
+    securityEncryptedImportFailed: "آن گذرواژه پشتیبان را باز نکرد.",
+  },
+
+  /* ---- صفحهٔ قفل (docs/specs/security-protocol.md) ---- */
+  lockScreen: {
+    lead: "Clavis قفل است",
+    placeholder: "رمز یا گذرواژهٔ خود را وارد کنید",
+    unlock: "باز کردن",
+    checking: "بررسی…",
+    wrong: "آن رمز نادرست است.",
+    note: "از پنجرهٔ اصلی یا با میان‌بر، رمز را بنویسید تا Clavis باز شود.",
   },
 
   /* ---- کارت به‌روزرسانی ---- */

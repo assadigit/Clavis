@@ -968,12 +968,61 @@ export const en = {
     tabGeneral: "General",
     tabData: "Data",
     tabAbout: "About",
+    /* The security protocol (docs/specs/security-protocol.md): the 4th
+     * Settings tab — the app lock card (enable/change/remove PIN, idle
+     * re-lock window) and the encrypted-backup card (export sealed under
+     * a password, custom or generated). */
+    tabSecurity: "Security",
     tabsAria: "Settings sections",
     /* U11 (S4): the About tab's GitHub link — through the §40 external-open
      * seam (http/https, validated Go-side too). */
     githubRepo: "GitHub repo",
     githubRepoTitle: "Open the Clavis repository on GitHub",
     bytes: (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`),
+    /* The Security tab's own strings (the security-protocol spec): the
+     * lock card + the encrypted-backup card. The lock verbs' errors come
+     * from Go verbatim (the Go-parity refusals rule); these are the
+     * chrome and the prompts. */
+    securityTitle: "App lock",
+    securityNote: "Ask for a PIN or password before Clavis opens. While locked, the quick-search popup and the Manager show a lock screen, and nothing is copied or revealed until you unlock.",
+    securityEnabled: "Lock enabled",
+    securityPinLabel: "PIN or password",
+    securityPinPlaceholder: "At least 4 characters",
+    securityConfirmLabel: "Repeat it",
+    securitySetPin: "Turn the lock on",
+    securityChangePin: "Change the PIN",
+    securityRemovePin: "Remove the lock",
+    securityIdleLabel: "Re-lock after minutes of inactivity",
+    securityIdleNever: "Never",
+    securityOldPinLabel: "Current PIN",
+    securityWrongPin: "That PIN is wrong.",
+    securityLockedToast: "Clavis is locked.",
+    /* The encrypted-backup card: the export choice (custom vs generated)
+     * and the one-time generated-password warning. */
+    securityBackupTitle: "Encrypted backups",
+    securityBackupNote: "Seal a backup file (CLAVIS-ENC1, AES-256) under a password. A stolen backup file is unusable without it. The password is NOT stored anywhere — if you lose it, the backup cannot be opened.",
+    securityBackupExport: "Make an encrypted backup",
+    securityBackupCustom: "I'll type my own password",
+    securityBackupGenerate: "Generate a strong password for me",
+    securityBackupPassword: "Backup password",
+    securityBackupConfirm: "Repeat the password",
+    securityBackupMistmatch: "The two passwords do not match.",
+    securityGeneratedOnceTitle: "Your backup password — shown once",
+    securityGeneratedOnceBody: "Copy it somewhere safe NOW. Clavis does not keep it, and without it the backup file cannot be opened.",
+    securityGeneratedCopied: "Password copied!",
+    securityBackupDone: (name: string) => `Encrypted backup saved: ${name}`,
+    securityEncryptedImportLead: "This backup is password-protected. Type the password it was sealed with:",
+    securityEncryptedImportFailed: "That password did not open the backup.",
+  },
+
+  /* ---- the lock screen (docs/specs/security-protocol.md) ---- */
+  lockScreen: {
+    lead: "Clavis is locked",
+    placeholder: "Enter your PIN or password",
+    unlock: "Unlock",
+    checking: "Checking…",
+    wrong: "That PIN is wrong.",
+    note: "Unlock Clavis from the Manager window or press the shortcut and type your PIN.",
   },
 
   /* ---- the update card ---- */

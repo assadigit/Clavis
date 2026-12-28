@@ -40,6 +40,15 @@ export function ImportFlows({
   const backupInputRef = useRef<HTMLInputElement | null>(null);
   const filesInputRef = useRef<HTMLInputElement | null>(null);
   const [backupImport, setBackupImport] = useState<{ json: string; preview: BackupPreview } | null>(null);
+  /* The security protocol's import half (docs/specs/security-protocol.md):
+   * a .cvx file (CLAVIS-ENC1) needs its password BEFORE the existing
+   * preview/merge path can run — the encrypted payload decrypts into the
+   * same JSON the plaintext path speaks. The prompt is a small modal; the
+   * password crosses platform.decryptEncryptedBackup's ARGUMENTS only. */
+  const [encryptedImport, setEncryptedImport] = useState<{ content: string } | null>(null);
+  const [encryptPassword, setEncryptPassword] = useState("");
+  const [decryptBusy, setDecryptBusy] = useState(false);
+  const [decryptFailed, setDecryptFailed] = useState(false);
   const [filesImport, setFilesImport] = useState<FilesImportState | null>(null);
   const t = useStrings();
   const [importBusy, setImportBusy] = useState(false);
@@ -49,6 +58,15 @@ export function ImportFlows({
     e.target.value = "";
     if (!f || readOnly) return;
     const json = await f.text();
+    /* The encrypted branch: the CLAVIS-ENC1 magic never parses as vault
+     * JSON, so sniff it FIRST — the password prompt modal takes over, and
+     * the plaintext .json path below stays untouched. */
+    if (json.startsWith("CLAVIS-ENC1\n")) {
+      setEncryptPassword("");
+      setDecryptFailed(false);
+      setEncryptedImport({ content: json });
+      return;
+    }
     const res = await call("importBackupPreview", { json });
     if (!res.ok) return;
     const preview = res.preview as BackupPreview;
@@ -57,6 +75,28 @@ export function ImportFlows({
       return;
     }
     setBackupImport({ json, preview });
+  }
+
+  async function attemptDecrypt() {
+    if (!encryptedImport || decryptBusy || encryptPassword === "") return;
+    setDecryptBusy(true);
+    const res = await platform.decryptEncryptedBackup(encryptedImport.content, encryptPassword);
+    setDecryptBusy(false);
+    if (res.ok && res.json) {
+      const json = res.json;
+      setEncryptedImport(null);
+      setEncryptPassword("");
+      const prev = await call("importBackupPreview", { json });
+      if (!prev.ok) return;
+      const preview = prev.preview as BackupPreview;
+      if (!preview.valid) {
+        toast.error(preview.error ?? t.dataTools.notABackup);
+        return;
+      }
+      setBackupImport({ json, preview });
+      return;
+    }
+    setDecryptFailed(true);
   }
 
   async function applyBackupImport(mode: "replace" | "merge") {
@@ -171,7 +211,7 @@ export function ImportFlows({
       <Btn variant="glass" icon={Upload} label={t.dataTools.importBackup} onClick={() => backupInputRef.current?.click()} disabled={readOnly} title={t.dataTools.importBackupTitle} />
       <Btn variant="glass" icon={FileText} label={t.dataTools.importMarkdown} onClick={() => filesInputRef.current?.click()} disabled={readOnly} title={t.dataTools.importMarkdownTitle} />
       <Btn variant="glass" icon={FolderInput} label={t.dataTools.importFolder} onClick={() => void onImportFolderPicked()} disabled={readOnly} title={t.dataTools.importFolderTitle} />
-      <input ref={backupInputRef} type="file" accept=".json,application/json" hidden tabIndex={-1} aria-hidden onChange={(e) => void onBackupFileChosen(e)} />
+      <input ref={backupInputRef} type="file" accept=".json,.cvx,application/json" hidden tabIndex={-1} aria-hidden onChange={(e) => void onBackupFileChosen(e)} />
       <input ref={filesInputRef} type="file" accept=".md,.txt,.markdown,text/plain,text/markdown" multiple hidden tabIndex={-1} aria-hidden onChange={(e) => void onFilesChosen(e)} />
 
       {/* ---------------- Import backup dialog ---------------- */}
@@ -242,6 +282,64 @@ export function ImportFlows({
             </p>
           </div>
         ) : null}
+      </Modal>
+
+      {/* ---------------- Encrypted-backup password prompt (the security protocol) ---------------- */}
+      <Modal
+        open={encryptedImport !== null}
+        onClose={() => {
+          setEncryptedImport(null);
+          setDecryptFailed(false);
+        }}
+        title={t.settings.securityBackupPassword}
+        footer={
+          <>
+            <Btn
+              variant="ghost"
+              label={t.common.cancel}
+              onClick={() => {
+                setEncryptedImport(null);
+                setDecryptFailed(false);
+              }}
+              disabled={decryptBusy}
+            />
+            <Btn
+              variant="primary"
+              label={t.lockScreen.unlock}
+              onClick={() => void attemptDecrypt()}
+              disabled={decryptBusy || encryptPassword === ""}
+            />
+          </>
+        }
+      >
+        <div className="flex flex-col" style={{ gap: "var(--space-3)" }}>
+          <p style={{ margin: 0, fontSize: "var(--text-sm)" }}>{t.settings.securityEncryptedImportLead}</p>
+          <input
+            type="password"
+            className="glass-input"
+            autoFocus
+            value={encryptPassword}
+            placeholder={t.settings.securityBackupPassword}
+            aria-label={t.settings.securityBackupPassword}
+            autoComplete="off"
+            style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--text-sm)", width: "100%" }}
+            onChange={(e) => {
+              setEncryptPassword(e.target.value);
+              setDecryptFailed(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void attemptDecrypt();
+              }
+            }}
+          />
+          {decryptFailed ? (
+            <p className="t-danger" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
+              {t.settings.securityEncryptedImportFailed}
+            </p>
+          ) : null}
+        </div>
       </Modal>
 
       {/* ---------------- Import files conflict dialog ---------------- */}

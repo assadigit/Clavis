@@ -31,6 +31,7 @@ import type { ClavisState } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
 import { applyTheme } from "./glass";
 import { Popup } from "./popup";
+import { LockScreen } from "./lock-screen";
 import { LoadErrorPanel } from "./ui-bits";
 import { currentStrings } from "@/lib/clavis/i18n";
 import { platform } from "@/desktop/platform";
@@ -94,6 +95,17 @@ export function PopupRoot() {
       applyTheme(state.data.settings.solidMode);
     }
   }, [state]);
+
+  /* ---- the security protocol's popup half (docs/specs/security-
+     protocol.md, scope item 3): the locked snapshot renders the lock
+     screen IN THE POPUP (the hotkey opens the gate, never the palette),
+     and the unlock broadcast re-fetches so the palette mounts fresh. ---- */
+  useEffect(() => {
+    const offUnlocked = platform.onUnlocked(load);
+    return () => {
+      offUnlocked();
+    };
+  }, [load]);
 
   /* ---- open/close follows the Go window (§3.3b) ---- */
   useEffect(() => {
@@ -207,6 +219,19 @@ export function PopupRoot() {
     return (
       <>
         <PopupLoadError onRetry={load} onHide={onHide} />
+        <Toaster position="bottom-center" duration={2500} />
+      </>
+    );
+  }
+
+  /* The security protocol's gate: a locked snapshot renders the lock
+     screen (the popup variant — the compact panel) INSTEAD of the
+     palette; Go refused every value-bearing verb anyway, but the gate
+     is the honest face: there is nothing to search behind it. */
+  if (state.locked) {
+    return (
+      <>
+        <LockScreen call={call} variant="popup" />
         <Toaster position="bottom-center" duration={2500} />
       </>
     );

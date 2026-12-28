@@ -216,8 +216,11 @@ describe("U59 — every copy-confirmation toast carries the 1600ms rhythm", () =
     for (const s of [manager, crlfProof(manager)]) {
       expect(s).toContain('<Toaster position="bottom-center" duration={4000} />');
     }
+    /* The security protocol added the popup's locked branch — a third
+     * mount (the lock screen paints its own Toaster for the unlock
+     * error toasts), so the pin counts 3 now. */
     for (const s of [popupRoot, crlfProof(popupRoot)]) {
-      expect(s.match(/<Toaster position="bottom-center" duration=\{2500\} \/>/g)?.length).toBe(2);
+      expect(s.match(/<Toaster position="bottom-center" duration=\{2500\} \/>/g)?.length).toBe(3);
     }
   });
 });

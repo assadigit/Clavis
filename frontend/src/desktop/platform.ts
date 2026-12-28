@@ -159,6 +159,42 @@ export const platform = {
   openUrl(url: string): void {
     void Call.ByName("main.Clavis.OpenURL", url);
   },
+  /* ---- the security protocol (docs/specs/security-protocol.md) ----
+   * The lock's verbs ride the call() seam (Dispatch) except the shell's
+   * own dialogs; passwords cross ARGUMENTS ONLY — never a log, never an
+   * event payload. */
+  async exportEncrypted(password: string): Promise<{ ok: boolean; savedPath?: string; canceled?: boolean; error?: string }> {
+    return (await Call.ByName("main.Clavis.ExportEncrypted", password)) as {
+      ok: boolean;
+      savedPath?: string;
+      canceled?: boolean;
+      error?: string;
+    };
+  },
+  async generateEncryptedPassword(): Promise<{ ok: boolean; password?: string; error?: string }> {
+    return (await Call.ByName("main.Clavis.GenerateEncryptedPassword")) as {
+      ok: boolean;
+      password?: string;
+      error?: string;
+    };
+  },
+  async decryptEncryptedBackup(content: string, password: string): Promise<{ ok: boolean; json?: string; notEncrypted?: boolean; error?: string }> {
+    return (await Call.ByName("main.Clavis.DecryptEncryptedBackup", content, password)) as {
+      ok: boolean;
+      json?: string;
+      notEncrypted?: boolean;
+      error?: string;
+    };
+  },
+  /** The lock's cross-window broadcast pair: Go emits clavis:locked /
+   * clavis:unlocked when the runtime lock flips through any path (the
+   * unlock, the idle re-lock, the manual button). */
+  onLocked(cb: () => void): () => void {
+    return Events.On("clavis:locked", () => cb());
+  },
+  onUnlocked(cb: () => void): () => void {
+    return Events.On("clavis:unlocked", () => cb());
+  },
   onUpdateAvailable(cb: (a: { current: string; latest: string; url: string; notes: string }) => void): () => void {
     return Events.On("clavis:update-available", (e: { data: { current?: string; latest?: string; url?: string; notes?: string } }) =>
       cb({

@@ -71,7 +71,7 @@ function setup(callImpl?: (action: string) => Record<string, unknown> | Promise<
 
 /** Upload JSON through the hidden Import-backup input (jsdom File). */
 async function uploadBackup(user: ReturnType<typeof import("@testing-library/user-event")["default"]["setup"]>, json: string) {
-  const input = document.querySelector('input[accept=".json,application/json"]') as HTMLInputElement;
+  const input = document.querySelector('input[accept=".json,.cvx,application/json"]') as HTMLInputElement;
   const file = new File([json], "clavis-group-fake-20260128-1200.json", { type: "application/json" });
   await user.upload(input, file);
 }
@@ -87,7 +87,7 @@ beforeEach(() => {
  *  into tabs — General is the default). */
 async function openTab(
   user: ReturnType<typeof import("@testing-library/user-event")["default"]["setup"]>,
-  name: "General" | "Data" | "About",
+  name: "General" | "Data" | "Security" | "About",
 ) {
   await user.click(screen.getByRole("tab", { name }));
 }
@@ -98,9 +98,9 @@ afterEach(() => {
 });
 
 describe("SettingsView smoke", () => {
-  it("renders the three tabs; General carries the Shortcut + Appearance sections (U17)", () => {
+  it("renders the four tabs; General carries the Shortcut + Appearance sections (U17; the Security tab is the security protocol's 4th)", () => {
     setup();
-    for (const name of ["General", "Data", "About"]) {
+    for (const name of ["General", "Data", "Security", "About"]) {
       expect(screen.getByRole("tab", { name })).toBeTruthy();
     }
     /* The default tab shows the General sections. */

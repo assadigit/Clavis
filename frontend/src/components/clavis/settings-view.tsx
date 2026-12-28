@@ -51,9 +51,11 @@ import { Ix } from "./icons";
 import { Btn, FieldLabel, SectionHeader, Toggle } from "./ui-bits";
 import { formatDateTime } from "./derive";
 import { useLocale, useStrings, LOCALE_ORDER } from "@/lib/clavis/i18n";
+import { ShieldCheck } from "lucide-react";
 import { UpdateCard } from "./settings/update-card";
 import { ImportFlows } from "./settings/import-flows";
 import { StartFromScratchCard } from "./settings/reset-data";
+import { SecurityTab } from "./settings/security-tab";
 
 export interface SettingsViewProps {
   state: ClavisState;
@@ -70,10 +72,12 @@ const REPO_URL = "https://github.com/assadigit/Clavis";
  * Farsi digits in fa mode; the component reads it through useStrings. */
 
 /* ── U17 (UX Round 2 S4): the tabs ─────────────────────────────────────
- * The three tabs and their per-device memory. The stored value is the tab
- * id; anything unknown (old/absent/corrupt) reads as General. */
-type SettingsTab = "general" | "data" | "about";
-const SETTINGS_TAB_ORDER: ReadonlyArray<SettingsTab> = ["general", "data", "about"];
+ * The four tabs and their per-device memory. The stored value is the tab
+ * id; anything unknown (old/absent/corrupt) reads as General. The
+ * Security tab is the security protocol's 4th (docs/specs/security-
+ * protocol.md — the app lock + the encrypted backups). */
+type SettingsTab = "general" | "data" | "security" | "about";
+const SETTINGS_TAB_ORDER: ReadonlyArray<SettingsTab> = ["general", "data", "security", "about"];
 const SETTINGS_TAB_STORAGE = "clavis.settingsTab";
 
 function readStoredTab(): SettingsTab {
@@ -109,6 +113,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
   const tabRefs = useRef<Record<SettingsTab, HTMLButtonElement | null>>({
     general: null,
     data: null,
+    security: null,
     about: null,
   });
 
@@ -143,6 +148,7 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
   const tabDefs: ReadonlyArray<{ id: SettingsTab; label: string; icon: typeof Info }> = [
     { id: "general", label: t.settings.tabGeneral, icon: Keyboard },
     { id: "data", label: t.settings.tabData, icon: HardDrive },
+    { id: "security", label: t.settings.tabSecurity, icon: ShieldCheck },
     { id: "about", label: t.settings.tabAbout, icon: Info },
   ];
 
@@ -598,6 +604,8 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
               <StartFromScratchCard state={state} call={call} readOnly={readOnly} />
             </SectionCard>
           </>
+        ) : tab === "security" ? (
+          <SecurityTab state={state} call={call} readOnly={readOnly} />
         ) : (
           <>
             {/* ---------------- About ---------------- */}
