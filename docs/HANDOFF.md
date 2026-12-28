@@ -1,3 +1,11 @@
+## Session 2026-12-28 (late night) — the v1.53.0 release flight (the owner's wrap-up order)
+
+**Goal (written per AGENTS §2.6):** the owner's wrap-up order — "make sure you commit push deploy and release and push to code" — releases everything sitting on main as **v1.53.0** per the §125/§195 pattern. The two lanes (§196 tray-stability, §197 security protocol) and the five-item follow-up (§198) were built, gated and pushed by the earlier sessions; the only missing step is the flight itself: the byte-safe stamp (scripts/rel23_version_stamp.py), the full gate set on the stamped bytes, CI green on the stamped main BEFORE the tag (the §191 Windows lesson), the tag v1.53.0, the Release run on windows-latest, both artifacts re-downloaded and byte-verified, the notes patched from scripts/rel23_release_notes_v1.53.0.md, releases/latest → v1.53.0. Then the flight record (HANDOFF/CHANGELOG/DECISIONS §199), the wrap-up report, and the next-session prompt for anything remaining. The "no release without the owner's order" limit is LIFTED by this order — for this flight only; the §125 rule keeps standing for future versions.
+
+**Status at open (the gates just ran green on the stamped bytes):** tsc+vite clean; vitest **822/822**; the three lints (tokens/strings/jsx) + contrast **87/87** clean; gofmt clean; go vet green both on linux and GOOS=windows; go test ./internal/... **11/11 ok**; the PE32+ GUI production cross-build green (dist/Clavis.exe **22,989,312 bytes**). The tag follows CI green on the stamped main. **The record closes when the Release run lands.**
+
+---
+
 ## Session 2026-12-28 (night) — the owner's five-item follow-up (4 fixed, 1 is the release-lag question)
 
 **Goal (written per AGENTS §2.6):** the owner's five reports on top of the two-lane build — (1) a per-field emoji for custom fields (a telephone field can wear 📞); (2) ONE custom field makes the item save-eligible (nothing in the main value box needed); (3) "I downloaded the new 1.52 version, there is still no security tab" — the release-lag question; (4) the trash header's redundant "0 entries · kept for 30 days, then purge" sub-heading dies (another text already says it); (5) document items show the full text in the list where ~2 paragraphs + a read-more should be. Commit and push; the full gate set; HANDOFF/CHANGELOG/DECISIONS. No release without the owner's order.
