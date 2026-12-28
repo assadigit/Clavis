@@ -347,35 +347,44 @@ export function RecoveryKeyExportModal({ open, call, onClose }: { open: boolean;
 
         {pending === null ? (
           <>
-            <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-              <FieldLabel>{t.settings.securityVaultCustom}</FieldLabel>
-              <TextInput
-                type="password"
-                value={password}
-                placeholder={t.settings.securityVaultPassword}
-                aria-label={t.settings.securityVaultPassword}
-                autoComplete="off"
-                disabled={busy || generated !== null}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <TextInput
-                type="password"
-                value={confirm}
-                placeholder={t.settings.securityVaultConfirm}
-                aria-label={t.settings.securityVaultConfirm}
-                autoComplete="off"
-                disabled={busy || generated !== null}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-              {password !== "" && confirm !== "" && password !== confirm ? (
-                <p className="t-danger" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
-                  {t.settings.securityVaultMistmatch}
-                </p>
-              ) : null}
-            </div>
+            {generated === null ? (
+              <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+                <FieldLabel>{t.settings.securityVaultCustom}</FieldLabel>
+                <TextInput
+                  type="password"
+                  value={password}
+                  placeholder={t.settings.securityVaultPassword}
+                  aria-label={t.settings.securityVaultPassword}
+                  autoComplete="off"
+                  disabled={busy}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <TextInput
+                  type="password"
+                  value={confirm}
+                  placeholder={t.settings.securityVaultConfirm}
+                  aria-label={t.settings.securityVaultConfirm}
+                  autoComplete="off"
+                  disabled={busy}
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+                {password !== "" && confirm !== "" && password !== confirm ? (
+                  <p className="t-danger" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
+                    {t.settings.securityVaultMistmatch}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              /* The generated password shows ONCE the moment it exists
+                 (the Data tab's card shape — never a blank wait between
+                 the generate click and the export). */
+              <PasswordOncePanel password={generated} />
+            )}
             <div className="flex flex-wrap" style={{ gap: "var(--space-2)" }}>
               <Btn variant="primary" icon={FileKey} label={t.settings.securityVaultExportKey} onClick={() => void exportKey()} disabled={busy || !canExport} />
-              <Btn variant="glass" label={t.settings.securityVaultGenerate} onClick={() => void generatePassword()} disabled={busy || generated !== null} />
+              {generated === null ? (
+                <Btn variant="glass" label={t.settings.securityVaultGenerate} onClick={() => void generatePassword()} disabled={busy} />
+              ) : null}
             </div>
           </>
         ) : (

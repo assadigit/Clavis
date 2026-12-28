@@ -230,6 +230,35 @@ describe("the seal flow (the two screens + the commit)", () => {
   });
 });
 
+describe("the recovery-key re-export (the sealed card's spare key)", () => {
+  it("generate → vaultRecoveryKeyExport with the generated password → the write-down → the shell save", async () => {
+    const RECOVERY_B64 = "UkVDT1ZFUlktU1BBUkU=";
+    const { call, calls } = callFn((action) => {
+      if (action === "vaultRecoveryKeyExport") return { recoveryFile: RECOVERY_B64 };
+      return {};
+    });
+    render(<SettingsView state={state({ vaultSealed: true })} call={call} readOnly={false} />);
+    const user = userEvent.setup();
+    await openSecurityTab(user);
+    await user.click(screen.getByRole("button", { name: /export a new recovery key/i }));
+
+    const modal = within(screen.getByRole("dialog", { name: "Export a new recovery key" }));
+    await user.click(modal.getByRole("button", { name: /generate a strong password for me/i }));
+    expect(modal.getByText("Your recovery password — shown once")).toBeTruthy();
+    expect(modal.getByText("fake-generated-pw-20ch")).toBeTruthy();
+
+    /* The export rides the generated password (the FE composes generate
+       + export over the two existing bindings — no new Go verb). */
+    await user.click(modal.getByRole("button", { name: /export a new recovery key$/i }));
+    expect(calls.find((c) => c.action === "vaultRecoveryKeyExport")?.payload).toEqual({ password: "fake-generated-pw-20ch" });
+
+    /* The save through the shell's dialog — the same base64 seam. */
+    await user.click(modal.getByRole("button", { name: /save the recovery key file/i }));
+    expect(saveVaultRecoveryFile).toHaveBeenCalledWith(RECOVERY_B64);
+    expect(toast.success).toHaveBeenCalledWith("Recovery key saved: clavis-recovery-key.cvx");
+  });
+});
+
 describe("the unseal confirm dialog", () => {
   it("confirm dispatches vaultUnseal", async () => {
     const { call, calls } = callFn();
