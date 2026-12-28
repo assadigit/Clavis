@@ -386,6 +386,15 @@ type State struct {
 	   values mean "not wired" (the bare test stores). */
 	Vault  VaultMeta   `json:"vault"`
 	Vaults []VaultMeta `json:"vaults"`
+	/* The at-rest vault encryption round (docs/specs/at-rest-vault-
+	   encryption.md): VaultSealed says the live clavis-data.json sniffed
+	   as a CLAVIS-VAULT1 envelope (metadata, redaction-safe — it is file
+	   shape, never a secret); VaultKeyLost marks the DPAPI unwrap failure
+	   (the key-loss state, its own screen — never the corruption banner),
+	   with the human-readable reason beside it. */
+	VaultSealed   bool    `json:"vaultSealed"`
+	VaultKeyLost  bool    `json:"vaultKeyLost"`
+	KeyLostReason *string `json:"keyLostReason,omitempty"`
 }
 
 // DefaultSettings is the first-run settings block (§4.2).

@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"clavis/internal/exchange"
+	"clavis/internal/vaultcrypto"
 )
 
 // ErrReadOnly is returned when the app refuses to touch a newer data file.
@@ -323,6 +324,30 @@ type Store struct {
 	   carried in State as plain metadata (SetVaultMeta). */
 	vault  VaultMeta
 	vaults []VaultMeta
+
+	/* The at-rest vault encryption round (docs/specs/at-rest-vault-
+	   encryption.md, S1): the KeyWrap seam (the DPAPI wrapper on Windows,
+	   the fake in host tests; nil = the no-vaultcrypto shape — a sealed
+	   vault then meets the older-build REFUSAL, never auto-recovery);
+	   seal is the live envelope state (nil = the file is plaintext; when
+	   set, every write re-seals with the envelope key and a fresh nonce —
+	   the key exists RAM-only); and keyLost is the DPAPI unwrap-failure
+	   state (its own marker, never the corruption banner — the envelope
+	   stays in place for the recovery key). */
+	wrap          vaultcrypto.KeyWrap
+	seal          *sealState
+	sealedFile    bool
+	keyLost       bool
+	keyLostReason *string
+}
+
+// sealState is what a live sealed vault holds in RAM: the envelope key
+// (never on disk unwrapped) and the wrapped blob exactly as it rides the
+// envelope header (stable across writes — only the nonce and ciphertext
+// rotate).
+type sealState struct {
+	key     []byte
+	wrapped []byte
 }
 
 /*
@@ -349,12 +374,28 @@ var errDataFolderInUse = errors.New("Clavis is already running — its data fold
 	"Close the other Clavis (check the tray area near the clock) and try again.")
 
 // New opens (or creates) the store in dir and returns it ready to use.
+// The KeyWrap seam defaults to the platform's answer (the real DPAPI on
+// Windows, nil elsewhere — the host-test shape; host tests that need a
+// sealed vault inject the fake through NewWithWrapper).
 func New(dir, appVersion string) (*Store, error) {
 	return NewWithClock(dir, appVersion, time.Now)
 }
 
 // NewWithClock is New with an injectable clock (tests).
 func NewWithClock(dir, appVersion string, now func() time.Time) (*Store, error) {
+	return newStore(dir, appVersion, now, vaultcrypto.DefaultWrapper())
+}
+
+// NewWithWrapper is the at-rest round's test seam: an explicit KeyWrap
+// (the vaultcrypto fake on the host — the real DPAPI runs on Windows, and
+// nil keeps the no-vaultcrypto shape whose sealed-vault answer is the
+// refusal).
+func NewWithWrapper(dir, appVersion string, w vaultcrypto.KeyWrap, now func() time.Time) (*Store, error) {
+	return newStore(dir, appVersion, now, w)
+}
+
+// newStore is the shared constructor behind the three entry points.
+func newStore(dir, appVersion string, now func() time.Time, w vaultcrypto.KeyWrap) (*Store, error) {
 	s := &Store{
 		dir:        dir,
 		appVersion: appVersion,
@@ -362,6 +403,7 @@ func NewWithClock(dir, appVersion string, now func() time.Time) (*Store, error) 
 		newID:      NewUUID,
 		undoRing:   map[string]undoRecord{},
 		tombs:      map[string]string{},
+		wrap:       w,
 	}
 	if err := os.MkdirAll(s.backupsDir(), 0o755); err != nil {
 		return nil, fmt.Errorf("cannot create data folder: %w", err)
@@ -427,6 +469,14 @@ func (s *Store) initLocked() error {
 	if err != nil {
 		return fmt.Errorf("cannot read data file: %w", err)
 	}
+	/* The at-rest round (docs/specs/at-rest-vault-encryption.md §3): the
+	   magic sniff FIRST — sealedness is content-sniffed, never renamed,
+	   and a sealed vault loads through its own walk (unwrap → open →
+	   parse → today's path). Plaintext files keep today's path untouched. */
+	if vaultcrypto.IsSealed(text) {
+		s.sealedFile = true
+		return s.loadSealedLocked(text)
+	}
 	parsed, ok := s.parseVault(string(text))
 	if !ok {
 		if err := s.recoverFromBackupLocked(string(text)); err != nil {
@@ -434,6 +484,13 @@ func (s *Store) initLocked() error {
 		}
 		return s.finishLoadLocked()
 	}
+	return s.afterParseLocked(parsed)
+}
+
+// afterParseLocked is the shared post-parse tail of both load paths: the
+// newer-schema read-only guard, the pre-migration backup + bump, and the
+// shared finish (tombstones, trash purge). Caller holds s.mu.
+func (s *Store) afterParseLocked(parsed VaultData) error {
 	s.data = parsed
 	if parsed.SchemaVersion > CurrentSchemaVersion {
 		// Never touch a newer file. Run read-only.
@@ -454,6 +511,49 @@ func (s *Store) initLocked() error {
 		}
 	}
 	return s.finishLoadLocked()
+}
+
+// loadSealedLocked is the sealed load walk: unwrap → open → parse →
+// today's path. The failure families are kept distinct, never conflated:
+// the older-build REFUSAL (v>1 / unknown wrap / no wrapper — read-only,
+// never the corrupt-recovery path whose fresh-start fallback is data
+// loss), the KEY-LOSS state (a DPAPI unwrap failure — its own marker, the
+// envelope left in place for the recovery key), and corruption (a failed
+// GCM tag with a working key, or a payload that does not parse — today's
+// §4.4 recovery walk, now opening sealed backups). Caller holds s.mu.
+func (s *Store) loadSealedLocked(raw []byte) error {
+	payload, key, wrapped, err := vaultcrypto.Open(s.wrap, raw)
+	if err != nil {
+		switch {
+		case errors.Is(err, vaultcrypto.ErrNewerBuild):
+			s.readOnly = true
+			reason := vaultcrypto.NewerBuildMessage
+			s.readOnlyReason = &reason
+			return nil
+		case errors.Is(err, vaultcrypto.ErrKeyLost):
+			s.keyLost = true
+			reason := vaultcrypto.KeyLostMessage
+			s.keyLostReason = &reason
+			return nil
+		default:
+			// ErrCorrupt: the envelope itself is damaged. The tag failure
+			// happened with a WORKING key (the unwrap succeeded before it),
+			// so the seal state survives for the walk and the fallback —
+			// a corruption event never silently unseals the vault.
+			if key != nil {
+				s.seal = &sealState{key: key, wrapped: wrapped}
+			}
+			return s.recoverFromBackupLocked(string(raw))
+		}
+	}
+	parsed, ok := s.parseVault(string(payload))
+	if !ok {
+		// The decrypted payload itself is not a vault — corruption, not
+		// key loss: the §4.4 walk (the broken snapshot keeps the envelope).
+		return s.recoverFromBackupLocked(string(raw))
+	}
+	s.seal = &sealState{key: key, wrapped: wrapped}
+	return s.afterParseLocked(parsed)
 }
 
 // finishLoadLocked is the shared tail of every load path (v1.4.1):
@@ -483,7 +583,13 @@ func (s *Store) parseVault(text string) (VaultData, bool) {
 	return NormalizeVault(parsed, s.appVersion, NowISO(s.now()), s.newID)
 }
 
-// recoverFromBackupLocked restores the newest valid backup (§4.4).
+// recoverFromBackupLocked restores the newest valid backup (§4.4). The
+// at-rest round's one change: the walk now opens SEALED backups too
+// (unwrap → open → parse — the same envelope family, the same key), and
+// the broken-file snapshot keeps the DAMAGED bytes verbatim (a sealed
+// vault's snapshot keeps its envelope). The "no valid backup" fallback
+// writes the fresh vault through the ordinary sealed write when the seal
+// state survived the damage — a corruption event never silently unseals.
 func (s *Store) recoverFromBackupLocked(brokenText string) error {
 	stamp := tsName(s.now())
 	stamp = strings.TrimPrefix(stamp, "clavis-data-")
@@ -497,7 +603,11 @@ func (s *Store) recoverFromBackupLocked(brokenText string) error {
 		if err != nil {
 			continue
 		}
-		if parsed, ok := s.parseVault(string(text)); ok {
+		payload, ok := s.openBackupPayloadLocked(text)
+		if !ok {
+			continue
+		}
+		if parsed, ok := s.parseVault(payload); ok {
 			s.data = parsed
 			notice := "The data file was damaged, so Clavis restored your latest automatic backup. The damaged file was kept as " + brokenName + "."
 			s.recoveredNotice = &notice
@@ -510,6 +620,24 @@ func (s *Store) recoverFromBackupLocked(brokenText string) error {
 	return s.writeAtomicLocked()
 }
 
+// openBackupPayloadLocked opens a backup file's PLAINTEXT payload: a
+// plaintext backup passes as-is; a sealed backup unwraps and opens through
+// the store's wrapper (a key-lost wrapper answers false — the backup is
+// unusable on this machine, the walk moves on). The winning sealed
+// backup's envelope state becomes the store's, so the restored vault
+// re-seals on its next write. Caller holds s.mu.
+func (s *Store) openBackupPayloadLocked(raw []byte) (string, bool) {
+	if !vaultcrypto.IsSealed(raw) {
+		return string(raw), true
+	}
+	payload, key, wrapped, err := vaultcrypto.Open(s.wrap, raw)
+	if err != nil {
+		return "", false
+	}
+	s.seal = &sealState{key: key, wrapped: wrapped}
+	return string(payload), true
+}
+
 // uniqueTmpPath builds a per-write temp path (v1.4.1): pid + sequence
 // means no two writers — even two processes, if it ever came to that —
 // can ever share a tmp file and interleave bytes into corruption.
@@ -518,11 +646,23 @@ func (s *Store) uniqueTmpPath(base string) string {
 }
 
 // writeAtomicLocked writes tmp, fsyncs, then renames over the real file.
+// A sealed vault's write is the envelope write: the SAME marshalVault
+// payload (the byte-exact clavis-data.json), the SAME envelope key and
+// wrapped blob, and a FRESH nonce per write (every save re-seals; the
+// reuse is pinned out by test). The atomic tmp+fsync+rename discipline is
+// unchanged — the tmp bytes are simply the envelope's.
 func (s *Store) writeAtomicLocked() error {
 	s.version++ // the in-memory snapshot changes on every write path
 	jsonBytes, err := marshalVault(s.data)
 	if err != nil {
 		return err
+	}
+	if s.seal != nil {
+		sealed, err := vaultcrypto.Seal(vaultcrypto.WrapDPAPI, s.seal.key, s.seal.wrapped, jsonBytes)
+		if err != nil {
+			return fmt.Errorf("cannot seal the vault write: %w", err)
+		}
+		jsonBytes = sealed
 	}
 	tmp := s.uniqueTmpPath(s.dataFile())
 	fh, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
@@ -871,6 +1011,16 @@ func (s *Store) saveLocked(kind backupKind) error {
 }
 
 func (s *Store) assertWritable() error {
+	/* The key-loss state refuses every mutation (the mobile's D21 rule):
+	the vault was sealed under a different Windows account/machine — the
+	recovery key is the only way in, and the envelope stays in place for
+	it. Read-only sits BELOW this: a key-lost vault is its own state. */
+	if s.keyLost {
+		if s.keyLostReason != nil {
+			return errors.New(*s.keyLostReason)
+		}
+		return errors.New(vaultcrypto.KeyLostMessage)
+	}
 	if s.readOnly {
 		if s.readOnlyReason != nil {
 			return errors.New(*s.readOnlyReason)
@@ -902,6 +1052,9 @@ func (s *Store) stateLocked() State {
 		AppVersion:      s.appVersion,
 		Vault:           s.vault,
 		Vaults:          vaults,
+		VaultSealed:     s.sealedFile,
+		VaultKeyLost:    s.keyLost,
+		KeyLostReason:   s.keyLostReason,
 	}
 }
 
@@ -2502,7 +2655,16 @@ func (s *Store) RestoreBackup(name string) error {
 	if err != nil {
 		return errors.New("This backup could not be read.")
 	}
-	parsed, ok := s.parseVault(string(text))
+	/* The at-rest round: a SEALED backup restores too — the payload opens
+	   through the envelope and the restored vault re-seals on its write
+	   (the backup's own envelope state becomes the live one). A sealed
+	   backup a plaintext vault cannot open answers the read error's own
+	   wording. */
+	payload, ok := s.openBackupPayloadLocked(text)
+	if !ok {
+		return errors.New("This backup could not be read.")
+	}
+	parsed, ok := s.parseVault(payload)
 	if !ok {
 		return errors.New("This backup is not valid.")
 	}
@@ -2612,6 +2774,20 @@ func (s *Store) Reopen() error {
 	text, err := os.ReadFile(s.dataFile())
 	if err != nil {
 		return err
+	}
+	/* The at-rest round: the re-read resets the seal-side state to what
+	   the file on disk actually says (an unsealed or re-wrapped file loads
+	   through the fresh sniff, never a stale key); the read-only guard is
+	   re-derived by the walks below. */
+	s.seal = nil
+	s.sealedFile = false
+	s.keyLost = false
+	s.keyLostReason = nil
+	s.readOnly = false
+	s.readOnlyReason = nil
+	if vaultcrypto.IsSealed(text) {
+		s.sealedFile = true
+		return s.loadSealedLocked(text)
 	}
 	parsed, ok := s.parseVault(string(text))
 	if !ok {
