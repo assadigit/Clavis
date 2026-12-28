@@ -1133,3 +1133,8 @@ Three asks, one session, all landed.
 - **The taskbar pair is NOT fixed this session** — root-caused with a seven-step fix plan in HANDOFF; the tray machinery is Windows-only and the fixes deserve their own verified round (the audit trail: docs/audits/2026-12-19-ux-round-3.md §11, DECISIONS §131/§132).
 - **The Security protocol is spec'd, not built** — docs/specs/security-protocol.md (the app lock + idle re-lock + AES-256-GCM/PBKDF2 encrypted backups; the at-rest vault encryption deliberately out of scope as a separate owner decision — the mobile's strict clavis-data.json compatibility and the recovery flows).
 - **The owner's four screenshots (a/b/66/hh.png) stay out of the repo** — 66.png and hh.png contain a real GitHub token in the vault content and the others carry real vault item names; the repo is public. Recorded here so the tidying procedure never files them.
+
+## §195 — 2026-12-28 — v1.52.0 flies; the auto-close report joins the taskbar lane
+
+- **The release is the owner's order, not a default:** v1.52.0 stamps only on explicit order (the §125/§141 pattern, scripts/rel22_version_stamp.py). The known taskbar/auto-close issues do NOT hold a release hostage once the owner orders it — the notes carry them honestly ("known issues under active investigation") and the fix lane records the plan.
+- **The auto-close report is folded into the tray-stability round, not opened as a third lane:** the signature (dies silently, no quit path, ghost icon left) matches the §131/§132 panic family already diagnosed; the evidence to confirm (Clavis.log's last events, the Event Viewer's Clavis.exe error record) is listed in HANDOFF's session record. One tray round, all three symptoms.

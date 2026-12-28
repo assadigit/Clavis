@@ -1,3 +1,7 @@
+## 2026-12-28 — v1.52.0 RELEASED — the eight-reports round's five fixes fly
+
+The stamp (498ff10, scripts/rel22_version_stamp.py — byte-safe 4 files / 5 lines), CI green on the stamped main, the tag, the Release run green, both artifacts byte-verified, the notes patched from scripts/rel22_release_notes_v1.52.0.md, releases/latest → v1.52.0. What flies: the rich editors breathe (+2 lines at every seat), the dark-mode white corner wedges, the mini-window's named copy feedback, the Shared view's one-click Unshare, and the folders round (contents view + clickable FOLDERS heading + the capped ≤5 sidebar list). Known issues under investigation (the next lane): the taskbar ghost/double icon, the dead shortcut, and the new auto-close report — one suspected root (the §131/§132 tray rounds), the full plan in HANDOFF.
+
 ## 2026-12-27/28 — the owner's eight-reports round (five fixes, one spec, two diagnosed)
 
 - **a.png:** every rich-text editing surface +2 lines (inline Content 6→8, note 4→6, document panel 12→14, full editor 24→26; the plain twins move with them) — less compact, more modern, still token-based.
