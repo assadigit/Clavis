@@ -204,6 +204,10 @@ func main() {
 	svc.core = core
 	core.RegisterShortcut = svc.RegisterShortcut
 	core.SyncAutostart = svc.syncAutostart
+	/* The security protocol (docs/specs/security-protocol.md): the app
+	   BOOTS LOCKED when the vault's lock is enabled — the runtime lock
+	   state wires from the opened settings before any call is served. */
+	core.SecurityBootLock()
 	settings := st.State().Data.Settings
 
 	// Manager bounds (§3.4: remembers its size and position).

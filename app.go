@@ -210,7 +210,22 @@ func (c *Clavis) Dispatch(action, payloadJSON string) map[string]any {
 		}
 	}
 	before := c.core.Store.Version()
+	wasLocked := c.core.IsLocked()
 	res := c.core.Dispatch(action, payloadJSON)
+	/* The security protocol's cross-window half (docs/specs/security-
+	   protocol.md): a lock-state flip through ANY path — the unlock, the
+	   idle re-lock, the manual lock — broadcasts the pair so every
+	   window's webview swaps its lock screen in the same beat. The
+	   popup HIDES ITSELF on lock (the spec: the hotkey opens the lock
+	   screen, never the palette). */
+	if c.core.IsLocked() != wasLocked {
+		if c.core.IsLocked() {
+			c.app.Event.Emit("clavis:locked")
+			c.hidePopup()
+		} else {
+			c.app.Event.Emit("clavis:unlocked")
+		}
+	}
 	/* Cross-window sync (v1.3.2): the Manager and the popup are separate
 	   webviews, each with its own snapshot. A delete made in the Manager
 	   used to keep showing up in the popup's "Recent" / "Pinned & frequent"

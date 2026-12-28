@@ -41,6 +41,14 @@ const shortcutTakenMessage = "This shortcut is used by another app. Choose a dif
 // shadowed fields key below), and the one owner-chosen exception — an item
 // marked visibility-full carries its value in state ("values never cross in
 // state, except items the owner marked full-visibility").
+//
+// The security protocol adds the LOCKED envelope shape: when the app lock
+// is on, Locked is true, LockEnabled rides along (a PIN exists), and the
+// data blocks are the zero shapes — items/groups/categories empty, the
+// settings block stripped of the PIN verifier (SettingsWithoutPinHash)
+// but otherwise intact (the lock screen needs the idle window and the
+// theme to render). An unlocked envelope answers Locked=false with the
+// full snapshot; the verifier NEVER crosses in either state.
 type StateEnvelope struct {
 	UIState         uiVaultData        `json:"data"`
 	Backups         []store.BackupInfo `json:"backups"`
@@ -55,6 +63,12 @@ type StateEnvelope struct {
 	   name; DataDir already crosses today). Never redacted. */
 	Vault  store.VaultMeta   `json:"vault"`
 	Vaults []store.VaultMeta `json:"vaults"`
+	/* The security protocol (docs/specs/security-protocol.md): the lock
+	   marker. Locked=true means the webview renders the lock screen and
+	   the data blocks above are empty; LockEnabled says a PIN exists
+	   (the lock screen and the settings UI read this pair). */
+	Locked      bool `json:"locked"`
+	LockEnabled bool `json:"lockEnabled"`
 }
 
 // uiField is the redacted state view of one custom field: the NAME only
@@ -183,12 +197,17 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 	if vaults == nil {
 		vaults = []store.VaultMeta{}
 	}
+	/* The security protocol's REDACTION BOUNDARY (the spec's own call-out
+	   under settings_redact_test.go): the PIN verifier NEVER crosses to
+	   the webview, locked or unlocked — the settings block's copy rides
+	   through the store's own stripper so the rule lives one place. */
+	redactedSettings := store.SettingsWithoutPinHash(st.Data.Settings)
 	return StateEnvelope{
 		UIState: uiVaultData{
 			SchemaVersion: st.Data.SchemaVersion,
 			AppVersion:    st.Data.AppVersion,
 			Encryption:    st.Data.Encryption,
-			Settings:      st.Data.Settings,
+			Settings:      redactedSettings,
 			Categories:    cats,
 			Items:         items,
 			Groups:        groups,
@@ -205,6 +224,34 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 	}
 }
 
+// lockedState builds the LOCKED envelope: the marker pair rides alone —
+// the data blocks are the zero shapes, the settings block is the
+// verifier-stripped copy (the idle window and theme cross so the lock
+// screen renders in the right skin), and nothing else about the vault
+// crosses. A locked app answers EVERY GetState with this shape, so the
+// webview has no data to render and no state to leak.
+func lockedState(st store.State, enabled bool) StateEnvelope {
+	return StateEnvelope{
+		UIState: uiVaultData{
+			SchemaVersion: st.Data.SchemaVersion,
+			AppVersion:    st.Data.AppVersion,
+			Encryption:    st.Data.Encryption,
+			Settings:      store.SettingsWithoutPinHash(st.Data.Settings),
+			Categories:    []store.Category{},
+			Items:         []uiItem{},
+			Groups:        []uiGroup{},
+		},
+		Backups:     []store.BackupInfo{},
+		ReadOnly:    st.ReadOnly,
+		DataDir:     st.DataDir,
+		AppVersion:  st.AppVersion,
+		Vault:       st.Vault,
+		Vaults:      []store.VaultMeta{},
+		Locked:      true,
+		LockEnabled: enabled,
+	}
+}
+
 // osTransparency is a test seam over system.TransparencyEnabled (the flag
 // is part of stateMap's cache key and must be flippable in tests).
 var osTransparency = system.TransparencyEnabled
@@ -215,6 +262,13 @@ type Service struct {
 	Store            *store.Store
 	RegisterShortcut func(combo string) error
 	SyncAutostart    func(enabled bool) error
+
+	/* The security protocol's runtime lock state (security_lock.go):
+	   the zero value is the unlocked/off shape — every pre-security
+	   test's plain &Service{Store: st} keeps passing unchanged; main
+	   wires the real boot state through SecurityBootLock after the
+	   vault opens. */
+	lock lockState
 
 	// writeClipboard is a test seam over clipboard.WriteText (nil = real).
 	writeClipboard func(text string, secret bool) bool
@@ -249,9 +303,20 @@ func (s *Service) SetClipboardSeam(f func(text string, secret bool) bool) {
 	s.writeClipboard = f
 }
 
-// GetState returns the full snapshot for the frontend.
+// GetState returns the full snapshot for the frontend — or, when the
+// security lock is engaged, the LOCKED envelope (the marker pair plus
+// empty data blocks; see lockedState). The locked case is checked
+// BEFORE the store is read for the data blocks: a locked app crosses no
+// vault content at all.
 func (s *Service) GetState() StateEnvelope {
-	return redactState(s.Store.State(), osTransparency())
+	st := s.Store.State()
+	if s.isLocked() {
+		return lockedState(st, s.lockEnabled())
+	}
+	env := redactState(st, osTransparency())
+	env.Locked = false
+	env.LockEnabled = s.lockEnabled()
+	return env
 }
 
 // ContentMatches — §71 W2 (v1.26.0, the §59 amendment) + UX Round 2 S3
@@ -394,6 +459,24 @@ func subMap(p map[string]any, key string) map[string]any {
 }
 
 func (s *Service) dispatch(action string, p map[string]any) map[string]any {
+	/* The security protocol's REFUSAL GATE (docs/specs/security-
+	   protocol.md, scope item 2): while the app lock is engaged, the
+	   value-bearing verbs are refused BEFORE the store is touched —
+	   the spec's five (getValue, getGroupDocument, copy, copyText,
+	   contentMatches), the exact surface that reveals or exfiltrates a
+	   secret. The locked state snapshot already carries no data, and
+	   the UI's lock screens never call these; a compromised or
+	   mis-rendered webview that tries anyway meets a 423 refusal with
+	   the same message every time. Everything else (settings, the
+	   lock's own verbs, metadata reads) passes: a locked app still
+	   renders its lock screen, syncs its theme, and answers the
+	   window's own housekeeping. */
+	if s.isLocked() {
+		switch action {
+		case "getValue", "getGroupDocument", "copy", "copyText", "contentMatches":
+			return Fail("Clavis is locked. Unlock it first.", 423)
+		}
+	}
 	switch action {
 	case "createItem":
 		{
@@ -1038,6 +1121,40 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			s.Store.ClearRecoveredNotice()
 			return s.done(nil)
 		}
+	/* ---- the security protocol's own verbs (docs/specs/security-
+	   protocol.md) — the ONLY writers of the lock's settings fields.
+	   They pass the locked gate above by construction: verifyPin IS the
+	   unlock, lockNow is a no-op from either side, and setPin is the
+	   Settings tab's flow (a locked app cannot change its PIN without
+	   the old one — and securitySetPin's own body checks it against the
+	   store's verifier, not the lock state). */
+	case "securityVerifyPin":
+		{
+			res := s.securityVerifyPin(p)
+			/* The unlock's success re-broadcasts like every mutation so
+			   the OTHER window's webview drops its lock screen too (the
+			   clavis:locked/unlocked event pair is the shell's; this
+			   data-changed mirror is the pull half for a window that
+			   missed the event). */
+			return res
+		}
+	case "securityLockNow":
+		{
+			return s.securityLockNow()
+		}
+	case "securitySetPin":
+		{
+			return s.securitySetPin(p)
+		}
+	case "securityIdleMinutes":
+		{
+			/* Read-only helper for the Manager's idle timer: the
+			   window needs the minutes without re-deriving the
+			   envelope (GetState while locked strips the data, but the
+			   settings block with the idle window crosses in both
+			   shapes — this verb exists for the timer's single read). */
+			return map[string]any{"ok": true, "idleMinutes": s.securityIdleMinutes()}
+		}
 	default:
 		return Fail("Unknown action: "+action, 400)
 	}
@@ -1137,7 +1254,17 @@ func fieldsPtrOf(patch map[string]any) *[]store.CustomField {
 
 // updateSettings applies the patch then the desktop side effects (hotkey
 // re-registration, autostart) with rollback on failure.
+//
+// The security protocol's rule (docs/specs/security-protocol.md): the
+// lock's settings fields NEVER ride this verb — securitySetPin is the
+// only writer, and it demands the current PIN. The three keys are
+// deleted from the patch here, so a hand-crafted updateSettings payload
+// from a compromised webview can neither disable the lock, plant its
+// own verifier, nor widen the idle window.
 func (s *Service) updateSettings(patch map[string]any) map[string]any {
+	delete(patch, "securityLockEnabled")
+	delete(patch, "securityPinHash")
+	delete(patch, "securityIdleMinutes")
 	if len(patch) == 0 {
 		return s.done(nil)
 	}

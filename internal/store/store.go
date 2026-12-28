@@ -163,6 +163,16 @@ type SettingsPatch struct {
 	// shape); otherwise clamped into range before storing.
 	SidebarWidth *int
 	ListWidth    *int
+	// The security protocol's app-lock block (docs/specs/security-
+	// protocol.md). The lock's verbs (securitySetPin in the service)
+	// own these fields — a plain updateSettings patch NEVER carries
+	// them (the service refuses the keys on that verb, so a compromised
+	// webview cannot flip the lock off or plant its own verifier
+	// without knowing the current PIN). nil = leave unchanged.
+	SecurityLockEnabled  *bool
+	SecurityPinHash      *string // pre-derived verifier ("salt$hash"); nil = unchanged, "" = clear
+	SecurityIdleMinutes  *int    // clamped 0..480; nil = unchanged
+	SecurityIdleSetClear bool    // the explicit "0" form (nil vs 0 is ambiguous without a flag)
 }
 
 // CopyResult is the payload of the copy action (§5.2).
@@ -2132,6 +2142,27 @@ func (s *Store) UpdateSettings(patch SettingsPatch) error {
 	}
 	if patch.ListWidth != nil {
 		st.ListWidth = ClampListWidth(*patch.ListWidth)
+	}
+	// The security protocol's app-lock block: written only by the lock's
+	// own verbs (the service never forwards these through updateSettings).
+	// The disabled shape (lock off) clears the verifier too — a re-enable
+	// must derive a FRESH verifier, never resurrect an old one.
+	if patch.SecurityLockEnabled != nil {
+		st.SecurityLockEnabled = *patch.SecurityLockEnabled
+		if !st.SecurityLockEnabled {
+			st.SecurityPinHash = ""
+			st.SecurityIdleMinutes = 0
+		}
+	}
+	if patch.SecurityPinHash != nil {
+		st.SecurityPinHash = *patch.SecurityPinHash
+	}
+	if patch.SecurityIdleMinutes != nil || patch.SecurityIdleSetClear {
+		v := 0
+		if patch.SecurityIdleMinutes != nil {
+			v = *patch.SecurityIdleMinutes
+		}
+		st.SecurityIdleMinutes = ClampSecurityIdleMinutes(v)
 	}
 	return s.saveLocked(kindDaily)
 }

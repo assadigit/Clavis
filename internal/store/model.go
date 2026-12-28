@@ -130,6 +130,20 @@ type Settings struct {
 	// clamps into range on load; UpdateSettings clamps on write.
 	SidebarWidth int `json:"sidebarWidth,omitempty"`
 	ListWidth    int `json:"listWidth,omitempty"`
+	// SecurityLockEnabled / SecurityPinHash / SecurityIdleMinutes are the
+	// security protocol's app-lock block (docs/specs/security-protocol.md,
+	// the model.go:107-132 additive pattern exactly): the lock's on/off,
+	// the PIN-or-password's PBKDF2-HMAC-SHA256 verifier, and the idle
+	// re-lock window (0 = never re-lock; the app still boots locked).
+	// The hash NEVER crosses to the webview — redactState drops the
+	// whole settings block's copy rule below (settings_redact_test.go's
+	// companion pins) — and omitempty keeps pre-lock vaults
+	// byte-identical: an older build simply ignores the keys (§4.2
+	// lenient loading), a locked vault on an older build opens unlocked
+	// (the lock is a THIS-version feature, never a data-format break).
+	SecurityLockEnabled bool   `json:"securityLockEnabled,omitempty"`
+	SecurityPinHash     string `json:"securityPinHash,omitempty"`
+	SecurityIdleMinutes int    `json:"securityIdleMinutes,omitempty"`
 }
 
 // The U25 column-width clamps (DIP) — the frontend mirrors these in

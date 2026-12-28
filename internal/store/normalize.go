@@ -131,6 +131,19 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 		if lv, ok := sm["listWidth"].(float64); ok {
 			settings.ListWidth = ClampListWidth(int(lv))
 		}
+		// The security protocol's app-lock block (docs/specs/security-
+		// protocol.md): the enabled flag, the verifier (a string — never
+		// validated here beyond shape, the verify path rejects malformed
+		// verifiers by answering false), and the clamped idle window. A
+		// vault written without the keys (every pre-lock vault) keeps the
+		// zero values — the lock off, byte-identical load.
+		settings.SecurityLockEnabled = normBool(sm["securityLockEnabled"], settings.SecurityLockEnabled)
+		if hv, ok := sm["securityPinHash"].(string); ok {
+			settings.SecurityPinHash = hv
+		}
+		if im, ok := sm["securityIdleMinutes"].(float64); ok {
+			settings.SecurityIdleMinutes = ClampSecurityIdleMinutes(int(im))
+		}
 		if mb, ok := sm["managerBounds"].(map[string]any); ok {
 			x, _ := mb["x"].(float64)
 			y, _ := mb["y"].(float64)
