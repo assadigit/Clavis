@@ -571,10 +571,36 @@ func cleanParts(dest string) {
 
 /* ------------------------- install scripts ------------------------- */
 
-// ScriptPath returns where the generated updater script lives for a given
-// exe (next to it, so portable installs need no temp permissions).
+/* ScriptPath returns where the generated updater script lives for a given
+ * exe (next to it, so portable installs need no temp permissions).
+ */
 func ScriptPath(exePath string) string {
 	return filepath.Join(filepath.Dir(exePath), ".clavis-update.cmd")
+}
+
+/* WaitForPIDLines builds the cmd.exe wait-for-our-PID block (the
+ * tray-stability round, the HANDOFF plan's step 7). The old shape waited
+ * on `tasklist /FI "IMAGENAME eq Clavis.exe"` — by NAME — and with two
+ * Clavis editions running (the installed app + a portable copy, the
+ * owner's exact hang) the name NEVER leaves the list, so the swap loop
+ * spun forever and the update never landed. The PID filter waits for
+ * THIS process only:
+ *
+ *	tasklist /FI "PID eq <pid>" … → a live process; keep waiting.
+ *
+ * The PID is captured at script-generation time (InstallUpdate's leg),
+ * so the loop's target is exactly the process that spawned the script.
+ * A vanished PID falls through on the first probe. The filter line is
+ * one piece with its parse line (findstr), so callers embed the whole
+ * block — see PortableScript/InstallerScript.
+ */
+func WaitForPIDLines(pid int) []string {
+	return []string{
+		`:waitforclavis`,
+		`tasklist /FI "PID eq ` + strconv.Itoa(pid) + `" 2>nul | find /I "` + strconv.Itoa(pid) + `" >nul`,
+		`if %errorlevel%==0 (timeout /t 1 /nobreak >nul & goto waitforclavis)`,
+		`exit /b 0`,
+	}
 }
 
 // PortableScript builds the hand-off script: wait for the old process to
@@ -583,8 +609,11 @@ func ScriptPath(exePath string) string {
 //	exePath — the running Clavis.exe location (becomes the new exe)
 //	newExe  — downloaded artifact parked next to it (exePath + ".new")
 //	oldExe  — where the previous version is parked (exePath + ".old")
-func PortableScript(exePath, newExe, oldExe string) string {
-	return strings.Join([]string{
+//
+// waitPID is the running process's PID (step 7: the wait targets OUR
+// process, never the image name).
+func PortableScript(exePath, newExe, oldExe string, waitPID int) string {
+	return strings.Join(append([]string{
 		"@echo off",
 		`call :waitforclavis`,
 		`if exist "` + oldExe + `" del /f /q "` + oldExe + `"`,
@@ -593,18 +622,15 @@ func PortableScript(exePath, newExe, oldExe string) string {
 		`if exist "` + exePath + `" start "" "` + exePath + `"`,
 		`del /f /q "%~f0"`,
 		`exit /b 0`,
-		`:waitforclavis`,
-		`tasklist /FI "IMAGENAME eq Clavis.exe" 2>nul | find /I "Clavis.exe" >nul`,
-		`if %errorlevel%==0 (timeout /t 1 /nobreak >nul & goto waitforclavis)`,
-		`exit /b 0`,
-	}, "\r\n")
+	}, WaitForPIDLines(waitPID)...), "\r\n")
 }
 
 // InstallerScript builds the hand-off script for the installed edition:
 // wait for the old process, run the NSIS setup silently (it also kills a
 // lingering Clavis itself), then relaunch from the install dir.
-func InstallerScript(setupPath, targetExe string) string {
-	return strings.Join([]string{
+// waitPID is the running process's PID (step 7, same as PortableScript).
+func InstallerScript(setupPath, targetExe string, waitPID int) string {
+	return strings.Join(append([]string{
 		"@echo off",
 		`call :waitforclavis`,
 		`start "" /wait "` + setupPath + `" /S`,
@@ -612,11 +638,7 @@ func InstallerScript(setupPath, targetExe string) string {
 		`del /f /q "` + setupPath + `"`,
 		`del /f /q "%~f0"`,
 		`exit /b 0`,
-		`:waitforclavis`,
-		`tasklist /FI "IMAGENAME eq Clavis.exe" 2>nul | find /I "Clavis.exe" >nul`,
-		`if %errorlevel%==0 (timeout /t 1 /nobreak >nul & goto waitforclavis)`,
-		`exit /b 0`,
-	}, "\r\n")
+	}, WaitForPIDLines(waitPID)...), "\r\n")
 }
 
 // CleanupOld removes a leftover "<exe>.old" from a previous portable

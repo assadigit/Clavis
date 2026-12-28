@@ -32,11 +32,14 @@ const probeInterval = 150 * time.Millisecond
 // is free (no other Clavis process holds it), then returns nil. A free
 // name is proven by creating the mutex ourselves and immediately closing
 // the handle — the name frees with its last handle, so application.New's
-// own acquire recreates it cleanly. The timeout bounds the wait (the
-// predecessor hung or the flag arrived by mistake); the error tells the
-// caller it waited in vain, and the caller proceeds anyway — the boot then
-// degrades to the plain second-instance behavior, exactly what the
-// hand-over exists to improve on.
+// own acquire recreates it cleanly. The timeout bounds the wait; the
+// error tells the caller it waited in vain, and since the tray-stability
+// round (the HANDOFF plan's step 5) the caller ABORTS the relay on that
+// error instead of proceeding — a proceed landed in application.New,
+// which classified the still-waiting relay as a duplicate second copy
+// and re-notified the DYING predecessor (a summon for a quitting
+// process — the notify-spam against a wedged death). An abort leaves
+// the takeover to the next plain launch, on a clean field.
 func WaitForInstanceExit(uniqueID string, timeout time.Duration) error {
 	name, err := windows.UTF16PtrFromString("wails-app-" + uniqueID + "-sim")
 	if err != nil {

@@ -47,6 +47,12 @@ const (
 	   derives the same mutex name the framework's own acquire uses —
 	   "wails-app-" + UniqueID + "-sim" (single_instance_windows.go). */
 	singleInstanceID = "f7d3a9c2-Clavis-4e1b-9a7c-6b8e2f0d5a31"
+
+	/* The tray-stability round (step 6): the boot-conflict retry cadence —
+	   ~3 s apart for ~30 s (10 tries), the window a dying predecessor's
+	   hotkey registration needs to expire. */
+	shortcutRetryEvery = 3 * time.Second
+	shortcutRetryTries = 10
 )
 
 /* v1.23.0 (the vault round): the boot-time vault state lives on the
@@ -115,14 +121,23 @@ func main() {
 	   would classify this copy as a duplicate and exit it — without the
 	   wait, the hand-over would race the dying instance's teardown and the
 	   relay would die as a second copy, resurrecting the persistence loop.
-	   A timeout degrades to today's behavior (the plain second-instance
-	   path); a flagless launch never waits at all. */
+	   The tray-stability round (the HANDOFF plan's step 5) made the
+	   timeout ABORT the relay instead of proceeding: the old "degrade to
+	   today's behavior" proceeded into application.New, which classified
+	   the still-waiting relay as a duplicate second copy and re-notified
+	   the DYING predecessor (a summon for a process that is quitting) —
+	   and a predecessor wedged mid-death (the hung Explorer case) meant
+	   the relay looped as a notify-spammer against it. An abort is the
+	   honest answer: the predecessor never exited, so nobody takes over —
+	   the next plain launch (the owner's double-click) retries the boot
+	   on a clean field. A flagless launch never waits at all. */
 	takeover := system.HasTakeoverFlag(os.Args[1:])
 	if takeover {
 		traylog.Event("takeover: relay", "uniqueID", singleInstanceID)
 		if err := system.WaitForInstanceExit(singleInstanceID, 20*time.Second); err != nil {
-			traylog.Event("takeover: relay-timeout", "error", err.Error())
-			log.Printf("takeover wait: %v", err)
+			traylog.Event("takeover: relay-abort", "error", err.Error())
+			log.Printf("takeover relay aborted: %v", err)
+			return
 		}
 	}
 
@@ -309,9 +324,35 @@ func main() {
 	}()
 
 	// Global shortcut (§3.3). A failure is surfaced to the Manager UI.
+	// The tray-stability round (the HANDOFF plan's step 6) adds the
+	// boot-conflict retry: an ERROR_HOTKEY_ALREADY_REGISTERED at boot is
+	// usually a DYING predecessor (or another app's startup race) still
+	// holding the combo — the owner's report was exactly that: the
+	// shortcut "looked dead" for the whole session while the old
+	// process's registration expired moments later, and nobody retried.
+	// The retry loop pings the hook every ~3 s for ~30 s; the FIRST
+	// success re-syncs the tray tooltip and the banner never shows. The
+	// loop is a background goroutine — a combo held forever (a real
+	// conflict with another app) gives up after the window, exactly as
+	// today, with the banner already up.
 	if err := svc.RegisterShortcut(settings.Shortcut); err != nil {
 		log.Printf("shortcut registration failed: %v", err)
 		app.Event.Emit("clavis:shortcut-conflict", shortcutTakenMessage)
+		go func() {
+			combo := settings.Shortcut
+			for try := 1; try <= shortcutRetryTries; try++ {
+				time.Sleep(shortcutRetryEvery)
+				if err := svc.tryRegisterCombo(combo); err != nil {
+					traylog.Event("shortcut: retry", "try", strconv.Itoa(try), "error", err.Error())
+					continue
+				}
+				traylog.Event("shortcut: retry-won", "try", strconv.Itoa(try))
+				svc.refreshTrayTooltip()
+				app.Event.Emit("clavis:shortcut-recovered")
+				return
+			}
+			traylog.Event("shortcut: retry-gave-up", "tries", strconv.Itoa(shortcutRetryTries))
+		}()
 	}
 
 	// Start with Windows (§3.1): on by default after the first run; the

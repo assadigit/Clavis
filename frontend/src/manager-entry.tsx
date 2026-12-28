@@ -199,10 +199,18 @@ function ManagerRoot() {
     }
   }, [state]);
 
-  /* ---- shortcut conflict notice (§3.3) ---- */
+  /* ---- shortcut conflict notice (§3.3) ----
+     Plus the tray-stability round's recovery half (step 6): a boot-time
+     conflict is usually a dying predecessor still holding the combo, and
+     Go now retries for ~30 s behind the banner — when a retry wins, this
+     listener clears the banner (the conflict resolved itself). */
   useEffect(() => {
     const off = platform.onShortcutConflict((message) => setShortcutConflict(message));
-    return off;
+    const offRecovered = platform.onShortcutRecovered(() => setShortcutConflict(null));
+    return () => {
+      off();
+      offRecovered();
+    };
   }, []);
 
   /* ---- cross-window requests from the popup (Ctrl+N / Ctrl+E) ---- */

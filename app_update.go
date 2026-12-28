@@ -238,18 +238,24 @@ func (c *Clavis) InstallUpdate() map[string]any {
 	emit("downloaded", 100)
 
 	script := updater.ScriptPath(exe)
+	/* The tray-stability round (the HANDOFF plan's step 7): the script's
+	   wait loop targets THIS process's PID — the old IMAGENAME filter hung
+	   forever when two Clavis editions ran side by side (installed +
+	   portable). The PID is captured now, while this process is the one
+	   being replaced. */
+	waitPID := os.Getpid()
 	if mode == updater.ModeInstalled {
 		target := exe // setup installs to the registry dir; relaunch it
 		if reg := system.InstallDir(); reg != "" {
 			target = filepath.Join(reg, "Clavis.exe")
 		}
-		if err := os.WriteFile(script, []byte(updater.InstallerScript(dest, target)), 0o755); err != nil {
+		if err := os.WriteFile(script, []byte(updater.InstallerScript(dest, target, waitPID)), 0o755); err != nil {
 			os.Remove(dest)
 			emit("failed", 0)
 			return service.Fail("Could not write the updater script: "+err.Error(), 500)
 		}
 	} else {
-		if err := os.WriteFile(script, []byte(updater.PortableScript(exe, exe+".new", updater.OldPath(exe))), 0o755); err != nil {
+		if err := os.WriteFile(script, []byte(updater.PortableScript(exe, exe+".new", updater.OldPath(exe), waitPID)), 0o755); err != nil {
 			os.Remove(dest)
 			emit("failed", 0)
 			return service.Fail("Could not write the updater script: "+err.Error(), 500)

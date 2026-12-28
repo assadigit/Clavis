@@ -139,6 +139,12 @@ export const platform = {
   onShortcutConflict(cb: (message: string) => void): () => void {
     return Events.On("clavis:shortcut-conflict", (e: { data: unknown }) => cb(String(e.data ?? "")));
   },
+  /* The tray-stability round (step 6): the boot-conflict retry won — the
+   * hotkey came back on its own after a dying predecessor let go. The
+   * Manager dismisses its conflict banner (the conflict is over). */
+  onShortcutRecovered(cb: () => void): () => void {
+    return Events.On("clavis:shortcut-recovered", () => cb());
+  },
   onUpdateProgress(cb: (p: { stage: string; pct: number; error?: string }) => void): () => void {
     return Events.On("clavis:update-progress", (e: { data: { stage?: string; pct?: number; error?: string } }) =>
       cb({

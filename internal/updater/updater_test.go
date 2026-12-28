@@ -232,33 +232,70 @@ func TestDownloadToFileSizeMismatch(t *testing.T) {
 }
 
 func TestPortableScript(t *testing.T) {
-	s := PortableScript(`C:\Apps\Clavis.exe`, `C:\Apps\Clavis.exe.new`, `C:\Apps\Clavis.exe.old`)
+	s := PortableScript(`C:\Apps\Clavis.exe`, `C:\Apps\Clavis.exe.new`, `C:\Apps\Clavis.exe.old`, 4242)
 	for _, want := range []string{
 		`move /y "C:\Apps\Clavis.exe" "C:\Apps\Clavis.exe.old"`,
 		`move /y "C:\Apps\Clavis.exe.new" "C:\Apps\Clavis.exe"`,
 		`start "" "C:\Apps\Clavis.exe"`,
-		"tasklist",
+		`tasklist /FI "PID eq 4242" 2>nul | find /I "4242" >nul`,
 		`del /f /q "%~f0"`,
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("script missing %q", want)
 		}
 	}
+	/* The tray-stability round (step 7): the wait must target OUR PID,
+	   never the image name — two Clavis editions running (installed +
+	   portable) made the name-based filter hang forever. */
+	if strings.Contains(s, "IMAGENAME") {
+		t.Error("the script must not wait on IMAGENAME (the two-edition hang)")
+	}
 	if !strings.Contains(s, "\r\n") {
 		t.Error("script must use CRLF line endings")
+	}
+	/* The label sits after exit /b 0 — the call :waitforclavis jumps past
+	   the swap body into the wait block, which returns into the swap. */
+	if !strings.Contains(s, "call :waitforclavis") || !strings.Contains(s, ":waitforclavis") {
+		t.Error("script missing the wait label pair")
 	}
 }
 
 func TestInstallerScript(t *testing.T) {
 	s := InstallerScript(`C:\Users\a\AppData\Local\Temp\Clavis-Setup-1.0.3.exe`,
-		`C:\Users\a\AppData\Local\Programs\Clavis\Clavis.exe`)
+		`C:\Users\a\AppData\Local\Programs\Clavis\Clavis.exe`, 777)
 	for _, want := range []string{
 		`start "" /wait "C:\Users\a\AppData\Local\Temp\Clavis-Setup-1.0.3.exe" /S`,
 		`start "" "C:\Users\a\AppData\Local\Programs\Clavis\Clavis.exe"`,
-		"tasklist",
+		`tasklist /FI "PID eq 777" 2>nul | find /I "777" >nul`,
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("script missing %q", want)
+		}
+	}
+	if strings.Contains(s, "IMAGENAME") {
+		t.Error("the script must not wait on IMAGENAME (the two-edition hang)")
+	}
+}
+
+/*
+The tray-stability round (step 7): the PID block is one reusable unit
+
+	— the two scripts embed the SAME lines, so the wait semantics can be
+	pinned once. The PID is literal (captured at script-generation time,
+	never an env var — a script that outlives its PID's process is a
+	script whose wait falls through, exactly the intended behavior).
+*/
+func TestWaitForPIDLines(t *testing.T) {
+	lines := WaitForPIDLines(1337)
+	joined := strings.Join(lines, "\n")
+	for _, want := range []string{
+		":waitforclavis",
+		`tasklist /FI "PID eq 1337" 2>nul | find /I "1337" >nul`,
+		`if %errorlevel%==0 (timeout /t 1 /nobreak >nul & goto waitforclavis)`,
+		"exit /b 0",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("wait block missing %q", want)
 		}
 	}
 }
