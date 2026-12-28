@@ -107,6 +107,20 @@ type Clavis struct {
 	traySeq     uint32
 	trayFactory func() *application.SystemTray
 	coalescer   *system.Coalescer
+
+	/* v1.53.0 (the tray-stability round, HANDOFF's 7-step plan, step 2):
+	   the quitting flag. Set at the TOP of QuitApp — before any teardown
+	   begins — and read by every rebuild/wire path (RebuildTray,
+	   WatchTrayHealth's coalesced and blind timers, the hand-over's
+	   restore). Once set, no new tray is ever created and no rebuild
+	   runs: a timer firing mid-teardown used to rebuild against a
+	   half-torn-down app (the §131/§132 machinery's nil-map panic — the
+	   auto-close report's prime suspect: a Go panic in a timer goroutine
+	   kills the whole process silently, leaving the ghost icon the
+	   owner photographed). Atomic: the flag is read on timer goroutines
+	   and the tray path, and set on the quit path — the mutexes are
+	   held for the trays themselves, not the lifecycle state. */
+	quitting atomic.Bool
 }
 
 // SetRuntime wires the Wails objects (called from main before Run).
@@ -519,12 +533,21 @@ func (c *Clavis) currentTraySeq() uint32 {
 // the icon — including a ghost. Every lifecycle step lands in the log
 // (UX Round 3 §3.11 U32) with the tray object's handle, so the owner's
 // machine can tell add/remove pairs apart after the fact.
+//
+// v1.53.0 (the tray-stability round, step 1's belt-and-braces): when
+// the app is quitting the InvokeSync is skipped — app.Quit tears the
+// main loop down, and a sync call into a dead pump would hang the quit
+// path (the destroy already ran on the QuitApp seam; this is only the
+// framework's own shutdown sweep). The NIM_DELETE guarantee stays: it
+// happened BEFORE app.Quit by QuitApp itself.
 func (c *Clavis) destroyTrayLocked(reason string) {
 	old := c.tray
 	c.tray = nil // tray-addressing paths pause for the swap
 	if old != nil {
 		traylog.Event("tray: remove", "handle", fmt.Sprintf("%p", old), "reason", reason)
-		application.InvokeSync(old.Destroy)
+		if !c.quitting.Load() {
+			application.InvokeSync(old.Destroy)
+		}
 	}
 }
 
@@ -553,7 +576,19 @@ func (c *Clavis) destroyTray(reason string) {
 // REASON into the lifecycle log ("broadcast" the coalesced broadcast
 // path, "blind-hidden-boot" §131's layer 2, "handover-restore" the
 // failed-spawn recovery).
+//
+// v1.53.0 (the tray-stability round, step 2): a quitting app never
+// rebuilds — the flag is set at the top of QuitApp, so the coalesced
+// broadcast timer, the blind hidden-boot timer and any in-flight
+// hand-over restore all stop HERE instead of touching a torn-down app
+// (the nil-map panic family: a rebuild that fires after the framework's
+// shutdown sweep nils its tray map kills the process — the auto-close
+// report).
 func (c *Clavis) RebuildTray(newTray func() *application.SystemTray, reason string) {
+	if c.quitting.Load() {
+		traylog.Event("tray: rebuild-skipped", "reason", reason, "why", "quitting")
+		return
+	}
 	c.trayMu.Lock()
 	defer c.trayMu.Unlock()
 	if c.app == nil || newTray == nil {
@@ -730,15 +765,53 @@ func (c *Clavis) syncAutostart(enabled bool) error {
 
 /* ------------------------- quit ------------------------- */
 
-// QuitApp exits Clavis (tray Quit, §3.2).
+/* QuitApp exits Clavis (tray Quit, §3.2) — and since the tray-stability
+ * round (HANDOFF's 7-step plan, steps 1+2) it is the seam that owns the
+ * icon's death. Every quit path funnels here (the tray menu's Quit, the
+ * build hand-over, the update restart), and the order is load-bearing:
+ *
+ *   1. the quitting flag FIRST — from this line on, no rebuild or wire
+ *      runs (RebuildTray and the timers check it), so the teardown below
+ *      can never race a fresh tray into existence against a dying app.
+ *   2. a synchronous, logged NIM_DELETE of the tray BEFORE app.Quit —
+ *      the quit path was the one lifecycle path that never destroyed the
+ *      tray, so a kill/quit left Explorer drawing a ghost of a process
+ *      that would never send NIM_DELETE. The destroy rides the main
+ *      thread while the pump is still alive (§132's InvokeSync rule).
+ *   3. app.Quit — the framework's shutdown sweep then runs its own tray
+ *      destroy (a no-op now) and tears the windows down.
+ *
+ * The OnShutdown backstop (main.go) covers the quits that bypass this
+ * seam (the OS close path): the flag set here is what makes the
+ * backstop's own destroy a skip, not a double NIM_DELETE.
+ */
 func (c *Clavis) QuitApp() {
+	c.quitting.Store(true)
+	clipboard.DisarmAutoClear()
+	c.saveManagerBounds()
+	c.destroyTray("quit")
 	// The 60 s clipboard auto-clear must never fire after the app is gone
 	// (internal/clipboard/autoclear.go — the mobile D19 clear dies with its
 	// process; here the window is cancelled at the quit seam instead).
-	clipboard.DisarmAutoClear()
-	c.saveManagerBounds()
 	if c.app != nil {
 		c.app.Quit()
+	}
+}
+
+/* quittingBackstop is the OnShutdown task (main.go registers it): the
+ * belt-and-braces NIM_DELETE for quits that never crossed QuitApp — the
+ * framework's own shutdown paths (a WM_QUIT from the OS close path,
+ * DisableQuitOnLastWindowClosed notwithstanding). By the time it runs
+ * the main thread is still pumping (InvokeSync works inside shutdown
+ * tasks — the framework runs them through InvokeSync itself), so the
+ * delete is real, not best-effort. If QuitApp already ran, the flag is
+ * set and the destroy is a logged no-op (the tray is already gone). */
+func (c *Clavis) quittingBackstop() {
+	if !c.quitting.Swap(true) {
+		traylog.Event("tray: remove", "reason", "onshutdown-backstop", "handle", "n/a")
+		c.destroyTray("onshutdown-backstop")
+	} else {
+		traylog.Event("tray: remove", "reason", "onshutdown-backstop", "why", "already-destroyed")
 	}
 }
 

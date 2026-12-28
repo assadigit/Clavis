@@ -266,6 +266,14 @@ func main() {
 	tray := wireTray(app, svc)
 
 	svc.SetRuntime(app, popup, manager, tray)
+	/* v1.53.0 (the tray-stability round, step 1's belt-and-braces): the
+	   OnShutdown backstop. QuitApp destroys the tray BEFORE app.Quit on
+	   every quit path; this task covers the quits that bypass QuitApp
+	   (the framework's own shutdown paths). It runs inside the
+	   framework's shutdown sweep, on the still-pumping main thread — and
+	   because the quitting flag is already set by any QuitApp-seamed
+	   quit, it can never double-destroy. */
+	app.OnShutdown(svc.quittingBackstop)
 	/* b.png (the dark-edges report): record the boot theme as the one the
 	   windows already carry (their creation colours came from the same
 	   settings) — the Dispatch watcher now flips them on any change. */
@@ -323,7 +331,16 @@ func main() {
 // never leave a half-configured icon behind. The tooltip reads the store
 // live (not the boot-time snapshot) so a rebuilt tray always advertises
 // the current shortcut.
+//
+// v1.53.0 (the tray-stability round, step 2): a quitting app wires
+// nothing — the quitting flag stops this factory too, so the teardown
+// window cannot mint a fresh tray against a dying framework (the
+// panic/auto-close family's missing half).
 func wireTray(app *application.App, svc *Clavis) *application.SystemTray {
+	if svc.quitting.Load() {
+		traylog.Event("tray: add-skipped", "why", "quitting")
+		return nil
+	}
 	seq := svc.nextTraySeq()
 	tray := app.SystemTray.New()
 	tray.SetIcon(trayIcon)
