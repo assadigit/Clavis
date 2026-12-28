@@ -12,6 +12,7 @@
 package store
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -158,8 +159,13 @@ func TestDPAPIKeyLossState(t *testing.T) {
 	}
 }
 
-// corruptWrappedBlob flips a byte inside the header's wrapped-key blob
-// and rebuilds the file with the canonical header shape.
+// corruptWrappedBlob corrupts the header's wrapped-key blob at the BYTE
+// level and rebuilds the file: decode the base64, flip a byte, re-encode
+// (always valid base64, always different bytes) — CryptUnprotectData then
+// fails on the corrupted blob, the exact failure a foreign machine's or
+// account's blob produces. A base64-CHARACTER flip would not do: it can
+// land outside the alphabet and the decode failure is the corruption
+// family, not key loss.
 func corruptWrappedBlob(t *testing.T, raw []byte) []byte {
 	t.Helper()
 	text := string(raw)
@@ -176,12 +182,13 @@ func corruptWrappedBlob(t *testing.T, raw []byte) []byte {
 	if err := json.Unmarshal([]byte(line), &h); err != nil {
 		t.Fatalf("the header line is not parseable: %v", err)
 	}
-	blob := []byte(h.Key)
-	blob[0] = blob[0] ^ 1 // flip one base64 character (still base64)
-	if string(blob) == h.Key {
-		t.Fatal("the corruption did not change the blob")
+	blob, err := base64.StdEncoding.DecodeString(h.Key)
+	if err != nil || len(blob) == 0 {
+		t.Fatalf("the wrapped key is not base64: %v", err)
 	}
-	newLine := strings.Replace(line, h.Key, string(blob), 1)
+	blob[0] ^= 0xFF
+	corrupted := base64.StdEncoding.EncodeToString(blob)
+	newLine := strings.Replace(line, h.Key, corrupted, 1)
 	out := vaultcrypto.Magic + "\n" + newLine + "\n" + body
 	return []byte(out)
 }
