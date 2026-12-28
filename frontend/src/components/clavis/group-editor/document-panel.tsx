@@ -36,11 +36,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Maximize2, Save, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Maximize2, Save, X } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { useStrings } from "@/lib/clavis/i18n";
 import type { Group } from "@/lib/clavis/types";
 import { Btn, FieldHint, Modal, TextArea } from "../ui-bits";
+import { Ix } from "../icons";
 import { DocModeToggle, type DocMode } from "../editors/doc-mode-toggle";
 import { RichTextEditor } from "../editors/rich-text-editor";
 import { htmlFromRichDoc, isRichDoc, plainToRich, richDocFromHtml, richHasFormatting, richPlainText, richToPlain, sanitizeRich } from "../editors/rich-text";
@@ -72,6 +73,12 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
   /* v1.15.0 (§57): the rich → plain formatting-loss guard. */
   const [confirmStrip, setConfirmStrip] = useState(false);
   const editRequestId = useRef(0);
+  /* The custom-fields/document round (the owner's ask): the capped
+   * preview shows the FIRST ~2 PARAGRAPHS with a Read more — never a
+   * flat 300-character guillotine mid-sentence. Expanded flips to the
+   * whole plain text (still read-only); the Full editor stays the way
+   * to edit. Reset by the caller's key remount on every group change. */
+  const [expanded, setExpanded] = useState(false);
 
   const dirty = draft !== null && baseline !== null && draft !== baseline;
 
@@ -83,6 +90,16 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
      string itself) — never the HTML, never the sentinel. */
   const plainText = draft === null ? "" : isRichDoc(draft) ? richPlainText(draft) : draft;
   const capped = [...plainText].length > 300;
+  /* The paragraph preview: split on blank lines (a rich doc's plain text
+   * carries one paragraph per line — the §57 lossless rule — so a plain
+   * split on \n\n covers both shapes); the preview keeps the first two
+   * NON-EMPTY paragraphs, or fewer when the document is short. */
+  const paragraphs = plainText
+    .split(/\n\s*\n/)
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+  const previewText = paragraphs.slice(0, 2).join("\n\n");
+  const restCount = Math.max(0, [...plainText].length - [...previewText].length);
 
   /* U29: the mount fetch — the request-id guard kills a response that
      lands after an unmount or a re-run (the group editor remounts on every
@@ -235,22 +252,35 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
             ) : null}
           </div>
           {capped || readOnly ? (
-            /* UX Round 6 (A8): the read-only capped preview — the first 300
-               plain-text characters + an ellipsis. No inline editing, no
-               toolbar, no Save/Cancel for the long doc; the Full editor
-               above carries the whole document. The heading's stats (A4)
-               still report the true full size. */
-            <p
-              className="glass-row"
-              dir="auto"
-              style={{ margin: 0, padding: "var(--space-3)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}
-            >
-              {/* The owner's round-7 ask: the first 300 characters, no more
-                  scrolling — the preview renders its natural height (the
-                  maxHeight/overflowY box died with it); the Full editor
-                  above still carries the whole document. */}
-              {[...plainText].slice(0, 300).join("")}…
-            </p>
+            /* The document round (the owner's ask): the read-only preview
+               shows the FIRST ~2 PARAGRAPHS behind a Read more — never a
+               flat 300-character cut mid-sentence. Collapsed shows the
+               two-paragraph preview + the Read more button; expanded
+               shows the whole plain text + Show less. No inline editing,
+               no toolbar, no Save/Cancel for the long doc; the Full
+               editor above stays the way to edit. The heading's stats
+               (A4) still report the true full size. */
+            <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+              <p
+                className="glass-row"
+                dir="auto"
+                style={{ margin: 0, padding: "var(--space-3)", fontSize: "var(--text-sm)", lineHeight: "var(--leading-relaxed)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}
+              >
+                {expanded ? plainText : previewText}
+              </p>
+              {(capped && !expanded && restCount > 0) || expanded ? (
+                <button
+                  type="button"
+                  className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare self-start"
+                  onClick={() => setExpanded((v) => !v)}
+                  aria-expanded={expanded}
+                  style={{ padding: "var(--space-1) var(--space-2)", fontWeight: "var(--weight-regular)" }}
+                >
+                  <Ix icon={expanded ? ChevronUp : ChevronDown} size="sm" />
+                  {expanded ? t.docPanel.showLess : t.docPanel.readMore}
+                </button>
+              ) : null}
+            </div>
           ) : (
             <>
           {mode === "plain" ? (

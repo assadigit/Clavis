@@ -540,3 +540,97 @@ func TestGroupExportsStayFieldFree(t *testing.T) {
 		t.Fatalf("copy block should carry the field line, got %q err=%v", res.Text, err)
 	}
 }
+
+/* ---- the custom-fields round (the owner's five-item list, items 1+2) ---- */
+
+// TestCreateItemFallbackNameFromFirstField pins the save-eligibility rule:
+// ONE field with content makes the item save-eligible — the first field's
+// name becomes the heading when nothing was typed, and a bare draft (no
+// name, no fields) still refuses.
+func TestCreateItemFallbackNameFromFirstField(t *testing.T) {
+	f := newFixture(t)
+	item, err := f.s.CreateItem(NewItem{Fields: []CustomField{{Name: "Telephone", Value: "555-0100", Icon: "☎️"}}})
+	if err != nil {
+		t.Fatalf("a fields-only item must save: %v", err)
+	}
+	if item.Name != "Telephone" {
+		t.Fatalf("the fallback heading = %q, want the first field's name", item.Name)
+	}
+	// The icon rides the stored field (§88 verbatim).
+	if len(item.Fields) != 1 || item.Fields[0].Icon != "☎️" {
+		t.Fatalf("the field's icon must ride the store: %+v", item.Fields)
+	}
+	// A bare draft still refuses — an empty draft is never a real item.
+	if _, err := f.s.CreateItem(NewItem{}); err == nil {
+		t.Fatal("a draft with no name AND no fields must refuse")
+	}
+	// And CreateItemInGroup carries the same rule.
+	g, err := f.s.CreateGroup(NewGroup{Name: "Quick"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.s.CreateItemInGroup(g.ID, NewItem{Fields: []CustomField{{Name: "City", Value: "Tehran"}}}); err != nil {
+		t.Fatalf("the quick-add verb must not be narrower than its sibling: %v", err)
+	}
+	got := f.s.State().Data.Items
+	if len(got) != 2 || got[1].Name != "City" {
+		t.Fatalf("the quick-added fields-only item's heading = %+v", got)
+	}
+}
+
+// TestCustomFieldIconRoundTrip pins the per-field emoji's vault round-trip:
+// the additive omitempty key keeps pre-icon vaults byte-identical, and a
+// set icon survives the save → re-open → normalize cycle.
+func TestCustomFieldIconRoundTrip(t *testing.T) {
+	f := newFixture(t)
+	if _, err := f.s.CreateItem(NewItem{
+		Name:   "Contact",
+		Fields: []CustomField{{Name: "Phone", Value: "555", Icon: "📞"}, {Name: "City", Value: "Tehran"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	data := readDataFile(t, f.dir)
+	/* Go's vault encoder writes UTF-8 raw (SetEscapeHTML(false)); the
+	 * emoji lands as its own bytes. */
+	if !strings.Contains(data, `"icon": "📞"`) {
+		t.Fatalf("the vault must carry the field icon:\n%s", data)
+	}
+	// The field WITHOUT an icon must not carry the key (omitempty keeps
+	// the vault clean and old-vault compatible).
+	if strings.Contains(data, `"name":"City","value":"Tehran","icon"`) {
+		t.Fatalf("an empty icon must stay absent:\n%s", data)
+	}
+	// Re-open (the next boot): the icon rides NormalizeVault back in.
+	f.s.Close()
+	s2, err := New(f.dir, "1.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s2.Close()
+	it := s2.State().Data.Items[0]
+	if len(it.Fields) != 2 || it.Fields[0].Icon != "📞" || it.Fields[1].Icon != "" {
+		t.Fatalf("the icon lost the round-trip: %+v", it.Fields)
+	}
+}
+
+// TestUpdateItemPatchesFieldIcons pins the update path: a patch's fields
+// replace wholesale (the §59 rule) and carry their own icons.
+func TestUpdateItemPatchesFieldIcons(t *testing.T) {
+	f := newFixture(t)
+	item, err := f.s.CreateItem(NewItem{
+		Name:   "Contact",
+		Fields: []CustomField{{Name: "Phone", Value: "555"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := "📞"
+	fields := []CustomField{{Name: "Phone", Value: "555", Icon: next}}
+	if err := f.s.UpdateItem(item.ID, ItemPatch{Fields: &fields}); err != nil {
+		t.Fatal(err)
+	}
+	it := f.s.State().Data.Items[0]
+	if it.Fields[0].Icon != "📞" {
+		t.Fatalf("the patch's field icon did not land: %+v", it.Fields)
+	}
+}

@@ -49,7 +49,7 @@ export function TrashView({ state, call, readOnly }: TrashViewProps) {
         <div className="flex-1">
           <h2 style={{ margin: 0, fontSize: "var(--text-lg)", fontWeight: "var(--weight-semibold)" }}>{t.trashView.title}</h2>
           <span className="t-muted" style={{ fontSize: "var(--text-xs)" }}>
-            {t.trashView.entryCount(entries.length)} {t.trashView.keptNote}
+            {t.trashView.entryCount(entries.length)}
           </span>
         </div>
         <Btn

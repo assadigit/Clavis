@@ -16,6 +16,11 @@ export type EntryKind = "item" | "group";
 export interface CustomField {
   name: string;
   value: string;
+  /** The custom-fields round (the owner's ask): the per-field emoji
+   *  (📞 for a phone field) — the §88 rule verbatim: absent/"" = none.
+   *  Pure decoration: it never rides copy lines or exports; only the
+   *  editor rows and the field displays read it. */
+  icon?: string;
 }
 
 /** The per-item visibility levels (v1.17.0, DECISIONS §59): "partial" =

@@ -210,7 +210,7 @@ describe("S7 — the compact custom-fields default view", () => {
         id: "fake-item-1",
         patch: expect.objectContaining({
           name: "FAKE GitHub token X",
-          fields: [{ name: "City", value: "FAKE-Tehran" }],
+          fields: [{ name: "City", value: "FAKE-Tehran", icon: "" }],
         }),
       });
     });

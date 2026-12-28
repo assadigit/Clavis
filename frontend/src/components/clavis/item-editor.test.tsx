@@ -492,7 +492,7 @@ describe("ItemEditor custom fields (v1.17.0 §59)", () => {
     expect(call).toHaveBeenCalledWith("updateItem", {
       id: "fake-item-1",
       patch: expect.objectContaining({
-        fields: [{ name: "City", value: "FAKE-Shiraz" }],
+        fields: [{ name: "City", value: "FAKE-Shiraz", icon: "" }],
         visibility: "",
       }),
     });
@@ -510,7 +510,7 @@ describe("ItemEditor custom fields (v1.17.0 §59)", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(call).toHaveBeenCalledWith("updateItem", {
       id: "fake-item-1",
-      patch: expect.objectContaining({ fields: [{ name: "PIN", value: "FAKE-1234" }] }),
+      patch: expect.objectContaining({ fields: [{ name: "PIN", value: "FAKE-1234", icon: "" }] }),
     });
 
     // Remove: the row disappears and the patch clears the list.

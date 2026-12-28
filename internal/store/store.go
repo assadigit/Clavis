@@ -965,6 +965,13 @@ func ptr[T any](v T) *T { return &v }
 func trimPtr(s string) *string { t := strings.TrimSpace(s); return &t }
 
 // CreateItem adds an item (§5.3). isSecret defaults per category (§4.2).
+//
+// The custom-fields round (the owner's ask): ONE field with content makes
+// the item save-eligible — a fields-only item (nothing typed in the main
+// heading) saves, and its FIRST field's name becomes the fallback heading
+// so every row still carries a readable identity. A bare item with no
+// name AND no fields still refuses ("give the item a name or one custom
+// field first") — an empty draft is never a real item.
 func (s *Store) CreateItem(input NewItem) (Item, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -988,10 +995,20 @@ func (s *Store) CreateItem(input NewItem) (Item, error) {
 			}
 		}
 	}
+	// cleanFields runs FIRST so the fallback name never derives from a
+	// row the cleaner would drop.
+	fields := cleanFields(input.Fields) // v1.17.0 §59
+	name := strings.TrimSpace(input.Name)
+	if name == "" {
+		if len(fields) == 0 {
+			return Item{}, errors.New("give the item a name or one custom field first")
+		}
+		name = fields[0].Name
+	}
 	now := NowISO(s.now())
 	item := Item{
 		ID:         s.newID(),
-		Name:       strings.TrimSpace(input.Name),
+		Name:       name,
 		Icon:       input.Icon,     // §88 verbatim, never trimmed
 		IconName:   input.IconName, // U21 verbatim, never trimmed
 		Key:        strings.TrimSpace(input.Key),
@@ -1001,7 +1018,7 @@ func (s *Store) CreateItem(input NewItem) (Item, error) {
 		Tags:       cleanTags(input.Tags),
 		IsSecret:   isSecret,
 		Shared:     input.Shared,
-		Fields:     cleanFields(input.Fields),             // v1.17.0 §59
+		Fields:     fields,                                // cleaned once, above
 		Visibility: NormalizeVisibility(input.Visibility), // v1.17.0 §59
 		Pinned:     input.Pinned,
 		UseCount:   0,
@@ -1019,8 +1036,10 @@ func (s *Store) CreateItem(input NewItem) (Item, error) {
 // form inside an open group). This is the only sanctioned add-an-item-to-a-
 // group path from the group view: it can never create a group as a side
 // effect, and there is no window where the item exists but is not yet a
-// member. Item semantics mirror CreateItem (name required, isSecret derives
-// from the group's category when not forced).
+// member. Item semantics mirror CreateItem (the custom-fields round's
+// save-eligibility rule included: ONE field with content saves, the first
+// field's name the fallback heading; isSecret derives from the group's
+// category when not forced).
 func (s *Store) CreateItemInGroup(groupID string, input NewItem) (Item, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -1034,9 +1053,17 @@ func (s *Store) CreateItemInGroup(groupID string, input NewItem) (Item, error) {
 	if group.IsDocumentGroup() {
 		return Item{}, errors.New("this group stores a whole document and takes no items")
 	}
+	// The custom-fields round: cleanFields FIRST, then the same
+	// name-or-one-field rule CreateItem carries (the quick-add form has
+	// no field rows today, but the verb must not be narrower than its
+	// sibling — a future form rides the same rule).
+	fields := cleanFields(input.Fields) // v1.17.0 §59
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
-		return Item{}, errors.New("give the item a name first")
+		if len(fields) == 0 {
+			return Item{}, errors.New("give the item a name first")
+		}
+		name = fields[0].Name
 	}
 	var categoryID *string
 	if input.CategoryID != nil && *input.CategoryID != "" {
@@ -1070,7 +1097,7 @@ func (s *Store) CreateItemInGroup(groupID string, input NewItem) (Item, error) {
 		Tags:       cleanTags(input.Tags),
 		IsSecret:   isSecret,
 		Shared:     input.Shared,
-		Fields:     cleanFields(input.Fields),             // v1.17.0 §59
+		Fields:     fields,                                // cleaned once, above
 		Visibility: NormalizeVisibility(input.Visibility), // v1.17.0 §59
 		Pinned:     input.Pinned,
 		UseCount:   0,
@@ -1109,7 +1136,9 @@ func cleanFields(fields []CustomField) []CustomField {
 		if name == "" && f.Value == "" {
 			continue
 		}
-		out = append(out, CustomField{Name: name, Value: f.Value})
+		// The custom-fields round: the per-field emoji rides VERBATIM
+		// (the §88 rule — never trimmed, "" stays absent).
+		out = append(out, CustomField{Name: name, Value: f.Value, Icon: f.Icon})
 	}
 	return out
 }

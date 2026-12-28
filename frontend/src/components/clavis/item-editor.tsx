@@ -45,6 +45,7 @@ import {
   StickyNote,
   Trash2,
   X,
+  Smile,
 } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
@@ -210,6 +211,10 @@ export function ItemEditor(props: ItemEditorProps) {
   /* §128 W5: the header tile's emoji picker (the rich-text editor's panel,
      reused at the entry level — pick sets the draft, None clears it). */
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  /* The custom-fields round (the owner's ask): the per-field emoji
+   *  picker — ONE row's panel at a time (the row's index; null = closed),
+   *  the entry tile picker's own one-at-a-time rule. */
+  const [fieldIconPicker, setFieldIconPicker] = useState<number | null>(null);
   /* U21: the curated icon pack's panel — one picker open at a time (the
      two triggers toggle each other, mirroring the emoji pair's behavior). */
   /* S6 (MASTER-SPEC "Credential"): the three-way visibility control is
@@ -370,7 +375,13 @@ export function ItemEditor(props: ItemEditorProps) {
   async function save(): Promise<boolean> {
     if (readOnly || saving) return false;
     const name = draft.name.trim();
-    if (name === "") {
+    /* The custom-fields round (the owner's ask): ONE custom field with
+     * content makes the item save-eligible — nothing in the main value
+     * box (or even the heading) is required. The backend derives the
+     * fallback heading from the first field's name; the same rule rides
+     * here so the toast only fires for a genuinely empty draft. */
+    const hasFieldContent = draft.fields.some((f) => f.name.trim() !== "" || f.value !== "");
+    if (name === "" && !hasFieldContent) {
       toast.error(t.editorFields.nameRequired);
       return false;
     }
@@ -386,7 +397,7 @@ export function ItemEditor(props: ItemEditorProps) {
       /* v1.17.0 §59: fully-empty rows never reach the vault (the backend
          re-cleans defensively); visibility "" = masked = the absent key. */
       fields: draft.fields
-        .map((f) => ({ name: f.name.trim(), value: f.value }))
+        .map((f) => ({ name: f.name.trim(), value: f.value, icon: f.icon ?? "" }))
         .filter((f) => f.name !== "" || f.value !== ""),
       visibility: draft.visibility === "masked" ? "" : draft.visibility,
       /* §128 W5: the picked emoji rides the create input / update patch
@@ -701,7 +712,7 @@ export function ItemEditor(props: ItemEditorProps) {
             icon={Plus}
             label={t.editorFields.addField}
             disabled={readOnly}
-            onClick={() => setDraft((d) => ({ ...d, fields: [...d.fields, { name: "", value: "" }] }))}
+            onClick={() => setDraft((d) => ({ ...d, fields: [...d.fields, { name: "", value: "", icon: "" }] }))}
           />
         </div>
         {draft.fields.length === 0 ? (
@@ -710,7 +721,26 @@ export function ItemEditor(props: ItemEditorProps) {
           </p>
         ) : (
           draft.fields.map((f, i) => (
-            <div key={i} className="flex items-center" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <div key={i} className="flex flex-col" style={{ gap: "var(--space-2)" }}>
+            <div className="flex items-center" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
+              {/* The custom-fields round (the owner's ask): the per-field
+                  emoji trigger — a telephone field can wear 📞. The §88
+                  shapes: absent/"" = the quiet Smile glyph, a pick writes
+                  the row's icon, the clear returns it to "". One panel
+                  at a time; the pick is emoji-kind only (a curated icon
+                  name has no per-field seat — the row is a text input,
+                  not a tile). */}
+              <button
+                type="button"
+                className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
+                aria-label={t.editorFields.fieldIconAria(f.name || `#${i + 1}`)}
+                title={t.editorFields.fieldIconTitle}
+                disabled={readOnly}
+                style={{ padding: "var(--space-1)", flexShrink: 0, fontSize: "var(--text-md)", lineHeight: 1, minWidth: "calc(var(--space-1) * 9)" }}
+                onClick={() => setFieldIconPicker((v) => (v === i ? null : i))}
+              >
+                {f.icon ? f.icon : <Ix icon={Smile} size="sm" />}
+              </button>
               <TextInput
                 value={f.name}
                 disabled={readOnly}
@@ -772,6 +802,34 @@ export function ItemEditor(props: ItemEditorProps) {
               >
                 <Ix icon={X} size="sm" />
               </button>
+            </div>
+              {fieldIconPicker === i ? (
+                <EntryIconPicker
+                  initialKind="emoji"
+                  onPickEmoji={(emoji) => {
+                    setDraft((d) => {
+                      const fields = [...d.fields];
+                      fields[i] = { ...fields[i], icon: emoji };
+                      return { ...d, fields };
+                    });
+                    setFieldIconPicker(null);
+                  }}
+                  onPickIcon={() => {
+                    /* The per-field glyph is the EMOJI kind only — the
+                     * emoji tab is the whole pick (a curated icon name
+                     * has no per-field seat; the row is a text input). */
+                  }}
+                  onClear={() => {
+                    setDraft((d) => {
+                      const fields = [...d.fields];
+                      fields[i] = { ...fields[i], icon: "" };
+                      return { ...d, fields };
+                    });
+                    setFieldIconPicker(null);
+                  }}
+                  onClose={() => setFieldIconPicker(null)}
+                />
+              ) : null}
             </div>
           ))
         )}

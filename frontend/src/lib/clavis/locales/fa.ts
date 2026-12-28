@@ -205,6 +205,9 @@ export const fa: Strings = {
     removeThisField: "برداشتن این فیلد",
     fieldAriaName: (i) => `نام فیلد سفارشی ${i.toLocaleString("fa-IR")}`,
     fieldAriaValue: (name) => `مقدار فیلد سفارشی ${name}`,
+    /* دور فیلدهای سفارشی: رشته‌های انتخاب رمنگانی فیلد. */
+    fieldIconAria: (name: string) => `انتخاب رمنگانی برای ${name}`,
+    fieldIconTitle: "رمنگانی فیلد",
     /* UX Round 4 S4 (U46): دکمهٔ کپیِ هر فیلد سفارشی — ضربهٔ ✓ ردیف‌ها. */
     copyFieldValueAria: (name) => `کپی مقدار ${name}`,
     copiedFieldValueAria: (name) => `مقدار ${name} کپی شد`,
@@ -365,6 +368,9 @@ export const fa: Strings = {
     copyPlainTitle: "کپی سند به‌صورت متن ساده (قالب‌بندی شامل نمی‌شود)",
     copyEntire: "کپی کل سند",
     storedVerbatim: "کل پروندهٔ چسبانده‌شده دست‌نخورده ذخیره می‌شود — هر نویسه، شکست خط و خط خالی. کپی همان بایت‌ها را برمی‌گرداند.",
+    /* دور سند: جفت «ادامهٔ مطلب / نمایش کمتر» پیش‌نمایش. */
+    readMore: "ادامهٔ مطلب",
+    showLess: "نمایش کمتر",
     fullEditor: "ویرایشگر کامل",
     openFullEditor: "باز کردن ویرایشگر کامل سند",
     contentAria: "محتوای سند — کل پرونده را اینجا بچسبانید",
@@ -993,7 +999,6 @@ export const fa: Strings = {
   trashView: {
     title: "سطل زباله",
     entryCount: (n) => `${n.toLocaleString("fa-IR")} ورودی`,
-    keptNote: "· تا ۳۰ روز نگه داشته می‌شود، سپس پاک",
     emptyTrash: "خالی‌کردن سطل زباله",
     emptyTrashTitle: "حذف همهٔ چیزهای داخل سطل زباله",
     emptyHint: "سطل زباله خالی است. آیتم‌های حذف‌شده تا ۳۰ روز اینجا می‌مانند.",

@@ -264,6 +264,9 @@ export const en = {
     removeThisField: "Remove this field",
     fieldAriaName: (i: number) => `Custom field ${i} name`,
     fieldAriaValue: (name: string) => `Custom field ${name} value`,
+    /* The custom-fields round: the per-field emoji picker's strings. */
+    fieldIconAria: (name: string) => `Choose an emoji for ${name}`,
+    fieldIconTitle: "Field emoji",
     /* UX Round 4 S4 (U46): the custom-field rows' own copy button — the
      * row-copy ✓ beat; the aria key serves the title too, and the name
      * falls back to the row number (removeField's own convention). */
@@ -432,6 +435,10 @@ export const en = {
     copyPlainTitle: "Copy the document as plain text (formatting is not included)",
     copyEntire: "Copy the entire document",
     storedVerbatim: "The whole pasted file is stored verbatim — every character, line break and blank line. Copy hands back the identical bytes.",
+    /* The document round (the owner's ask): the capped preview's
+     * Read more / Show less pair. */
+    readMore: "Read more",
+    showLess: "Show less",
     fullEditor: "Full editor",
     openFullEditor: "Open the full document editor",
     contentAria: "Document content — paste the whole file here",
@@ -1085,7 +1092,6 @@ export const en = {
   trashView: {
     title: "Trash",
     entryCount: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
-    keptNote: "· kept for 30 days, then purged",
     emptyTrash: "Empty trash",
     emptyTrashTitle: "Delete everything in the trash",
     emptyHint: "Trash is empty. Deleted items rest here for 30 days.",

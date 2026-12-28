@@ -72,9 +72,18 @@ func NormalizeVisibility(v string) string {
 // DECISIONS §59 — Phase 2.5): the postal-code case and friends. Insertion
 // order is the editor's order; duplicate names are allowed (the dotenv
 // dedupe applies at copy time, not storage time — the key philosophy).
+//
+// Icon is the custom-fields round's per-field emoji (the owner's ask: a
+// telephone number field can wear 📞): the §88 rule verbatim — stored
+// UNTRIMMED, "" stays absent (omitempty keeps pre-icon vaults
+// byte-identical, and an older build simply ignores the additive key).
+// It is pure decoration: it never rides the copy lines, the dotenv
+// export or the markdown exchange (a FIELDNAME=value line must stay
+// machine-readable); only the UI reads it.
 type CustomField struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
+	Icon  string `json:"icon,omitempty"`
 }
 
 // Encryption is the hook for a future master password (always off in v1).

@@ -76,6 +76,10 @@ type StateEnvelope struct {
 // name/key/note — so they cross unredacted; VALUES never do.
 type uiField struct {
 	Name string `json:"name"`
+	/* The custom-fields round: the per-field emoji — pure decoration
+	   metadata (the §59 class: NAMES cross, VALUES never), so it rides
+	   the state view beside the name. */
+	Icon string `json:"icon,omitempty"`
 }
 
 // uiItem is the frontend view of an item: the embedded fields pass through,
@@ -157,7 +161,7 @@ func redactState(st store.State, transparencyOn bool) StateEnvelope {
 		if len(fields) > 0 {
 			ui.Fields = make([]uiField, len(fields))
 			for fi, f := range fields {
-				ui.Fields[fi] = uiField{Name: f.Name}
+				ui.Fields[fi] = uiField{Name: f.Name, Icon: f.Icon}
 			}
 			ui.FieldsCount = len(fields)
 		}
@@ -1234,7 +1238,9 @@ func customFieldsOf(p map[string]any, key string) []store.CustomField {
 		if !ok {
 			continue
 		}
-		out = append(out, store.CustomField{Name: getStr(m, "name"), Value: getStr(m, "value")})
+		// The custom-fields round: the per-field emoji rides the same
+		// payload (the §88 verbatim rule — "" stays absent).
+		out = append(out, store.CustomField{Name: getStr(m, "name"), Value: getStr(m, "value"), Icon: getStr(m, "icon")})
 	}
 	if len(out) == 0 {
 		return nil

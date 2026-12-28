@@ -63,7 +63,8 @@ func normCustomFields(v any) []CustomField {
 		if !ok {
 			continue
 		}
-		out = append(out, CustomField{Name: normStr(m["name"]), Value: normStr(m["value"])})
+		// The custom-fields round: the per-field emoji (§88 verbatim).
+		out = append(out, CustomField{Name: normStr(m["name"]), Value: normStr(m["value"]), Icon: normStr(m["icon"])})
 	}
 	if len(out) == 0 {
 		return nil

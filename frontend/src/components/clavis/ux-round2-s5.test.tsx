@@ -463,7 +463,10 @@ describe("U21 source pins", () => {
        The embed contract itself is unchanged. */
     expect(pickerSrc).toContain("<IconPicker onPick={onPickIcon} embed initialTab={seedBrands ? 10 : undefined} />");
     const itemSrc = read("./item-editor.tsx");
-    expect(itemSrc.match(/<EntryIconPicker\n/g)?.length).toBe(2);
+    /* The custom-fields round added the per-field emoji picker — a third
+     * mount (emoji-kind only, one row at a time), the entry tile picker's
+     * own one-at-a-time rule. The inline + modal pair stays at two. */
+    expect(itemSrc.match(/<EntryIconPicker\n/g)?.length).toBe(3);
     const groupSrc = read("./group-editor.tsx");
     expect(groupSrc.match(/<EntryIconPicker\n/g)?.length).toBe(1);
     /* U23 (UX Round 3 S1): the onPick wiring routes through the discrete
