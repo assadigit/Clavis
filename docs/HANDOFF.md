@@ -1,3 +1,11 @@
+## Session 2026-12-28 (later) — the two-lane build: the tray-stability round + the security protocol
+
+**Goal (written per AGENTS §2.6):** the owner's two continuation prompts in one session — Lane 1: the 7-step tray-stability fix plan from the record below (the auto-close report folded in, the panic hypothesis first), Lane 2: the security protocol build from docs/specs/security-protocol.md (the Security tab, the app lock, the encrypted backups). Commit and push per milestone; run the full gate set; update HANDOFF/CHANGELOG/DECISIONS. Do NOT release — the owner orders releases; the version stays unstamped.
+
+**Status: in progress.**
+
+---
+
 ## Session 2026-12-28 — v1.52.0 RELEASED (the eight-reports round's five fixes fly); the auto-close report joins the taskbar lane
 
 **Goal (written per AGENTS §2.6):** the owner's order — wrap the session, release the new version, regular pushes and commits, and check what remains with continuation prompts. Plus a NEW report: the app sometimes auto-closes/crashes by itself while open and untouched.
