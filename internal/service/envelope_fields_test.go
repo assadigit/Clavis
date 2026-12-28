@@ -34,10 +34,15 @@ func mustCreateItemWithFields(t *testing.T, s *Service, name, value string, isSe
 func TestFieldsNeverCrossInState(t *testing.T) {
 	s := newTestService(t)
 	mustCreateItemWithFields(t, s, "Postal code", "4656757", false,
-		`[{"name":"City","value":"Tehran"},{"name":"PIN","value":"1234"}]`, "")
+		`[{"name":"City","value":"Tehran"},{"name":"PIN","value":"pin1234code"}]`, "")
 
 	blob := stateJSON(t, s)
-	for _, leaked := range []string{"Tehran", "1234"} {
+	/* LETTER-ANCHORED needles ("pin1234code", not bare "1234"): the state
+	   legitimately carries variable digit streams (timestamps, backup-name
+	   HHMMSS, t.TempDir()'s random suffix) and a bare-digit needle
+	   false-positives on them — the windows-latest CI flake this session
+	   reproduced locally at volume. */
+	for _, leaked := range []string{"Tehran", "pin1234code"} {
 		if strings.Contains(blob, leaked) {
 			t.Fatalf("GetState leaked a field value to the UI")
 		}

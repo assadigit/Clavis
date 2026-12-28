@@ -345,7 +345,7 @@ func stateJSON(t *testing.T, s *Service) string {
 func TestGetStateRedactsValues(t *testing.T) {
 	s := newTestService(t)
 	long := mustCreateItem(t, s, "GitHub token", "ghp_supersecretvalue", true)
-	short := mustCreateItem(t, s, "Pin", "1234", true) // < 12 units: no last4
+	short := mustCreateItem(t, s, "Pin", "pin1234code", true) // 10 units < 12: no last4
 	plain := mustCreateItem(t, s, "Greeting", "hello world", false)
 
 	_ = long
@@ -353,7 +353,13 @@ func TestGetStateRedactsValues(t *testing.T) {
 	_ = plain
 
 	blob := stateJSON(t, s)
-	for _, secret := range []string{"ghp_supersecretvalue", "hello world", "1234"} {
+	/* The short-value needle is LETTER-ANCHORED ("pin1234code", not bare
+	   "1234"): the state legitimately carries variable digit streams —
+	   timestamps, the backup file names' HHMMSS, t.TempDir()'s random
+	   suffix — and a bare-digit needle false-positives on them (the
+	   windows-latest CI flake this session reproduced locally at volume).
+	   An anchored needle can only match the value itself. */
+	for _, secret := range []string{"ghp_supersecretvalue", "hello world", "pin1234code"} {
 		if strings.Contains(blob, secret) {
 			t.Fatalf("GetState leaked value %q to the UI", secret)
 		}
