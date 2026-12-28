@@ -638,15 +638,26 @@ func (c *Clavis) RebuildTray(newTray func() *application.SystemTray, reason stri
  *      the rebuild entirely; a missing or UNKNOWN one rebuilds (the safe
  *      direction — a probe that cannot answer must never disable the
  *      heal). See internal/system/trayprobe_windows.go.
- *   3. the --hidden boot's blind 30 s rebuild stays exactly as it was
- *      (§131's layer 2): blind BY DESIGN — belt-and-suspenders that
- *      trusts no probe. */
+ *   3. the --hidden boot's blind 30 s rebuild stays — but the
+ *      tray-stability round (step 4) PROBE-GATES it: it fires only when
+ *      the probe says the tray is actually gone (Missing/Unknown). The
+ *      old blind form was itself an orphan factory — it destroyed a
+ *      HEALTHY icon (its NIM_DELETE) and minted a fresh one 30 s into
+ *      every hidden boot, exactly the churn the audit's mechanism 1
+ *      names. The gate keeps the heal for the case it exists for (the
+ *      boot race that lost the icon and NO broadcast will fix) while a
+ *      healthy icon never touches it. The probe can only false-MISS
+ *      toward the rebuild — the safe direction, never a stranded icon.
+ */
 func (c *Clavis) WatchTrayHealth(bootHidden bool, newTray func() *application.SystemTray) {
 	if c.app == nil {
 		return
 	}
 	c.trayFactory = newTray // the hand-over's restore path re-wires through it
 	c.coalescer = system.NewCoalescer(func() {
+		if c.quitting.Load() {
+			return // the quitting flag owns teardown; no broadcast rebuilds after it
+		}
 		seq := c.currentTraySeq()
 		probe := system.ProbeTrayIcon(seq)
 		traylog.Event("probe", "answer", probe.String(), "seq", strconv.FormatUint(uint64(seq), 10))
@@ -669,7 +680,25 @@ func (c *Clavis) WatchTrayHealth(bootHidden bool, newTray func() *application.Sy
 			}
 		})
 		if bootHidden {
-			time.AfterFunc(30*time.Second, func() { c.RebuildTray(c.trayFactory, "blind-hidden-boot") })
+			/* The tray-stability round (step 4): the 30 s --hidden heal
+			   is probe-gated, not blind — the old form destroyed a
+			   healthy icon on every hidden boot. The gate answers the
+			   same question the broadcast path asks, at the one moment
+			   the §131 boot race could have lost the icon with no
+			   broadcast following. */
+			time.AfterFunc(30*time.Second, func() {
+				if c.quitting.Load() {
+					return
+				}
+				seq := c.currentTraySeq()
+				probe := system.ProbeTrayIcon(seq)
+				traylog.Event("probe", "answer", probe.String(), "seq", strconv.FormatUint(uint64(seq), 10), "path", "hidden-boot")
+				if probe.ShouldRebuild() {
+					c.RebuildTray(c.trayFactory, "hidden-boot")
+				} else {
+					traylog.Event("tray: keep", "reason", "probe-present", "path", "hidden-boot")
+				}
+			})
 		}
 	})
 }

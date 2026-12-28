@@ -1,12 +1,11 @@
 /**
  * CLAVIS — the tray icon-health probe (UX Round 3 §3.11 U32,
- * "rebuild only when needed"). The broadcast path asks the platform
- * whether OUR icon is still live before rebuilding: a healthy icon
- * skips the churn (every avoidable destroy/create pair is another
- * orphan opportunity — the audit's mechanism 1), a missing one
- * rebuilds. The blind rebuild stays the --hidden boot fallback exactly
- * as today (§131's layer 2 — a belt-and-suspenders heal that must NOT
- * grow a probe: a probe that lies would re-open the hole it closes).
+ * "rebuild only when needed"; the tray-stability round's step 3 moved
+ * its primary signal to the window count — see the _windows half). The
+ * broadcast path asks the platform whether OUR tray object still lives
+ * before rebuilding: a healthy icon skips the churn (every avoidable
+ * destroy/create pair is another orphan opportunity — the audit's
+ * mechanism 1), a dead one rebuilds.
  *
  * The answer's three states carry the honesty rule: Present is the only
  * skip answer; Missing and Unknown both rebuild — Unknown is "the
