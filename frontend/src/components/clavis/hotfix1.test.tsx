@@ -218,9 +218,10 @@ describe("U59 — every copy-confirmation toast carries the 1600ms rhythm", () =
     }
     /* The security protocol added the popup's locked branch — a third
      * mount (the lock screen paints its own Toaster for the unlock
-     * error toasts), so the pin counts 3 now. */
+     * error toasts); the at-rest round (S2) added the key-loss branch —
+     * a fourth (the recovery flow's error toasts). The pin counts 4. */
     for (const s of [popupRoot, crlfProof(popupRoot)]) {
-      expect(s.match(/<Toaster position="bottom-center" duration=\{2500\} \/>/g)?.length).toBe(3);
+      expect(s.match(/<Toaster position="bottom-center" duration=\{2500\} \/>/g)?.length).toBe(4);
     }
   });
 });

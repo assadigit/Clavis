@@ -243,6 +243,16 @@ export interface ClavisState {
    *  in the fake-data harness states (never locked). */
   locked?: boolean;
   lockEnabled?: boolean;
+  /** The at-rest vault encryption round (docs/specs/at-rest-vault-
+   *  encryption.md, S2 — mirrors Go's state envelope): vaultSealed says
+   *  the live clavis-data.json sniffed as a CLAVIS-VAULT1 envelope;
+   *  vaultKeyLost is the DPAPI unwrap failure — its OWN screen (never
+   *  the corruption banner), with keyLostReason carrying the sentence.
+   *  Metadata, redaction-safe (file shape and state markers, never
+   *  secrets); absent in the fake-data harness states (never sealed). */
+  vaultSealed?: boolean;
+  vaultKeyLost?: boolean;
+  keyLostReason?: string | null;
 }
 
 export interface ImportConflict {

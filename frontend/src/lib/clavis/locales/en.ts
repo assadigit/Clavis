@@ -1020,6 +1020,40 @@ export const en = {
     securityBackupDone: (name: string) => `Encrypted backup saved: ${name}`,
     securityEncryptedImportLead: "This backup is password-protected. Type the password it was sealed with:",
     securityEncryptedImportFailed: "That password did not open the backup.",
+    /* The at-rest vault encryption round (docs/specs/at-rest-vault-
+     * encryption.md §5): the Security tab's third card — the active
+     * vault's seal state, the seal choreography, the re-export, and the
+     * deliberate unseal. The Go verbs' refusals cross verbatim (the
+     * Go-parity rule); these are the chrome. */
+    securityVaultTitle: "Vault encryption",
+    securityVaultPlaintext: "Plaintext",
+    securityVaultPlainNote: "The vault file on disk is plaintext today. Sealing encrypts it and binds it to this Windows account — Clavis keeps opening it with no new password. A password-protected recovery key file is written first, so a Windows reset, a new PC, or moving the vault folder stays survivable.",
+    securityVaultSeal: "Seal this vault",
+    securityVaultSealed: "Sealed — this Windows account",
+    securityVaultSealedNote: "The vault file on disk is encrypted and opens under this Windows account with no password. After a Windows reset, on a new PC, or when moving the vault folder, the recovery key file is the way in.",
+    securityVaultExportKey: "Export a new recovery key",
+    securityVaultUnseal: "Decrypt back to plaintext",
+    /* The seal choreography's screens: the password choice, the
+     * write-down (the once-shown generated password), and the recovery
+     * file's save through the shell's save dialog. */
+    securityVaultSealLead: "Sealing is a one-way door for this vault: the file on disk becomes encrypted and bound to this Windows account. The recovery key file is written BEFORE the door opens — without it, a Windows reset or a new PC loses the vault.",
+    securityVaultCustom: "I'll type my own password",
+    securityVaultGenerate: "Generate a strong password for me",
+    securityVaultPassword: "Recovery password",
+    securityVaultConfirm: "Repeat the password",
+    securityVaultMistmatch: "The two passwords do not match.",
+    securityVaultWritedownTitle: "Your recovery password — shown once",
+    securityVaultWritedownBody: "Copy it somewhere safe NOW. Clavis does not keep it, and without it the recovery key file cannot be opened.",
+    securityVaultWritedownCustomTitle: "The recovery key file will use your password",
+    securityVaultWritedownCustomBody: "Clavis does not keep it — if you forget it, the recovery key file cannot be opened.",
+    securityVaultSaveFile: "Save the recovery key file",
+    securityVaultSavedToast: (name: string) => `Recovery key saved: ${name}`,
+    securityVaultSealedToast: "The vault is sealed.",
+    securityVaultUnsealedToast: "The vault is plaintext again.",
+    /* The unseal confirm dialog (the deliberate downgrade). */
+    securityVaultUnsealTitle: "Decrypt the vault back to plaintext?",
+    securityVaultUnsealBody: "The vault file on disk becomes readable without Clavis. The recovery key file stays valid.",
+    securityVaultUnsealConfirm: "Yes, decrypt it",
   },
 
   /* ---- the lock screen (docs/specs/security-protocol.md) ---- */
@@ -1030,6 +1064,18 @@ export const en = {
     checking: "Checking…",
     wrong: "That PIN is wrong.",
     note: "Unlock Clavis from the Manager window or press the shortcut and type your PIN.",
+  },
+
+  /* ---- the key-loss screen (docs/specs/at-rest-vault-encryption.md §3,
+     the vaultKeyLost state's OWN screen — never the corruption banner) ---- */
+  keyLoss: {
+    lead: "This vault was sealed under a different Windows account or PC. Use your recovery key to open it.",
+    fileLabel: "Recovery key file",
+    fileButton: "Choose the recovery key file",
+    notKey: "That file is not a Clavis recovery key (CLAVIS-ENC1). Pick the file the seal step saved.",
+    passwordLabel: "Recovery password",
+    open: "Open with the recovery key",
+    checking: "Opening…",
   },
 
   /* ---- the update card ---- */

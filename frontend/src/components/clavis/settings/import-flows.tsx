@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, FileText, FolderInput, Info, Upload } from "lucide-react";
 import type { BackupPreview, CallFn, FilesPreview } from "@/lib/clavis/client";
+import { bytesToBase64, hasClavisEnc1Magic, readFileBytes } from "@/lib/clavis/binary";
 import { platform } from "@/desktop/platform";
 import type { ImportConflict } from "@/lib/clavis/types";
 import type { ClavisState } from "@/lib/clavis/types";
@@ -44,8 +45,12 @@ export function ImportFlows({
    * a .cvx file (CLAVIS-ENC1) needs its password BEFORE the existing
    * preview/merge path can run — the encrypted payload decrypts into the
    * same JSON the plaintext path speaks. The prompt is a small modal; the
-   * password crosses platform.decryptEncryptedBackup's ARGUMENTS only. */
-  const [encryptedImport, setEncryptedImport] = useState<{ content: string } | null>(null);
+   * password crosses platform.decryptEncryptedBackup's ARGUMENTS only.
+   * §202 (DECISIONS §201's discipline): the file's bytes cross as BASE64
+   * — a .cvx file is REAL BINARY under its ASCII magic, and the old
+   * f.text() read was a lossy UTF-8 decode that could break the GCM tag
+   * before Go ever saw the bytes. */
+  const [encryptedImport, setEncryptedImport] = useState<{ contentB64: string } | null>(null);
   const [encryptPassword, setEncryptPassword] = useState("");
   const [decryptBusy, setDecryptBusy] = useState(false);
   const [decryptFailed, setDecryptFailed] = useState(false);
@@ -57,16 +62,37 @@ export function ImportFlows({
     const f = e.target.files?.[0] ?? null;
     e.target.value = "";
     if (!f || readOnly) return;
-    const json = await f.text();
-    /* The encrypted branch: the CLAVIS-ENC1 magic never parses as vault
-     * JSON, so sniff it FIRST — the password prompt modal takes over, and
-     * the plaintext .json path below stays untouched. */
-    if (json.startsWith("CLAVIS-ENC1\n")) {
-      setEncryptPassword("");
-      setDecryptFailed(false);
-      setEncryptedImport({ content: json });
+    /* A .cvx file is BINARY: read the raw bytes, sniff the CLAVIS-ENC1
+     * magic ON THE BYTES, and hand the content to Go as base64 — never
+     * a text/JSON string. The plaintext .json path below stays
+     * f.text() exactly as before. */
+    if (/\.cvx$/i.test(f.name)) {
+      const bytes = await readFileBytes(f);
+      if (hasClavisEnc1Magic(bytes)) {
+        setEncryptPassword("");
+        setDecryptFailed(false);
+        setEncryptedImport({ contentB64: bytesToBase64(bytes) });
+        return;
+      }
+      /* No magic: a plaintext file wearing a .cvx name — the old text
+       * fallback (importBackupPreview decides whether it is a backup). */
+      await previewBackupJson(new TextDecoder().decode(bytes));
       return;
     }
+    const json = await f.text();
+    if (json.startsWith("CLAVIS-ENC1\n")) {
+      /* An encrypted backup wearing a .json name: re-read the RAW bytes —
+       * the text decode already mangled the ciphertext half. */
+      const bytes = await readFileBytes(f);
+      setEncryptPassword("");
+      setDecryptFailed(false);
+      setEncryptedImport({ contentB64: bytesToBase64(bytes) });
+      return;
+    }
+    await previewBackupJson(json);
+  }
+
+  async function previewBackupJson(json: string) {
     const res = await call("importBackupPreview", { json });
     if (!res.ok) return;
     const preview = res.preview as BackupPreview;
@@ -80,7 +106,7 @@ export function ImportFlows({
   async function attemptDecrypt() {
     if (!encryptedImport || decryptBusy || encryptPassword === "") return;
     setDecryptBusy(true);
-    const res = await platform.decryptEncryptedBackup(encryptedImport.content, encryptPassword);
+    const res = await platform.decryptEncryptedBackup(encryptedImport.contentB64, encryptPassword);
     setDecryptBusy(false);
     if (res.ok && res.json) {
       const json = res.json;

@@ -32,6 +32,7 @@ import type { Selection } from "./app-types";
 import { applyTheme } from "./glass";
 import { Popup } from "./popup";
 import { LockScreen } from "./lock-screen";
+import { KeyLossScreen } from "./key-loss-screen";
 import { LoadErrorPanel } from "./ui-bits";
 import { currentStrings } from "@/lib/clavis/i18n";
 import { platform } from "@/desktop/platform";
@@ -227,11 +228,27 @@ export function PopupRoot() {
   /* The security protocol's gate: a locked snapshot renders the lock
      screen (the popup variant — the compact panel) INSTEAD of the
      palette; Go refused every value-bearing verb anyway, but the gate
-     is the honest face: there is nothing to search behind it. */
+     is the honest face: there is nothing to search behind it. The
+     lock wins over the key-loss gate below it (§200: the two layers
+     never share a secret — unlock first, then recover). */
   if (state.locked) {
     return (
       <>
         <LockScreen call={call} variant="popup" />
+        <Toaster position="bottom-center" duration={2500} />
+      </>
+    );
+  }
+
+  /* The at-rest round's key-loss gate (docs/specs/at-rest-vault-
+     encryption.md §3, S2): the vaultKeyLost state's OWN screen, never
+     the corruption banner — the compact panel carries the recovery
+     flow (the recovery key file + its password → vaultRecover); the
+     fresh state lifts the gate. An empty palette would be a lie. */
+  if (state.vaultKeyLost) {
+    return (
+      <>
+        <KeyLossScreen call={call} reason={state.keyLostReason} variant="popup" />
         <Toaster position="bottom-center" duration={2500} />
       </>
     );

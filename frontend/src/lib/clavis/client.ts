@@ -59,6 +59,15 @@ export interface ApiResult {
   /** "detectSharedDuplicates": the backend scan result (v1.8.0 §48) —
    *  name-only summaries, never values. */
   clusters?: SharedDuplicateCluster[];
+  /** The at-rest vault verbs (docs/specs/at-rest-vault-encryption.md,
+   *  S2): recoveryFile carries the recovery key file's BYTES as base64
+   *  (DECISIONS §201 — binary never rides a JSON string; the shell's
+   *  save dialog writes the decoded bytes); password is vaultSeal's
+   *  ONCE-shown generated password (the generated case's only
+   *  crossing, never persisted); sealed is vaultSealCommit's answer. */
+  recoveryFile?: string;
+  password?: string;
+  sealed?: boolean;
 }
 
 /** One Go-derived content snippet (UX Round 2 S3, U18/U19): a bounded

@@ -29,6 +29,7 @@ import { Manager } from "@/components/clavis/manager";
 import { Ix } from "@/components/clavis/icons";
 import { LoadErrorPanel, useMaximized } from "@/components/clavis/ui-bits";
 import { LockScreen } from "@/components/clavis/lock-screen";
+import { KeyLossScreen } from "@/components/clavis/key-loss-screen";
 import { platform } from "@/desktop/platform";
 import { currentStrings, LocaleProvider, useStrings } from "@/lib/clavis/i18n";
 
@@ -384,6 +385,14 @@ function ManagerRoot() {
       <div className={maximized ? "clavis-desk-manager is-max" : "clavis-desk-manager"}>
         <div className="clavis-window-frame clavis-desk-frame">{body}</div>
       </div>
+      {/* The at-rest round's key-loss gate (docs/specs/at-rest-vault-
+          encryption.md §3, S2): the vaultKeyLost state renders its OWN
+          screen — never the corruption banner — and the recovery flow
+          (the recovery key file + its password → vaultRecover) rides the
+          same call() seam; the fresh state lifts the gate. Rendered
+          BEFORE the lock screen so the lock (a layer above, §200: the
+          two never share a secret) covers it while both are on. */}
+      {state?.vaultKeyLost ? <KeyLossScreen call={call} reason={state.keyLostReason} variant="manager" /> : null}
       {/* The security protocol's manager-side lock screen (docs/specs/
           security-protocol.md): the locked envelope carries no data, so
           the Manager renders the gate over whatever shell was there.

@@ -14,6 +14,7 @@ package backupcrypto
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"strings"
 	"testing"
@@ -165,4 +166,33 @@ func firstOf(m map[string]bool) string {
 		return k
 	}
 	return ""
+}
+
+func TestBase64WireRoundTrip(t *testing.T) {
+	/* The §202 wire contract (DECISIONS §201): the export→UI-import
+	 * crossing is base64 END TO END — the frontend reads the .cvx bytes
+	 * RAW (never f.text(), whose lossy UTF-8 decode mangles real
+	 * ciphertext) and DecryptEncryptedBackup decodes them right back.
+	 * Pin the pair: the sealed file survives encode→decode byte-for-
+	 * byte and the GCM tag still verifies after the crossing. */
+	plaintext := []byte(`{"schemaVersion":1,"items":[{"id":"a","name":"FAKE token","value":"ghp_fake"}]}`)
+	file, err := Encrypt(plaintext, testPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := base64.StdEncoding.EncodeToString(file)
+	back, err := base64.StdEncoding.DecodeString(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(back, file) {
+		t.Fatal("the base64 wire must carry the bytes unchanged")
+	}
+	got, err := Decrypt(back, testPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, plaintext) {
+		t.Fatal("the round-tripped file must decrypt to the exact plaintext")
+	}
 }

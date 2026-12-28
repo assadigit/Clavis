@@ -23,6 +23,7 @@ import { Ix } from "../icons";
 import { Btn, FieldLabel } from "../ui-bits";
 import { TextInput } from "../ui/inputs";
 import { useStrings } from "@/lib/clavis/i18n";
+import { VaultAtRestCard } from "./vault-at-rest";
 
 const IDLE_CHOICES = [0, 1, 5, 15, 30, 60] as const;
 
@@ -312,6 +313,9 @@ export function SecurityTab({ state, call, readOnly }: { state: ClavisState; cal
           ) : null}
         </div>
       </div>
+
+      {/* ---------------- The vault at rest (the at-rest round's third card) ---------------- */}
+      <VaultAtRestCard state={state} call={call} readOnly={readOnly} />
     </>
   );
 }

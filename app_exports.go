@@ -7,6 +7,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"errors"
 	"os"
 	"path/filepath"
@@ -136,14 +137,22 @@ func (c *Clavis) GenerateEncryptedPassword() map[string]any {
 }
 
 /* DecryptEncryptedBackup — the import half: the frontend read a .cvx
- * file, the user typed its password, and this binding answers the
- * PLAINTEXT backup JSON inside (the existing importBackupPreview /
- * importBackup verbs then run unchanged). The password crosses the same
- * argument-only seam as ExportEncrypted's. A wrong password answers
- * the one GCM error; a non-encrypted file answers its own marker so the
- * frontend can fall back to the plaintext path. */
-func (c *Clavis) DecryptEncryptedBackup(content, password string) map[string]any {
-	plain, err := backupcrypto.Decrypt([]byte(content), password)
+ * file as BINARY and hands the bytes here as BASE64 (the §202 fix of
+ * the shipped lossy f.text() read — DECISIONS §201's discipline: real
+ * ciphertext never survives a text/JSON string crossing, so the raw
+ * bytes are the only shape on this seam), the user typed its password,
+ * and this binding answers the PLAINTEXT backup JSON inside (the
+ * existing importBackupPreview / importBackup verbs then run unchanged).
+ * The password crosses the same argument-only seam as ExportEncrypted's.
+ * A wrong password answers the one GCM error; a non-encrypted file
+ * answers its own marker so the frontend can fall back to the plaintext
+ * path. */
+func (c *Clavis) DecryptEncryptedBackup(contentB64, password string) map[string]any {
+	raw, err := base64.StdEncoding.DecodeString(contentB64)
+	if err != nil || len(raw) == 0 {
+		return service.Fail("That file did not arrive as readable bytes.", 400)
+	}
+	plain, err := backupcrypto.Decrypt(raw, password)
 	if err != nil {
 		if errors.Is(err, backupcrypto.ErrNotEncrypted) {
 			return map[string]any{"ok": false, "notEncrypted": true}
@@ -151,6 +160,39 @@ func (c *Clavis) DecryptEncryptedBackup(content, password string) map[string]any
 		return service.Fail("That password did not open the backup.", 400)
 	}
 	return map[string]any{"ok": true, "json": string(plain)}
+}
+
+/* SaveVaultRecoveryFile — the at-rest seal choreography's save step
+ * (docs/specs/at-rest-vault-encryption.md §4, S2; DECISIONS §201): the
+ * frontend holds the recovery key file's bytes from vaultSeal's /
+ * vaultRecoveryKeyExport's answer and hands them here as BASE64 — binary
+ * never rides a JSON string — and this binding drives the Windows save
+ * dialog and writes the DECODED bytes to the chosen path (.cvx). The
+ * bytes cross arguments ONLY, never a log or an event; a user cancel
+ * answers its own marker so the flow stays retryable. */
+func (c *Clavis) SaveVaultRecoveryFile(contentB64 string) map[string]any {
+	raw, err := base64.StdEncoding.DecodeString(contentB64)
+	if err != nil || len(raw) == 0 {
+		return service.Fail("The recovery key did not arrive as readable bytes.", 400)
+	}
+	dlg := c.app.Dialog.SaveFile().
+		SetFilename("clavis-recovery-key.cvx").
+		AddFilter("Clavis recovery key", "*.cvx").
+		CanCreateDirectories(true)
+	if c.manager != nil && c.manager.IsVisible() {
+		dlg = dlg.AttachToWindow(c.manager)
+	}
+	path, _ := dlg.PromptForSingleSelection()
+	if path == "" {
+		return map[string]any{"ok": false, "canceled": true}
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".cvx") {
+		path += ".cvx"
+	}
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		return service.Fail("Clavis could not write the file.", 400)
+	}
+	return map[string]any{"ok": true, "savedPath": path}
 }
 
 func kindOf(what string) string {

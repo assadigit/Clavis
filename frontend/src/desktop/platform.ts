@@ -178,11 +178,25 @@ export const platform = {
       error?: string;
     };
   },
-  async decryptEncryptedBackup(content: string, password: string): Promise<{ ok: boolean; json?: string; notEncrypted?: boolean; error?: string }> {
-    return (await Call.ByName("main.Clavis.DecryptEncryptedBackup", content, password)) as {
+  async decryptEncryptedBackup(contentB64: string, password: string): Promise<{ ok: boolean; json?: string; notEncrypted?: boolean; error?: string }> {
+    return (await Call.ByName("main.Clavis.DecryptEncryptedBackup", contentB64, password)) as {
       ok: boolean;
       json?: string;
       notEncrypted?: boolean;
+      error?: string;
+    };
+  },
+  /* ---- the at-rest vault encryption (docs/specs/at-rest-vault-
+   * encryption.md §4, S2) ----
+   * The recovery key file's save through the shell's save dialog: the
+   * file's BYTES cross as base64 (DECISIONS §201 — binary never rides a
+   * JSON/string argument; the Go binding decodes and writes them to the
+   * dialog's path). The password never rides this seam at all. */
+  async saveVaultRecoveryFile(contentB64: string): Promise<{ ok: boolean; savedPath?: string; canceled?: boolean; error?: string }> {
+    return (await Call.ByName("main.Clavis.SaveVaultRecoveryFile", contentB64)) as {
+      ok: boolean;
+      savedPath?: string;
+      canceled?: boolean;
       error?: string;
     };
   },
