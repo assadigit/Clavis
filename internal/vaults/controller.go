@@ -96,8 +96,17 @@ func (c *Controller) List() (list []store.VaultMeta, active store.VaultMeta, mig
 	} else if migrated {
 		c.toastShown = true // this List is the notice's data source
 	}
-	active = c.active.ActiveVault()
+	st := c.active
 	c.mu.Unlock()
+	/* The handle's method runs OUTSIDE the mutex (§210): a panic on a
+	   broken handle must kill this one call, never hold the lock — the
+	   v1.54.x create-freeze was exactly a panic between Lock and Unlock
+	   poisoning every later verb. A nil handle (a bare boot) falls to
+	   the registry resolution below, which the bare-boot path already
+	   handles. */
+	if st != nil {
+		active = st.ActiveVault()
+	}
 
 	reg, err := ReadRegistry(root)
 	if err != nil {
@@ -219,8 +228,8 @@ func (c *Controller) Switch(id string) (StoreHandle, error) {
 func (c *Controller) switchLocked(root string, reg []Vault, id string) (StoreHandle, error) {
 	c.mu.Lock()
 	prev := c.active
-	prevMeta := prev.ActiveVault()
 	c.mu.Unlock()
+	prevMeta := prev.ActiveVault() // outside the mutex (§210): a panic on a broken handle kills this switch, never the controller
 
 	if id == prevMeta.ID {
 		return prev, nil // the no-op: already active
@@ -268,8 +277,14 @@ func (c *Controller) switchLocked(root string, reg []Vault, id string) (StoreHan
 func (c *Controller) Remove(id string) error {
 	c.mu.Lock()
 	root := c.Root
-	activeID := c.active.ActiveVault().ID
+	st := c.active
 	c.mu.Unlock()
+	/* ActiveVault outside the mutex (§210); a nil handle yields "" and
+	   the not-active refusal path below decides by the registry. */
+	activeID := ""
+	if st != nil {
+		activeID = st.ActiveVault().ID
+	}
 
 	reg, err := ReadRegistry(root)
 	if err != nil {

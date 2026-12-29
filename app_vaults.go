@@ -136,17 +136,24 @@ const (
 	vaultRefuseLast   = "At least one vault must stay in the list."
 )
 
-// SetupVaults wires the controller after main()'s boot (the store is
-// already open on the active vault's folder). Called from main() before
-// app.Run, so every verb call finds it in place.
-func (c *Clavis) SetupVaults(root string, migrated bool) {
+// SetupVaults wires the controller after main()'s boot. The store is
+// passed EXPLICITLY: main() creates the service shell EMPTY (main.go's
+// "svc := &Clavis{core: &service.Service{}}" — the §42 single-instance
+// rule) and wires the real store into c.core only AFTER this call, so
+// reading c.core.Store here booted the controller with a NIL store —
+// the v1.54.x create-freeze root cause (DECISIONS §210): ListVaults
+// panicked on it inside the controller's mutex section at every boot,
+// net/http recovered the panic (Wails' verb transport) and the mutex
+// stayed locked forever, dead-ending every vault verb. The parameter
+// makes the wiring independent of field-assignment order.
+func (c *Clavis) SetupVaults(root string, st vaults.StoreHandle, migrated bool) {
 	c.vaultCtl = &vaults.Controller{
 		Root: root,
 		Open: func(dir string) (vaults.StoreHandle, error) {
 			return store.New(dir, AppVersion)
 		},
 	}
-	c.vaultCtl.Boot(c.core.Store, migrated)
+	c.vaultCtl.Boot(st, migrated)
 }
 
 // ctl returns the controller (main() always wires it through SetupVaults

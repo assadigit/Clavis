@@ -323,3 +323,44 @@ func TestControllerCreateEmptyNameRefused(t *testing.T) {
 		t.Fatalf("blank create: %v", err)
 	}
 }
+
+/*
+The §210 pin (the v1.54.x create-freeze root cause): a broken active
+
+	handle — main()'s old wiring booted the controller with a TYPED-NIL
+	store — must never poison the controller's mutex. List may panic on a
+	typed nil (the handle is broken), but the panic happens OUTSIDE the
+	mutex section, so the lock survives and later calls still run; a TRUE
+	nil handle answers the registry-resolved list with no panic at all.
+*/
+func TestListSurvivesABrokenActiveHandle(t *testing.T) {
+	ctl, activeID := newController(t)
+
+	/* The typed nil — exactly what Boot(c.core.Store) saw in main(). */
+	ctl.Boot((*store.Store)(nil), false)
+	func() {
+		defer func() { _ = recover() }() // the broken handle's panic — never the lock's
+		_, _, _, _ = ctl.List()
+	}()
+	/* The lock must be free: Boot (defer-unlocked) dead-ends forever on
+	   a poisoned mutex — this is the freeze's signature, caught in 2 s. */
+	freed := make(chan struct{})
+	go func() { ctl.Boot(nil, false); close(freed) }()
+	select {
+	case <-freed: // the mutex survived the panic — the §210 contract
+	case <-time.After(2 * time.Second):
+		t.Fatal("the controller's mutex was poisoned by the broken-handle panic — the §210 freeze")
+	}
+
+	/* A true nil: List answers via the registry fallback, no panic. */
+	list, active, _, err := ctl.List()
+	if err != nil {
+		t.Fatalf("List after the nil Boot: %v", err)
+	}
+	if active.ID != activeID {
+		t.Fatalf("the registry fallback must resolve the active vault %q, got %q", activeID, active.ID)
+	}
+	if len(list) == 0 {
+		t.Fatal("the registry list must answer even with no active handle")
+	}
+}

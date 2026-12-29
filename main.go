@@ -199,7 +199,12 @@ func main() {
 		return
 	}
 	st.SetVaultMeta(vaultNameOf(vres), vaultListMeta(vres))
-	svc.SetupVaults(dataDir(), vres.Migrated)
+	/* The controller gets the REAL store here, through the parameter —
+	   NOT through c.core, which is still the empty shell until two lines
+	   below (the §210 root cause of the v1.54.x create-freeze: Boot read
+	   c.core.Store before the wiring and booted the controller with a nil
+	   store, poisoning its mutex at the first List). */
+	svc.SetupVaults(dataDir(), st, vres.Migrated)
 	core := &service.Service{Store: st}
 	svc.core = core
 	core.RegisterShortcut = svc.RegisterShortcut
