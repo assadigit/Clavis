@@ -1,7 +1,8 @@
-# Clavis release — tag-driven. Pushing a vX.Y.Z tag builds BOTH release
-# artifacts on a real windows-latest runner (the product platform) and
-# publishes them to the GitHub Release for that tag, with the exact names
-# the self-updater looks for (DECISIONS.md §34):
+# Clavis release — tag-driven (plus the release-branch lane, v1.54.4).
+# Pushing a vX.Y.Z tag builds BOTH release artifacts on a real
+# windows-latest runner (the product platform) and publishes them to the
+# GitHub Release for that tag, with the exact names the self-updater
+# looks for (DECISIONS.md §34):
 #   Clavis-Portable-X.Y.Z.exe   portable edition (self-update swaps it)
 #   Clavis-Setup-X.Y.Z.exe      NSIS per-user installer
 #
@@ -10,11 +11,21 @@
 # (DevTools off), NSIS with Microsoft's WebView2 bootstrapper. The one step
 # this cannot do is the human smoke test on a clean Windows machine — run
 # that once before announcing a release.
+#
+# v1.54.4 (DECISIONS §212): the release-branch lane. Pushing a branch
+# named release/vX.Y.Z flies the SAME build from the SAME guarded bytes
+# when no local git credentials exist to push an annotated tag — a tag
+# pushed from inside a workflow with GITHUB_TOKEN would not trigger this
+# workflow at all (GitHub's recursive-workflow rule), so the version
+# rides the branch name instead and the publish step creates the tag
+# itself. The tag lane stays the primary path: with live credentials,
+# push the annotated tag and nothing here changes.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+    branches: ["release/v*"]
 
 permissions:
   contents: write # create the release + upload assets
@@ -31,17 +42,35 @@ jobs:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2
 
-      - name: "Guard: tag, AppVersion, NSIS VERSION, APP_VERSION agree"
+      - name: "The flight's version (the tag lane or the release-branch lane)"
         shell: bash
         run: |
-          ver="${GITHUB_REF_NAME#v}"
+          ref="${GITHUB_REF_NAME}"
+          if [[ "$ref" == release/v* ]]; then
+            # The release-branch lane: release/vX.Y.Z carries the version.
+            ver="${ref#release/v}"
+          else
+            # The primary tag lane: vX.Y.Z.
+            ver="${ref#v}"
+          fi
+          if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::cannot read a X.Y.Z version from the ref '$ref'"
+            exit 1
+          fi
+          echo "FLIGHT_VER=$ver" >> "$GITHUB_ENV"
+          echo "FLIGHT_TAG=v$ver" >> "$GITHUB_ENV"
+
+      - name: "Guard: version places and the flight agree"
+        shell: bash
+        run: |
+          ver="$FLIGHT_VER"
           appver=$(grep -oP 'const AppVersion = "\K[^"]+' app.go)
           nsiver=$(grep -oP '!define VERSION "\K[^"]+' build/windows/installer/clavis.nsi)
           tsver=$(grep -oP 'APP_VERSION = "\K[^"]+' frontend/src/lib/clavis/types.ts)
           # winres uses the four-part Windows convention (X.Y.Z.0); compare
           # its first three components against the three-part tag version.
           winver=$(grep -oP '"product_version": "\K[^"]+' build/winres/info.json | cut -d. -f1-3)
-          echo "tag=$ver app.go=$appver nsi=$nsiver types.ts=$tsver winres=$winver"
+          echo "flight=$ver app.go=$appver nsi=$nsiver types.ts=$tsver winres=$winver"
           if [ "$ver" != "$appver" ] || [ "$ver" != "$nsiver" ] || [ "$ver" != "$tsver" ] || [ "$ver" != "$winver" ]; then
             echo "::error::version mismatch — bump all four places (DEVELOPMENT.md 'Release')"
             exit 1
@@ -63,7 +92,7 @@ jobs:
         shell: bash
         # COPY, not mv: the NSIS step below packages dist/Clavis.exe into the
         # installer; the publish globs only match the suffixed names.
-        run: cp dist/Clavis.exe "dist/Clavis-Portable-${GITHUB_REF_NAME#v}.exe"
+        run: cp dist/Clavis.exe "dist/Clavis-Portable-$FLIGHT_VER.exe"
 
       - name: "Install NSIS"
         shell: pwsh
@@ -92,9 +121,35 @@ jobs:
           if (-not $setup) { throw "makensis produced no Clavis-Setup-*.exe" }
           Copy-Item $setup.FullName "..\..\..\dist\"
 
+      # v1.54.4 (the crash-fix round, DECISIONS §212): the notes and the
+      # descriptive title (§70) ride IN the tagged tree instead of a
+      # post-publish API patch — the flight is self-contained, for every
+      # future version. Each flight REPLACES both files; their git
+      # history is the archive.
+      - name: "The flight's notes and title (from the tagged tree)"
+        shell: bash
+        run: |
+          set -e
+          title=$(tr -d '\r\n' < scripts/RELEASE_TITLE.md)
+          if [ -z "$title" ]; then
+            echo "::error::scripts/RELEASE_TITLE.md is missing or empty"
+            exit 1
+          fi
+          if [ ! -s scripts/RELEASE_NOTES.md ]; then
+            echo "::error::scripts/RELEASE_NOTES.md is missing or empty"
+            exit 1
+          fi
+          echo "RELEASE_TITLE=$title" >> "$GITHUB_ENV"
+
       - name: "Publish the release with both assets"
         uses: softprops/action-gh-release@v2
         with:
+          # tag_name is explicit for the release-branch lane, where the
+          # publish step itself CREATES the tag at this commit (the tag
+          # lane arrives here with the tag already existing — same value).
+          body_path: scripts/RELEASE_NOTES.md
+          name: ${{ env.RELEASE_TITLE }}
+          tag_name: ${{ env.FLIGHT_TAG }}
           files: |
             dist/Clavis-Portable-*.exe
             dist/Clavis-Setup-*.exe
