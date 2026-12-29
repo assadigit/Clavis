@@ -24,6 +24,13 @@
  * not be able to kill the app they diagnose. The file rolls at
  * maxBytes so a long-lived tray cannot grow it unbounded (the rolled
  * copy lands beside it as Clavis.log.old, one generation deep).
+ *
+ * The sidecar (Dump → Clavis-stacks.txt, v1.54.2) carries raw
+ * goroutine-stack photographs for a stuck vault verb — the one case
+ * where a single line cannot say what happened, because the verb is
+ * parked mid-syscall on the owner's machine and the sandbox cannot
+ * reproduce it. Same folder, same best-effort contract, same privacy
+ * by construction (stacks are function names and line numbers).
  */
 package traylog
 
@@ -42,6 +49,13 @@ const (
 	// MaxBytes rolls the log once it grows past this size (tray events
 	// are rare; 128 KB is months of them).
 	MaxBytes = 128 * 1024
+	// DumpFileName is the goroutine-stack sidecar's name — the vault-verb
+	// stuck trace writes its photographs there, beside the log.
+	DumpFileName = "Clavis-stacks.txt"
+	// MaxDumpBytes rolls the sidecar once it grows past this size (each
+	// dump is a few dozen KB; the cap keeps an ever-retried stuck verb
+	// from growing it unbounded, one generation deep like the log).
+	MaxDumpBytes = 512 * 1024
 	// timeLayout carries milliseconds — the ordering of two events a
 	// rebuild apart is the whole point of the file.
 	timeLayout = "2006-01-02T15:04:05.000Z07:00"
@@ -124,4 +138,36 @@ func Path() string {
 	mu.Lock()
 	defer mu.Unlock()
 	return path
+}
+
+// Dump appends raw diagnostic text to the sidecar beside the log: a
+// header line with the time and the label, then the text as-is. Its one
+// caller is the vault-verb stuck trace, whose text is a goroutine-stack
+// photograph — runtime.Stack prints function names, files, line numbers
+// and pointer-shaped hex, never string contents, so no vault data can
+// ride along (the same privacy contract as Event, by construction of
+// the only text it is ever handed). Best-effort like Event: returns
+// whether the write landed, never panics, never propagates.
+func Dump(label string, text string) bool {
+	mu.Lock()
+	defer mu.Unlock()
+	if path == "" || label == "" {
+		return false
+	}
+	full := filepath.Join(filepath.Dir(path), DumpFileName)
+	if fi, err := os.Stat(full); err == nil && fi.Size() > MaxDumpBytes {
+		_ = os.Remove(full + ".old")
+		if err := os.Rename(full, full+".old"); err != nil {
+			return false // keep the over-grown original over a half-rolled one
+		}
+	}
+	f, err := os.OpenFile(full, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return false // best-effort: never a crash vector
+	}
+	defer f.Close()
+	if _, err := f.WriteString(time.Now().Format(timeLayout) + "  " + label + "\n" + text + "\n"); err != nil {
+		return false
+	}
+	return true
 }

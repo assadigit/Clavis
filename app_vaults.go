@@ -23,6 +23,7 @@ package main
 
 import (
 	"errors"
+	"runtime"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -40,6 +41,15 @@ import (
 // one "stuck" event naming the last completed step (a var for the pin).
 var vaultStuckAfter = 8 * time.Second
 
+// vaultDeadlineAfter is how long the controller half of a vault verb may
+// run before the verb answers an honest refusal instead of hanging the
+// button forever (the v1.54.1 smoke test: "Creating…" never ended —
+// the v1.54.0 report's dialog never re-enabled). By then the stuck
+// trace at vaultStuckAfter has already photographed the blocked
+// goroutine; a real create or switch takes well under a second, so
+// 20 s is 2.5× the slow-note the owner already saw. A var for the pin.
+var vaultDeadlineAfter = 20 * time.Second
+
 // vaultTrace is the owner-side instrument for a vault verb that never
 // answers — the v1.54.0 smoke-test report ("Create vault blue but not
 // clickable": the dialog's busy state never cleared). The verb's OS half
@@ -47,8 +57,12 @@ var vaultStuckAfter = 8 * time.Second
 // sandbox can execute, so Clavis.log carries it: every step logs its
 // duration and error CLASS (never a message — the controller's errors
 // quote paths), and a verb that outlives vaultStuckAfter logs which step
-// it stopped after. Privacy-safe like the rest of the log: no names, no
-// ids, no paths.
+// it stopped after — and, since v1.54.1's report showed `last=` empty
+// (the hang is INSIDE the controller half, before any step), photographs
+// every goroutine's stack into the Clavis.log sidecar, so the owner's
+// next report names the exact blocked line instead of the step before
+// it. Privacy-safe like the rest of the log: no names, no ids, no
+// paths.
 type vaultTrace struct {
 	verb  string
 	start time.Time
@@ -64,7 +78,11 @@ func newVaultTrace(verb string) *vaultTrace {
 		select {
 		case <-t.done:
 		case <-time.After(vaultStuckAfter):
-			traylog.Event("vault: "+t.verb, "stuck", "true", "last", t.lastStep(), "ms", strconv.FormatInt(time.Since(t.start).Milliseconds(), 10))
+			kv := []string{"stuck", "true", "last", t.lastStep(), "ms", strconv.FormatInt(time.Since(t.start).Milliseconds(), 10)}
+			if dumpGoroutines("vault: " + t.verb) {
+				kv = append(kv, "stacks", traylog.DumpFileName)
+			}
+			traylog.Event("vault: "+t.verb, kv...)
 		}
 	}()
 	return t
@@ -154,12 +172,93 @@ func (c *Clavis) ListVaults() map[string]any {
 	}
 }
 
+// The deadline refusals — the verb that cannot finish answers honestly
+// (surfaced verbatim by vaultFail → service.FailErr) instead of leaving
+// the button busy forever. Nothing is lost: a create that half-landed
+// shows up in the next list read, and the log carries the photograph.
+var (
+	errVaultCreateTimeout = errors.New("Creating the vault took too long — nothing was lost. Try again; if it keeps failing, send the Clavis.log file (and Clavis-stacks.txt beside it).")
+	errVaultSwitchTimeout = errors.New("Switching vaults took too long — nothing changed, your items stay as they were. If it keeps failing, send the Clavis.log file (and Clavis-stacks.txt beside it).")
+)
+
+// runVaultCreate runs the controller's Create under the verb deadline.
+// The v1.54.1 report proved the controller half can park indefinitely on
+// the owner's machine (stuck with `last=` empty, twice, deterministic —
+// a place no sandbox or CI runner reproduces); a deadline turns that
+// into an honest refusal while the stuck trace photographs the blocked
+// line. The result channel is buffered, so an abandoned run finishes
+// and is dropped without leaking — its eventual completion, if any,
+// is simply not applied (the next List read shows what landed on disk).
+func (c *Clavis) runVaultCreate(name string) (vaults.StoreHandle, string, error) {
+	type res struct {
+		st  vaults.StoreHandle
+		id  string
+		err error
+	}
+	ch := make(chan res, 1)
+	go func() {
+		st, id, err := c.ctl().Create(name)
+		ch <- res{st, id, err}
+	}()
+	select {
+	case r := <-ch:
+		return r.st, r.id, r.err
+	case <-time.After(vaultDeadlineAfter):
+		return nil, "", errVaultCreateTimeout
+	}
+}
+
+// runVaultSwitch is Switch's twin of runVaultCreate, same contract.
+func (c *Clavis) runVaultSwitch(id string) (vaults.StoreHandle, error) {
+	type res struct {
+		st  vaults.StoreHandle
+		err error
+	}
+	ch := make(chan res, 1)
+	go func() {
+		st, err := c.ctl().Switch(id)
+		ch <- res{st, err}
+	}()
+	select {
+	case r := <-ch:
+		return r.st, r.err
+	case <-time.After(vaultDeadlineAfter):
+		return nil, errVaultSwitchTimeout
+	}
+}
+
+// dumpGoroutines photographs every goroutine's stack into the Clavis.log
+// sidecar — called only from the stuck branch of a vault-verb trace, so
+// the owner's next log names the exact blocked syscall instead of the
+// step it stopped after. Privacy: runtime.Stack prints function names,
+// files, line numbers and pointer-shaped hex — never string contents —
+// so no vault data can ride along. maxStackBytes only guards a
+// goroutine leak from growing the sidecar unbounded.
+const maxStackBytes = 512 * 1024
+
+func dumpGoroutines(label string) bool {
+	buf := make([]byte, 64*1024)
+	for {
+		n := runtime.Stack(buf, true)
+		if n < len(buf) {
+			buf = buf[:n]
+			break
+		}
+		if len(buf) >= maxStackBytes {
+			buf = buf[:maxStackBytes]
+			break
+		}
+		buf = make([]byte, len(buf)*2)
+	}
+	return traylog.Dump(label, string(buf))
+}
+
 // CreateVault makes a new vault and switches to it (the switch path
 // includes the settings re-apply and the data-changed broadcast).
 func (c *Clavis) CreateVault(name string) map[string]any {
 	tr := newVaultTrace("create")
 	t0 := time.Now()
-	st, id, err := c.ctl().Create(name)
+	st, id, err := c.runVaultCreate(name)
 	tr.step("controller", t0, err)
 	if err != nil {
 		tr.finish(false)
@@ -189,7 +288,7 @@ func (c *Clavis) RenameVault(id, name string) map[string]any {
 func (c *Clavis) SwitchVault(id string) map[string]any {
 	tr := newVaultTrace("switch")
 	t0 := time.Now()
-	st, err := c.ctl().Switch(id)
+	st, err := c.runVaultSwitch(id)
 	tr.step("controller", t0, err)
 	if err != nil {
 		tr.finish(false)

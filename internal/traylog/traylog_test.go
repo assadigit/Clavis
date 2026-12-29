@@ -1,8 +1,10 @@
 /**
  * CLAVIS — the tray-lifecycle log's pins: the line shape (time + event +
- * key=value pairs, one event per line), the roll at MaxBytes, and the
- * best-effort contract (no Init → no-op; concurrent events never
- * interleave). Platform-neutral: the logger is pure file work.
+ * key=value pairs, one event per line), the roll at MaxBytes, the
+ * goroutine-stack sidecar (Dump → Clavis-stacks.txt: header + raw text,
+ * append, roll at MaxDumpBytes), and the best-effort contract (no Init
+ * → no-op; concurrent events never interleave). Platform-neutral: the
+ * logger is pure file work.
  */
 package traylog
 
@@ -114,6 +116,68 @@ func TestEventWithoutInitIsANoop(t *testing.T) {
 	Event("tray: add") // must not panic or write anywhere
 	if Path() != "" {
 		t.Errorf("Path after Init(\"\") = %q, want \"\"", Path())
+	}
+	if Dump("vault: pin", "goroutine 1 [chan receive]:") {
+		t.Error("Dump without Init must report that it did not write")
+	}
+}
+
+func TestDumpWritesTheSidecar(t *testing.T) {
+	dir := t.TempDir()
+	if err := Init(dir); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	if !Dump("vault: create", "goroutine 42 [syscall]:\n\tos.(*File).write()") {
+		t.Fatal("Dump must report the write")
+	}
+	if !Dump("vault: switch", "goroutine 7 [runnable]:") {
+		t.Fatal("the second Dump must land too (append, not replace)")
+	}
+	b, err := os.ReadFile(filepath.Join(dir, DumpFileName))
+	if err != nil {
+		t.Fatalf("reading the sidecar: %v", err)
+	}
+	s := string(b)
+	// A header line per dump: the time + the label, then the raw text.
+	if got := strings.Count(s, "goroutine "); got != 2 {
+		t.Fatalf("both dumps' text must be there, got %d goroutine markers:\n%s", got, s)
+	}
+	for _, want := range []string{"vault: create", "vault: switch", "goroutine 42 [syscall]"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("the sidecar is missing %q:\n%s", want, s)
+		}
+	}
+	// Every header line is timestamped like an event line.
+	for _, ln := range strings.Split(s, "\n") {
+		if strings.HasPrefix(ln, "20") {
+			if _, err := time.Parse(timeLayout, strings.SplitN(ln, "  ", 2)[0]); err != nil {
+				t.Errorf("a sidecar header does not start with a parsable time: %q", ln)
+			}
+		}
+	}
+}
+
+func TestDumpRollsAtMaxDumpBytes(t *testing.T) {
+	dir := t.TempDir()
+	full := filepath.Join(dir, DumpFileName)
+	if err := os.WriteFile(full, make([]byte, MaxDumpBytes+1), 0o644); err != nil {
+		t.Fatalf("seeding an over-grown sidecar: %v", err)
+	}
+	if err := Init(dir); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	if !Dump("vault: create", "goroutine 1 [running]:") {
+		t.Fatal("Dump must report the write")
+	}
+	if _, err := os.Stat(full + ".old"); err != nil {
+		t.Fatalf("the rolled copy must exist: %v", err)
+	}
+	b, err := os.ReadFile(full)
+	if err != nil {
+		t.Fatalf("reading the fresh sidecar: %v", err)
+	}
+	if !strings.Contains(string(b), "goroutine 1 [running]") {
+		t.Error("the fresh sidecar must carry the new dump")
 	}
 }
 
