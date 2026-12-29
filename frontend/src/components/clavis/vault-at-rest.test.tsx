@@ -266,7 +266,7 @@ describe("the unseal confirm dialog", () => {
     const user = userEvent.setup();
     await openSecurityTab(user);
     await user.click(screen.getByRole("button", { name: /decrypt back to plaintext/i }));
-    expect(screen.getByText("The vault file on disk becomes readable without Clavis. The recovery key file stays valid.")).toBeTruthy();
+    expect(screen.getByText("The vault file on disk becomes readable without Clavis. Keep the recovery key file — if you seal this vault again, a fresh recovery key is written and becomes the one that matters.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /yes, decrypt it/i }));
     expect(calls.map((c) => c.action)).toContain("vaultUnseal");
   });

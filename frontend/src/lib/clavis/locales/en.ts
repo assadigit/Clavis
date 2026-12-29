@@ -1052,7 +1052,7 @@ export const en = {
     securityVaultUnsealedToast: "The vault is plaintext again.",
     /* The unseal confirm dialog (the deliberate downgrade). */
     securityVaultUnsealTitle: "Decrypt the vault back to plaintext?",
-    securityVaultUnsealBody: "The vault file on disk becomes readable without Clavis. The recovery key file stays valid.",
+    securityVaultUnsealBody: "The vault file on disk becomes readable without Clavis. Keep the recovery key file — if you seal this vault again, a fresh recovery key is written and becomes the one that matters.",
     securityVaultUnsealConfirm: "Yes, decrypt it",
   },
 

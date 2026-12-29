@@ -188,9 +188,7 @@ Anything odd, screenshots welcome:
   password alone opens nothing either.
 - **A re-seal writes a NEW recovery key.** Seal → unseal → seal again makes
   a fresh envelope key and a fresh recovery file; the previous recovery
-  file no longer opens the vault. Always keep the newest. (Note: the unseal
-  dialog's sentence "The recovery key file stays valid" is broader than
-  this reality — a copy-precision question is flagged for you in the
-  session report.)
+  file no longer opens the vault. Always keep the newest — the unseal
+  dialog's copy says exactly this.
 - The phone repo was not touched by this round; the phone keeps reading
   plaintext backups exactly as before.

@@ -957,7 +957,7 @@ export const fa: Strings = {
     securityVaultUnsealedToast: "مخزن دوباره خام شد.",
     /* گفت‌وگوی تأیید رمزگشایی (بازگشت ارادی به خام). */
     securityVaultUnsealTitle: "مخزن رمزگشایی و به متن خام بازگردد؟",
-    securityVaultUnsealBody: "پروندهٔ مخزن روی دیسک بدون Clavis خوانا می‌شود. پروندهٔ کلید بازیابی معتبر می‌ماند.",
+    securityVaultUnsealBody: "پروندهٔ مخزن روی دیسک بدون Clavis خوانا می‌شود. پروندهٔ کلید بازیابی را نگه دارید — اگر این مخزن را دوباره مهر کنید، کلید بازیابی تازه‌ای نوشته می‌شود و همان است که اهمیت دارد.",
     securityVaultUnsealConfirm: "بله، رمزگشایی کن",
   },
 
