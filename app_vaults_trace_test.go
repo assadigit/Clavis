@@ -32,11 +32,16 @@ func TestVaultTraceLogsStepsStuckAndDone(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = traylog.Init("") }) // logging off again for the rest of the suite
 	saved := vaultStuckAfter
-	vaultStuckAfter = 40 * time.Millisecond
 	t.Cleanup(func() { vaultStuckAfter = saved })
 
-	/* A finished verb: step + done, and NO stuck event even after the
-	   window would have fired. */
+	/* A finished verb: step + done, and NO stuck event. Its window is
+	   generous (2 s) so the section tests the CONTRACT — a verb that
+	   finishes inside its window logs no stuck — without racing a
+	   loaded runner (a shared 40 ms window flaked on CI: the finish
+	   landed at 55 ms, the watchdog fired honestly at 40 ms, and this
+	   section contributed a stuck line the counts below did not
+	   expect). */
+	vaultStuckAfter = 2 * time.Second
 	done := newVaultTrace("pin")
 	done.step("controller", time.Now(), errors.New("mkdir C:\\Users\\someone\\…: denied"))
 	if vaultErrorClass(errors.New("x")) != "other" {
@@ -52,7 +57,9 @@ func TestVaultTraceLogsStepsStuckAndDone(t *testing.T) {
 	done.finish(false) // the second finish is a no-op (one done event)
 
 	/* A stuck verb: steps logged, no done, and ONE stuck event naming the
-	   last completed step. */
+	   last completed step. The window shrinks to 40 ms ONLY for this
+	   section — the verb below is deliberately never finished. */
+	vaultStuckAfter = 40 * time.Millisecond
 	stuck := newVaultTrace("pin")
 	stuck.step("controller", time.Now(), nil)
 	stuck.step("shortcut", time.Now(), nil)
