@@ -33,9 +33,9 @@ import (
 // process-lifetime dup of the file — exactly right in production (the
 // fd must still be valid when a crash happens later), but on Windows an
 // open fd blocks RemoveAll, so the tests release it (an override with
-// nil closes the previous fd — SetCrashOutput's own contract). t.Cleanup
-// runs LIFO, so this fires BEFORE the TempDir removal t.TempDir
-// registered earlier.
+// nil closes the previous fd — SetCrashOutput's own contract). Cleanups
+// run LIFO, so this must be registered AFTER the t.TempDir() call — the
+// release then fires BEFORE the TempDir removal.
 func releaseCrashFD(t *testing.T) {
 	t.Helper()
 	t.Cleanup(func() { _ = debug.SetCrashOutput(nil, debug.CrashOptions{}) })
@@ -52,8 +52,8 @@ func crashLogPath(t *testing.T) string {
 }
 
 func TestSetupCreatesHeaderAndCapsAtBoot(t *testing.T) {
-	releaseCrashFD(t)
 	dir := t.TempDir()
+	releaseCrashFD(t) // registered AFTER the dir exists → fires BEFORE its removal (LIFO)
 	// An over-grown crash log rolls to .old at boot; the fresh one starts
 	// with this run's session header.
 	fat := filepath.Join(dir, FileName)
@@ -77,8 +77,9 @@ func TestSetupCreatesHeaderAndCapsAtBoot(t *testing.T) {
 }
 
 func TestWritePanicAppendsTimeAndStack(t *testing.T) {
-	releaseCrashFD(t)
-	if err := Setup(t.TempDir(), "9.9.9-test"); err != nil {
+	dir := t.TempDir()
+	releaseCrashFD(t) // registered AFTER the dir exists → fires BEFORE its removal (LIFO)
+	if err := Setup(dir, "9.9.9-test"); err != nil {
 		t.Fatalf("Setup: %v", err)
 	}
 	stack := "clavis/internal/crashlog.(*clavis).Copy\n\tat internal/crashlog/crashlog.go:1:2"
@@ -129,8 +130,8 @@ func TestPreviousRunUnclean(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
-			releaseCrashFD(t)
 			dir := t.TempDir()
+			releaseCrashFD(t) // registered AFTER the dir exists → fires BEFORE its removal (LIFO)
 			if tc.log != "" {
 				if err := os.WriteFile(filepath.Join(dir, "Clavis.log"), []byte(tc.log), 0o644); err != nil {
 					t.Fatal(err)
