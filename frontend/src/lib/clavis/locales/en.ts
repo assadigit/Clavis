@@ -1176,6 +1176,12 @@ export const en = {
     createName: "Vault name",
     createPlaceholder: "e.g. Notes",
     createButton: "Create vault",
+    createBusy: "Creating…",
+    /* The v1.54.0 smoke-test report ("Create vault not clickable"): a verb
+       that never answers must never trap the dialog silently — this note
+       appears after the wait; the × and Esc keep working. */
+    createSlow:
+      "Clavis is taking longer than usual. The vault may still be created — check the vault list; you can close this box with the × and try again.",
     renameTitle: "Rename vault",
     renameButton: "Rename",
     remove: "Remove from list",

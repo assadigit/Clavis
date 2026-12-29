@@ -270,6 +270,11 @@ export function VaultSwitcher({ active, vaults, onSwitch, onCreate, onManage, re
   );
 }
 
+/** How long the create dialog waits for the verb before it says so. The
+ *  controller's own lock retry caps at 5 s; a real create answers in well
+ *  under a second — anything past this is "taking longer than usual". */
+export const CREATE_SLOW_MS = 8000;
+
 /** The create dialog (the create-category modal pattern). The submit
  *  handler is injected by the sidebar wiring (it owns the verb call and
  *  the toast); this component owns the input, its validation and the
@@ -288,20 +293,42 @@ export function VaultCreateDialog({
   const t = useStrings();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     if (open) {
       setName("");
       setBusy(false);
+      setSlow(false);
     }
   }, [open]);
 
+  /* The v1.54.0 smoke-test report ("Create vault blue but not clickable"):
+     `busy` disables the button from the first Enter/click until the verb
+     answers, and the Wails bridge has no timeout — a verb that never
+     answers left the dialog trapped with no message (a rejected onCreate
+     stuck `busy` for good: there was no finally). Now: the busy state says
+     so ("Creating…"), the note appears after CREATE_SLOW_MS, the × and Esc
+     stay live, and `busy` always resets. The honest wording — the vault
+     MAY have been created (the controller writes before the OS half). */
   async function submit() {
     const trimmed = name.trim();
     if (trimmed === "" || busy) return;
     setBusy(true);
-    const ok = onCreate ? await onCreate(trimmed) : true;
-    setBusy(false);
+    setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), CREATE_SLOW_MS);
+    let ok = false;
+    try {
+      ok = onCreate ? await onCreate(trimmed) : true;
+    } catch {
+      /* The verb seam rejects (the wiring toasts its own refusals; a
+         rejection is a bug elsewhere) — the dialog stays open and usable,
+         `busy` resets, never a trap. */
+      ok = false;
+    } finally {
+      clearTimeout(slowTimer);
+      setBusy(false);
+    }
     if (ok) onClose();
   }
 
@@ -316,7 +343,8 @@ export function VaultCreateDialog({
           <Btn variant="ghost" label={t.common.cancel} onClick={onClose} disabled={busy} />
           <Btn
             variant="primary"
-            label={t.vault.createButton}
+            label={busy ? t.vault.createBusy : t.vault.createButton}
+            ariaLabel={busy ? t.vault.createBusy : undefined}
             onClick={() => void submit()}
             disabled={busy || name.trim() === ""}
           />
@@ -342,6 +370,16 @@ export function VaultCreateDialog({
           }}
         />
       </label>
+      {slow ? (
+        <p
+          role="status"
+          className="t-muted"
+          style={{ margin: "0 0 var(--space-2)", fontSize: "var(--text-xs)" }}
+          data-testid="vault-create-slow"
+        >
+          {t.vault.createSlow}
+        </p>
+      ) : null}
     </Modal>
   );
 }

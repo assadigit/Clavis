@@ -8,9 +8,9 @@
  * switcher still switches); axe on every surface.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { VaultSwitcher, VaultCreateDialog } from "./vault-switcher";
+import { VaultSwitcher, VaultCreateDialog, CREATE_SLOW_MS } from "./vault-switcher";
 import { expectNoViolations } from "@/test/a11y";
 import type { VaultMeta } from "@/lib/clavis/types";
 
@@ -233,6 +233,64 @@ describe("VaultCreateDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create vault" }));
     expect(onCreate).toHaveBeenCalledWith("X");
     // Still open — the dialog did not close on failure.
+    expect(screen.getByLabelText("Vault name")).toBeTruthy();
+  });
+
+  it("a verb that never answers never traps silently: the button says 'Creating…', the slow note appears after the wait, the × stays live", async () => {
+    /* The house fake-timer idiom (popup.test.tsx): fake clocks that still
+       tick with real time, so React's scheduler and user-event keep working. */
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let resolve!: (ok: boolean) => void;
+      const onCreate = vi.fn(() => new Promise<boolean>((r) => (resolve = r)));
+      const onClose = vi.fn();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const view = render(<VaultCreateDialog open onClose={onClose} onCreate={onCreate} />);
+      await user.type(screen.getByLabelText("Vault name"), "Seal test");
+      await user.click(screen.getByRole("button", { name: "Create vault" }));
+      expect(onCreate).toHaveBeenCalledWith("Seal test");
+      /* The busy read: the label says so, the button is disabled, no note yet. */
+      expect((screen.getByRole("button", { name: "Creating…" }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.queryByTestId("vault-create-slow")).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(CREATE_SLOW_MS);
+      });
+      expect(screen.getByTestId("vault-create-slow").textContent).toMatch(/^Clavis is taking longer than usual\./);
+      /* The × (and Esc) stay live while the verb is pending. */
+      await user.click(screen.getByRole("button", { name: "Close dialog" }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      /* The late answer lands harmlessly: busy resets and the label returns
+         (the parent's onClose is idempotent). The note belongs to the open
+         dialog — reopening clears it with the name (the open effect). */
+      resolve(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect((screen.getByRole("button", { name: "Create vault" }) as HTMLButtonElement).disabled).toBe(false);
+      expect(onCreate).toHaveBeenCalledTimes(1);
+      view.rerender(<VaultCreateDialog open={false} onClose={onClose} onCreate={onCreate} />);
+      view.rerender(<VaultCreateDialog open onClose={onClose} onCreate={onCreate} />);
+      expect(screen.queryByTestId("vault-create-slow")).toBeNull();
+      expect((screen.getByLabelText("Vault name") as HTMLInputElement).value).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a refused create re-enables the button (ok=false) and a rejected one resets busy too — never a trap", async () => {
+    const user = userEvent.setup();
+    const refused = vi.fn().mockResolvedValue(false);
+    const r1 = render(<VaultCreateDialog open onClose={() => undefined} onCreate={refused} />);
+    await user.type(screen.getByLabelText("Vault name"), "A");
+    await user.click(screen.getByRole("button", { name: "Create vault" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Create vault" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(refused).toHaveBeenCalledWith("A");
+    r1.unmount();
+    const rejected = vi.fn().mockRejectedValue(new Error("bridge"));
+    render(<VaultCreateDialog open onClose={() => undefined} onCreate={rejected} />);
+    await user.type(screen.getByLabelText("Vault name"), "B");
+    await user.click(screen.getByRole("button", { name: "Create vault" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Create vault" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByLabelText("Vault name")).toBeTruthy();
   });
 
