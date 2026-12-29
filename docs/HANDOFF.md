@@ -1,3 +1,20 @@
+## Session 2026-12-30 (cont. 7) — CLOSE: the smoke test PASSES on v1.54.3 — the at-rest round is owner-verified
+
+**Goal (written per AGENTS §2.6):** the owner's v1.54.3 report and the session's wrap-up order — record the pass, close the round, leave the repo fully pushed/released.
+
+**The owner's report, verbatim in substance:** "1. new vault worked. 2. seal worked. 3. Password worked for inactivity. I think we're good to go now. there are some polishes needed but nothing urgent right now." — the three essentials on the real Windows desktop: **the create** (the §210 fix confirmed live: the vault verbs work for the first time since v1.23.0), **the seal** (the at-rest encryption choreography completed on the test vault), and **the inactivity lock**. Not reported (recorded honestly, not claimed): the checklist's deeper optional steps — the second-account key-loss simulation, the `.cvx` export→import round-trip, the phone round-trip — the owner called the round good to go on the essentials; the checklist stays in the repo for any future run.
+
+**Status: DONE — the at-rest vault encryption round (DECISIONS §200–§204, flown as v1.54.0) is closed as owner-verified, and the v1.54.x freeze saga is closed with its root cause fixed and live-confirmed (§209→§210: instrument → photograph → fix).** The v1.54.3 line: main 8f24666 (clean, == origin), the tag v1.54.3, releases/latest → v1.54.3 (both assets byte-verified at the flight), CI green on every pushed commit including the docs.
+
+**Open, not urgent (the owner's "polishes" — none blocks anything):**
+1. The §207 A/B: the disabled PRIMARY button still reads blue at 0.7 opacity — A (recommended) gives the disabled primary a visibly inactive surface.
+2. The older-build fine-print follow-up from §206: one line in the smoke-test checklist and one in the at-rest spec's older-build section ("an older build (≤1.53.0) cannot refuse a sealed vault — open a sealed vault with 1.54.0+ only").
+3. The two tidy-up leftovers: docs/specs/security-protocol.md's stale "awaiting build" header, and the Clavis-Design-System-Implementation-Pack (folder + zip) at the repo root (AGENTS §8's program-package rule — its programme closed at v1.51.0).
+
+**Standing limits:** the §125 rule (the version stamps only on the owner's explicit release order) keeps standing. The session's GitHub token: used for the pushes/API calls of this session, stored only in the untracked work/.env outside the repo, deleted at this close — **the owner should revoke it** (its purpose is served).
+
+---
+
 ## Session 2026-12-30 (cont. 6) — the stack photograph's verdict: the §210 root cause found and FIXED, flown as v1.54.3 (the owner's order)
 
 **Goal (written per AGENTS §2.6):** the owner sent the v1.54.2 result — the honest 20 s refusal ("failed to create vault") plus the Clavis-stacks.txt photograph. Read the dump, name the blocked line, fix the cause, fly it on the owner's order.
