@@ -29,6 +29,7 @@
 package clipboard
 
 import (
+	"strings"
 	"sync"
 	"time"
 )
@@ -137,10 +138,24 @@ func (e *autoClearEngine) fire() {
 	if !ok {
 		return // cannot verify → never touch (fail-safe)
 	}
-	if cur != payload {
+	// v1.54.4 (the crash-fix spec §5.1): both sides are cut at their
+	// first NUL — the clipboard block may carry stale bytes after the
+	// NUL that ends the text (GlobalSize can exceed the writer's
+	// request), and a payload with an embedded NUL reads back truncated
+	// to the same cut, so like compares with like.
+	if cutAtFirstNUL(cur) != cutAtFirstNUL(payload) {
 		return // foreign content → never touch
 	}
 	e.access.Clear() // still EXACTLY our bytes → clear them
+}
+
+// cutAtFirstNUL returns s up to (not including) its first NUL byte — the
+// comparison rule of the auto-clear's fire (see fire).
+func cutAtFirstNUL(s string) string {
+	if i := strings.IndexByte(s, 0); i >= 0 {
+		return s[:i]
+	}
+	return s
 }
 
 // defaultAutoClear is the process-wide engine WriteText arms and QuitApp
