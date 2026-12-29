@@ -93,6 +93,14 @@ jobs:
       - name: "go test (incl. the real Win32 clipboard e2e)"
         run: go test ./...
 
+      # The crash-fix round (v1.54.4, DECISIONS §212): the real read-back
+      # pin — the first test that ever drove realAccess{}.ReadText() —
+      # must never rot. The acceptance bar was "fails (or crashes) before
+      # the fix, passes after it, repeated with -count=50"; the gate
+      # keeps hammering it.
+      - name: "Auto-clear read-back pin (50×)"
+        run: go test ./internal/clipboard/ -count=50 -run TestRealAccessReadTextRoundTrip
+
       - name: "Release build (-tags production, DevTools off)"
         run: go build -tags production -ldflags "-s -w -H windowsgui" -o dist/Clavis.exe .
 

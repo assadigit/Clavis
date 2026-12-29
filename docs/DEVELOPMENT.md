@@ -119,6 +119,18 @@ Two extra gates run on every push (frontend job):
    Asset names — `Clavis-Setup-X.Y.Z.exe` + `Clavis-Portable-X.Y.Z.exe` —
    are what the self-updater looks for; keep them exact.
 
+   v1.54.4 additions (DECISIONS §212): (a) the release notes and the
+   release title ride IN the tree — write them into
+   `scripts/RELEASE_NOTES.md` + `scripts/RELEASE_TITLE.md` (each flight
+   replaces both; their git history is the archive) and the workflow
+   publishes them; no post-publish API patch is needed. (b) If no local
+   git credentials exist to push the tag, the `release/vX.Y.Z` BRANCH
+   lane flies the same guarded build: push a branch named
+   `release/vX.Y.Z` at the stamped commit and the workflow creates the
+   tag itself when publishing (the same five-place guard runs first).
+   The tag lane stays the primary path — with live credentials, push
+   the annotated tag as before.
+
 ## Engineering notes
 
 `docs/ENGINEERING_NOTES.md` is the living log: architecture map, verified

@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"clavis/internal/crashlog"
 	"clavis/internal/service"
 	"clavis/internal/store"
 	"clavis/internal/system"
@@ -114,6 +115,23 @@ func main() {
 		log.Printf("tray log disabled: %v", err)
 	}
 
+	/* v1.54.4 (the crash-fix spec §5.3): the crash capture. The exe is
+	   built with -H windowsgui and nothing else speaks for a dying
+	   process — the auto-clear read's access violation took its stack
+	   with it, and all the owner ever saw was the app vanishing and a
+	   ghost tray icon. SetCrashOutput points the runtime's FATAL output
+	   (unrecovered panics, signals) at Clavis-crash.log beside Clavis.log,
+	   with all-goroutine tracebacks; the Wails PanicHandler (Options
+	   below) adds the RECOVERED panics' stacks to the same folder.
+	   PreviousRunUnclean reads the tray log's last session BEFORE this
+	   run's boot line exists: a session with no quit marker died. */
+	if err := crashlog.Setup(dataDir(), AppVersion); err != nil {
+		log.Printf("crash log disabled: %v", err)
+	}
+	if crashlog.PreviousRunUnclean() {
+		traylog.Event("boot: previous-run-unclean")
+	}
+
 	/* v1.30.3 (§132): the build hand-over's relay leg. A takeover spawn
 	   (a running instance that met a newer/different build and quit in its
 	   favor) arrives here carrying the takeover flag; it waits out the
@@ -156,6 +174,18 @@ func main() {
 		Name:        "Clavis",
 		Description: "Your keys, one shortcut away.",
 		Icon:        appIcon,
+		/* v1.54.4 (the crash-fix spec §5.3): a recovered panic's stack
+		   lands in the crash log — the TIME and the STACK only; the
+		   panic value can carry vault text and is never written
+		   (crashlog.WritePanic's API has no way to carry it, by
+		   construction). */
+		PanicHandler: func(d *application.PanicDetails) {
+			stack := d.StackTrace
+			if stack == "" {
+				stack = d.FullStackTrace
+			}
+			crashlog.WritePanic(stack)
+		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},

@@ -165,7 +165,9 @@ func TestAutoClearDisarmCancels(t *testing.T) {
 }
 
 // TestAutoClearOnlyMatchingBytes: the exact-bytes rule — a prefix, a
-// suffix, a case change and an NUL-padded variant all count as foreign.
+// suffix, a case change and an empty clipboard all count as foreign.
+// (The NUL case moved to its own rule below: since v1.54.4 both sides
+// are cut at their first NUL before the comparison.)
 func TestAutoClearOnlyMatchingBytes(t *testing.T) {
 	for _, tc := range []struct {
 		name, wrote, now string
@@ -250,5 +252,46 @@ func TestAutoClearNeverClearsUnarmedClipboard(t *testing.T) {
 	// The fake clock never advanced, so the deadline guard holds: unarmed.
 	if acc.clears != 0 {
 		t.Fatalf("an early callback must not clear: clears=%d", acc.clears)
+	}
+}
+
+// TestAutoClearNulRule: v1.54.4 (the crash-fix spec §5.1) — both sides
+// are cut at their first NUL before the comparison, because the
+// clipboard block can carry stale bytes after the NUL that ends the
+// text (GlobalSize may exceed the writer's request). Three shapes:
+//   - an embedded-NUL payload still clears on its cut (the reader cut
+//     the block at the same NUL);
+//   - a block that pads our exact bytes with a NUL + a stale tail is
+//     OURS, not foreign (the pad is the writer's own NUL);
+//   - a foreign block whose NUL cut differs still never clears.
+func TestAutoClearNulRule(t *testing.T) {
+	// An embedded-NUL payload: the reader reports the cut, the engine
+	// cuts the payload the same way → still a match → the clear fires.
+	e, clk, acc, sch := newEngineTest(t)
+	e.Arm("A\x00B")
+	acc.cur = "A"
+	clk.advance(AutoClearDelay)
+	sch.fired()
+	if acc.clears != 1 {
+		t.Fatalf("an embedded-NUL payload must clear on its cut: clears=%d", acc.clears)
+	}
+	// A block padded past the NUL with stale bytes (the GlobalSize-
+	// larger-than-requested shape): the cut still matches → ours.
+	e, clk, acc, sch = newEngineTest(t)
+	e.Arm("token")
+	acc.cur = "token\x00\xFFstale-tail"
+	clk.advance(AutoClearDelay)
+	sch.fired()
+	if acc.clears != 1 {
+		t.Fatalf("a NUL-padded copy of our bytes must clear: clears=%d", acc.clears)
+	}
+	// A foreign block whose cut differs: never touched.
+	e, clk, acc, sch = newEngineTest(t)
+	e.Arm("token")
+	acc.cur = "tokem\x00whatever"
+	clk.advance(AutoClearDelay)
+	sch.fired()
+	if acc.clears != 0 {
+		t.Fatalf("a different cut is foreign content and must never clear: clears=%d", acc.clears)
 	}
 }

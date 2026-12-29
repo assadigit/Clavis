@@ -25,6 +25,7 @@ package clipboard
 
 import (
 	"errors"
+	"runtime"
 	"time"
 	"unsafe"
 
@@ -153,6 +154,12 @@ func writeText(text string, excludeFromHistory bool) bool {
 	if err != nil {
 		return false
 	}
+	// The clipboard open→close sequence must ride ONE OS thread (the
+	// crash-fix spec §5.2): a goroutine that migrates between the calls
+	// leaves the clipboard stuck open. LIFO defers: the clipboard closes
+	// BEFORE the thread unlocks.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	if !openClipboardWithRetry() {
 		procGlobalFree.Call(uintptr(hText))
 		return false
