@@ -1,3 +1,11 @@
+## Session 2026-12-29 (cont. 4) — the v1.54.1 hotfix flight (the owner's order: the create-dialog hardening + the vault-verb step trace fly)
+
+**Goal (written per AGENTS §2.6):** the owner answered the triage's release question with "Release v1.54.1 now" — main flies as **v1.54.1** (the hf1 v1.35.1 / hf3 v1.51.1 shape: a patch for a fix) per the §125/§195/§199 pattern: the byte-safe stamp (scripts/hf4_version_stamp.py — 4 files / 5 lines; the tag is the fifth place), the FULL gate set on the stamped bytes, CI green on the stamped main BEFORE the tag (the §191 lesson), the tag v1.54.1, the Release run on windows-latest, both artifacts re-downloaded and byte-verified against GitHub's digests (sizes + sha256 recorded), the notes patched from scripts/hf4_release_notes_v1.54.1.md, releases/latest → v1.54.1. It carries ONLY the §207 hardening (the create dialog never traps on a silent verb) + the instrument (the vault verbs' step trace to Clavis.log); nothing else rides. HANDOFF/CHANGELOG/DECISIONS §208 at close. The "no release without the owner's order" limit is lifted for this flight only.
+
+**Status at open (the order received; the stamp not yet applied):** main = 8ef395b, clean, CI green on it (run 52436164011); the four in-repo version places at 1.54.0; the latest tag/release = v1.54.0 (both assets in place). **The record closes when the Release run lands and both artifacts are byte-verified.**
+
+---
+
 ## Session 2026-12-29 (cont. 3) — the first smoke-test FAIL: "Create vault" not clickable (the owner's report, triaged)
 
 **Goal (written per AGENTS §2.6):** the owner's first smoke-test report on v1.54.0 — the "Before you start" step (create the test vault): "chose a name for it, but the Create vault button was not clickable — blue, not grey — and I couldn't proceed." Triage: reproduce, root-cause, fix (a fix ships as a new release only on the owner's order — §125). No release without that order.
