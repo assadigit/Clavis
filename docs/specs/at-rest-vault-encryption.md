@@ -1,6 +1,6 @@
 > Agents: read AGENTS.md in the repo root first, and follow it for this whole task.
 
-# At-rest vault encryption — spec (v1, awaiting build; the owner picked lane D)
+# At-rest vault encryption — spec (v1, BUILT — S1 c058a7b→d97dc94 · S2 8dc6b4f/b45c57d · S3 wrap-up 2026-12-29; the owner picked lane D)
 
 **Owner's pick (2026-12-28, this round):** **D — the DPAPI-bound vault with a
 password-bound recovery key** (the audit's recommendation,
@@ -153,34 +153,96 @@ behind the windows tag + the CLAVIS-ENC1 recovery payload) · store integration
 older-build refusal) · the service verbs (`vaultSeal`/`vaultSealCommit`/
 `vaultUnseal`/`vaultRecover`/`vaultRecoveryKeyExport` + `vaultSealed` in the
 state) · Go gates + windows-latest CI running the DPAPI pins.
+**— DONE (c058a7b, a864b71, d97dc94; the two CI-chase fixes 9cada5a + 5e82960;
+CI green run 52298845751).**
 **S2 — the owner flows:** the Security tab's third card (en+fa keys), the seal
 flow's two screens (write-down + confirm), the recovery flow, the key-loss
 screen, wrong-password shake, unseal confirm · FE pins · the full six-gate set.
+**— DONE (8dc6b4f + the re-export gap fix b45c57d; CI green run 52305380641).**
 **S3 — wrap-up:** the docs close (HANDOFF/CHANGELOG/DECISIONS), the
 smoke-test checklist for the owner (seal → reboot → opens silently; the
 recovery round-trip on the same machine simulating key loss by re-sealing
 from the file; the phone round-trip: export from a sealed vault → phone import
 → byte-exact), release-readiness. The release itself waits for the owner's
-order.
+order. **— DONE (2026-12-29; this close — the checklist below checked one by
+one, the smoke-test checklist at docs/smoke-test-at-rest-vault-encryption.md,
+the release-readiness review in the HANDOFF record; nothing stamped, nothing
+released — §125).**
 
 ## Done criteria
 
-- [ ] vaultcrypto table tests: round-trip, tampered ciphertext, tampered
+*(Closed at S3, 2026-12-29. Every box below was checked against the code and
+re-run on the final tree (96f663a) in the closing session — the suites, the
+lints, the cross-build, and the CI status via the GitHub API; the evidence
+names the pins. The one thing no sandbox can run is the live Windows desktop
+— that is the owner's smoke test,
+docs/smoke-test-at-rest-vault-encryption.md.)*
+
+- [x] vaultcrypto table tests: round-trip, tampered ciphertext, tampered
       header (AAD), wrong wrap, nonce freshness across many writes, the
       recovery-payload round-trip — green host-side with the fake wrapper.
-- [ ] windows-latest CI runs the real DPAPI pins (wrap/unwrap, sealed
+      *(c058a7b; re-run green at close: TestSealOpenRoundTrip,
+      TestTamperedCiphertextFailsTheTag, TestTamperedHeaderFailsTheTag,
+      TestWrongWrapIsKeyLoss, TestNonceFreshnessAcrossManyWrites,
+      TestRecoveryRoundTrip + WrongPassword/ForeignPayload/TamperedFile/
+      BadInputs — `go test ./internal/vaultcrypto/` ok.)*
+- [x] windows-latest CI runs the real DPAPI pins (wrap/unwrap, sealed
       load+save, backup walk, key-loss state) — green (§191: the product
-      platform owns the platform gates).
-- [ ] The byte-exactness pin: a sealed vault's `ReadVaultBytes` ≡ the
+      platform owns the platform gates). *(dpapi_windows_test.go:
+      TestDPAPIWrapUnwrapRoundTrip, TestDPAPIUnwrapFailureIsKeyLossFamily,
+      TestDPAPIEnvelopeRoundTripRealWrapper · vaultseal_windows_test.go:
+      TestDPAPISealedSaveLoadWalk, TestDPAPISealedBackupWalk,
+      TestDPAPIKeyLossState — ci.yml runs `go test ./...` on windows-latest;
+      green on the feature tree 8dc6b4f (run 52305380641) and on the final
+      tree 96f663a (run 52307132550), both check-runs success — re-checked
+      via the GitHub API at close.)*
+- [x] The byte-exactness pin: a sealed vault's `ReadVaultBytes` ≡ the
       plaintext twin's — the D3 guarantee, test-pinned.
-- [ ] The older-build refusal pin (a v>1 envelope + a sealed vault seen by a
+      *(TestSealedVaultPayloadIsThePlaintextTwin — store/vaultseal_test.go,
+      the three-views pin: the sealed file's decrypted payload ≡
+      ReadVaultBytes ≡ the unsealed rewrite; re-run green at close.)*
+- [x] The older-build refusal pin (a v>1 envelope + a sealed vault seen by a
       no-vaultcrypto loader shape) — never the recovery path.
-- [ ] The seal choreography pins: no commit without the recovery file
+      *(TestNewerEnvelopeRefusesNeverRecovers — vaultcrypto;
+      TestSealedVaultOlderBuildRefusal (the nil-wrapper no-vaultcrypto shape)
+      + TestSealedVaultOlderBuildRefusalWithWrapper (the v>1 shape) — store;
+      both read-only, never the auto-recovery path; re-run green at close.)*
+- [x] The seal choreography pins: no commit without the recovery file
       (abort cases), cancel discards, crash between (2) and (3) leaves the
-      plaintext intact.
-- [ ] The recovery pins: matching vaultID opens + re-seals locally; a
+      plaintext intact. *(service/vault_seal_test.go:
+      TestVaultSealChoreography — the crash pin: vaultSeal touches NOTHING on
+      disk, a crash before the commit leaves the plaintext byte-identical ·
+      TestVaultSealCommitAbortDiscards — the commit demands the saved file's
+      content back and every failure aborts AND discards ·
+      TestVaultSealCancelDiscards · TestVaultSealRefusals; re-run green at
+      close.)*
+- [x] The recovery pins: matching vaultID opens + re-seals locally; a
       foreign vaultID refuses by name; a wrong recovery password fails safe.
-- [ ] FE pins: the third card's two states, the write-down screen's
+      *(TestKeyLossIsItsOwnState — the store's recovery round-trip re-wraps
+      the SAME envelope key with the local wrapper · TestRecoverVaultRefusals
+      (the foreign-vaultID and wrong-password refusals, by name) ·
+      TestVaultRecoverVerb — service · TestRecoveryForeignPayloadRefuses +
+      TestRecoveryWrongPasswordFailsSafe — vaultcrypto; re-run green at
+      close.)*
+- [x] FE pins: the third card's two states, the write-down screen's
       once-shown password, the recovery flow, the key-loss screen — and the
       full six frontend gates + the Go gates green on the final tree.
-- [ ] No mobile-repo change (verified by diff at close; DECISIONS entry).
+      *(frontend/src/components/clavis/vault-at-rest.test.tsx — 13 pins: both
+      card states, the write-down screen's once-shown password + copy
+      button, the save+commit choreography (the base64 payload asserted
+      byte-exact), the cancel/discard paths, the re-export's
+      generate→export→save, the unseal confirm's both buttons, the key-loss
+      screen's recovery flow + the verbatim Go refusals + the not-a-key
+      refusal, the binary .cvx round-trip, the plaintext .json path
+      unchanged. Re-run green at close on the final tree: tsc+vite clean,
+      vitest **835/835**, lint:tokens clean, contrast 87/87, lint:strings
+      120 files clean, lint:jsx clean · Go: gofmt clean, vet green (host +
+      GOOS=windows full tree), `go test ./internal/...` 12/12 ok, the PE32+
+      GUI production cross-build green.)*
+- [x] No mobile-repo change (verified by diff at close; DECISIONS entry).
+      *(Verified at S3 close: the Clavis-mobile repo's latest commit is its
+      own §178 round (602682d, 2026-12-28 12:56 UTC) — nothing from the
+      at-rest round; the mobile tree carries zero CLAVIS-VAULT1/vaultcrypto/
+      vaultSealed code (the only "at-rest" mentions are the mobile's own
+      pre-existing §6/D6 records from 2026-12-27); the crossings stay
+      plaintext `.json`. DECISIONS §204.)*
