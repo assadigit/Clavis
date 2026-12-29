@@ -23,9 +23,23 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
+
+// releaseCrashFD lets go of the runtime's crash-output fd before the
+// test's TempDir is removed. SetCrashOutput keeps a private,
+// process-lifetime dup of the file — exactly right in production (the
+// fd must still be valid when a crash happens later), but on Windows an
+// open fd blocks RemoveAll, so the tests release it (an override with
+// nil closes the previous fd — SetCrashOutput's own contract). t.Cleanup
+// runs LIFO, so this fires BEFORE the TempDir removal t.TempDir
+// registered earlier.
+func releaseCrashFD(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() { _ = debug.SetCrashOutput(nil, debug.CrashOptions{}) })
+}
 
 func crashLogPath(t *testing.T) string {
 	t.Helper()
@@ -38,6 +52,7 @@ func crashLogPath(t *testing.T) string {
 }
 
 func TestSetupCreatesHeaderAndCapsAtBoot(t *testing.T) {
+	releaseCrashFD(t)
 	dir := t.TempDir()
 	// An over-grown crash log rolls to .old at boot; the fresh one starts
 	// with this run's session header.
@@ -62,6 +77,7 @@ func TestSetupCreatesHeaderAndCapsAtBoot(t *testing.T) {
 }
 
 func TestWritePanicAppendsTimeAndStack(t *testing.T) {
+	releaseCrashFD(t)
 	if err := Setup(t.TempDir(), "9.9.9-test"); err != nil {
 		t.Fatalf("Setup: %v", err)
 	}
@@ -113,6 +129,7 @@ func TestPreviousRunUnclean(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
+			releaseCrashFD(t)
 			dir := t.TempDir()
 			if tc.log != "" {
 				if err := os.WriteFile(filepath.Join(dir, "Clavis.log"), []byte(tc.log), 0o644); err != nil {
