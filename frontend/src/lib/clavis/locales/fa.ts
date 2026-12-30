@@ -435,6 +435,41 @@ export const fa: Strings = {
     image: "تصویر",
   },
 
+  /* ---- پنجرهٔ بازبینی درون‌ریزی پوشه (سند markdown-import-and-preview.md، §5، مرحلهٔ S3) ---- */
+  folderImport: {
+    title: (folder) => `درون‌ریزی در «${folder}»`,
+    dialogAria: "بازبینی درون‌ریزی پوشه",
+    statusNew: "جدید",
+    statusDuplicate: "تکراری",
+    statusCantImport: "درون‌ریزی نمی‌شود",
+    reasonEmpty: "پرونده خالی است.",
+    reasonNotText: "پرونده متن معتبری نیست.",
+    reasonTooManyFiles: "بیش از سقف ۱۰۰ پرونده.",
+    reasonOverSizeLimit: "کل دسته را از سقف ۱۰ مگابایت می‌گذراند.",
+    reasonUnsupported: "پرونده‌ای با پسوند md. یا txt. نیست.",
+    reasonBrokenHeader: "سربرگ type: آن چیزی نیست که Clavis بفهمد.",
+    dupIdentical: "هم‌متن با سند موجود",
+    dupDifferent: "متفاوت از متن سند موجود",
+    dupNotDocument: "دو سند در کار نیست — «جایگزینی» ارائه نمی‌شود",
+    duplicateOf: (name) => `«${name}»ِ موجود`,
+    duplicatePicked: (name) => `پروندهٔ «${name}»ِ زودتر انتخاب‌شده`,
+    choiceSkip: "نادیده‌گرفتن",
+    choiceReplace: "جایگزینی",
+    choiceKeepBoth: "نگه‌داشتن هر دو",
+    keepBothHint: "«نگه‌داشتن هر دو» نام تازه را «نام (۲)»، «نام (۳)»… می‌گذارد.",
+    replaceHint: "«جایگزینی» فقط متن سند و زمان به‌روزرسانی‌اش را عوض می‌کند.",
+    forEvery: "برای هر تکراری:",
+    limitsNote: "تا ۱۰۰ پرونده، در مجموع ۱۰ مگابایت.",
+    importN: (n) => `درون‌ریزی ${n.toLocaleString("fa-IR")} پرونده`,
+    nothingImportable: "هیچ‌چیزِ این‌جا را نمی‌توان درون‌ریزی کرد.",
+    button: "درون‌ریزی",
+    buttonTitle: "درون‌ریزی پرونده‌های md. یا txt. در این پوشه",
+    contextImportFiles: "درون‌ریزی پرونده‌ها…",
+    importedToast: (added, replaced, skipped) =>
+      `درون‌ریزی شد — ${added.toLocaleString("fa-IR")} افزوده، ${replaced.toLocaleString("fa-IR")} جایگزین، ${skipped.toLocaleString("fa-IR")} نادیده گرفته شد.`,
+    entryAs: (name) => `به‌نامِ «${name}»`,
+  },
+
   /* ---- انتخاب ایموجی ---- */
   emojiPicker: {
     insertAria: "افزودن یک ایموجی",

@@ -513,6 +513,66 @@ export const en = {
     image: "image",
   },
 
+  /* ---- the folder import's review window (markdown-import-and-preview.md
+     §5, session S3) — every row/status/reason/choice/summary is the contract
+     in internal/store/folderimport.go, worded here ---- */
+  folderImport: {
+    /* The review window's title (§5: "Import into <folder>"). */
+    title: (folder: string) => `Import into “${folder}”`,
+    /* The dialog's own accessible name. */
+    dialogAria: "Folder import review",
+    /* One row's three statuses. */
+    statusNew: "New",
+    statusDuplicate: "Duplicate",
+    statusCantImport: "Can't import",
+    /* The "Can't import" reasons — the engine's codes, worded. The
+       brokenHeader line is the honest edge DECISIONS §213 recorded: a
+       file whose front matter carries a type: key Clavis does not
+       understand is Can't import, never silently a document. */
+    reasonEmpty: "The file is empty.",
+    reasonNotText: "The file is not valid text.",
+    reasonTooManyFiles: "Over the 100-file limit.",
+    reasonOverSizeLimit: "Would push the batch over the 10 MB limit.",
+    reasonUnsupported: "Not a .md or .txt file.",
+    reasonBrokenHeader: "Its type: header is not one Clavis understands.",
+    /* The duplicate reasons — which row of §4's table the pair is. */
+    dupIdentical: "Same text as the existing document",
+    dupDifferent: "Different text from the existing document",
+    dupNotDocument: "Not a pair of documents — Replace is not offered",
+    /* Who the duplicate is against (a live entry, or an earlier picked
+       file with the same name). */
+    duplicateOf: (name: string) => `a live “${name}”`,
+    duplicatePicked: (name: string) => `an earlier picked “${name}”`,
+    /* The choices on a duplicate row (§4's table). */
+    choiceSkip: "Skip",
+    choiceReplace: "Replace",
+    choiceKeepBoth: "Keep both",
+    /* The honest hints: keep-both's numbering (the recorded §213 edge
+       "Name (2).md" lands as "Name (2) (2)" — the numbering itself is
+       the visible truth), replace's blast radius. */
+    keepBothHint: "Keep both names the new one “name (2)”, “name (3)”…",
+    replaceHint: "Replace changes only the document text and its updated time.",
+    /* The apply-to-all pair (the checkbox label reuses common.applyToAll). */
+    forEvery: "For every duplicate:",
+    /* The engine's limits, surfaced honestly (§4 rule 1). */
+    limitsNote: "Up to 100 files, 10 MB in total.",
+    /* The primary button, and the nothing-left line when every row is
+       can't-import (the button stands disabled). */
+    importN: (n: number) => `Import ${n} file${n === 1 ? "" : "s"}`,
+    nothingImportable: "Nothing here can be imported.",
+    /* The folder view header's button and the folder's right-click item. */
+    button: "Import",
+    buttonTitle: "Import .md or .txt files into this folder",
+    contextImportFiles: "Import files…",
+    /* After the apply: the summary toast (§5). */
+    importedToast: (added: number, replaced: number, skipped: number) =>
+      `Imported — added ${added}, replaced ${replaced}, skipped ${skipped}.`,
+    /* A row's "as <name>" line when the entry the file becomes wears a
+       name different from the file's own (a .txt, or a Clavis header's
+       name). */
+    entryAs: (name: string) => `as “${name}”`,
+  },
+
   /* ---- emoji picker (§88) ---- */
   emojiPicker: {
     insertAria: "Insert an emoji",

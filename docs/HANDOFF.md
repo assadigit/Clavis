@@ -1,3 +1,17 @@
+## Session 2026-12-30 (cont. 13) — IN FLIGHT: S3 — the import screens (the review window, the folder view's Import button, the folder menu's Import files…) + the P1 drag-drop check + the release ask
+
+**Goal (written per AGENTS §2.6):** session S3 of docs/specs/markdown-import-and-preview.md — the import screens and the release round. **Status: IN FLIGHT.**
+
+**The milestones:**
+- **M0 — the lead's contract:** DECISIONS §221 (the P1 drag-drop check's verdict — see the entry), the `folderImport:` locale section (en + fa, every S3 string), the stubbed review-window component `frontend/src/components/clavis/folder-import-modal.tsx` (the exact public shape A and B build against — §217's own pattern).
+- **M1 — sub-agent A:** the review window (the stub, filled in): "Import into <folder>", one row per file (name, size, New / Duplicate / Can't import), the duplicate choice on the row, apply-to-all, the limits line, the Import N files button, Cancel, the toast. Keyboard-first + axe tests.
+- **M2 — sub-agent B:** the Import button in the folder view header, "Import files…" in the folder's right-click menu, the hidden file input, the modal wiring in entry-list.tsx, the wiring tests, the string checks.
+- **M3 — the lead:** the harness's FAKE import flow (fake `importFolderPreview` / `importFolderApply` verbs + FAKE .md payloads), the live walk and the screenshots (light, dark, RTL).
+- **M4 — the independent reviewer** (wrote none of the code): every done-criterion; the lead fixes what it finds.
+- **M5 — the close:** docs (HANDOFF/CHANGELOG/DECISIONS), CI green on main, the TLDR, the owner's release A/B (the §125 rule — never stamp before the order), the M1 (mobile) prompt.
+
+---
+
 ## Session 2026-12-30 (cont. 12) — CLOSE: S2 — the styled Markdown view is built, gated, reviewed and live on main: a Markdown document opens STYLED (headings, lists, code with its copy button, tables) in the side panel and the full editor
 
 **Goal (written per AGENTS §2.6):** session S2 of docs/specs/markdown-import-and-preview.md — the styled Markdown view, frontend only, with the spec §7 sub-agent split. **Status: DONE IN CODE, NOT DEPLOYED (no release in S2 by the §125 rule; S3 releases on the owner's order). Everything is on main and CI is green there.**
