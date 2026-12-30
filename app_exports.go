@@ -246,7 +246,9 @@ type ImportedFileDTO struct {
 // credentials folder (one .md is a few KB).
 const (
 	importFolderMaxFiles = 200
-	importFolderMaxBytes = 10 << 20 // 10 MB
+	// The byte cap is the store's one number (internal/store/folderimport.go,
+	// the batch folder import of the Markdown spec) so both imports agree.
+	importFolderMaxBytes = store.ImportFolderMaxBytes
 )
 
 // PickImportFolder picks a folder and reads its .md/.txt files (§5.8).
