@@ -11,9 +11,13 @@
 package store
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 /* ------------------- safety ------------------- */
@@ -114,34 +118,117 @@ func TestFolderImportUnknownFolderIsAnError(t *testing.T) {
 	fiWantNoEntry(t, f, "unknown folder")
 }
 
-func TestFolderImportApplyFailedSaveLeavesVaultUnchanged(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root ignores folder permissions; this test needs a non-root user")
+// fiBreakTheSave makes the store's next save fail on EVERY platform: the
+// data file's place is taken by an empty DIRECTORY of the same name, so the
+// atomic write's last step — renaming the temp file over the data file — is
+// refused (a file cannot replace a directory) on Windows, the CI runner,
+// and on Linux alike. Folder permissions would not do: Windows' Chmod only
+// sets the read-only attribute, which does not stop a file being created in
+// the folder (the first version of this test was red on the Windows runner
+// for exactly that reason). It returns the data file's original bytes.
+func fiBreakTheSave(t *testing.T, f *fixture) []byte {
+	t.Helper()
+	dataFile := filepath.Join(f.dir, "clavis-data.json")
+	original, err := os.ReadFile(dataFile)
+	if err != nil {
+		t.Fatalf("read the data file before breaking the save: %v", err)
 	}
+	if err := os.Remove(dataFile); err != nil {
+		t.Fatalf("remove the data file: %v", err)
+	}
+	if err := os.Mkdir(dataFile, 0o700); err != nil {
+		t.Fatalf("put a directory in the data file's place: %v", err)
+	}
+	return original
+}
+
+// fiRestoreTheSave undoes fiBreakTheSave: the directory goes, the original
+// data file returns byte for byte.
+func fiRestoreTheSave(t *testing.T, f *fixture, original []byte) {
+	t.Helper()
+	dataFile := filepath.Join(f.dir, "clavis-data.json")
+	if err := os.Remove(dataFile); err != nil {
+		t.Fatalf("remove the stand-in directory: %v", err)
+	}
+	writeDataFile(t, f.dir, string(original))
+}
+
+// fiSaveIsBroken reports whether the data file's place is still held by the
+// stand-in directory — i.e. no save landed anywhere.
+func fiSaveIsBroken(t *testing.T, f *fixture) bool {
+	t.Helper()
+	info, err := os.Stat(filepath.Join(f.dir, "clavis-data.json"))
+	if err != nil {
+		t.Fatalf("stat the data file's place: %v", err)
+	}
+	return info.IsDir()
+}
+
+// The Safety paragraph's "all or nothing": when the final save fails, the
+// vault is exactly what it was — no appended entry, no replaced document, no
+// save counted — and the same batch later lands exactly once.
+func TestFolderImportApplyFailedSaveLeavesVaultUnchanged(t *testing.T) {
 	f := newFixture(t)
 	folder := fiFolder(t, f, "prompt")
+	fiDoc(t, f, "Name", "old text\n", folder)
+	f.advance(time.Minute)
 	before := fiGrabNow(t, f)
-	files := []FolderImportFile{fiFile("one.md", "text\n"), fiFile("two.md", "text\n")}
-
-	// The data folder becomes unwritable: the backup still lands (it lives in
-	// backups/), the final save cannot.
-	if err := os.Chmod(f.dir, 0o500); err != nil {
-		t.Fatalf("make the data folder unwritable: %v", err)
+	oldDoc, err := f.s.GroupDocument(fiGroupNamed(t, f, "Name").ID)
+	if err != nil {
+		t.Fatalf("read the document before the import: %v", err)
 	}
-	defer func() { _ = os.Chmod(f.dir, 0o700) }()
-	if _, err := f.s.ImportFolderApply(folder, files, FolderImportResolution{}); err == nil {
+
+	// One batch with both kinds of change — a replace (the one path that
+	// overwrites stored text) and a new entry.
+	files := []FolderImportFile{fiFile("Name.md", "new text\n"), fiFile("one.md", "text\n")}
+	res := FolderImportResolution{PerFile: []FolderImportChoice{{Index: 0, Choice: FolderImportReplace}}}
+	original := fiBreakTheSave(t, f)
+	_, err = f.s.ImportFolderApply(folder, files, res)
+	if err == nil {
 		t.Fatal("a failed save must be an error")
 	}
-	if inMemory := fiGrabNow(t, f); inMemory.vault != before.vault || inMemory.disk != before.disk {
-		t.Error("a failed save changed the vault (in memory or on disk); it must leave it untouched")
+	if strings.Contains(err.Error(), "new text") {
+		t.Error("the save error carries file text; it must not")
+	}
+	// The disk file is the stand-in directory here, so the snapshot is taken
+	// from memory and the counters, not through fiGrabNow.
+	vaultJSON, err := json.Marshal(f.s.State().Data)
+	if err != nil {
+		t.Fatalf("marshal the vault: %v", err)
+	}
+	if string(vaultJSON) != before.vault {
+		t.Error("a failed save changed the vault in memory; it must leave it untouched")
+	}
+	if got := f.s.Version(); got != before.version {
+		t.Errorf("a failed save moved the save counter %d → %d; the write it counts never happened", before.version, got)
+	}
+	// The injection removes the data file, so the best-effort pre-import
+	// backup has nothing to copy and writes none — the backup itself is
+	// pinned by TestFolderImportApplyOneBackupOneSavePerBatch; here the
+	// count must simply not grow.
+	if got := len(f.s.ListBackups()); got != before.backups {
+		t.Errorf("backups %d → %d after the failed save", before.backups, got)
+	}
+	if doc, _ := f.s.GroupDocument(fiGroupNamed(t, f, "Name").ID); doc != oldDoc {
+		t.Error("the replaced document kept the new text after the failed save; its old text must be back")
+	}
+	for _, g := range f.s.State().Data.Groups { // nothing appended
+		if g.DeletedAt == nil && g.Name == "one" {
+			t.Error("the new entry survived the failed save; nothing may stay appended")
+		}
+	}
+	if !fiSaveIsBroken(t, f) {
+		t.Error("the save landed despite the stand-in directory")
 	}
 
-	// Nothing half-applied: once the folder is writable again, the same batch lands exactly once.
-	if err := os.Chmod(f.dir, 0o700); err != nil {
-		t.Fatalf("make the data folder writable again: %v", err)
+	// Nothing half-applied: with the data file back, the same batch lands
+	// exactly once.
+	fiRestoreTheSave(t, f, original)
+	fiWantSummary(t, "the batch after the failed save", fiApply(t, f, folder, res, files...), 1, 1, 0, 0)
+	if doc, _ := f.s.GroupDocument(fiGroupNamed(t, f, "Name").ID); doc != "new text\n" {
+		t.Error("the replace did not land after the save was restored")
 	}
-	fiWantSummary(t, "the batch after the failed save", fiApply(t, f, folder, FolderImportResolution{}, files...), 2, 0, 0, 0)
-	fiWantNames(t, "documents in the folder", fiDocNames(t, f, folder), []string{"one", "two"})
+	fiWantNames(t, "documents in the folder", fiDocNames(t, f, folder), []string{"Name", "one"})
 }
 
 func TestFolderImportSummaryCountsTheBatch(t *testing.T) {
