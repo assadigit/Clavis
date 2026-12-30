@@ -319,7 +319,18 @@ func (s *Store) parseImportFile(name, content string) (exchange.Imported, error)
 		return exchange.Imported{}, errors.New("JSON files are imported with “Import backup”.")
 	}
 	if strings.HasSuffix(lower, ".md") {
-		return exchange.ParseMarkdown(name, content)
+		imp, err := exchange.ParseMarkdown(name, content)
+		if err != nil {
+			return exchange.Imported{}, err
+		}
+		// A .md that is a document but holds no text (empty, NUL, U+FFFD) is
+		// skipped like any file that does not parse (§4 rule 3) — it must
+		// not land as an empty or corrupted document. The message carries no
+		// file text on purpose.
+		if imp.Mode == exchange.ModeDocument && exchange.TextProblem(imp.Document) != "" {
+			return exchange.Imported{}, errors.New("the Markdown file is empty or not text")
+		}
+		return imp, nil
 	}
 	return exchange.ParseText(name, content), nil
 }

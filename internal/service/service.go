@@ -1041,6 +1041,14 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 			}
 			return s.done(map[string]any{"summary": summaryMap(summary)})
 		}
+	case "importFolderPreview":
+		{
+			return s.importFolderPreview(p)
+		}
+	case "importFolderApply":
+		{
+			return s.importFolderApply(p)
+		}
 	case "backupNow":
 		{
 			/* §71 W4 (v1.28.0, the owner's "manual backup option"): the

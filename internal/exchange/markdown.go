@@ -26,16 +26,17 @@
  * Empty header values emit "key:" with nothing after the colon.
  * The body is written verbatim after the closing fence line + its one
  * newline; no trailing newline is appended.
+ *
+ * Import (docs/specs/markdown-import-and-preview.md §4): a .md whose header
+ * is not Clavis's — no "type:" key — is a plain document, stored as read.
  */
 package exchange
 
 import (
 	"errors"
 	"strings"
+	"unicode/utf8"
 )
-
-// ErrNotClavisMarkdown is the sentinel for "not a Clavis markdown file".
-var ErrNotClavisMarkdown = errors.New("not a Clavis markdown file")
 
 // Kind discriminates imported files.
 const (
@@ -181,7 +182,21 @@ func ExportItemText(value string) string { return value }
 // for document groups (§40), the verbatim document itself.
 func ExportGroupText(members []Member) string { return FormatGroupBlock(members) }
 
-func baseName(fileName string) string {
+// plainDocument is the "this .md is not a Clavis file, so it is a document"
+// answer (§4 rules 5 and 7): a group in document mode, named after the file,
+// never secret, the text as given (the caller has removed the leading BOM).
+func plainDocument(fileName, text string) Imported {
+	return Imported{
+		Kind: KindGroup, Name: BaseName(fileName), Tags: []string{}, IsSecret: false,
+		Mode: ModeDocument, Document: text,
+	}
+}
+
+// BaseName is an entry's name for a file with no "name:" header: the file
+// name without its folder or extension ("C:\x\My note.md" → "My note"), or
+// "Imported" when nothing is left. Exported so both import paths name a
+// document entry exactly as the parser names a Clavis file.
+func BaseName(fileName string) string {
 	n := strings.ReplaceAll(fileName, "\\", "/")
 	if slash := strings.LastIndex(n, "/"); slash >= 0 {
 		n = n[slash+1:]
@@ -195,8 +210,37 @@ func baseName(fileName string) string {
 	return n
 }
 
-// ParseMarkdown parses a Clavis .md file. Returns ErrNotClavisMarkdown when
-// the first line is not "---". BOM and CRLF are tolerated.
+// TextProblem reports why a text cannot become a document entry
+// (docs/specs/markdown-import-and-preview.md §4 rule 3): "" when it can;
+// "empty" when nothing is left once a leading BOM is removed; "notText"
+// when it carries NUL or U+FFFD — or is not valid UTF-8 at all, which the
+// vault's JSON writer would silently turn into U+FFFD (text is stored as
+// read, so it has to be text first). The two codes are the store's
+// FolderImportReasonEmpty / FolderImportReasonNotText. Both import paths ask.
+func TextProblem(text string) string {
+	text = strings.TrimPrefix(text, "\ufeff") // BOM
+	if text == "" {
+		return "empty"
+	}
+	if strings.ContainsRune(text, 0) || strings.ContainsRune(text, '\uFFFD') || !utf8.ValidString(text) {
+		return "notText"
+	}
+	return ""
+}
+
+// ParseMarkdown parses a .md file for import. Three answers:
+//
+//   - a Clavis header (type: item / type: group) parses as that item or
+//     group — and one that does not parse is an ERROR: a broken Clavis
+//     header is never quietly turned into a document;
+//   - a header block with no "type:" key at all (Obsidian's front matter,
+//     say), closed or not, is not Clavis's: the whole file is a plain
+//     document, front matter included;
+//   - any other file is a plain document too: a group in document mode,
+//     named after the file, the text byte-exact but for a leading BOM —
+//     CRLF, blank lines and trailing newlines all stay.
+//
+// BOM and CRLF are tolerated in a Clavis header. (Spec §4 rules 4, 5 and 7.)
 func ParseMarkdown(fileName, content string) (Imported, error) {
 	text := content
 	text = strings.TrimPrefix(text, "\ufeff") // BOM
@@ -209,7 +253,7 @@ func ParseMarkdown(fileName, content string) (Imported, error) {
 	firstLine = strings.TrimSuffix(firstLine, "\r")
 
 	if firstLine != "---" {
-		return Imported{}, ErrNotClavisMarkdown
+		return plainDocument(fileName, text), nil
 	}
 
 	// Walk header lines until the closing "---".
@@ -258,8 +302,18 @@ func ParseMarkdown(fileName, content string) (Imported, error) {
 		}
 		pos += nl + 1
 	}
+	// Only a header block that claims a type is Clavis's. Without a "type:"
+	// key the file is a plain document whether or not the fence was ever
+	// closed; with one, the old rules hold to the letter.
+	_, hasType := header["type"]
 	if !closed {
+		if !hasType {
+			return plainDocument(fileName, text), nil
+		}
 		return Imported{}, errors.New("missing closing fence")
+	}
+	if !hasType {
+		return plainDocument(fileName, text), nil
 	}
 
 	typ := header["type"]
@@ -269,7 +323,7 @@ func ParseMarkdown(fileName, content string) (Imported, error) {
 
 	name, hasName := header["name"]
 	if !hasName || strings.TrimSpace(name) == "" {
-		name = baseName(fileName)
+		name = BaseName(fileName)
 	}
 	name = strings.TrimSpace(name)
 	categoryName := header["category"]
@@ -332,7 +386,7 @@ func parseTags(raw string) []string {
 // ParseText parses a .txt import (§5.8B): all KEY=value lines → a group
 // named after the file; anything else → a single item with the whole text.
 func ParseText(fileName, content string) Imported {
-	name := baseName(fileName)
+	name := BaseName(fileName)
 	if LooksLikeDotenv(content) {
 		var lines []Member
 		for _, line := range splitLines(content) {

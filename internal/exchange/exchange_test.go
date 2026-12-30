@@ -207,14 +207,21 @@ func TestGroupMarkdownRoundTrip(t *testing.T) {
 }
 
 func TestParseMarkdownEdgeCases(t *testing.T) {
-	if _, err := ParseMarkdown("x.md", "no front matter"); err != ErrNotClavisMarkdown {
-		t.Errorf("missing fence: err = %v", err)
+	// A Clavis header that does not parse is an error — it is never turned
+	// into a document (§4 rule 7).
+	if _, err := ParseMarkdown("x.md", "---\ntype: item\nname: X\n"); err == nil || err.Error() != "missing closing fence" {
+		t.Errorf("missing closing fence: err = %v", err)
 	}
-	if _, err := ParseMarkdown("x.md", "---\ntype: item\nname: X\n"); err == nil {
-		t.Error("missing closing fence should error")
+	if _, err := ParseMarkdown("x.md", "---\ntype: widget\n---\n"); err == nil || err.Error() != "unknown or missing type in header" {
+		t.Errorf("unknown type: err = %v", err)
 	}
-	if _, err := ParseMarkdown("x.md", "---\ntype: widget\n---\n"); err == nil {
-		t.Error("unknown type should error")
+	// A "type:" key with nothing after it is still a type key: same error.
+	if _, err := ParseMarkdown("x.md", "---\ntype:\n---\nbody"); err == nil {
+		t.Error("an empty type should error, not import as a document")
+	}
+	// A type key below an unclosed fence is still a broken Clavis header.
+	if _, err := ParseMarkdown("x.md", "---\nname: X\ntype: group\nBODY=1\n"); err == nil {
+		t.Error("an unclosed Clavis header should error")
 	}
 	// BOM + CRLF tolerated.
 	bom := "\ufeff---\r\ntype: item\r\nname: BOM\r\nkey:\r\ncategory:\r\ntags: []\r\nsecret: true\r\n---\r\nvalue"
@@ -229,6 +236,119 @@ func TestParseMarkdownEdgeCases(t *testing.T) {
 	imp, err = ParseMarkdown("my-file.md", "---\ntype: item\n---\nval")
 	if err != nil || imp.Name != "my-file" || !imp.IsSecret {
 		t.Errorf("defaults: name=%q secret=%v err=%v", imp.Name, imp.IsSecret, err)
+	}
+	// A valid header is unchanged by the plain-document rule.
+	imp, err = ParseMarkdown("valid.md", "---\ntype: item\nname: Kept\nkey: KEPT\ncategory: Notes\ntags: [a, b]\nsecret: false\nfield.City: Tehran\n---\nvalue\r\nline two")
+	if err != nil {
+		t.Fatalf("valid header: %v", err)
+	}
+	if imp.Kind != KindItem || imp.Name != "Kept" || imp.Key != "KEPT" || imp.CategoryName != "Notes" ||
+		imp.IsSecret || imp.Mode != "" || imp.Document != "" {
+		t.Errorf("valid header parse mismatch: %+v", imp.Kind)
+	}
+	if len(imp.Tags) != 2 || imp.Tags[1] != "b" || len(imp.Fields) != 1 || imp.Fields[0].Name != "City" {
+		t.Errorf("valid header tags/fields mismatch")
+	}
+	if imp.Value != "value\r\nline two" {
+		t.Errorf("valid header body mismatch (len %d)", len(imp.Value))
+	}
+}
+
+// §4 rules 2, 5 and 7: a .md that is not a Clavis file is a plain document,
+// stored as read — only the leading BOM goes; CRLF, blank lines, trailing
+// newlines and a later "---" all stay byte-exact.
+func TestParseMarkdownPlainDocument(t *testing.T) {
+	text := "# Title\r\n\r\nBody with: a colon\r\n\r\n---\r\nA rule, not a header.\r\n"
+	imp, err := ParseMarkdown(`C:\notes\My Prompt.md`, "\ufeff"+text)
+	if err != nil {
+		t.Fatalf("plain document: %v", err)
+	}
+	if imp.Kind != KindGroup || imp.Mode != ModeDocument {
+		t.Errorf("kind/mode = %q/%q, want group/document", imp.Kind, imp.Mode)
+	}
+	if imp.Name != "My Prompt" {
+		t.Errorf("name = %q, want the file name without folder or extension", imp.Name)
+	}
+	if imp.IsSecret {
+		t.Error("a plain document must not be secret")
+	}
+	if len(imp.Tags) != 0 || imp.Key != "" || imp.Value != "" || len(imp.Lines) != 0 || len(imp.Fields) != 0 {
+		t.Errorf("a plain document carries only its text")
+	}
+	if imp.Document != text {
+		t.Fatalf("document text changed: got len %d, want %d (first diff at %d)",
+			len(imp.Document), len(text), firstDiff(imp.Document, text))
+	}
+	// One line, no newline at all.
+	imp, err = ParseMarkdown("one.md", "Just one line")
+	if err != nil || imp.Document != "Just one line" || imp.Name != "one" {
+		t.Errorf("single-line document mismatch (err %v)", err)
+	}
+}
+
+// §4 rule 5: front matter that is not Clavis's (no "type:" key) is part of
+// the document and is kept — whether or not its fence is ever closed.
+func TestParseMarkdownFrontMatterWithoutType(t *testing.T) {
+	closed := "---\ntitle: Weekly review\ntags: [work, js]\n---\n# Weekly review\nBody.\n"
+	imp, err := ParseMarkdown("weekly review.md", closed)
+	if err != nil {
+		t.Fatalf("closed front matter: %v", err)
+	}
+	if imp.Kind != KindGroup || imp.Mode != ModeDocument || imp.Name != "weekly review" {
+		t.Errorf("closed front matter should be a document named after the file")
+	}
+	if imp.Document != closed || len(imp.Tags) != 0 {
+		t.Fatalf("closed front matter not kept whole: got len %d, want %d (first diff at %d)",
+			len(imp.Document), len(closed), firstDiff(imp.Document, closed))
+	}
+
+	open := "---\ntitle: Untitled\n# Heading\nBody: with a colon\n"
+	imp, err = ParseMarkdown("untitled.md", open)
+	if err != nil {
+		t.Fatalf("unclosed front matter: %v", err)
+	}
+	if imp.Mode != ModeDocument || imp.Document != open {
+		t.Errorf("unclosed front matter should still be a document kept whole")
+	}
+}
+
+func TestTextProblem(t *testing.T) {
+	cases := map[string]string{
+		"":           "empty",
+		"\ufeff":     "empty",
+		" \n\t":      "", // whitespace is content
+		"\ufefftext": "",
+		"سلام دنیا":  "",
+		"a\x00b":     "notText",
+		"\x00":       "notText",
+		"a\ufffdb":   "notText",
+		"a\xffb":     "notText", // invalid UTF-8: the vault writer would turn it into U+FFFD
+		"\ufeff\x00": "notText",
+	}
+	for text, want := range cases {
+		if got := TextProblem(text); got != want {
+			t.Errorf("TextProblem(len %d) = %q, want %q", len(text), got, want)
+		}
+	}
+}
+
+func TestBaseName(t *testing.T) {
+	cases := map[string]string{
+		"prompt.md":             "prompt",
+		`C:\notes\My Prompt.md`: "My Prompt",
+		"/home/me/notes.txt":    "notes",
+		"archive.tar.md":        "archive.tar",
+		".md":                   ".md",
+		"   .md":                "Imported",
+		"":                      "Imported",
+		"   ":                   "Imported",
+		"سلام.md":               "سلام",
+		"no-extension":          "no-extension",
+	}
+	for in, want := range cases {
+		if got := BaseName(in); got != want {
+			t.Errorf("BaseName(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
