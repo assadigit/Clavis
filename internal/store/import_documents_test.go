@@ -130,3 +130,144 @@ func TestSettingsImportTxtKeyValuesStillImportsAsGroup(t *testing.T) {
 		t.Errorf("summary.Added = %d, want 3 (summary %+v)", summary.Added, summary)
 	}
 }
+
+/* ---- DECISIONS §214, decision 1 (session S1b): "Reuse existing" SKIPS a
+   document file in the Settings import ---- */
+
+// mustDocGroup seeds a live document group and returns it.
+func mustDocGroup(t *testing.T, s *Store, name, text string) Group {
+	t.Helper()
+	g, err := s.CreateGroupFromDoc(NewGroup{Name: name}, text)
+	if err != nil {
+		t.Fatalf("seed the document %q: %v", name, err)
+	}
+	return g
+}
+
+// The conflict dialog's default choice, "Reuse existing", SKIPS a document
+// file whose name matches a live group and counts it as skipped — exactly
+// what the item branch always did. Before S1b this branch created a
+// same-named COPY instead (DECISIONS §213, review finding (a); the owner
+// picked the skip, §214). The conflict is by NAME, so the existing group's
+// kind does not matter: a live document, a live items group, and the live
+// original of a Clavis document export all answer the same, and a per-file
+// "reuse" counts like the global one.
+func TestSettingsImportReuseSkipsDocumentFile(t *testing.T) {
+	const original = "the ORIGINAL text\n"
+	plainDoc := func(name, text string) ImportedFile {
+		return ImportedFile{Name: name, Content: text}
+	}
+	cases := []struct {
+		label   string
+		seed    func(t *testing.T, f *fixture) ImportedFile // seeds the live side, answers the file to import
+		liveDoc string                                      // the text the live document must still hold ("" when the live side is not a document)
+		resolve ImportResolution
+	}{
+		{"a plain .md beside a live document", func(t *testing.T, f *fixture) ImportedFile {
+			mustDocGroup(t, f.s, "prompt", original)
+			return plainDoc("prompt.md", "# Title\n\nBody text.\n")
+		}, original, ImportResolution{Choice: "reuse"}},
+		{"a plain .md beside a live items group", func(t *testing.T, f *fixture) ImportedFile {
+			mustGroup(t, f.s, "prompt")
+			return plainDoc("prompt.md", "# Title\n\nBody text.\n")
+		}, "", ImportResolution{Choice: "reuse"}},
+		{"a Clavis document export beside its live original", func(t *testing.T, f *fixture) ImportedFile {
+			g := mustDocGroup(t, f.s, "prompt", original)
+			target, err := f.s.ExportEntryMarkdown(KindGroup, g.ID)
+			if err != nil {
+				t.Fatalf("export the document: %v", err)
+			}
+			return ImportedFile{Name: target.Filename, Content: target.Body}
+		}, original, ImportResolution{Choice: "reuse"}},
+		{"a per-file reuse under a global keep both", func(t *testing.T, f *fixture) ImportedFile {
+			mustDocGroup(t, f.s, "prompt", original)
+			return plainDoc("prompt.md", "# Title\n")
+		}, original, ImportResolution{Choice: "keepBoth", PerFile: []PerFileResolution{{FileIndex: 0, Choice: "reuse"}}}},
+	}
+	for _, c := range cases {
+		t.Run(c.label, func(t *testing.T) {
+			f := newFixture(t)
+			files := []ImportedFile{c.seed(t, f)}
+			if p := f.s.ImportFilesPreview(files); len(p.Conflicts) != 1 {
+				t.Fatalf("conflicts = %d, want 1 (the file's name matches a live group)", len(p.Conflicts))
+			}
+			before := len(f.s.State().Data.Groups)
+
+			summary, err := f.s.ImportFilesApply(files, c.resolve)
+			if err != nil {
+				t.Fatalf("ImportFilesApply: %v", err)
+			}
+			st := f.s.State()
+			if got := len(st.Data.Groups); got != before {
+				t.Errorf("\"Reuse existing\" added a group: %d before → %d after, want %d (summary %+v)",
+					before, got, before, summary)
+			}
+			if summary.Added != 0 || summary.Updated != 0 || summary.Skipped != 1 {
+				t.Errorf("summary = %+v, want added 0, updated 0, skipped 1", summary)
+			}
+			if c.liveDoc != "" {
+				for _, g := range st.Data.Groups {
+					if g.Name == "prompt" && (!g.IsDocumentGroup() || g.Document != c.liveDoc) {
+						t.Errorf("a live group named %q holds mode=%q text=%q, want the untouched document %q",
+							"prompt", g.Mode, g.Document, c.liveDoc)
+					}
+				}
+			}
+		})
+	}
+}
+
+// "Reuse existing" only answers conflicts: in the same batch a file with no
+// conflict still lands, and the counts tell the two apart.
+func TestSettingsImportReuseStillImportsANewDocument(t *testing.T) {
+	f := newFixture(t)
+	mustDocGroup(t, f.s, "prompt", "original\n")
+	files := []ImportedFile{{Name: "prompt.md", Content: "# A\n"}, {Name: "new.md", Content: "# B\n"}}
+
+	summary, err := f.s.ImportFilesApply(files, ImportResolution{Choice: "reuse"})
+	if err != nil {
+		t.Fatalf("ImportFilesApply: %v", err)
+	}
+	st := f.s.State()
+	if len(st.Data.Groups) != 2 {
+		t.Fatalf("groups after the batch = %d, want 2 (the live prompt + the new document)", len(st.Data.Groups))
+	}
+	var fresh *Group
+	for i := range st.Data.Groups {
+		if st.Data.Groups[i].Name == "new" {
+			fresh = &st.Data.Groups[i]
+		}
+	}
+	if fresh == nil || !fresh.IsDocumentGroup() || fresh.Document != "# B\n" {
+		t.Errorf("new.md did not land as the document %q: %+v", "new", fresh)
+	}
+	if summary.Added != 1 || summary.Skipped != 1 {
+		t.Errorf("summary = %+v, want added 1 (new.md), skipped 1 (prompt.md)", summary)
+	}
+}
+
+// "Keep both" is unchanged (§5.8B): the same file beside the same live
+// document lands as the numbered copy "prompt (2)", and the original keeps
+// its own text.
+func TestSettingsImportKeepBothStillNumbersDocumentFile(t *testing.T) {
+	f := newFixture(t)
+	mustDocGroup(t, f.s, "prompt", "the ORIGINAL text\n")
+	files := []ImportedFile{{Name: "prompt.md", Content: "# Title\n"}}
+
+	summary, err := f.s.ImportFilesApply(files, ImportResolution{Choice: "keepBoth"})
+	if err != nil {
+		t.Fatalf("ImportFilesApply: %v", err)
+	}
+	st := f.s.State()
+	docs := map[string]string{} // name → document text
+	for _, g := range st.Data.Groups {
+		docs[g.Name] = g.Document
+	}
+	if len(st.Data.Groups) != 2 || docs["prompt"] != "the ORIGINAL text\n" || docs["prompt (2)"] != "# Title\n" {
+		t.Errorf("groups = %d, documents = %q; want the original %q and the numbered copy %q",
+			len(st.Data.Groups), docs, "the ORIGINAL text\n", "prompt (2)")
+	}
+	if summary.Added != 1 || summary.Skipped != 0 {
+		t.Errorf("summary = %+v, want added 1, skipped 0", summary)
+	}
+}

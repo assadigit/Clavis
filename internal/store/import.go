@@ -512,6 +512,14 @@ func (s *Store) ImportFilesApply(files []ImportedFile, res ImportResolution) (Im
 
 		// Whole-document group import (§40): the body IS the document.
 		if imp.Mode == exchange.ModeDocument {
+			/* DECISIONS §214 (S1b): "Reuse existing" SKIPS a document file
+			   whose name matches a live group and counts it as skipped —
+			   exactly as the item branch does. (It used to fall through and
+			   create a same-named copy.) "Keep both" is unchanged below. */
+			if choice == "reuse" {
+				summary.Skipped++
+				continue
+			}
 			groupName := imp.Name
 			if hasConflict && choice == "create" {
 				groupName = s.uniqueGroupName(imp.Name)
