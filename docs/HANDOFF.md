@@ -1,3 +1,11 @@
+## Session 2026-12-30 (cont. 11) — S1c: the owner's two lock-audit answers (DECISIONS §216) — IN PROGRESS
+
+**Goal (written per AGENTS §2.6 before coding):** session S1c — the owner's two answers on the S1b close's audit questions (§215's findings, the owner picked A on both; DECISIONS §216), Go only, small, no sub-agents. **M1 — a locked app cannot destroy data:** `resetAllData` ("Start from scratch" — which today also erases the lock's own PIN), `deleteEntry`, `purgeEntry` and `emptyTrash` join the refusal gate. **M2 — the three value-reading paths closed:** `getGroupCopyText` and `copyGroupMarkdown` join the gate, and the window-callable `ContentMatches` shortcut (which bypassed `dispatch()`) gets the lock check inside the service method, so both seams answer alike. **M3 — the gates and the close** (gofmt, build, vet, `go test ./internal/... -count=1`, `GOOS=windows go vet .`, CI green on main), then HANDOFF (rewritten at the close), CHANGELOG, DECISIONS, and the S2 prompt re-issued — updated only if needed. **No version stamp and no release** (the §125 rule; the owner's release order comes in S3).
+
+**Status: IN PROGRESS — nothing is built at the moment this block was written; this block is rewritten at the close (M3).** The S2 prompt is in the S1b close block below (one block down).
+
+---
+
 ## Session 2026-12-30 (cont. 10) — CLOSE: S1b — the owner's two S1 decisions are built and on main ("Reuse existing" skips a document file; both imports are refused while the app is locked)
 
 **Goal (written per AGENTS §2.6):** session S1b — the owner's two decisions on S1 (DECISIONS §214), Go only, small, no sub-agents: **M1** "Reuse existing" SKIPS a document file in the Settings import (Import two); **M2** both imports are refused while the app is locked (the dispatcher's refusal gate grows to the import family, previews included); **M3** the gates and the close. **No version stamp and no release** (the §125 rule; the owner's release order comes in S3).
