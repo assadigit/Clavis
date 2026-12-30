@@ -438,7 +438,6 @@ export const fa: Strings = {
   /* ---- پنجرهٔ بازبینی درون‌ریزی پوشه (سند markdown-import-and-preview.md، §5، مرحلهٔ S3) ---- */
   folderImport: {
     title: (folder) => `درون‌ریزی در «${folder}»`,
-    dialogAria: "بازبینی درون‌ریزی پوشه",
     statusNew: "جدید",
     statusDuplicate: "تکراری",
     statusCantImport: "درون‌ریزی نمی‌شود",

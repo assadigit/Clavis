@@ -33,6 +33,12 @@ import { EntryTile } from "./icons";
 import { EmptyIllustration } from "./empty-illustrations";
 import { Btn, Menu, MenuItem, SearchField } from "./ui-bits";
 import { EntryListRow, type EntryRowData, type RowRenameState } from "./entry-list/entry-list-row";
+import {
+  FolderImportHeaderButton,
+  FolderImportLauncher,
+  type FolderImportLauncherHandle,
+  type FolderImportTarget,
+} from "./entry-list/folder-import-launcher";
 import { RowContextMenu } from "./entry-list/row-context-menu";
 import { TreeView } from "./entry-list/tree-view";
 import { DEFAULT_SORT_MODE, type SortMode } from "./entry-list/tree";
@@ -126,6 +132,11 @@ export function EntryList({
   const t = useStrings();
   const data = state.data;
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  /* S3 (markdown-import-and-preview.md §5): the folder import's launcher —
+   *  armed imperatively by the header's Import square (the OPEN folder) and
+   *  the folder row's context-menu item (the RIGHT-CLICKED one). The
+   *  picker machinery and the review window live in the launcher file. */
+  const importLauncher = useRef<FolderImportLauncherHandle | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>(readSortPref);
   /* U3 (UX Round 2, S2): the tree's collapsed set, lifted here from
    *  TreeView so the header's Collapse-all trigger can flatten and
@@ -168,6 +179,16 @@ export function EntryList({
     if (kind === "folder") return; /* folders render no Open item */
     onSelect({ kind, id });
     setCtxMenu(null);
+  }
+  /* S3 (§5): the FOLDER row's import — the picker targets THIS folder (the
+     right-clicked one, never the open view), armed through the launcher. */
+  function contextImportFiles() {
+    if (!ctxMenu) return;
+    const { sel } = ctxMenu;
+    setCtxMenu(null);
+    const name = nameOf(sel);
+    if (name === null) return;
+    importLauncher.current?.openFor({ id: sel.id, name });
   }
   function contextRename() {
     if (!ctxMenu) return;
@@ -385,6 +406,11 @@ export function EntryList({
 
   const liveCount = liveItems(data).length + liveGroups(data).length;
   const isTrash = filter.view === "trash";
+  /* S3 (markdown-import-and-preview.md §5): the folder view's Import square
+   *  targets the OPEN folder — the view's own id + display name. Null in
+   *  every other view (the square renders there and nowhere else). */
+  const openFolder: FolderImportTarget | null =
+    filter.view === "category" ? { id: filter.categoryId, name: categoryName(data, filter.categoryId) } : null;
   /* v1.18.0 (§61): the tree owns the empty-query All and category views —
    * any query flattens back to today's ranked list. */
   const treeMode =
@@ -511,9 +537,19 @@ export function EntryList({
             (the owner's ask): Rename edits the ROW in place (the input
             swap, no detour through the detail title); a FOLDER row speaks
             Rename/Remove only (its own click verb is the expand toggle —
-            "Open" would say nothing it doesn't). */}
+            "Open" would say nothing it doesn't). S3 (§5) adds the folder's
+            most natural verb: "Import files…" LEADS the menu, targeting
+            the right-clicked folder through the launcher. */}
         {ctxMenu ? (
           <RowContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={() => setCtxMenu(null)} ariaLabel={t.entryList.contextMenuAria}>
+            {ctxMenu.sel.kind === "folder" ? (
+              <MenuItem
+                icon={Upload}
+                label={t.folderImport.contextImportFiles}
+                onClick={contextImportFiles}
+                disabled={readOnly}
+              />
+            ) : null}
             {ctxMenu.sel.kind !== "folder" ? (
               <MenuItem icon={Maximize2} label={t.entryList.contextOpen} onClick={contextOpen} />
             ) : null}
@@ -678,6 +714,18 @@ export function EntryList({
                 />
               ))}
             </Menu>
+          ) : null}
+          {/* S3 (markdown-import-and-preview.md §5): the folder view's
+              Import square — the Collapse/Sort family's shape, targeting
+              the OPEN folder (every other view renders no square: the
+              import belongs to a folder). The picker input, the preview
+              call and the review window all live in the launcher file. */}
+          {openFolder !== null ? (
+            <FolderImportHeaderButton
+              target={openFolder}
+              disabled={readOnly}
+              onImport={(folder) => importLauncher.current?.openFor(folder)}
+            />
           ) : null}
         </SearchField>
         {!isTrash ? (
@@ -896,6 +944,10 @@ export function EntryList({
           ) : null}
         </div>
       )}
+      {/* S3: the folder import's machinery — the hidden picker input and
+          the review window; armed by the header square above and the
+          folder row's "Import files…" item. */}
+      <FolderImportLauncher ref={importLauncher} call={call} readOnly={readOnly} />
     </section>
   );
 }

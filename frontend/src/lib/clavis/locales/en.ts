@@ -519,8 +519,6 @@ export const en = {
   folderImport: {
     /* The review window's title (§5: "Import into <folder>"). */
     title: (folder: string) => `Import into “${folder}”`,
-    /* The dialog's own accessible name. */
-    dialogAria: "Folder import review",
     /* One row's three statuses. */
     statusNew: "New",
     statusDuplicate: "Duplicate",
