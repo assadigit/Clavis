@@ -153,6 +153,10 @@ func (c *Clavis) GetState() service.StateEnvelope {
 // and the service answers nothing on this seam either. The same answer
 // rides the "contentMatches" dispatch action (the call() seam the dev
 // harness and the tests speak).
+// The app lock holds on this seam too (DECISIONS §216): the service
+// method answers nothing while locked, exactly like the gated
+// "contentMatches" dispatch action — a direct caller finds no second
+// door around the gate.
 func (c *Clavis) ContentMatches(query string) []search.ContentMatch {
 	return c.core.ContentMatches(query)
 }

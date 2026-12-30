@@ -363,7 +363,17 @@ func (s *Service) GetState() StateEnvelope {
 // policy layer is where the setting lives; the pure engine stays
 // settings-agnostic). A future caller cannot cross the envelope with the
 // toggle ON, on either seam.
+//
+// DECISIONS §216 (session S1c): the same holds while the app is LOCKED —
+// the method is the app.go binding's seam, which sits BESIDE dispatch()
+// (whose gate refuses the "contentMatches" action with a 423); the check
+// here makes the two doors answer alike. The window's own call() seam
+// never reaches this line while locked (the gate answered first) — this
+// guard is for the binding and any future direct caller.
 func (s *Service) ContentMatches(query string) []search.ContentMatch {
+	if s.isLocked() {
+		return []search.ContentMatch{}
+	}
 	if s.Store.State().Data.Settings.SearchRedact {
 		return []search.ContentMatch{}
 	}
@@ -501,7 +511,10 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 	     settings — behind the lock screen.
 	   - DECISIONS §216 (session S1c, the owner's A on the S1b audit): a
 	     locked app cannot destroy data — resetAllData (which also erases
-	     the lock's own PIN), deleteEntry, purgeEntry and emptyTrash.
+	     the lock's own PIN), deleteEntry, purgeEntry and emptyTrash; and
+	     the two group copy verbs are value-bearing like the five
+	     (getGroupCopyText answers the text, copyGroupMarkdown writes it to
+	     the clipboard).
 	   The locked state snapshot already carries no data, and the lock
 	   screens never call these; a compromised or mis-rendered webview
 	   that tries anyway meets a 423 refusal with the same message every
@@ -513,7 +526,8 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 		case "getValue", "getGroupDocument", "copy", "copyText", "contentMatches",
 			"importBackupPreview", "importBackup", "restoreBackup",
 			"importFilesPreview", "importFilesApply", "importFolderPreview", "importFolderApply",
-			"resetAllData", "deleteEntry", "purgeEntry", "emptyTrash":
+			"resetAllData", "deleteEntry", "purgeEntry", "emptyTrash",
+			"getGroupCopyText", "copyGroupMarkdown":
 			return Fail("Clavis is locked. Unlock it first.", 423)
 		}
 	}

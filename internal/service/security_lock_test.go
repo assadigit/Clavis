@@ -11,8 +11,9 @@
  *     included — rows in the same table; the real-payload drive is
  *     TestLockedRefusalsTheImportFamily below.
  *   - DECISIONS §216 (S1c): the destructive actions (resetAllData,
- *     deleteEntry, purgeEntry, emptyTrash) — rows in the same table; the
- *     real-payload drive is in security_lock_audit_test.go.
+ *     deleteEntry, purgeEntry, emptyTrash) and the two group copy verbs
+ *     (getGroupCopyText, copyGroupMarkdown) — rows in the same table; the
+ *     real-payload drives are in security_lock_audit_test.go.
  *   - the envelope boundary: locked GetState carries NO data (items,
  *     groups, categories empty) and NO PIN verifier, in BOTH the locked
  *     and unlocked shapes; the marker pair crosses correctly.
@@ -108,7 +109,8 @@ func TestLockedRefusalsTheValueBearingVerbs(t *testing.T) {
 	// THE TABLE: every verb the gate refuses while locked — the spec's five
 	// value-bearing verbs; (DECISIONS §214, session S1b) the import family,
 	// BOTH imports, previews included; and (DECISIONS §216, session S1c) the
-	// destructive actions (a locked app cannot destroy data). Every row answers 423
+	// destructive actions (a locked app cannot destroy data) and the two
+	// group copy verbs (value-bearing like the five). Every row answers 423
 	// with the one gate message — the non-five rows carry shaped-but-empty
 	// payloads on purpose: a 423 with the gate's words proves the GATE
 	// answered, before the store could refuse the payload for its own
