@@ -31,6 +31,17 @@
  * caret waits in the empty plain editor, the placeholder visible. The §57
  * mode toggle and the byte-exact save contract are untouched; a failed
  * fetch degrades to the reveal-era closed panel (stats/toggle + the stored hint), never a dead editor (U52: the Copy now lives in the editor header).
+ *
+ * S2 (2026-12-30, markdown-import-and-preview.md §5; DECISIONS §217): a
+ * document that IS Markdown (isMarkdownDoc, detected from the content — D7:
+ * no new stored fields) gains a [Preview | Source] switch beside the Full
+ * editor button and opens on Preview (D1): the WHOLE document styled
+ * (MarkdownView), scrolling inside the panel's own capped container — the
+ * 2-paragraph capped preview never applies to a Markdown document (neither
+ * view, any length; Source keeps Save/Cancel at any length too). An
+ * over-limit doc (> MARKDOWN_PREVIEW_LIMIT_BYTES) opens on Source with the
+ * preview half speaking the "Show preview" affordance. Plain and Rich
+ * documents render exactly today's panel, zero new controls.
  */
 "use client";
 
@@ -45,6 +56,9 @@ import { Ix } from "../icons";
 import { DocModeToggle, type DocMode } from "../editors/doc-mode-toggle";
 import { RichTextEditor } from "../editors/rich-text-editor";
 import { htmlFromRichDoc, isRichDoc, plainToRich, richDocFromHtml, richHasFormatting, richPlainText, richToPlain, sanitizeRich } from "../editors/rich-text";
+import { isMarkdownDoc, MARKDOWN_PREVIEW_LIMIT_BYTES } from "../editors/markdown-detect";
+import { MarkdownView } from "../editors/markdown-view";
+import { MdViewToggle, type MdPanelView } from "../editors/md-view-toggle";
 
 export interface DocumentPanelProps {
   group: Group;
@@ -54,6 +68,15 @@ export interface DocumentPanelProps {
    *  editor. Receives the current inline draft so the session — including
    *  unsaved edits — continues in the bigger editor. */
   onOpenFullEditor?: (initialText: string | null) => void;
+}
+
+/** S2 (§5/§6): the panel's opening view for a freshly landed document —
+ *  Preview for a Markdown document under the tested size, Source otherwise
+ *  (an over-limit doc opens in Source with the "Show preview" affordance;
+ *  a not-Markdown document is today's editor, which IS Source). */
+function panelMdView(doc: string): MdPanelView {
+  if (!isMarkdownDoc(doc)) return "source";
+  return new TextEncoder().encode(doc).length > MARKDOWN_PREVIEW_LIMIT_BYTES ? "source" : "preview";
 }
 
 export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: DocumentPanelProps) {
@@ -79,6 +102,12 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
    * whole plain text (still read-only); the Full editor stays the way
    * to edit. Reset by the caller's key remount on every group change. */
   const [expanded, setExpanded] = useState(false);
+  /* S2 (markdown-import-and-preview.md §5): a Markdown document's panel
+   * view — "preview" (the whole document styled, D1) or "source" (today's
+   * raw editor). Seeded with the document below: Preview by default,
+   * Source when it is over the tested size or not Markdown at all. The
+   * panel re-seeds on every remount (the manager's key={id-updatedAt}). */
+  const [mdView, setMdView] = useState<MdPanelView>("source");
 
   const dirty = draft !== null && baseline !== null && draft !== baseline;
 
@@ -89,7 +118,16 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
      measured on the PLAIN text (the rich doc's richPlainText, the plain
      string itself) — never the HTML, never the sentinel. */
   const plainText = draft === null ? "" : isRichDoc(draft) ? richPlainText(draft) : draft;
-  const capped = [...plainText].length > 300;
+  /* S2: Markdown is detected from the CURRENT draft every render (D7 — no
+   * stored flag), so a Source edit that reshapes the document can flip the
+   * switch in or out of existence; the chosen view state stays the user's.
+   * Over-limit is measured on UTF-8 bytes (TextEncoder), the same byte
+   * budget the import cap counts. */
+  const md = draft !== null && isMarkdownDoc(draft);
+  const overLimit = md && new TextEncoder().encode(draft).length > MARKDOWN_PREVIEW_LIMIT_BYTES;
+  /* The 300-char cap NEVER applies to a Markdown document (neither view,
+   * any length) — capped stays true only for non-Markdown docs. */
+  const capped = !md && [...plainText].length > 300;
   /* The paragraph preview: split on blank lines (a rich doc's plain text
    * carries one paragraph per line — the §57 lossless rule — so a plain
    * split on \n\n covers both shapes); the preview keeps the first two
@@ -116,6 +154,9 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
         setDraft(res.document);
         setBaseline(res.document);
         setMode(isRichDoc(res.document) ? "rich" : "plain");
+        /* S2: the Markdown view seeds with the document (Preview by default,
+           Source over the limit or for non-Markdown). */
+        setMdView(panelMdView(res.document));
       } else {
         /* A failed fetch degrades to the closed-era panel (no editor) —
            never a dead editor and never a fake empty one. */
@@ -230,9 +271,24 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
               resets to the stored baseline so no stale draft can
               overwrite a save made up there. The mode travels inside the
               draft string itself (§57). Not disabled in read-only: it
-              opens the read-only full view. */}
+              opens the read-only full view.
+              S2 (§5): a MARKDOWN document leads the row with its
+              [Preview | Source] pair — the row reads [Preview | Source]
+              [⤢ Full editor]; the Plain/Rich pair joins it (before the
+              Full editor button) ONLY inside Source, so a previewed doc
+              shows exactly one switch. Non-Markdown docs: today's row,
+              zero new controls. */}
           <div className="flex flex-wrap items-center justify-end" style={{ gap: "var(--space-2)", flexShrink: 0 }}>
-            {!capped && !readOnly ? (
+            {md ? (
+              <MdViewToggle
+                pair="panelView"
+                view={mdView}
+                onChange={setMdView}
+                disabled={saving}
+                altPreviewLabel={overLimit ? t.markdown.showPreview : undefined}
+              />
+            ) : null}
+            {!capped && !readOnly && !(md && mdView === "preview") ? (
               <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
             ) : null}
             {onOpenFullEditor ? (
@@ -251,7 +307,25 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
               />
             ) : null}
           </div>
-          {capped || readOnly ? (
+          {md && mdView === "preview" ? (
+            /* S2 (§5, D1): the Markdown document's PREVIEW — the whole
+               document styled by MarkdownView, scrolling inside the
+               panel's OWN capped container (the view itself never caps
+               its height — the caller owns the scroll). This replaces the
+               2-paragraph capped preview and its Read more entirely for
+               Markdown documents: no editor, no Save/Cancel, no mode
+               switch — the CURRENT draft renders, so a Source edit then a
+               switch shows the edited text styled. Read-only documents
+               sit here by default (it is the read path). The fenced code
+               blocks carry their own Copy buttons through the panel's
+               call seam (the §154 one-voice rule). */
+            <div
+              className="clavis-scroll"
+              style={{ maxHeight: "calc(60dvh - var(--space-6))", overflowY: "auto" }}
+            >
+              <MarkdownView text={draft} call={call} />
+            </div>
+          ) : capped || (readOnly && !md) ? (
             /* The document round (the owner's ask): the read-only preview
                shows the FIRST ~2 PARAGRAPHS behind a Read more — never a
                flat 300-character cut mid-sentence. Collapsed shows the
@@ -324,8 +398,11 @@ export function DocumentPanel({ group, call, readOnly, onOpenFullEditor }: Docum
           {/* UX Round 11 (the owner's ask): the Secret toggle DIES here —
               the toggle, its docSecretNote caption, and the clipboard-
               history exclusion behind them are gone entirely (Go side:
-              document copies always ride the normal clipboard). */}
-          {!readOnly && !capped ? (
+              document copies always ride the normal clipboard).
+              S2 (§5): a Markdown document in PREVIEW shows no Save/Cancel
+              (nothing is being edited); in Source it keeps them at ANY
+              length — the 300-char cap never gated a Markdown doc. */}
+          {!readOnly && !capped && !(md && mdView === "preview") ? (
             <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
               <Btn
                 variant="success"

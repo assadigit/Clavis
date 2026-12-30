@@ -303,3 +303,142 @@ describe("DocumentFullEditor dual mode (v1.15.0 §57)", () => {
     expect(item.map.has("text/plain")).toBe(true);
   });
 });
+
+/* ---- S2 (markdown-import-and-preview.md §5; DECISIONS §217): the
+   Markdown document's Edit | Preview switch (sub-agent C) ---- */
+
+const FAKE_MD_DOC = `# FAKE heading
+
+A **bold** word.
+
+- FAKE list item one
+- FAKE list item two
+
+\`\`\`json
+{"key": "FAKE"}
+\`\`\`
+`;
+
+describe("DocumentFullEditor — a Markdown document's Edit | Preview (S2 §5)", () => {
+  it("opens on Preview for a Markdown draft: styled content, no raw editor, no Plain/Rich pair", async () => {
+    const { call } = setup(FAKE_MD_DOC);
+    const pair = await screen.findByRole("radiogroup", { name: "Editor view" });
+    expect(within(pair).getByRole("radio", { name: "Preview" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(pair).getByRole("radio", { name: "Edit" }).getAttribute("aria-checked")).toBe("false");
+    /* The styled draft renders — heading, bold, list, fenced code. */
+    expect(screen.getByRole("heading", { level: 1, name: "FAKE heading" })).toBeTruthy();
+    expect(screen.getByText("FAKE list item one").tagName).toBe("LI");
+    expect(screen.getByRole("button", { name: "Copy code" })).toBeTruthy();
+    /* The raw TextArea and the Plain/Rich DocModeToggle are absent in the
+       preview view; the stats line stays. */
+    expect(screen.queryByLabelText("Document content — paste the whole file here")).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Editor mode" })).toBeNull();
+    expect(screen.getByText(`${[...FAKE_MD_DOC].length} characters`)).toBeTruthy();
+    expect(call).not.toHaveBeenCalledWith("getGroupDocument", expect.anything());
+  });
+
+  it("switches Edit ↔ Preview without touching the draft's bytes and without saving", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call } = setup(FAKE_MD_DOC);
+    await screen.findByRole("radiogroup", { name: "Editor view" });
+    await user.click(screen.getByRole("radio", { name: "Edit" }));
+    const editor = screen.getByLabelText("Document content — paste the whole file here") as HTMLTextAreaElement;
+    expect(editor.value).toBe(FAKE_MD_DOC);
+    /* The Plain/Rich pair renders only in the Edit view. */
+    expect(screen.getByRole("radiogroup", { name: "Editor mode" })).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "Preview" }));
+    expect(screen.getByRole("heading", { level: 1, name: "FAKE heading" })).toBeTruthy();
+    expect(screen.queryByLabelText("Document content — paste the whole file here")).toBeNull();
+    /* The round trip lands on the original bytes. */
+    await user.click(screen.getByRole("radio", { name: "Edit" }));
+    expect(
+      (screen.getByLabelText("Document content — paste the whole file here") as HTMLTextAreaElement).value,
+    ).toBe(FAKE_MD_DOC);
+    expect(call).not.toHaveBeenCalledWith("setGroupDocument", expect.anything());
+  });
+
+  it("shows the CURRENT unsaved draft in Preview, and Save persists it byte-exact from there", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { call, onClose } = setup("# FAKE heading\n\nFAKE body paragraph.");
+    await screen.findByRole("heading", { level: 1, name: "FAKE heading" });
+    await user.click(screen.getByRole("radio", { name: "Edit" }));
+    const editor = screen.getByLabelText("Document content — paste the whole file here") as HTMLTextAreaElement;
+    await user.clear(editor);
+    await user.type(editor, "# FAKE edited heading\n\nFAKE edited body.");
+    /* Preview renders the dirty draft, not the stored one. */
+    await user.click(screen.getByRole("radio", { name: "Preview" }));
+    expect(screen.getByRole("heading", { level: 1, name: "FAKE edited heading" })).toBeTruthy();
+    expect(screen.getByText("FAKE edited body.")).toBeTruthy();
+    /* Save from the preview view persists byte-exact and closes. */
+    await user.click(screen.getByRole("button", { name: "Save document" }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith("setGroupDocument", {
+        id: "fake-doc-group-1",
+        document: "# FAKE edited heading\n\nFAKE edited body.",
+      }),
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("an empty initialText opens on Edit (today's empty autoFocus editor), the switch absent", async () => {
+    setup("");
+    const editor = await screen.findByLabelText("Document content — paste the whole file here");
+    expect((editor as HTMLTextAreaElement).value).toBe("");
+    expect(screen.queryByRole("radiogroup", { name: "Editor view" })).toBeNull();
+    /* Today's row is intact: the Plain/Rich pair renders. */
+    expect(screen.getByRole("radiogroup", { name: "Editor mode" })).toBeTruthy();
+  });
+
+  it("a plain non-Markdown document and a rich document render with the switch absent", async () => {
+    setup("FAKE plain doc — no markdown signs at all, just words.");
+    await screen.findByLabelText("Document content — paste the whole file here");
+    expect(screen.queryByRole("radiogroup", { name: "Editor view" })).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Editor mode" })).toBeTruthy();
+    cleanup();
+    setupRich(null);
+    await screen.findByRole("textbox", { name: "Document content" });
+    expect(screen.queryByRole("radiogroup", { name: "Editor view" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Bold" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy formatted" })).toBeTruthy();
+  });
+
+  it("an over-limit Markdown document opens on Edit with the 'Show preview' affordance", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const longPara = "FAKE paragraph sentence repeated for the over-limit threshold case. ";
+    const bigDoc = "# FAKE heading\n\n" + longPara.repeat(2200);
+    expect(new TextEncoder().encode(bigDoc).length).toBeGreaterThan(102400);
+    setup(bigDoc);
+    /* Opens on Edit — the raw TextArea, not the styled view. */
+    const editor = (await screen.findByLabelText(
+      "Document content — paste the whole file here",
+    )) as HTMLTextAreaElement;
+    expect(editor.value).toBe(bigDoc);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const pair = screen.getByRole("radiogroup", { name: "Editor view" });
+    expect(within(pair).getByRole("radio", { name: "Show preview" }).getAttribute("aria-checked")).toBe("false");
+    expect(within(pair).getByRole("radio", { name: "Edit" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(pair).queryByRole("radio", { name: "Preview" })).toBeNull();
+    /* Clicking the affordance shows the styled preview. */
+    await user.click(within(pair).getByRole("radio", { name: "Show preview" }));
+    expect(screen.getByRole("heading", { level: 1, name: "FAKE heading" })).toBeTruthy();
+    expect(screen.queryByLabelText("Document content — paste the whole file here")).toBeNull();
+  });
+
+  it("the dirty-close guard still asks while the dirty draft is viewed in Preview", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { onClose } = setup("# FAKE heading\n\nFAKE body paragraph.");
+    await screen.findByRole("heading", { level: 1, name: "FAKE heading" });
+    await user.click(screen.getByRole("radio", { name: "Edit" }));
+    const editor = screen.getByLabelText("Document content — paste the whole file here") as HTMLTextAreaElement;
+    await user.clear(editor);
+    await user.type(editor, "# FAKE edited heading\n\nFAKE edited body.");
+    /* View the dirty draft styled, then Cancel: the existing guard asks. */
+    await user.click(screen.getByRole("radio", { name: "Preview" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    const confirm = await screen.findByRole("dialog", { name: "Discard changes?" });
+    await user.click(within(confirm).getByRole("button", { name: "Keep editing" }));
+    expect(onClose).not.toHaveBeenCalled();
+    /* Back in the editor: the preview of the dirty draft is intact. */
+    expect(screen.getByRole("heading", { level: 1, name: "FAKE edited heading" })).toBeTruthy();
+  });
+});

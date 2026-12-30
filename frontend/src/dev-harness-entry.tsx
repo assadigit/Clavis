@@ -110,6 +110,57 @@ const FAKE_RICH_DOC =
   "<ul><li>Rotate the FAKE tokens 🔑</li><li>Update the FAKE changelog ✅</li></ul>" +
   '<div style="text-align: right">Signed, the FAKE crew 👋</div>';
 
+/** The FAKE Markdown document's stored content (S2 harness data, the
+ *  markdown-import-and-preview round): one synthetic doc that exercises
+ *  the WHOLE styled renderer — front matter, H1/H2, bold + italic, an
+ *  unordered list AND a task list, a fenced code block with a language, a
+ *  small table, a quote, an <instructions> tag line, a mixed Persian and
+ *  English paragraph, a text link and an image link. Under the preview
+ *  limit, so the side panel and the full editor open on the styled
+ *  Preview — the light/dark/RTL capture surface. FAKE data only. */
+const FAKE_MARKDOWN_DOC = `---
+title: FAKE Prompt pack
+tags: prompts, markdown
+---
+
+# FAKE Prompt pack
+
+A FAKE markdown document exercising the whole styled view — every block the renderer draws.
+
+## The scene prompt
+
+A cinematic wide shot of a **lighthouse at dawn** with *volumetric fog*, warm rim light on the rocks — \`shot on 35mm film\`.
+
+<instructions>FAKE rules</instructions>
+
+## The checklist
+
+- Rotate the FAKE tokens 🔑
+- Update the FAKE changelog ✅
+- [ ] a FAKE task
+- [x] a FAKE task done
+
+## The settings table
+
+| Setting | Value |
+| --- | --- |
+| model | FAKE-1 |
+| steps | 30 |
+
+## The code block
+
+\`\`\`text
+FAKE dotenv-shaped lines live here
+CLOUDFLARE_API_TOKEN=FAKE-cf-token-abcdef123456
+\`\`\`
+
+> A FAKE quote — the quiet blockquote treatment, muted on the start-side rule.
+
+A mixed FAKE paragraph: نیم‌پیمانه آرد و دو قاشق غذاخوری دارچین را با هم الک کنید — sift the flour with two FAKE teaspoons of cinnamon instead.
+
+A text link: [the FAKE project](https://github.com/assadigit/FAKE-project) — and an image link: ![the FAKE lighthouse](lighthouse.png)
+`;
+
 function makeVault(): HarnessVault {
   const values = new Map<string, string>();
   values.set("fake-item-1", "FAKE-ghp_1234567890abcdefGITHUB");
@@ -156,6 +207,11 @@ function makeVault(): HarnessVault {
      editor's own vocabulary — centered bold heading, emoji, a list, right-
      aligned sign-off) so the rich editor is exercised end to end. */
   docs.set("fake-doc-group-2", FAKE_RICH_DOC);
+  /* S2 harness data: the FAKE Markdown document (front matter through
+     image links — see FAKE_MARKDOWN_DOC's own list) so the styled view,
+     the Preview | Source pair and the Edit | Preview switch are exercised
+     end to end in the light/dark/RTL captures. */
+  docs.set("fake-doc-group-3", FAKE_MARKDOWN_DOC);
   const state: ClavisState = {
     data: {
       schemaVersion: 1,
@@ -364,6 +420,26 @@ function makeVault(): HarnessVault {
           docRich: true,
           pinned: true,
           useCount: 2,
+          lastUsedAt: T0,
+          createdAt: T0,
+          updatedAt: T0,
+          deletedAt: null,
+        },
+        /* S2 harness data: the FAKE Markdown document's own group — the
+           panel's and the full editor's capture entry (a markdown document
+           under the preview limit, so both open on the styled Preview). */
+        {
+          id: "fake-doc-group-3",
+          name: "FAKE Prompt pack (markdown)",
+          categoryId: "c2",
+          tags: [],
+          itemIds: [],
+          mode: "document",
+          isSecret: false,
+          docChars: [...FAKE_MARKDOWN_DOC].length,
+          docLines: FAKE_MARKDOWN_DOC.split("\n").length,
+          pinned: false,
+          useCount: 1,
           lastUsedAt: T0,
           createdAt: T0,
           updatedAt: T0,

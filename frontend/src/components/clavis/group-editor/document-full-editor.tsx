@@ -19,6 +19,18 @@
  * pattern). "Copy formatted" puts styled text on the standard webview
  * clipboard; the backend "Copy document" stays the plain, privacy-guarded
  * path for every window.
+ *
+ * S2 (2026-12-30, markdown-import-and-preview.md §5; DECISIONS §217): a
+ * Markdown document (isMarkdownDoc, detected from the content — D7) gains
+ * an [Edit | Preview] switch and OPENS ON PREVIEW (D5): Preview renders the
+ * CURRENT UNSAVED DRAFT styled (MarkdownView in a capped scroll container);
+ * Edit is exactly today's plain-mode editor. Switching never changes or
+ * saves the text (D2) — the dirty-close guard and Save are untouched. An
+ * over-limit draft (> MARKDOWN_PREVIEW_LIMIT_BYTES) opens on Edit with the
+ * preview half speaking the "Show preview" affordance; an empty or
+ * not-Markdown draft opens on Edit with zero new controls. If the draft
+ * stops being Markdown mid-session (a plain→rich switch converts the
+ * string), the effective view falls back to Edit and the switch disappears.
  */
 "use client";
 
@@ -33,6 +45,9 @@ import { Btn, FieldHint, Modal, TextArea } from "../ui-bits";
 import { DocModeToggle, type DocMode } from "../editors/doc-mode-toggle";
 import { RichTextEditor } from "../editors/rich-text-editor";
 import { htmlFromRichDoc, isRichDoc, plainToRich, richDocFromHtml, richHasFormatting, richStats, richToPlain, sanitizeRich } from "../editors/rich-text";
+import { isMarkdownDoc, MARKDOWN_PREVIEW_LIMIT_BYTES } from "../editors/markdown-detect";
+import { MarkdownView } from "../editors/markdown-view";
+import { MdViewToggle, type MdEditorView } from "../editors/md-view-toggle";
 
 export interface DocumentFullEditorProps {
   group: Group;
@@ -43,6 +58,15 @@ export interface DocumentFullEditorProps {
    * exactly once per open). */
   initialText: string | null;
   onClose: () => void;
+}
+
+/** S2 (§5/§6): the editor's opening view for a draft — Preview for a
+ *  Markdown document under the tested size (D5), Edit otherwise (an
+ *  over-limit draft opens on Edit with the "Show preview" affordance; an
+ *  empty or not-Markdown draft is today's editor, which IS Edit). */
+function editorMdView(text: string | null): MdEditorView {
+  if (text === null || !isMarkdownDoc(text)) return "edit";
+  return new TextEncoder().encode(text).length > MARKDOWN_PREVIEW_LIMIT_BYTES ? "edit" : "preview";
 }
 
 export function DocumentFullEditor({ group, call, readOnly, initialText, onClose }: DocumentFullEditorProps) {
@@ -59,6 +83,12 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   /* v1.15.0 (§57): the rich → plain formatting-loss guard. */
   const [confirmStrip, setConfirmStrip] = useState(false);
+  /* S2 (§5, D5): the Markdown document's view — seeded when the draft
+     first arrives (the carried initialText or the fetch): Preview for a
+     Markdown document under the tested size, Edit over it or not
+     Markdown. The user's own switch afterwards; only the draft's
+     Markdown-ness can override it (below). */
+  const [feView, setFeView] = useState<MdEditorView>(() => editorMdView(initialText));
 
   /* No carried draft: fetch the stored document once per open. */
   useEffect(() => {
@@ -73,6 +103,9 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         setDraft(res.document);
         setBaseline(res.document);
         setMode(isRichDoc(res.document) ? "rich" : "plain");
+        /* S2: the view seeds with the fetched document (Preview for
+           Markdown under the limit, D5). */
+        setFeView(editorMdView(res.document));
       } else {
         /* Nothing to edit: leave rather than show a dead editor. */
         onClose();
@@ -87,6 +120,16 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
      typing or by a mode switch (a switch that round-trips to the identical
      string lands clean, like the plain editor's untouched state). */
   const dirty = useMemo(() => draft !== null && baseline !== null && draft !== baseline, [draft, baseline]);
+
+  /* S2: Markdown is detected from the CURRENT draft every render (D7) —
+     it can change while open (typing, a plain→rich mode switch). While the
+     draft is Markdown the effective view is the user's feView; the moment
+     it stops being Markdown (rich sentinel, emptied) the effective view
+     falls back to Edit and the switch disappears — today's editor, zero
+     new controls. Over-limit is measured on UTF-8 bytes (TextEncoder). */
+  const md = draft !== null && isMarkdownDoc(draft);
+  const overLimit = md && new TextEncoder().encode(draft).length > MARKDOWN_PREVIEW_LIMIT_BYTES;
+  const effectiveView: MdEditorView = md ? feView : "edit";
 
   function requestClose() {
     if (dirty) setConfirmDiscard(true);
@@ -228,12 +271,44 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
         ) : (
           <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
             <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--space-2)" }}>
-              <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
+              {/* S2 (§5): a Markdown draft leads with its [Edit | Preview]
+                  pair; the Plain/Rich DocModeToggle renders ONLY in the
+                  Edit view (the panel's own §5 rule mirrored — a previewed
+                  draft shows exactly one switch). A not-Markdown draft
+                  renders today's row untouched. */}
+              <div className="flex flex-wrap items-center" style={{ gap: "var(--space-2)" }}>
+                {md ? (
+                  <MdViewToggle
+                    pair="editorView"
+                    view={feView}
+                    onChange={setFeView}
+                    disabled={saving}
+                    altPreviewLabel={overLimit ? t.markdown.showPreview : undefined}
+                  />
+                ) : null}
+                {effectiveView === "edit" ? (
+                  <DocModeToggle mode={mode} onChange={switchMode} disabled={readOnly || saving} />
+                ) : null}
+              </div>
               <span className="t-muted" style={{ fontSize: "var(--text-xs)" }} aria-live="polite">
                 {statsText}
               </span>
             </div>
-            {mode === "plain" ? (
+            {effectiveView === "preview" ? (
+              /* S2 (§5, D2): the preview renders the CURRENT UNSAVED
+                 DRAFT styled (MarkdownView), scrolling inside the modal's
+                 own capped container — the view itself never caps its
+                 height. Switching never touches the draft's bytes; the
+                 stats line, the Save/Cancel footer and the dirty-close
+                 guard are all unchanged — Save still persists the dirty
+                 draft byte-exact from right here. */
+              <div
+                className="clavis-scroll"
+                style={{ maxHeight: "calc(var(--clavis-modal-vh, 100dvh) - var(--space-6) * 5)", overflowY: "auto" }}
+              >
+                <MarkdownView text={draft} call={call} />
+              </div>
+            ) : mode === "plain" ? (
               <TextArea
                 font="value"
                 dir="auto"
@@ -259,8 +334,10 @@ export function DocumentFullEditor({ group, call, readOnly, initialText, onClose
               />
             )}
             {/* UX Round 6 (A5): the richHint sentence dies here too — the
-                plain mode keeps its overwrite note (scope default #1). */}
-            {mode === "plain" ? (
+                plain mode keeps its overwrite note (scope default #1).
+                S2: the note belongs to the EDIT view (the preview is not
+                an editor). */}
+            {effectiveView === "edit" && mode === "plain" ? (
               <FieldHint>
                 {t.docPanel.overwriteNote}
               </FieldHint>
