@@ -583,3 +583,23 @@ func TestFolderImportCopiesBackIdentical(t *testing.T) {
 		}
 	}
 }
+
+// The limits are the spec's numbers (§4 rule 1), not whatever the constants
+// drift to: 100 files, 10 MB in total.
+func TestFolderImportLimitsAreTheSpecsNumbers(t *testing.T) {
+	if ImportFolderMaxFiles != 100 {
+		t.Errorf("ImportFolderMaxFiles = %d, want 100", ImportFolderMaxFiles)
+	}
+	if ImportFolderMaxBytes != 10<<20 {
+		t.Errorf("ImportFolderMaxBytes = %d, want %d (10 MB)", ImportFolderMaxBytes, 10<<20)
+	}
+}
+
+// A .txt document is named after its file, trimmed like a typed name — a
+// file " Notes.txt" is "Notes" (S1 review finding).
+func TestFolderImportTxtNameIsTrimmed(t *testing.T) {
+	f := newFixture(t)
+	folder := fiFolder(t, f, "prompt")
+	fiApply(t, f, folder, FolderImportResolution{}, fiFile(" Notes.txt", "KEY=value\n"))
+	fiWantNames(t, "documents in the folder", fiDocNames(t, f, folder), []string{"Notes"})
+}

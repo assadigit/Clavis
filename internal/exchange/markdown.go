@@ -187,10 +187,16 @@ func ExportGroupText(members []Member) string { return FormatGroupBlock(members)
 // never secret, the text as given (the caller has removed the leading BOM).
 func plainDocument(fileName, text string) Imported {
 	return Imported{
-		Kind: KindGroup, Name: BaseName(fileName), Tags: []string{}, IsSecret: false,
+		Kind: KindGroup, Name: documentName(fileName), Tags: []string{}, IsSecret: false,
 		Mode: ModeDocument, Document: text,
 	}
 }
+
+// documentName is a document entry's name when the file gives it: BaseName
+// trimmed, the way the app's own create verb trims a typed name — a file
+// " Notes.md" is "Notes", not an entry with a leading space that displays
+// like "Notes" yet never matches it.
+func documentName(fileName string) string { return strings.TrimSpace(BaseName(fileName)) }
 
 // BaseName is an entry's name for a file with no "name:" header: the file
 // name without its folder or extension ("C:\x\My note.md" → "My note"), or

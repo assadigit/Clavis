@@ -562,3 +562,23 @@ func TestParseCredentialBlockNeverEmptyForRealPastes(t *testing.T) {
 		}
 	}
 }
+
+// A document's name comes from the file when the file has no header —
+// trimmed, like a name typed in the app (S1 review finding: " Notes.md"
+// used to become an entry with a leading space).
+func TestPlainDocumentNameIsTrimmed(t *testing.T) {
+	imp, err := ParseMarkdown(" Notes.md", "# Title\n")
+	if err != nil {
+		t.Fatalf("ParseMarkdown: %v", err)
+	}
+	if imp.Name != "Notes" {
+		t.Errorf("plain document name = %q, want %q", imp.Name, "Notes")
+	}
+	imp, err = ParseMarkdown("Obsidian.md", "---\ntitle: X\n---\nbody")
+	if err != nil {
+		t.Fatalf("ParseMarkdown (front matter): %v", err)
+	}
+	if imp.Name != "Obsidian" {
+		t.Errorf("front-matter document name = %q, want %q", imp.Name, "Obsidian")
+	}
+}

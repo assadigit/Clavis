@@ -96,7 +96,7 @@ func parseFolderImportFile(name, content string, total *int) (exchange.Imported,
 	if ext == ".txt" {
 		// Rule 6: a .txt is always a document — never KEY=value lines.
 		imp = exchange.Imported{
-			Kind: exchange.KindGroup, Name: exchange.BaseName(name), Tags: []string{}, IsSecret: false,
+			Kind: exchange.KindGroup, Name: strings.TrimSpace(exchange.BaseName(name)), Tags: []string{}, IsSecret: false,
 			Mode: exchange.ModeDocument, Document: strings.TrimPrefix(content, "\ufeff"),
 		}
 	} else {
