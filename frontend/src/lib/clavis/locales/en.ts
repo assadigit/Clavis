@@ -489,6 +489,30 @@ export const en = {
     rich: "Rich text",
   },
 
+  /* ---- the styled Markdown view (markdown-import-and-preview.md §5/§6) ---- */
+  markdown: {
+    /* The side panel's Preview | Source pair. */
+    panelViewAria: "Document view",
+    preview: "Preview",
+    source: "Source",
+    /* The full editor's Edit | Preview pair. */
+    editorViewAria: "Editor view",
+    edit: "Edit",
+    /* Over-threshold documents open in Source/Edit with this affordance
+       (§6: "above a tested size, open in Source with a 'Show preview'
+       button" — the preview half of the switch, titled so). */
+    showPreview: "Show preview",
+    /* The quiet front-matter block (§6: "front matter as a quiet
+       'Properties' block"). */
+    properties: "Properties",
+    /* The fenced code block's own copy button (§6). */
+    copyCode: "Copy code",
+    copiedCode: "Code copied",
+    /* The no-network image stand-in (§6: "images show their alt text") —
+       rendered as [image] or [image: alt]. */
+    image: "image",
+  },
+
   /* ---- emoji picker (§88) ---- */
   emojiPicker: {
     insertAria: "Insert an emoji",

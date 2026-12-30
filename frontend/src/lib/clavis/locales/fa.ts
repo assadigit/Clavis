@@ -421,6 +421,20 @@ export const fa: Strings = {
     rich: "متن غنی",
   },
 
+  /* ---- نمای مارک‌داون (spec §5/§6) ---- */
+  markdown: {
+    panelViewAria: "نمای سند",
+    preview: "پیش‌نمایش",
+    source: "منبع",
+    editorViewAria: "نمای ویرایشگر",
+    edit: "ویرایش",
+    showPreview: "نمایش پیش‌نمایش",
+    properties: "ویژگی‌ها",
+    copyCode: "کپی کد",
+    copiedCode: "کد کپی شد",
+    image: "تصویر",
+  },
+
   /* ---- انتخاب ایموجی ---- */
   emojiPicker: {
     insertAria: "افزودن یک ایموجی",
