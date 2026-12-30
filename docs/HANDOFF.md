@@ -1,3 +1,9 @@
+## Session 2026-12-30 (cont. 12) — OPEN: S2 — the styled Markdown view (detection, renderer, panel and full-editor wiring)
+
+**Goal (written per AGENTS §2.6):** session S2 of docs/specs/markdown-import-and-preview.md — the styled Markdown view, frontend only (no Go, no import screens; S3 builds those). **M1** the renderer dependency lands (react-markdown + remark-gfm + remark-breaks, pinned, `bun install` → bun.lock; DECISIONS §217) + sub-agent A's Markdown detection function (§6 "Is Markdown") and its tests; **M2** sub-agent B's `editors/markdown-view.tsx` + styles; **M3** sub-agent C's side-panel and full-editor wiring (§5: the Preview | Source switch, the Edit | Preview switch, opening on Preview for a Markdown document); **M4** the 200 KB measurement + the gates + the harness look in light, dark and RTL; **M5** the independent reviewer sub-agent; **M6** the close (docs, DECISIONS, CHANGELOG, the S3 prompt). **No version stamp and no release** (the §125 rule; S3 releases on the owner's order).
+
+---
+
 ## Session 2026-12-30 (cont. 11) — CLOSE: S1c — the owner's lock-audit answers are built: a locked app cannot destroy data; the three value-reading paths are closed
 
 **Goal (written per AGENTS §2.6):** session S1c — the owner's two answers on the S1b close's audit questions (§215's findings; the owner picked A on both, DECISIONS §216), Go only, small, no sub-agents: **M1** a locked app cannot destroy data; **M2** the three value-reading paths are closed; **M3** the gates and the close. **No version stamp and no release** (the §125 rule; the owner's release order comes in S3).
