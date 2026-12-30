@@ -487,19 +487,29 @@ func subMap(p map[string]any, key string) map[string]any {
 func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 	/* The security protocol's REFUSAL GATE (docs/specs/security-
 	   protocol.md, scope item 2): while the app lock is engaged, the
-	   value-bearing verbs are refused BEFORE the store is touched —
-	   the spec's five (getValue, getGroupDocument, copy, copyText,
-	   contentMatches), the exact surface that reveals or exfiltrates a
-	   secret. The locked state snapshot already carries no data, and
-	   the UI's lock screens never call these; a compromised or
-	   mis-rendered webview that tries anyway meets a 423 refusal with
-	   the same message every time. Everything else (settings, the
-	   lock's own verbs, metadata reads) passes: a locked app still
-	   renders its lock screen, syncs its theme, and answers the
-	   window's own housekeeping. */
+	   refused verbs are answered BEFORE the store is touched.
+	   - The spec's five value-bearing verbs (getValue, getGroupDocument,
+	     copy, copyText, contentMatches) — the surface that reveals or
+	     exfiltrates a secret.
+	   - DECISIONS §214 (session S1b): the import family, BOTH imports —
+	     Import one, the vault (importBackupPreview, importBackup,
+	     restoreBackup — a vault-level replacement), and Import two, the
+	     entries (importFilesPreview, importFilesApply, importFolderPreview,
+	     importFolderApply). The previews too: the folder preview answers
+	     whether a picked text equals a stored document, and an apply while
+	     locked could replace the vault — and with it the lock's own
+	     settings — behind the lock screen.
+	   The locked state snapshot already carries no data, and the lock
+	   screens never call these; a compromised or mis-rendered webview
+	   that tries anyway meets a 423 refusal with the same message every
+	   time. Everything else (settings, the lock's own verbs, metadata
+	   reads) passes: a locked app still renders its lock screen, syncs
+	   its theme, and answers the window's own housekeeping. */
 	if s.isLocked() {
 		switch action {
-		case "getValue", "getGroupDocument", "copy", "copyText", "contentMatches":
+		case "getValue", "getGroupDocument", "copy", "copyText", "contentMatches",
+			"importBackupPreview", "importBackup", "restoreBackup",
+			"importFilesPreview", "importFilesApply", "importFolderPreview", "importFolderApply":
 			return Fail("Clavis is locked. Unlock it first.", 423)
 		}
 	}
@@ -1192,7 +1202,8 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 	/* ---- the at-rest vault encryption's verbs (docs/specs/at-rest-
 	   vault-encryption.md §4) — vault_seal.go owns the choreography.
 	   They sit OUTSIDE the locked gate by the spec's own call ("the 423
-	   refusals are unchanged" — the five value-bearing verbs): the
+	   refusals are unchanged" — the gate refuses the value-bearing reads
+	   and, since DECISIONS §214, the import family): the
 	   envelope key is not vault content, and an in-session caller can
 	   unwrap the DPAPI blob directly anyway (same Windows user) — the
 	   at-rest boundary is the disk, not this process's memory. The lock

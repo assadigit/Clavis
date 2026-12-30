@@ -34,9 +34,17 @@ lockable one: a lock screen gate in BOTH windows, a Go-enforced boundary
    - Verbs through the dispatch core: `securityVerifyPin` (candidate →
      ok), `securityLockNow` (relock), `securitySetPin` (change/remove with
      the old PIN required). While locked, `GetState` returns a locked
-     marker with NO data, and value-bearing verbs (`getValue`,
-     `getGroupDocument`, `copy`, `copyText`, `contentMatches`) are refused
-     — the popup's hotkey opens the lock screen, not the palette.
+     marker with NO data, and the refusal gate (the top of `dispatch()`;
+     status 423, "Clavis is locked. Unlock it first.") refuses, before the
+     store is touched: the value-bearing verbs (`getValue`,
+     `getGroupDocument`, `copy`, `copyText`, `contentMatches`) and — since
+     DECISIONS §214 (2026-12-30, session S1b) — the whole import family,
+     both imports and the previews included: the vault import
+     (`importBackupPreview`, `importBackup`, `restoreBackup`) and the
+     entry-level imports (`importFilesPreview`, `importFilesApply`,
+     `importFolderPreview`, `importFolderApply`). The lock screens never
+     call these, and a new device imports its backup before any lock
+     exists. The popup's hotkey opens the lock screen, not the palette.
 3. **Lock screens in both windows** — a `LockScreen` component (PIN input,
    unlock button, wrong-PIN shake); manager-entry + popup-root render it
    when `state.locked`; a `clavis:locked` / `clavis:unlocked` event pair

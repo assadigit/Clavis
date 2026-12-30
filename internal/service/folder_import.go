@@ -15,9 +15,10 @@
  * carry only what the store derived (the review rows, the counts).
  *
  * The app lock: the spec says it "applies as it does to existing import
- * verbs", and the existing import verbs sit OUTSIDE dispatch()'s refusal
- * gate (the gate guards the five value-bearing read verbs), so these two
- * do too — the same boundary, on the same side of it as importFilesApply.
+ * verbs" — and since DECISIONS §214 (session S1b) that is the REFUSAL
+ * side: both imports, these two verbs included, are answered by the gate
+ * at the top of dispatch() (status 423, "Clavis is locked. Unlock it
+ * first.") before this seam runs, exactly like importFilesApply.
  */
 package service
 

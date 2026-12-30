@@ -334,9 +334,12 @@ func TestImportFolderErrorsNeverCarryFileContents(t *testing.T) {
 /* ------------------- the app lock ------------------- */
 
 // TestImportFolderLockParityWithImportFiles: "The app lock applies as it
-// does to existing import verbs" — while the lock is engaged, each folder
-// verb answers exactly like the import verb it replaces: both refused with
-// the same status, or both allowed.
+// does to existing import verbs" (the Markdown import spec) — and since
+// DECISIONS §214 (session S1b) that means REFUSED: while the lock is
+// engaged, each folder verb answers exactly like the import verb it
+// replaces, both with the gate's 423 and its one message, before the store
+// is touched. (Until S1b the pair sat together OUTSIDE the gate; the
+// parity stays, and its side of the gate is the owner's decision.)
 func TestImportFolderLockParityWithImportFiles(t *testing.T) {
 	s := newLockedService(t, "folder-import-pin")
 	folderID := fiFolder(t, s, "prompt")
@@ -349,6 +352,7 @@ func TestImportFolderLockParityWithImportFiles(t *testing.T) {
 	}
 	newPayload := fiPayload(t, folderID, []store.FolderImportFile{{Name: "a.md", Content: "# A\n"}}, nil)
 
+	const gateMsg = "Clavis is locked. Unlock it first."
 	pairs := []struct{ label, existing, folder string }{
 		{"preview", "importFilesPreview", "importFolderPreview"},
 		{"apply", "importFilesApply", "importFolderApply"},
@@ -356,14 +360,18 @@ func TestImportFolderLockParityWithImportFiles(t *testing.T) {
 	for _, p := range pairs {
 		existing := s.Dispatch(p.existing, string(oldPayload))
 		folder := s.Dispatch(p.folder, newPayload)
-		if existing["ok"] != folder["ok"] {
-			t.Errorf("%s while locked: %s answers ok %v (%v), %s answers ok %v (%v); they must answer alike",
+		if existing["ok"] != false || folder["ok"] != false {
+			t.Errorf("%s while locked: %s answers ok %v (%v), %s answers ok %v (%v); both must be refused",
 				p.label, p.existing, existing["ok"], existing["error"], p.folder, folder["ok"], folder["error"])
 			continue
 		}
-		if existing["ok"] == false && existing["status"] != folder["status"] {
-			t.Errorf("%s while locked: status %v vs %v; a refusal must carry the same status",
+		if existing["status"] != folder["status"] || existing["status"] != 423 {
+			t.Errorf("%s while locked: status %v vs %v; both must carry the gate's 423",
 				p.label, existing["status"], folder["status"])
+		}
+		if existing["error"] != folder["error"] || existing["error"] != gateMsg {
+			t.Errorf("%s while locked: message %v vs %v; both must carry the gate's message",
+				p.label, existing["error"], folder["error"])
 		}
 	}
 }

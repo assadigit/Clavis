@@ -40,6 +40,25 @@ func intPtr(v int) *int { return &v }
 // form; the leak check must see the real bytes).
 func jsonMarshal(v any) ([]byte, error) { return json.Marshal(v) }
 
+// intOf reads a count out of an answer: the dispatcher hand-builds its
+// maps (an int), a JSON round trip would answer a float64.
+func intOf(m map[string]any, key string) int {
+	switch v := m[key].(type) {
+	case int:
+		return v
+	case float64:
+		return int(v)
+	}
+	return -1
+}
+
+// quoteJSON is one string as a JSON string literal (a payload built by
+// concatenation needs its text escaped, not pasted).
+func quoteJSON(v string) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
 // newLockedService builds a service with the lock ENABLED for the given
 // PIN and booted (the boot-lock applied — it starts locked). The enable
 // ride is the real verb, not a hand-planted verifier.
@@ -80,14 +99,32 @@ func TestLockedRefusalsTheValueBearingVerbs(t *testing.T) {
 			len(env.UIState.Items), len(env.UIState.Groups), len(env.UIState.Categories))
 	}
 
-	// THE TABLE: every value-bearing verb refused while locked.
+	// THE TABLE: every verb the gate refuses while locked — the spec's five
+	// value-bearing verbs, and (DECISIONS §214, session S1b) the import
+	// family: BOTH imports, previews included. Import one is the vault
+	// (importBackupPreview, importBackup, restoreBackup); Import two is the
+	// entries (importFilesPreview, importFilesApply, importFolderPreview,
+	// importFolderApply). Every row answers 423 with the one gate message —
+	// the import rows carry shaped-but-empty payloads on purpose: a 423
+	// with the gate's words proves the GATE answered, before the store
+	// could refuse the payload for its own reason. The five's after-unlock
+	// runs follow here; the import family's are in
+	// TestLockedRefusalsTheImportFamily (real payloads, the store untouched).
 	refused := map[string]string{
-		"getValue":         `{"id":"` + id + `"}`,
-		"getGroupDocument": `{"id":"` + group + `"}`,
-		"copy":             `{"kind":"item","id":"` + id + `"}`,
-		"copyText":         `{"text":"anything","secret":true}`,
-		"contentMatches":   `{"query":"secretvalue"}`,
+		"getValue":            `{"id":"` + id + `"}`,
+		"getGroupDocument":    `{"id":"` + group + `"}`,
+		"copy":                `{"kind":"item","id":"` + id + `"}`,
+		"copyText":            `{"text":"anything","secret":true}`,
+		"contentMatches":      `{"query":"secretvalue"}`,
+		"importBackupPreview": `{"json":"{}"}`,
+		"importBackup":        `{"mode":"merge","json":"{}"}`,
+		"restoreBackup":       `{"name":"no-such-backup"}`,
+		"importFilesPreview":  `{"files":[{"name":"a.md","content":"# A"}]}`,
+		"importFilesApply":    `{"files":[{"name":"a.md","content":"# A"}],"resolution":{"choice":"keepBoth"}}`,
+		"importFolderPreview": `{"folderId":"no-such-folder","files":[{"name":"a.md","content":"# A"}]}`,
+		"importFolderApply":   `{"folderId":"no-such-folder","files":[{"name":"a.md","content":"# A"}]}`,
 	}
+	const lockedMsg = "Clavis is locked. Unlock it first."
 	for action, payload := range refused {
 		res := s.Dispatch(action, payload)
 		if res["ok"] != false {
@@ -95,6 +132,9 @@ func TestLockedRefusalsTheValueBearingVerbs(t *testing.T) {
 		}
 		if status, _ := res["status"].(int); status != 423 {
 			t.Errorf("%s while locked must answer 423, got %v", action, res["status"])
+		}
+		if msg, _ := res["error"].(string); msg != lockedMsg {
+			t.Errorf("%s while locked must answer the gate's message, got %q", action, msg)
 		}
 	}
 
@@ -118,6 +158,153 @@ func TestLockedRefusalsTheValueBearingVerbs(t *testing.T) {
 	}
 	if res := s.Dispatch("contentMatches", `{"query":"secretvalue"}`); res["ok"] != true {
 		t.Fatalf("contentMatches after unlock failed: %v", res["error"])
+	}
+}
+
+// TestLockedRefusalsTheImportFamily (DECISIONS §214, decision 2 — session
+// S1b): while the app is locked, BOTH imports are refused BEFORE the store
+// is touched — Import one, the vault (importBackupPreview, importBackup,
+// restoreBackup), and Import two, the entries (importFilesPreview,
+// importFilesApply, importFolderPreview, importFolderApply), previews
+// included. Unlike the table's shaped-but-empty rows, every call here
+// carries a REAL payload the unlocked store would accept: the vault's own
+// backup text, a real backup file by name, a real folder — and, for the
+// folder preview, a picked text EQUAL to a stored document, the
+// text-equality probe §213 noted (the unlocked preview answers
+// "identical"). Locked, each answers the gate's 423 and nothing else: the
+// probe learns nothing, and the vault and its backups are exactly as they
+// were. After the unlock all seven work end to end.
+func TestLockedRefusalsTheImportFamily(t *testing.T) {
+	s := newLockedService(t, "import-pin-7")
+	if res := s.Dispatch("securityVerifyPin", `{"pin":"import-pin-7"}`); res["ok"] != true {
+		t.Fatalf("setup unlock failed: %v", res["error"])
+	}
+	// The live side: a folder holding a stored document (the probe's
+	// target — the folder import matches duplicates by name INSIDE the
+	// folder), a manual backup file, and the vault's own export as the
+	// import text.
+	const storedText = "line one\nline two — the stored document\n"
+	folder, err := s.Store.CreateCategory("prompt", nil)
+	if err != nil {
+		t.Fatalf("seed the folder: %v", err)
+	}
+	// (the verb reads the document from inside "input")
+	docPayload := `{"input":{"name":"Runbook","categoryId":` + quoteJSON(folder.ID) + `,"text":` + quoteJSON(storedText) + `}}`
+	if res := s.Dispatch("createGroupFromDoc", docPayload); res["ok"] != true {
+		t.Fatalf("seed the document in the folder: %v", res["error"])
+	}
+	backups, err := s.Store.BackupNow()
+	if err != nil || len(backups) == 0 {
+		t.Fatalf("take a manual backup: %v (%d backups)", err, len(backups))
+	}
+	// The manual file is picked by NAME, never by position: enabling the
+	// lock took an automatic pre-save a moment earlier (a vault without the
+	// PIN), and a restore of that one would answer a different question.
+	var backupName string
+	for _, b := range backups {
+		if strings.Contains(b.Name, "-manual") {
+			backupName = b.Name
+		}
+	}
+	if backupName == "" {
+		t.Fatalf("no manual backup among %v", backups)
+	}
+	vaultText, err := s.Store.ExportBackupString()
+	if err != nil {
+		t.Fatalf("export the vault: %v", err)
+	}
+	if res := s.Dispatch("securityLockNow", `{}`); res["ok"] != true || !s.isLocked() {
+		t.Fatalf("re-lock failed: %v", res["error"])
+	}
+
+	oneFile := `{"name":"Runbook.md","content":` + quoteJSON(storedText) + `}`
+	calls := map[string]string{
+		"importBackupPreview": `{"json":` + quoteJSON(vaultText) + `}`,
+		"importBackup":        `{"mode":"merge","json":` + quoteJSON(vaultText) + `}`,
+		"restoreBackup":       `{"name":` + quoteJSON(backupName) + `}`,
+		"importFilesPreview":  `{"files":[` + oneFile + `]}`,
+		"importFilesApply":    `{"files":[` + oneFile + `],"resolution":{"choice":"keepBoth"}}`,
+		"importFolderPreview": `{"folderId":` + quoteJSON(folder.ID) + `,"files":[` + oneFile + `]}`,
+		"importFolderApply":   `{"folderId":` + quoteJSON(folder.ID) + `,"files":[` + oneFile + `]}`,
+	}
+	const lockedMsg = "Clavis is locked. Unlock it first."
+	groupsBefore, itemsBefore := len(s.Store.State().Data.Groups), len(s.Store.State().Data.Items)
+	backupsBefore := len(s.Store.ListBackups())
+	for action, payload := range calls {
+		res := s.Dispatch(action, payload)
+		if res["ok"] != false {
+			t.Errorf("%s while locked must be refused, got %v", action, res)
+			continue
+		}
+		if status, _ := res["status"].(int); status != 423 {
+			t.Errorf("%s while locked must answer 423, got %v", action, res["status"])
+		}
+		if msg, _ := res["error"].(string); msg != lockedMsg {
+			t.Errorf("%s while locked must answer the gate's message, got %q", action, msg)
+		}
+		// The refusal is the WHOLE answer: no preview, no counts — so the
+		// folder preview's "identical" verdict never crosses while locked.
+		raw, err := jsonMarshal(res)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range []string{"identical", "duplicate", "preview", "summary"} {
+			if strings.Contains(string(raw), word) {
+				t.Errorf("%s while locked leaked %q in its answer: %s", action, word, raw)
+			}
+		}
+	}
+	// ...and the store was never touched: same entries, same backups.
+	data := s.Store.State().Data
+	if len(data.Groups) != groupsBefore || len(data.Items) != itemsBefore {
+		t.Errorf("a refused import changed the vault: groups %d → %d, items %d → %d",
+			groupsBefore, len(data.Groups), itemsBefore, len(data.Items))
+	}
+	if got := len(s.Store.ListBackups()); got != backupsBefore {
+		t.Errorf("a refused import wrote a backup: %d → %d", backupsBefore, got)
+	}
+
+	// After the unlock every one of the seven works end to end.
+	if res := s.Dispatch("securityVerifyPin", `{"pin":"import-pin-7"}`); res["ok"] != true {
+		t.Fatalf("the right PIN must unlock: %v", res["error"])
+	}
+	// Import one — the vault.
+	res := s.Dispatch("importBackupPreview", calls["importBackupPreview"])
+	if res["ok"] != true {
+		t.Fatalf("importBackupPreview after unlock failed: %v", res["error"])
+	}
+	if preview, _ := res["preview"].(map[string]any); preview["valid"] != true {
+		t.Fatalf("importBackupPreview after unlock = %v, want valid", preview)
+	}
+	if res := s.Dispatch("importBackup", calls["importBackup"]); res["ok"] != true {
+		t.Fatalf("importBackup after unlock failed: %v", res["error"])
+	}
+	if res := s.Dispatch("restoreBackup", calls["restoreBackup"]); res["ok"] != true {
+		t.Fatalf("restoreBackup after unlock failed: %v", res["error"])
+	}
+	// Import two — the entries. The files path lands a same-named copy under
+	// "keep both"; the folder path answers the probe's verdict at last.
+	res = s.Dispatch("importFilesPreview", calls["importFilesPreview"])
+	if preview, _ := res["preview"].(map[string]any); res["ok"] != true || intOf(preview, "parsedCount") != 1 {
+		t.Fatalf("importFilesPreview after unlock = %v, want ok with parsedCount 1", res)
+	}
+	res = s.Dispatch("importFilesApply", calls["importFilesApply"])
+	if summary, _ := res["summary"].(map[string]any); res["ok"] != true || intOf(summary, "added") != 1 {
+		t.Fatalf("importFilesApply after unlock = %v, want ok with added 1", res)
+	}
+	res = s.Dispatch("importFolderPreview", calls["importFolderPreview"])
+	if res["ok"] != true {
+		t.Fatalf("importFolderPreview after unlock failed: %v", res["error"])
+	}
+	if raw, _ := jsonMarshal(res); !strings.Contains(string(raw), store.FolderImportDupIdentical) {
+		t.Errorf("the unlocked folder preview must answer %q for the equal text, got %s", store.FolderImportDupIdentical, raw)
+	}
+	// A fresh file for the folder apply (the probe file is a duplicate the
+	// default skips); the batch must add it.
+	fresh := `{"folderId":` + quoteJSON(folder.ID) + `,"files":[{"name":"new.md","content":"# New"}]}`
+	res = s.Dispatch("importFolderApply", fresh)
+	if sum, _ := res["summary"].(store.FolderImportSummary); res["ok"] != true || sum.Added != 1 {
+		t.Fatalf("importFolderApply after unlock = %v, want ok with added 1", res["summary"])
 	}
 }
 
