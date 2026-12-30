@@ -25,6 +25,47 @@ export interface FilesPreview {
   parsedCount: number;
 }
 
+/** "importFolderPreview" (S1, DECISIONS §213): the review list — the
+ *  Go contract's FolderImportPreview (internal/store/folderimport.go),
+ *  one row per picked file with the status/reason/choice codes the UI
+ *  words. */
+export interface FolderImportPreviewPayload {
+  rows: {
+    index: number;
+    name: string;
+    size: number;
+    status: "new" | "duplicate" | "cantImport";
+    reason?: string;
+    kind: string;
+    entryName: string;
+    existingKind?: string;
+    existingName?: string;
+    twinIsPicked?: boolean;
+    choices: string[];
+    default: string;
+  }[];
+  new: number;
+  duplicates: number;
+  cantImport: number;
+}
+
+/** The Settings import family's summary (importBackup / importFiles):
+ *  added / updated / skipped. */
+export interface ImportSummaryPayload {
+  added: number;
+  updated: number;
+  skipped: number;
+}
+
+/** "importFolderApply": the summary — what the apply did (added /
+ *  replaced / skipped / can't-import). */
+export interface FolderImportSummaryPayload {
+  added: number;
+  replaced: number;
+  skipped: number;
+  cantImport: number;
+}
+
 /** Envelope returned by every API call (mirrors the web edition). */
 export interface ApiResult {
   ok: boolean;
@@ -54,8 +95,8 @@ export interface ApiResult {
    *  ON. */
   ids?: string[];
   snippets?: Record<string, ContentSnippetPayload>;
-  summary?: { added: number; updated: number; skipped: number };
-  preview?: BackupPreview | FilesPreview;
+  summary?: ImportSummaryPayload | FolderImportSummaryPayload;
+  preview?: BackupPreview | FilesPreview | FolderImportPreviewPayload;
   /** "detectSharedDuplicates": the backend scan result (v1.8.0 §48) —
    *  name-only summaries, never values. */
   clusters?: SharedDuplicateCluster[];

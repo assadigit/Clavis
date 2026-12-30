@@ -28,7 +28,7 @@ import { buildContentSnippet as harnessBuildSnippet, tokenMatch as harnessTokenM
  * (dev-harness only; the production build never imports this). */
 import { simulateUpdateFailure, simulateUpdateProgress } from "../dev-harness/wails-runtime-mock";
 import { LocaleProvider, currentStrings } from "@/lib/clavis/i18n";
-import type { CallFn } from "@/lib/clavis/client";
+import type { CallFn, FolderImportPreviewPayload } from "@/lib/clavis/client";
 import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
 import type { Creating, ListFilter, Selection } from "@/components/clavis/app-types";
 
@@ -1096,6 +1096,123 @@ function HarnessRoot() {
         }
         publish();
         return { ok: true, status: 200 };
+      }
+      /* S3 (2026-12-30, markdown-import-and-preview.md): the folder import
+         pair, faked faithfully enough for the live walk — the preview
+         classifies the picked files the way the Go engine would (a
+         non-.md/.txt is "unsupported", an empty file "empty", a NUL/U+FFFD
+         "notText"; a name a live entry in that folder already wears is a
+         duplicate with the contract's choices — identical/differentText
+         against a document twin, existingNotDocument otherwise — and the
+         apply creates/replaces/keeps-both + counts the summary). The
+         FAKE payloads ride the caller's own input seam (File objects the
+         walk injects); FAKE data only, like every harness string. */
+      case "importFolderPreview": {
+        const folder = vault.state.data.categories.find((c) => c.id === String(p.folderId ?? ""));
+        if (!folder) return { ok: false, status: 404, error: "folder not found" };
+        const files = (p.files as { name: string; content: string }[]) ?? [];
+        const rows: FolderImportPreviewPayload["rows"] = files.map((f, i) => {
+          const ext = f.name.toLowerCase().split(".").pop() ?? "";
+          const base = ext.length > 0 ? f.name.slice(0, f.name.length - ext.length - 1) : f.name;
+          if (ext !== "md" && ext !== "txt") {
+            return { index: i, name: f.name, size: f.content.length, status: "cantImport", reason: "unsupported", kind: "", entryName: "", choices: [], default: "" };
+          }
+          if (f.content === "") {
+            return { index: i, name: f.name, size: 0, status: "cantImport", reason: "empty", kind: "", entryName: "", choices: [], default: "" };
+          }
+          if (f.content.includes("\u0000") || f.content.includes("\uFFFD")) {
+            return { index: i, name: f.name, size: f.content.length, status: "cantImport", reason: "notText", kind: "", entryName: "", choices: [], default: "" };
+          }
+          const entryName = base.trim();
+          const twin = vault.state.data.groups.find(
+            (g) => !g.deletedAt && g.categoryId === folder.id && g.name.toLowerCase() === entryName.toLowerCase(),
+          );
+          if (!twin) {
+            return { index: i, name: f.name, size: f.content.length, status: "new", kind: "document", entryName, choices: [], default: "" };
+          }
+          const twinIsDoc = twin.mode === "document";
+          const reason = twinIsDoc ? ((vault.docs.get(twin.id) ?? "") === f.content ? "identical" : "differentText") : "existingNotDocument";
+          return {
+            index: i, name: f.name, size: f.content.length, status: "duplicate", reason,
+            kind: "document", entryName,
+            existingKind: twinIsDoc ? "document" : "group", existingName: twin.name,
+            choices: reason === "differentText" ? ["skip", "replace", "keepBoth"] : ["skip", "keepBoth"],
+            default: reason === "identical" ? "skip" : "keepBoth",
+          };
+        });
+        const preview = {
+          rows,
+          new: rows.filter((r) => r.status === "new").length,
+          duplicates: rows.filter((r) => r.status === "duplicate").length,
+          cantImport: rows.filter((r) => r.status === "cantImport").length,
+        };
+        return { ok: true, status: 200, preview };
+      }
+      case "importFolderApply": {
+        const folder = vault.state.data.categories.find((c) => c.id === String(p.folderId ?? ""));
+        if (!folder) return { ok: false, status: 404, error: "folder not found" };
+        const files = (p.files as { name: string; content: string }[]) ?? [];
+        const resolution = (p.resolution ?? {}) as { applyToAll?: boolean; choice?: string; perFile?: { index: number; choice: string }[] };
+        const summary = { added: 0, replaced: 0, skipped: 0, cantImport: 0 };
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const ext = f.name.toLowerCase().split(".").pop() ?? "";
+          if (ext !== "md" && ext !== "txt" || f.content === "" || f.content.includes("\u0000") || f.content.includes("\uFFFD")) {
+            summary.cantImport++;
+            continue;
+          }
+          const entryName = (ext.length > 0 ? f.name.slice(0, f.name.length - ext.length - 1) : f.name).trim();
+          const twin = vault.state.data.groups.find(
+            (g) => !g.deletedAt && g.categoryId === folder.id && g.name.toLowerCase() === entryName.toLowerCase(),
+          );
+          if (!twin) {
+            /* create: a new FAKE document group in the folder. */
+            const id = `fake-doc-${vault.nextId++}`;
+            vault.state.data.groups.push({
+              id, name: entryName, categoryId: folder.id, tags: [], itemIds: [],
+              mode: "document", isSecret: false,
+              docChars: [...f.content].length, docLines: f.content.split("\n").length,
+              pinned: false, useCount: 0, lastUsedAt: null,
+              createdAt: now, updatedAt: now, deletedAt: null,
+            });
+            vault.docs.set(id, f.content);
+            summary.added++;
+            continue;
+          }
+          let choice = twin.mode === "document" ? (vault.docs.get(twin.id) === f.content ? "skip" : "keepBoth") : "keepBoth";
+          if (resolution.applyToAll && resolution.choice) choice = resolution.choice;
+          const pf = resolution.perFile?.find((x) => x.index === i);
+          if (pf) choice = pf.choice;
+          const twinIsDoc = twin.mode === "document";
+          const offered = twinIsDoc ? ((vault.docs.get(twin.id) ?? "") === f.content ? ["skip", "keepBoth"] : ["skip", "replace", "keepBoth"]) : ["skip", "keepBoth"];
+          if (!offered.includes(choice)) choice = twinIsDoc ? "keepBoth" : "keepBoth";
+          if (choice === "skip") { summary.skipped++; continue; }
+          if (choice === "replace") {
+            vault.docs.set(twin.id, f.content);
+            twin.docChars = [...f.content].length;
+            twin.docLines = f.content.split("\n").length;
+            twin.updatedAt = now;
+            summary.replaced++;
+            continue;
+          }
+          /* keep both: the first free numbered name. */
+          let name2 = `${entryName} (2)`;
+          for (let n = 2; vault.state.data.groups.some((g) => !g.deletedAt && g.categoryId === folder.id && g.name.toLowerCase() === name2.toLowerCase()); n++) {
+            name2 = `${entryName} (${n})`;
+          }
+          const id = `fake-doc-${vault.nextId++}`;
+          vault.state.data.groups.push({
+            id, name: name2, categoryId: folder.id, tags: [], itemIds: [],
+            mode: "document", isSecret: false,
+            docChars: [...f.content].length, docLines: f.content.split("\n").length,
+            pinned: false, useCount: 0, lastUsedAt: null,
+            createdAt: now, updatedAt: now, deletedAt: null,
+          });
+          vault.docs.set(id, f.content);
+          summary.added++;
+        }
+        publish();
+        return { ok: true, status: 200, summary };
       }
       /* §71 W4 (v1.28.0): the manual verb, faked faithfully — a fresh
          "-manual" backup lands at the END of the harness's backup list

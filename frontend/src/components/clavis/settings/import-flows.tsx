@@ -10,7 +10,7 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, FileText, FolderInput, Info, Upload } from "lucide-react";
-import type { BackupPreview, CallFn, FilesPreview } from "@/lib/clavis/client";
+import type { BackupPreview, CallFn, FilesPreview, ImportSummaryPayload } from "@/lib/clavis/client";
 import { bytesToBase64, hasClavisEnc1Magic, readFileBytes } from "@/lib/clavis/binary";
 import { platform } from "@/desktop/platform";
 import type { ImportConflict } from "@/lib/clavis/types";
@@ -130,8 +130,9 @@ export function ImportFlows({
     setImportBusy(true);
     const res = await call("importBackup", { mode, json: backupImport.json });
     if (res.ok && res.summary) {
+      const summary = res.summary as ImportSummaryPayload;
       toast.success(
-        t.dataTools.importedToast(res.summary.added, res.summary.updated, res.summary.skipped)
+        t.dataTools.importedToast(summary.added, summary.updated, summary.skipped)
       );
       setBackupImport(null);
     }
@@ -163,8 +164,9 @@ export function ImportFlows({
         resolution: { choice: "reuse", applyAll: true },
       });
       if (r2.ok && r2.summary) {
+        const summary = r2.summary as ImportSummaryPayload;
         toast.success(
-          `Imported — added ${r2.summary.added}, updated ${r2.summary.updated}, skipped ${r2.summary.skipped}.`
+          `Imported — added ${summary.added}, updated ${summary.updated}, skipped ${summary.skipped}.`
         );
       }
       return;
@@ -211,8 +213,9 @@ export function ImportFlows({
       perFile,
     });
     if (res.ok && res.summary) {
+      const summary = res.summary as ImportSummaryPayload;
       toast.success(
-        t.dataTools.importedToast(res.summary.added, res.summary.updated, res.summary.skipped)
+        t.dataTools.importedToast(summary.added, summary.updated, summary.skipped)
       );
       setFilesImport(null);
     }
