@@ -42,9 +42,13 @@ lockable one: a lock screen gate in BOTH windows, a Go-enforced boundary
      both imports and the previews included: the vault import
      (`importBackupPreview`, `importBackup`, `restoreBackup`) and the
      entry-level imports (`importFilesPreview`, `importFilesApply`,
-     `importFolderPreview`, `importFolderApply`). The lock screens never
-     call these, and a new device imports its backup before any lock
-     exists. The popup's hotkey opens the lock screen, not the palette.
+     `importFolderPreview`, `importFolderApply`); and — since DECISIONS
+     §216 (2026-12-30, session S1c, the owner's A on the audit) — the
+     destructive actions, because a locked app cannot destroy data
+     (`resetAllData`, `deleteEntry`, `purgeEntry`, `emptyTrash`). The
+     lock screens never call these, and a new device imports its backup
+     before any lock exists. The popup's hotkey opens the lock screen,
+     not the palette.
 3. **Lock screens in both windows** — a `LockScreen` component (PIN input,
    unlock button, wrong-PIN shake); manager-entry + popup-root render it
    when `state.locked`; a `clavis:locked` / `clavis:unlocked` event pair

@@ -499,6 +499,9 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 	     whether a picked text equals a stored document, and an apply while
 	     locked could replace the vault — and with it the lock's own
 	     settings — behind the lock screen.
+	   - DECISIONS §216 (session S1c, the owner's A on the S1b audit): a
+	     locked app cannot destroy data — resetAllData (which also erases
+	     the lock's own PIN), deleteEntry, purgeEntry and emptyTrash.
 	   The locked state snapshot already carries no data, and the lock
 	   screens never call these; a compromised or mis-rendered webview
 	   that tries anyway meets a 423 refusal with the same message every
@@ -509,7 +512,8 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 		switch action {
 		case "getValue", "getGroupDocument", "copy", "copyText", "contentMatches",
 			"importBackupPreview", "importBackup", "restoreBackup",
-			"importFilesPreview", "importFilesApply", "importFolderPreview", "importFolderApply":
+			"importFilesPreview", "importFilesApply", "importFolderPreview", "importFolderApply",
+			"resetAllData", "deleteEntry", "purgeEntry", "emptyTrash":
 			return Fail("Clavis is locked. Unlock it first.", 423)
 		}
 	}

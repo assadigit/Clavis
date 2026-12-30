@@ -11,7 +11,9 @@
  * (getValue, getGroupDocument, copy, copyText, contentMatches) is
  * refused before it touches the store — as is, since DECISIONS §214
  * (session S1b), the whole import family (both imports, previews
- * included). The webview renders the lock
+ * included), and since §216 (session S1c) the destructive actions
+ * (resetAllData, deleteEntry, purgeEntry, emptyTrash). The webview
+ * renders the lock
  * screen from the locked marker alone — there is nothing else in the
  * envelope to render, and no API to route around.
  *

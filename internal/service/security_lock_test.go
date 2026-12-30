@@ -3,10 +3,16 @@
  * protocol.md, the done criteria's "every verb table-tested in
  * internal/service (locked refusals included)").
  *
- * The table's rows, per the spec:
+ * The table's rows, per the spec and its follow-up decisions:
  *   - the five value-bearing verbs (getValue, getGroupDocument, copy,
  *     copyText, contentMatches) REFUSED while locked (423) and working
  *     again after unlock — each driven end to end against a real store.
+ *   - DECISIONS §214 (S1b): the import family, both imports, previews
+ *     included — rows in the same table; the real-payload drive is
+ *     TestLockedRefusalsTheImportFamily below.
+ *   - DECISIONS §216 (S1c): the destructive actions (resetAllData,
+ *     deleteEntry, purgeEntry, emptyTrash) — rows in the same table; the
+ *     real-payload drive is in security_lock_audit_test.go.
  *   - the envelope boundary: locked GetState carries NO data (items,
  *     groups, categories empty) and NO PIN verifier, in BOTH the locked
  *     and unlocked shapes; the marker pair crosses correctly.
@@ -100,16 +106,15 @@ func TestLockedRefusalsTheValueBearingVerbs(t *testing.T) {
 	}
 
 	// THE TABLE: every verb the gate refuses while locked — the spec's five
-	// value-bearing verbs, and (DECISIONS §214, session S1b) the import
-	// family: BOTH imports, previews included. Import one is the vault
-	// (importBackupPreview, importBackup, restoreBackup); Import two is the
-	// entries (importFilesPreview, importFilesApply, importFolderPreview,
-	// importFolderApply). Every row answers 423 with the one gate message —
-	// the import rows carry shaped-but-empty payloads on purpose: a 423
-	// with the gate's words proves the GATE answered, before the store
-	// could refuse the payload for its own reason. The five's after-unlock
-	// runs follow here; the import family's are in
-	// TestLockedRefusalsTheImportFamily (real payloads, the store untouched).
+	// value-bearing verbs; (DECISIONS §214, session S1b) the import family,
+	// BOTH imports, previews included; and (DECISIONS §216, session S1c) the
+	// destructive actions (a locked app cannot destroy data). Every row answers 423
+	// with the one gate message — the non-five rows carry shaped-but-empty
+	// payloads on purpose: a 423 with the gate's words proves the GATE
+	// answered, before the store could refuse the payload for its own
+	// reason. The five's after-unlock runs follow here; the later families'
+	// are in TestLockedRefusalsTheImportFamily and the security_lock_audit
+	// tests (real payloads, the store untouched).
 	refused := map[string]string{
 		"getValue":            `{"id":"` + id + `"}`,
 		"getGroupDocument":    `{"id":"` + group + `"}`,
@@ -123,6 +128,10 @@ func TestLockedRefusalsTheValueBearingVerbs(t *testing.T) {
 		"importFilesApply":    `{"files":[{"name":"a.md","content":"# A"}],"resolution":{"choice":"keepBoth"}}`,
 		"importFolderPreview": `{"folderId":"no-such-folder","files":[{"name":"a.md","content":"# A"}]}`,
 		"importFolderApply":   `{"folderId":"no-such-folder","files":[{"name":"a.md","content":"# A"}]}`,
+		"resetAllData":        `{"keepSettings":false}`,
+		"deleteEntry":         `{"kind":"item","id":"no-such-item"}`,
+		"purgeEntry":          `{"kind":"item","id":"no-such-item"}`,
+		"emptyTrash":          `{}`,
 	}
 	const lockedMsg = "Clavis is locked. Unlock it first."
 	for action, payload := range refused {
