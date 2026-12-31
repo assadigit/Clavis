@@ -1,4 +1,9 @@
-## Session 2026-12-30 (cont. 15) — the ui-scale SPEC session (planning only): the interface scale specced on the owner's "Create spec now" — docs/specs/ui-scale.md + the audit; NOTHING BUILT (the S3 resume below stands unchanged; the ui-scale build waits for the owner's start order)
+## Session 2026-12-31 (cont. 17) — ui-scale S1 (BUILDING): the "Interface size" setting — Small 90% / Normal 100% / Large 110%, default Normal, on the desktop
+
+**Goal (written per AGENTS §2.6):** build S1 of `docs/specs/ui-scale.md` (the spec session's start order arrived with the finalization report): the "Interface size" setting — the locales block (M1), the `applyUiScale` mechanism + `clavis.uiScale` localStorage + the three entries (M2), the Appearance row + the popup-geometry check (M3), the six gates + the light/dark/RTL harness walk at all three steps + CI green (M4), then the close (HANDOFF/CHANGELOG/DECISIONS, push). Default Normal = today — the desktop's look does NOT change on update. **The S3 import round below is CLOSED and released as v1.55.0 — this session does not touch it.** No version stamp, no release (the §125 rule — the owner's explicit order only). No new dependencies. Credentials: the owner's fine-grained token (in this session's prompt), used for pushes and CI reads only, never stored in a tracked file.
+
+---
+
 
 **Goal (written per AGENTS §2.6):** the owner's 2026-12-30 ask: "Create spec now." — a reduce/enlarge interface option on BOTH apps (the WhatsApp-Desktop "Interface size" reference), plus four mobile-only fixes (the missing back button on the item page, the GitHub button in About, the shorter search bar so sort/collapse get room, the drag handles made visible). **Status: SPECCED, NOT BUILT — done in docs, verified at file:line, pushed.** Nothing code-level changed; no gates were run beyond reading; no version stamp; no release (the §125 rule held).
 

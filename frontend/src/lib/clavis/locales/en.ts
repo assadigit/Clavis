@@ -1016,6 +1016,15 @@ export const en = {
     language: "Language",
     darkMode: "Dark mode",
     darkModeNote: "Bitwarden-style dark theme",
+    /* ui-scale (docs/specs/ui-scale.md, S1): the "Interface size" row —
+     * the WhatsApp-Desktop reference. The choice is a per-device display
+     * preference (clavis.uiScale localStorage, the language row's §120
+     * rule), so the helper words it as a whole-UI zoom. Normal = today. */
+    uiScale: "Interface size",
+    uiScaleNote: "Makes everything smaller or larger.",
+    uiScaleSmall: "Small",
+    uiScaleNormal: "Normal",
+    uiScaleLarge: "Large",
     showLast4: "Show last 4 characters",
     showLast4Note: "In masked previews, for values of 12+ characters",
     /* §71 W2 (v1.26.0, the §59 amendment's setting): the search-scope

@@ -893,6 +893,14 @@ export const fa: Strings = {
     language: "زبان",
     darkMode: "حالت تاریک",
     darkModeNote: "پوستهٔ تیره به سبک Bitwarden",
+    /* ui-scale (S1): ردیف «اندازهٔ رابط کاربری» — همان الگوی ردیف زبان: یک
+     * ترجیح نمایشیِ مخصوص همین دستگاه (clavis.uiScale در localStorage)، نه
+     * بخشی از Settingsِ خزانه. «معمولی» = ظاهر امروز (۱۰۰٪). */
+    uiScale: "اندازهٔ رابط کاربری",
+    uiScaleNote: "همه‌چیز را کوچک‌تر یا بزرگ‌تر می‌کند.",
+    uiScaleSmall: "کوچک",
+    uiScaleNormal: "معمولی",
+    uiScaleLarge: "بزرگ",
     showLast4: "نمایش ۴ نویسهٔ آخر",
     showLast4Note: "در پیش‌نمایش‌های نقاب‌دار، برای مقدارهای ۱۲+ نویسه",
     /* §71 W2 (v1.26.0): کلید دامنهٔ جستجو — همسایهٔ ردیف نمایش ۴ نویسهٔ آخر.
