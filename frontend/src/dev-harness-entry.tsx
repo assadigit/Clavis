@@ -627,6 +627,22 @@ function seedEmptySeats(v: HarnessVault, mode: "empty" | "seats") {
   v.state = { ...base, vault: v.state.vault, vaults: v.state.vaults };
 }
 
+/* S3: a FAKE Clavis header parser for the fake apply's item branch — a
+ * leading --- block with type: item/group; the values the fake reads are
+ * name/key/value (the engine's full parser lives in Go). Module scope, so
+ * every case in the call switch can reach it. */
+function parseFakeClavisHeader(content: string): { type: string; name: string; key: string; value: string } | null {
+  if (!content.startsWith("---\n")) return null;
+  const close = content.indexOf("\n---", 4);
+  if (close === -1) return null;
+  const block = content.slice(4, close);
+  if (!/^type:/m.test(block)) return null;
+  const get = (k: string): string => (block.match(new RegExp(`^${k}:\\s*(.*)$`, "m"))?.[1] ?? "").trim();
+  const type = get("type");
+  if (type !== "item" && type !== "group") return { type: "broken", name: "", key: "", value: "" };
+  return { type, name: get("name"), key: get("key"), value: get("value") };
+}
+
 function HarnessRoot() {
   const vaultRef = useRef<HarnessVault>(
     (() => {
@@ -1111,6 +1127,17 @@ function HarnessRoot() {
         const folder = vault.state.data.categories.find((c) => c.id === String(p.folderId ?? ""));
         if (!folder) return { ok: false, status: 404, error: "folder not found" };
         const files = (p.files as { name: string; content: string }[]) ?? [];
+        /* The earlier-picked registry (the engine's `picked` map): the
+           first importable row by folded name — the third twin kind. */
+        const pickedByName = new Map<string, { name: string; kind: string; content: string }>();
+        const registerPicked = (name: string, idx: number): void => {
+          const folded = name.toLowerCase();
+          if (!pickedByName.has(folded)) {
+            const f = files[idx];
+            const content = f.content;
+            pickedByName.set(folded, { name, kind: "document", content });
+          }
+        };
         const rows: FolderImportPreviewPayload["rows"] = files.map((f, i) => {
           const ext = f.name.toLowerCase().split(".").pop() ?? "";
           const base = ext.length > 0 ? f.name.slice(0, f.name.length - ext.length - 1) : f.name;
@@ -1138,18 +1165,39 @@ function HarnessRoot() {
             return { index: i, name: f.name, size: f.content.length, status: "cantImport", reason: "notText", kind: "", entryName: "", choices: [], default: "" };
           }
           const entryName = base.trim();
+          /* The engine's twin rule (classifyFolderImportLocked): a live ITEM
+             with the name, then a live GROUP, then an earlier PICKED file
+             with the name — the reviewer's finding 3: the fake saw groups
+             only, so the item twin (existingNotDocument) and the picked
+             twin (twinIsPicked) were unreachable in the live walk. */
+          const twinItem = vault.state.data.items.find(
+            (it) => !it.deletedAt && it.categoryId === folder.id && it.name.toLowerCase() === entryName.toLowerCase(),
+          );
           const twin = vault.state.data.groups.find(
             (g) => !g.deletedAt && g.categoryId === folder.id && g.name.toLowerCase() === entryName.toLowerCase(),
           );
-          if (!twin) {
+          const pickedTwin = pickedByName.get(entryName.toLowerCase());
+          if (!twinItem && !twin && !pickedTwin) {
+            registerPicked(entryName, i);
             return { index: i, name: f.name, size: f.content.length, status: "new", kind: "document", entryName, choices: [], default: "" };
           }
-          const twinIsDoc = twin.mode === "document";
-          const reason = twinIsDoc ? ((vault.docs.get(twin.id) ?? "") === f.content ? "identical" : "differentText") : "existingNotDocument";
+          let reason: string, twinKind: string, twinName: string, twinIsPicked = false, twinDoc: string | undefined;
+          if (twinItem) {
+            reason = "existingNotDocument"; twinKind = "item"; twinName = twinItem.name;
+          } else if (twin) {
+            const twinIsDoc = twin.mode === "document";
+            twinDoc = twinIsDoc ? (vault.docs.get(twin.id) ?? "") : undefined;
+            reason = twinIsDoc ? (twinDoc === f.content ? "identical" : "differentText") : "existingNotDocument";
+            twinKind = twinIsDoc ? "document" : "group"; twinName = twin.name;
+          } else {
+            reason = "identical"; twinKind = pickedTwin!.kind; twinName = pickedTwin!.name; twinIsPicked = true;
+            twinDoc = pickedTwin!.content;
+          }
+          registerPicked(entryName, i);
           return {
             index: i, name: f.name, size: f.content.length, status: "duplicate", reason,
             kind: "document", entryName,
-            existingKind: twinIsDoc ? "document" : "group", existingName: twin.name,
+            existingKind: twinKind, existingName: twinName, twinIsPicked,
             choices: reason === "differentText" ? ["skip", "replace", "keepBoth"] : ["skip", "keepBoth"],
             default: reason === "identical" ? "skip" : "keepBoth",
           };
@@ -1176,10 +1224,34 @@ function HarnessRoot() {
             continue;
           }
           const entryName = (ext.length > 0 ? f.name.slice(0, f.name.length - ext.length - 1) : f.name).trim();
+          /* Finding 4: a Clavis header (type: item) creates its ITEM, not a
+             document — the reviewer's walk proved the fake landed it as a
+             doc. Mirrors createFolderImportLocked's item branch. */
+          const header = parseFakeClavisHeader(f.content);
+          const twinItem = vault.state.data.items.find(
+            (it) => !it.deletedAt && it.categoryId === folder.id && it.name.toLowerCase() === entryName.toLowerCase(),
+          );
           const twin = vault.state.data.groups.find(
             (g) => !g.deletedAt && g.categoryId === folder.id && g.name.toLowerCase() === entryName.toLowerCase(),
           );
-          if (!twin) {
+          if (!twinItem && !twin) {
+            if (header?.type === "item") {
+              const id = `fake-item-${vault.nextId++}`;
+              vault.state.data.items.push({
+                ...fakeItem({
+                  id,
+                  name: header.name !== "" ? header.name : entryName,
+                  key: header.key,
+                  categoryId: folder.id,
+                  createdAt: now,
+                  updatedAt: now,
+                }),
+                value: header.value,
+              });
+              vault.values.set(id, header.value);
+              summary.added++;
+              continue;
+            }
             /* create: a new FAKE document group in the folder. */
             const id = `fake-doc-${vault.nextId++}`;
             vault.state.data.groups.push({
@@ -1193,15 +1265,24 @@ function HarnessRoot() {
             summary.added++;
             continue;
           }
-          let choice = twin.mode === "document" ? (vault.docs.get(twin.id) === f.content ? "skip" : "keepBoth") : "keepBoth";
+          /* The engine's twin order: item first (existingNotDocument — skip
+             or keep both only), then a group. */
+          const twinIsItem = twinItem !== undefined;
+          const twinIsDoc = !twinIsItem && twin !== undefined && twin.mode === "document";
+          const twinDocText = twinIsDoc ? (vault.docs.get(twin!.id) ?? "") : "";
+          const rowDefault = twinIsItem ? "keepBoth" : twinIsDoc ? (twinDocText === f.content ? "skip" : "keepBoth") : "keepBoth";
+          const offered = twinIsItem || !twinIsDoc ? ["skip", "keepBoth"] : twinDocText === f.content ? ["skip", "keepBoth"] : ["skip", "replace", "keepBoth"];
+          let choice = rowDefault;
           if (resolution.applyToAll && resolution.choice) choice = resolution.choice;
           const pf = resolution.perFile?.find((x) => x.index === i);
           if (pf) choice = pf.choice;
-          const twinIsDoc = twin.mode === "document";
-          const offered = twinIsDoc ? ((vault.docs.get(twin.id) ?? "") === f.content ? ["skip", "keepBoth"] : ["skip", "replace", "keepBoth"]) : ["skip", "keepBoth"];
-          if (!offered.includes(choice)) choice = twinIsDoc ? "keepBoth" : "keepBoth";
+          /* Finding 2: a choice the row does not offer falls back to the
+             ROW'S DEFAULT (the engine's folderImportVerb), never a blanket
+             keepBoth — the reviewer's live proof: apply-to-all "Replace"
+             over identical rows must answer "skipped 2", not "added 2". */
+          if (!offered.includes(choice)) choice = rowDefault;
           if (choice === "skip") { summary.skipped++; continue; }
-          if (choice === "replace") {
+          if (choice === "replace" && twin) {
             vault.docs.set(twin.id, f.content);
             twin.docChars = [...f.content].length;
             twin.docLines = f.content.split("\n").length;
@@ -1211,8 +1292,23 @@ function HarnessRoot() {
           }
           /* keep both: the first free numbered name. */
           let name2 = `${entryName} (2)`;
-          for (let n = 2; vault.state.data.groups.some((g) => !g.deletedAt && g.categoryId === folder.id && g.name.toLowerCase() === name2.toLowerCase()); n++) {
+          const nameTaken = (n2: string): boolean =>
+            vault.state.data.groups.some((g) => !g.deletedAt && g.categoryId === folder.id && g.name.toLowerCase() === n2.toLowerCase()) ||
+            vault.state.data.items.some((it) => !it.deletedAt && it.categoryId === folder.id && it.name.toLowerCase() === n2.toLowerCase());
+          for (let n = 2; nameTaken(name2); n++) {
             name2 = `${entryName} (${n})`;
+          }
+          if (twinIsItem) {
+            /* keep-both against an ITEM creates the numbered ITEM (the
+               engine's item branch). */
+            const id = `fake-item-${vault.nextId++}`;
+            vault.state.data.items.push({
+              ...fakeItem({ id, name: name2, key: header?.key ?? "", categoryId: folder.id, createdAt: now, updatedAt: now }),
+              value: header?.value ?? "",
+            });
+            vault.values.set(id, header?.value ?? "");
+            summary.added++;
+            continue;
           }
           const id = `fake-doc-${vault.nextId++}`;
           vault.state.data.groups.push({

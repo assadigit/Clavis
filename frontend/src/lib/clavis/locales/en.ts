@@ -559,7 +559,6 @@ export const en = {
     importN: (n: number) => `Import ${n} file${n === 1 ? "" : "s"}`,
     nothingImportable: "Nothing here can be imported.",
     /* The folder view header's button and the folder's right-click item. */
-    button: "Import",
     buttonTitle: "Import .md or .txt files into this folder",
     contextImportFiles: "Import files…",
     /* After the apply: the summary toast (§5). */

@@ -461,7 +461,6 @@ export const fa: Strings = {
     limitsNote: "تا ۱۰۰ پرونده، در مجموع ۱۰ مگابایت.",
     importN: (n) => `درون‌ریزی ${n.toLocaleString("fa-IR")} پرونده`,
     nothingImportable: "هیچ‌چیزِ این‌جا را نمی‌توان درون‌ریزی کرد.",
-    button: "درون‌ریزی",
     buttonTitle: "درون‌ریزی پرونده‌های md. یا txt. در این پوشه",
     contextImportFiles: "درون‌ریزی پرونده‌ها…",
     importedToast: (added, replaced, skipped) =>
