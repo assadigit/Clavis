@@ -327,6 +327,61 @@ describe("SettingsView smoke", () => {
   });
 });
 
+/* ────────────────────────────────────────────────────────────────
+   ui-scale (docs/specs/ui-scale.md, S1): the "Interface size" row —
+   a radiogroup in the Appearance section, a per-device localStorage
+   choice (never the vault's Settings struct), instant apply + persist.
+   ──────────────────────────────────────────────────────────────── */
+
+describe("SettingsView interface size (ui-scale S1)", () => {
+  it("renders the row beside Dark mode: the three radios with Normal checked, plus the helper line", () => {
+    setup();
+    const group = screen.getByRole("radiogroup", { name: "Interface size" });
+    expect(group).toBeTruthy();
+    for (const name of ["Small", "Normal", "Large"]) {
+      expect(screen.getByRole("radio", { name })).toBeTruthy();
+    }
+    expect((screen.getByRole("radio", { name: "Normal" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("radio", { name: "Small" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText("Makes everything smaller or larger.")).toBeTruthy();
+  });
+
+  it("picking Small applies the zoom instantly and persists it per device — no vault verb is called", async () => {
+    const { call } = setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole("radio", { name: "Small" }));
+    expect(document.documentElement.style.zoom).toBe("0.9");
+    expect(window.localStorage.getItem("clavis.uiScale")).toBe("small");
+    expect((screen.getByRole("radio", { name: "Small" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("radio", { name: "Normal" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("false");
+    /* The display preference never enters the vault: no updateSettings
+       patch carries it (the call seam stays untouched by the row). */
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("keyboard: Enter on the Large radio picks it", async () => {
+    setup();
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const large = screen.getByRole("radio", { name: "Large" });
+    large.focus();
+    await user.keyboard("{Enter}");
+    expect(document.documentElement.style.zoom).toBe("1.1");
+    expect(window.localStorage.getItem("clavis.uiScale")).toBe("large");
+  });
+
+  it("a stored choice renders as the checked step; garbage storage renders Normal", () => {
+    window.localStorage.setItem("clavis.uiScale", "large");
+    setup();
+    expect((screen.getByRole("radio", { name: "Large" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
+    window.localStorage.setItem("clavis.uiScale", "giant");
+    cleanup();
+    setup();
+    expect((screen.getByRole("radio", { name: "Normal" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
 describe("Start from scratch (v1.7.0 §47)", () => {
   it("renders the section; the button is disabled in read-only mode", async () => {
     setup();

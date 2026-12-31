@@ -39,7 +39,7 @@ import type { CallFn } from "@/lib/clavis/client";
 import { downloadExport } from "@/lib/clavis/client";
 import { platform } from "@/desktop/platform";
 import type { ClavisState } from "@/lib/clavis/types";
-import { applyTheme } from "./glass";
+import { applyTheme, applyUiScale, readStoredUiScale, writeStoredUiScale, UI_SCALE_ORDER, type UiScale } from "./glass";
 import {
   activeModifiers,
   displayKey,
@@ -107,6 +107,24 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
   const t = useStrings();
   const { locale, setLocale } = useLocale();
   const settings = state.data.settings;
+
+  /* ---- ui-scale (docs/specs/ui-scale.md, S1): the "Interface size" row ----
+     The choice is a per-device display preference (clavis.uiScale
+     localStorage — the language row's §120 rule), NEVER the vault's
+     Settings struct, so it stays operable even on a read-only vault. The
+     pick applies the zoom to THIS webview instantly and persists; the
+     popup window follows at its next show (its root re-reads then). */
+  const [uiScale, setUiScale] = useState<UiScale>(readStoredUiScale);
+  const uiScaleLabels: Record<UiScale, string> = {
+    small: t.settings.uiScaleSmall,
+    normal: t.settings.uiScaleNormal,
+    large: t.settings.uiScaleLarge,
+  };
+  function pickUiScale(next: UiScale): void {
+    setUiScale(next);
+    writeStoredUiScale(next);
+    applyUiScale(next);
+  }
 
   /* ---- U17: the active tab, remembered per device ---- */
   const [tab, setTab] = useState<SettingsTab>(readStoredTab);
@@ -430,6 +448,44 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                   note={t.settings.darkModeNote}
                   disabled={readOnly}
                 />
+                {/* ui-scale S1: "Interface size" — the Dark mode row's
+                    neighbor, the WhatsApp-Desktop reference. The
+                    shortcutOpens radiogroup recipe (§59): FieldLabel +
+                    role=radiogroup + role=radio/aria-checked buttons; the
+                    choice applies and persists the moment it is picked. */}
+                <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
+                  <FieldLabel>{t.settings.uiScale}</FieldLabel>
+                  <div
+                    role="radiogroup"
+                    aria-label={t.settings.uiScale}
+                    className="flex flex-wrap"
+                    style={{ gap: "var(--space-2)" }}
+                  >
+                    {UI_SCALE_ORDER.map((step) => {
+                      const active = uiScale === step;
+                      return (
+                        <button
+                          key={step}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`clavis-btn clavis-focusable ${active ? "clavis-btn-active" : "clavis-btn-glass"}`}
+                          onClick={() => pickUiScale(step)}
+                          style={{
+                            padding: "var(--space-1) var(--space-3)",
+                            fontSize: "var(--text-sm)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {uiScaleLabels[step]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="t-muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
+                    {t.settings.uiScaleNote}
+                  </p>
+                </div>
                 <Toggle
                   checked={settings.showLast4}
                   onChange={(v) => {
