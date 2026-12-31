@@ -1,1 +1,1 @@
-v1.54.4 — The app no longer closes itself: the 60-second clipboard check was reading past its own memory, and it had also quietly stopped clearing
+v1.55.0 — Markdown files import into folders (with a review window for every file), and Markdown documents read styled: headings, lists, code with its own copy button — the stored text never changes
