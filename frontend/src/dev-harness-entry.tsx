@@ -1120,6 +1120,20 @@ function HarnessRoot() {
           if (f.content === "") {
             return { index: i, name: f.name, size: 0, status: "cantImport", reason: "empty", kind: "", entryName: "", choices: [], default: "" };
           }
+          /* A Clavis header (a leading --- block carrying a type: key)
+             must be one Clavis understands — the §213 edge: "type: note"
+             and friends are Can't import, never silently a document. A ---
+             block with NO type: key is Obsidian-style front matter: the
+             whole text, front matter included, is a plain document. */
+          if (ext === "md" && f.content.startsWith("---\n")) {
+            const close = f.content.indexOf("\n---", 4);
+            const headerBlock = close === -1 ? "" : f.content.slice(4, close);
+            const hasType = /^type:/m.test(headerBlock);
+            const type = hasType ? (headerBlock.match(/^type:\s*(.*)$/m)?.[1] ?? "").trim() : "";
+            if (hasType && (type === "" || (type !== "item" && type !== "group"))) {
+              return { index: i, name: f.name, size: f.content.length, status: "cantImport", reason: "brokenHeader", kind: "", entryName: "", choices: [], default: "" };
+            }
+          }
           if (f.content.includes("\u0000") || f.content.includes("\uFFFD")) {
             return { index: i, name: f.name, size: f.content.length, status: "cantImport", reason: "notText", kind: "", entryName: "", choices: [], default: "" };
           }
