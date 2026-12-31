@@ -29,7 +29,7 @@ import { apiCall, fetchState } from "@/lib/clavis/client";
 import type { ApiResult } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
-import { applyTheme } from "./glass";
+import { applyTheme, applyUiScale, currentUiScaleFactor, readStoredUiScale } from "./glass";
 import { Popup } from "./popup";
 import { LockScreen } from "./lock-screen";
 import { KeyLossScreen } from "./key-loss-screen";
@@ -97,6 +97,16 @@ export function PopupRoot() {
     }
   }, [state]);
 
+  /* ---- ui-scale (docs/specs/ui-scale.md): follow the per-device scale ----
+     This window never offers the setting (the manager's Appearance row is
+     the only writer); it applies the stored choice at load and RE-READS it
+     at every show, so a flip made in the manager lands here on the next
+     hotkey press without a restart. Registered BEFORE the sizing effect
+     below so the factor mirror is current when the panel reports. */
+  useEffect(() => {
+    applyUiScale(readStoredUiScale());
+  }, [open, state]);
+
   /* ---- the security protocol's popup half (docs/specs/security-
      protocol.md, scope item 3): the locked snapshot renders the lock
      screen IN THE POPUP (the hotkey opens the gate, never the palette),
@@ -154,8 +164,15 @@ export function PopupRoot() {
     const el = document.querySelector<HTMLElement>(".clavis-pop-in");
     if (!el) return;
     const push = () => {
-      const w = Math.ceil(el.offsetWidth);
-      const h = Math.ceil(el.offsetHeight);
+      /* ui-scale: report the panel's VISUAL size — layout CSS px × the
+         applied zoom factor. Under a root zoom Chromium keeps
+         offsetWidth/offsetHeight in LAYOUT space (the containing block
+         scales by 1/z instead), so a raw layout report would size the
+         native window one zoom-step larger than what the user sees, and
+         the resize loop would chase its own tail. At Normal (factor 1)
+         this is byte-identical to the old report. */
+      const w = Math.ceil(el.offsetWidth * currentUiScaleFactor());
+      const h = Math.ceil(el.offsetHeight * currentUiScaleFactor());
       if (w > 0 && h > 0) {
         /* The window IS the panel now — no shadow pad (solid background). */
         platform.setPopupSize(w, h);

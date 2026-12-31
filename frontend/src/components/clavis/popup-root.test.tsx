@@ -235,6 +235,48 @@ describe("Popup cross-window sync (v1.3.2)", () => {
   });
 });
 
+/* ────────────────────────────────────────────────────────────────
+   ui-scale (docs/specs/ui-scale.md): the popup FOLLOWS the per-device
+   scale — applied at data load and RE-READ at every show, because this
+   window stays alive-but-hidden between hotkey presses and the manager's
+   Appearance row (the only writer) can flip the choice in between.
+   ──────────────────────────────────────────────────────────────── */
+
+describe("Popup follows the interface scale (ui-scale S1)", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    document.documentElement.style.zoom = "";
+  });
+
+  it("applies the stored step once data loads (Small = 0.9 on <html>)", async () => {
+    window.localStorage.setItem("clavis.uiScale", "small");
+    vi.mocked(Call.ByName).mockResolvedValue(state() as never);
+    render(<PopupRoot />);
+    expect(await screen.findByText("GitHub token")).toBeTruthy();
+    expect(document.documentElement.style.zoom).toBe("0.9");
+  });
+
+  it("re-reads the stored step at every show — a manager-side flip lands here without a restart", async () => {
+    window.localStorage.setItem("clavis.uiScale", "small");
+    vi.mocked(Call.ByName).mockResolvedValue(state() as never);
+    render(<PopupRoot />);
+    expect(await screen.findByText("GitHub token")).toBeTruthy();
+    expect(document.documentElement.style.zoom).toBe("0.9");
+
+    /* Hidden popup: the user flips the row in the MANAGER window (the
+       only writer). The hidden webview keeps its old zoom… */
+    setVisibility("hidden");
+    await act(async () => {});
+    window.localStorage.setItem("clavis.uiScale", "large");
+    /* …and the next hotkey show must pick the fresh choice up. */
+    setVisibility("visible");
+    await act(async () => {});
+    await waitFor(() => {
+      expect(document.documentElement.style.zoom).toBe("1.1");
+    });
+  });
+});
+
 describe("Manager load-failure variant (F-001, Phase 2)", () => {
   it("the shared panel offers Try again and fires the retry callback", async () => {
     const user = userEvent.setup();

@@ -32,6 +32,7 @@ const ALLOWED_PATTERNS = [
   /max-width: 600px/, // sonner's own mobile breakpoint mirrored (the popup's narrow webview — the U34 toast center companion's scoping; window geometry, never a theme value)
   /minmax\(170px, 1fr\)/, // the editor's Secret/Pinned responsive grid floor
   /calc\(440px/, // the popup window's compact design width (matches Go popupWidth, v1.9.0)
+  /width: "440px"/, // the SAME compact design width, pinned on the fill-mode panel so its layout stays at today's 440 under a ui-scale zoom (docs/specs/ui-scale.md; window geometry, never a theme value)
 ];
 
 const HEX_RE = /#[0-9a-fA-F]{3,8}\b/;

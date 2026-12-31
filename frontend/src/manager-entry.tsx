@@ -24,7 +24,7 @@ import { apiCall, fetchState } from "@/lib/clavis/client";
 import type { ApiResult } from "@/lib/clavis/client";
 import type { ClavisState } from "@/lib/clavis/types";
 import type { Creating, ListFilter, Selection } from "@/components/clavis/app-types";
-import { applyTheme } from "@/components/clavis/glass";
+import { applyTheme, applyUiScale, readStoredUiScale } from "@/components/clavis/glass";
 import { Manager } from "@/components/clavis/manager";
 import { Ix } from "@/components/clavis/icons";
 import { LoadErrorPanel, useMaximized } from "@/components/clavis/ui-bits";
@@ -198,6 +198,10 @@ function ManagerRoot() {
       /* Dark mode is a pure user preference now — the flat Bitwarden theme
          needs no OS transparency, so osTransparency no longer forces it. */
       applyTheme(state.data.settings.solidMode);
+      /* ui-scale (docs/specs/ui-scale.md): the per-device interface scale,
+         read fresh here — the settings row's own apply handles later flips
+         (this window is the writer; the popup re-reads at every show). */
+      applyUiScale(readStoredUiScale());
     }
   }, [state]);
 

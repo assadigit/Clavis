@@ -405,7 +405,23 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
               }
         }
       >
-        <div className="clavis-pop-in relative" style={{ pointerEvents: "auto" }}>
+        <div
+          className="clavis-pop-in relative"
+          style={
+            /* ui-scale (docs/specs/ui-scale.md): in fill mode the measured
+               panel's layout width is PINNED to the design width (440 CSS px
+               — the same constant as the web-edition branch above and Go's
+               popupWidthDefault, v1.9.0), not to the window. Under a root
+               zoom the window-driven width would reflow a zoom-step wider
+               (the containing block scales by 1/z); the pin keeps the panel
+               at today's exact layout at every step, so the popup-root size
+               report (layout × zoom) drives the native window to the
+               design × the factor — the whole popup scales like the rest
+               of the UI. At Normal this is byte-identical to the old
+               window-driven width: the window is 440 DIP. */
+            fill ? { pointerEvents: "auto", width: "440px" } : { pointerEvents: "auto" }
+          }
+        >
           <div className="clavis-backdrop-layer" aria-hidden />
           <div className="glass-panel relative flex flex-col" style={{ overflow: "hidden", boxShadow: fill ? undefined : "var(--overlay-shadow)" }}>
             {drilling ? (

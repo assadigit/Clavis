@@ -19,7 +19,7 @@ import { Toaster, toast } from "sonner";
 import { Manager } from "@/components/clavis/manager";
 import { Popup } from "@/components/clavis/popup";
 import { normalizeListWidth, normalizeSidebarWidth } from "@/components/clavis/column-sizes";
-import { applyTheme } from "@/components/clavis/glass";
+import { applyTheme, applyUiScale, readStoredUiScale } from "@/components/clavis/glass";
 import { useMaximized } from "@/components/clavis/ui-bits";
 import { isRichDoc, richPlainText } from "@/components/clavis/editors/rich-text";
 import { buildContentSnippet as harnessBuildSnippet, tokenMatch as harnessTokenMatch } from "@/lib/clavis/content-token";
@@ -687,6 +687,15 @@ function HarnessRoot() {
   useEffect(() => {
     applyTheme(state.data.settings.solidMode);
   }, [state.data.settings.solidMode]);
+
+  /* ui-scale (docs/specs/ui-scale.md): the harness boots on the stored
+     per-device scale (a reload with ?seed kept also proves the boot
+     persistence); later flips ride the REAL settings row's own apply —
+     the harness mounts the genuine SettingsView, so the row works here
+     exactly as in the app. */
+  useEffect(() => {
+    applyUiScale(readStoredUiScale());
+  }, []);
 
   /* The toggle flips the harness state's own setting (searchRedact) — the
      same field the real updateSettings verb writes — so the popup's scope
