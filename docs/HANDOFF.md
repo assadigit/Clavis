@@ -1,3 +1,18 @@
+## Session 2027-01-01 (cont. 7) — BUILD: UX ROUND 17, the desktop half of the owner's twelve asks (the owner's order after the mobile twin's flight) — IN PROGRESS
+
+**Goal (written before coding, AGENTS §2.6):** build UX Round 17's desktop half per its own contract — `docs/specs/ux-round-17.md` (D1–D6) + `docs/audits/2027-01-01-ux-round-17.md` — in parity with the flown mobile half (Clavis-mobile v0.51.0, its DECISIONS §195–§197: ONE vault means the same thing on both apps). **Status: IN PROGRESS — the two docs chores are done (DECISIONS §236: the remote sweep folded in, the lane re-aimed to v1.59.0); the milestones below follow.**
+
+**The milestones (the spec's own plan):**
+- **M1 — the model + the generator:** D3 the white-space trim as a GENERATOR pass in `scripts/generate-iran-pack.mjs` (content bbox + 2 % IN TOTAL onto a transparent 512 square, Mitchell–Netravali over premultiplied alpha, the full-bleed guard, the ≥ 96 % pin on the longer axis) + its ORPHAN guard (a raster its lane never consumes, a shipped asset without an owner — the mobile's §196 lesson); D5's Go half (`Category` gains `Icon`/`IconName`, additive, through model/store/service/normalize). `go test ./internal/...` + the frontend build green.
+- **M2 — the seats:** D1 the `data-xl` 98×98 editor-preview tile + the ladder (rows 40/36, the picker floor 56); D2 the icon/emoji parity; D4 pin = always-on-top in every sort mode with the cap of five at the toggle seats; D5's UI half (the folder editor with the tile, the folder rows rendering the mark). Vitest pins for every acceptance row, mount-scoped.
+- **M3 — the proof:** the six frontend gates + Go green on the final tree; the real Windows cross-build proven; the harness walk (light + dark + fa/RTL) with captures; a VLM pass on the changed seats; the cross-repo raster check against the mobile's. **No stamp, no tag, no release** — the lane is v1.59.0 on the owner's exact word (the release A/B at the close).
+
+**The baseline measured before any edit (this session, this sandbox):** Go 1.27.5 — gofmt clean, `go vet` clean, `go test ./internal/...` all packages ok; frontend — build ✓ · vitest **981/981** · lint:tokens ✓ · lint:strings ✓ (132 files) · lint:jsx ✓ · contrast 87/87.
+
+**Standing limits honored:** credentials the owner supplies, never stored (the token lives in a file outside the repo for this session's length and is deleted at its close; its value never enters any tracked file, commit, log or report). No force-push, no history rewrite; release/tag/version only on the owner's exact word.
+
+---
+
 ## Session 2027-01-01 (cont. 6) — CLOSE: the v1.58.0 final acceptance — the owner's live walk came back CLEAN; the clipboard history spec's last boxes are ticked and the program is closed end to end; UX Round 17 remains the open program
 
 **Goal (written before coding, AGENTS §2.6):** handle the owner's report from their ~3-minute live walk of v1.58.0 on their real Windows PC — the §234 walk, the release's one unverifiable step. **Status: the walk CLEAN — every step walked, nothing raised; the program's final acceptance is recorded, the spec's checklist is complete, and nothing else was touched (the order's "then stop").**
