@@ -1,3 +1,18 @@
+## Session 2027-01-01 (cont. 3) — clipboard history S2 — THE SCREENS: IN PROGRESS (the goal and milestones written before coding, AGENTS §2.6)
+
+**Goal:** build session S2 of `docs/specs/clipboard-history.md` — the Settings card, the mini-window button and list, and the proof. **Status: IN PROGRESS — nothing is released (no version stamp and no release without the owner's explicit order).**
+
+**Milestones:**
+- **M1** the Settings card "Clipboard history" — one switch, off by default, the per-PC switch through `clipHistorySetEnabled` (never the vault, so it works on a read-only vault); strings in en + fa.
+- **M2** the mini window — the footer icon button (tooltip "Clipboard history", Ctrl+H) only while the setting is on; the list replaces the results (newest first, preview + how long ago, arrows/Enter/click copy and close with the "Copied" beat, Esc/Backspace back, "Clear all" in the header, the empty state, live through `clavis:cliphistory-changed`, every new show starts on the normal view).
+- **M3** the proof — the dev harness's fake verbs + event; the light/dark/fa-RTL walk at Small/Normal/Large with screenshots in `docs/assets/`; the six frontend gates, `go test ./internal/...`, CI green on main; the docs.
+
+**Spec hunt (AGENTS §2.4):** the only specced-but-unbuilt desktop program is **UX Round 17** (`docs/specs/ux-round-17.md`, DECISIONS §229) — it waits for the owner's word and the mobile twin's flight first; not touched here. The ui-scale mobile twin lives in the mobile repo.
+
+**Standing limits:** the S1 close's — no stamp, no release; nothing from the clipboard may reach disk or logs; the webview shows only what `clipHistoryGet` returns. Credentials: the owner's fine-grained token, a temp file outside the repo for this session's length only.
+
+---
+
 ## Session 2027-01-01 (cont. 2) — CLOSE: clipboard history S1 BUILT — the engine, the Windows watcher, the per-PC switch and the four actions are on main; nothing visible changes yet; NOT released (the owner's order only)
 
 **Goal (written before coding, AGENTS §2.6):** build session S1 of `docs/specs/clipboard-history.md` — the clipboard history backend. **Status: DONE IN CODE, NOT DEPLOYED (no release without the owner's explicit order). Everything is on `main`; CI is green there on the Windows runner.** The record of the decisions: DECISIONS §230 (which also records the spec's own D1–D12 for the first time — the spec session pushed the spec without a DECISIONS entry).
