@@ -331,6 +331,9 @@ func (c *Clavis) afterSwitch(st vaults.StoreHandle, tr *vaultTrace) {
 		c.core.Store = real
 		c.reapplySettingsConsumers(real, tr)
 	}
+	/* D8 (docs/specs/clipboard-history.md): switching vault erases the
+	   clipboard history — it must never show under another lock setting. */
+	c.clipHistoryVaultSwitched()
 	t := time.Now()
 	c.emitDataChanged()
 	tr.step("broadcast", t, nil)

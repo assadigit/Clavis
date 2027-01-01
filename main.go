@@ -342,6 +342,11 @@ func main() {
 		return wireTray(app, svc)
 	})
 
+	/* The clipboard history (docs/specs/clipboard-history.md): the per-PC
+	   switch is read here; with it off (the default) no clipboard listener
+	   is ever registered. */
+	svc.SetupClipHistory(dataDir())
+
 	// Shortcut changes re-register the hotkey through the core hook; on
 	// success the tray tooltip must follow the new combo (§3.2).
 	core.RegisterShortcut = func(combo string) error {

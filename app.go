@@ -16,6 +16,7 @@
  *   HidePopup/ShowManager/…            → window controls
  *   PauseShortcut/ResumeShortcut       → tray parity
  *   CheckUpdate/InstallUpdate          → self-update (DECISIONS.md §34)
+ *   Dispatch("clipHistory…")           → the clipboard history (app_cliphistory.go)
  * SECURITY: item values are never logged; dialogs carry file names only.
  */
 package main
@@ -71,6 +72,11 @@ type Clavis struct {
 	   wires it from main; the package-level vaultsCtl is the nil-guard
 	   fallback for the shell tests). */
 	vaultCtl *vaults.Controller
+
+	/* The clipboard history (docs/specs/clipboard-history.md; created by
+	   SetupClipHistory in app_cliphistory.go — nil on a shell that never
+	   booted it, which every seam treats as "not available"). */
+	clipHist *clipHistory
 
 	hkMu         sync.Mutex
 	hkPaused     bool
@@ -212,6 +218,11 @@ func (c *Clavis) Dispatch(action, payloadJSON string) map[string]any {
 		default:
 			return c.RemoveVault(get("id"))
 		}
+	case "clipHistoryGet", "clipHistoryCopy", "clipHistoryClear", "clipHistorySetEnabled":
+		// The clipboard history's four verbs (app_cliphistory.go) — shell
+		// verbs like the vault ones: the per-PC switch and the watcher
+		// live here, not in the vault's dispatcher.
+		return c.dispatchClipHistory(action, payloadJSON)
 	}
 	before := c.core.Store.Version()
 	wasLocked := c.core.IsLocked()
@@ -836,6 +847,7 @@ func (c *Clavis) syncAutostart(enabled bool) error {
 func (c *Clavis) QuitApp() {
 	c.quitting.Store(true)
 	clipboard.DisarmAutoClear()
+	c.clipHistoryQuit() // the watcher stops and the in-memory list is forgotten
 	c.saveManagerBounds()
 	c.destroyTray("quit")
 	// The 60 s clipboard auto-clear must never fire after the app is gone
