@@ -1,3 +1,10 @@
+## 2027-01-02 (cont. 12) — THE PATCH RELEASE: v1.59.1 is LIVE — your walk's three fixes (the footer family Edit · Clipboard History · Open Clavis, the exact-second ages, the 64px item picture) released on your word (DECISIONS §243; CI #516 green on the stamped main before the tag; Release #81 green; both files byte-verified against GitHub's digests; "Check for updates" now offers v1.59.1)
+
+You said "Release v1.59.1 now" — it flew, the same ritual as every release: the six version seats (the four code places + this round's title and notes), every check green on the exact released tree, CI green on GitHub's own machines before the tag, and both files (installer + portable) downloaded back and byte-verified against GitHub's own digests. Your copies are in this session's download folder.
+
+- **Before that:** this session received the UX Round 17 build order — and found it already fully executed (everything through the v1.59.0 release and your walk's fixes, DECISIONS §236–§242), so nothing was re-done; the branch-sweep line it asked to record was already in the ledger (§236). After verifying the live state, the one open question was asked and answered.
+- **The ~1-minute re-check is yours:** update to v1.59.1 → open the mini window (Ctrl+Shift+Space) → press **Ctrl+H** and read the ages counting up in seconds → look at the footer's three buttons (**Edit · Clipboard History · Open Clavis**) → open an entry and look at its **64px picture** in the 98×98 box.
+
 ## 2027-01-02 (cont. 11) — YOUR WALK'S THREE FINDINGS FIXED: the mini window's footer speaks one family (Edit · Clipboard History · Open Clavis), the clipboard history's ages now say exact seconds, the item picture 20 % smaller — built on `main`, the v1.59.1 release waits for your word (DECISIONS §242)
 
 You walked v1.59.0 and reported three things; all three are fixed on `main` (nothing released yet — the release is your word):
