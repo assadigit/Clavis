@@ -1,0 +1,109 @@
+> Agents: read AGENTS.md in the repo root first, and follow it for this whole task.
+
+# Spec: Clipboard history (Clavis desktop)
+
+Date: 2027-01-01. Audit: `docs/audits/2027-01-01-clipboard-history-audit.md`.
+
+## Goal
+If you copy something new and lose the previous item, open the mini window and copy it again.
+
+## Decided by the owner
+- A setting, **off by default**.
+- Keeps the latest **20** copies and shows all 20.
+- **Records everything**, including passwords copied from other apps.
+- Kept **in memory only**. Quitting Clavis or restarting the PC erases it.
+- A button in the mini window opens the list. A clear-all button empties it.
+
+## Decided in planning (owner may change)
+| # | Decision | Reason |
+|---|---|---|
+| D1 | Windows desktop only | Android blocks background clipboard reading |
+| D2 | Text only, no images or files | Covers the problem with far less risk |
+| D3 | Secrets copied **from Clavis itself** are not recorded | They are already one search away |
+| D4 | Ordinary (non-secret) Clavis copies are recorded | They are copies like any other |
+| D5 | The on/off switch is per PC, in its own small file in `%APPDATA%\Clavis` | Importing a backup or switching vault must never turn recording on |
+| D6 | Turning the setting off stops watching and erases the list | Off means off |
+| D7 | Recording continues while locked; the list cannot be read until unlock | The lost item is still there afterwards |
+| D8 | Switching vault erases the list | Avoids showing it under a different lock setting |
+| D9 | Same text copied again moves to the top, no duplicate | 20 slots stay useful |
+| D10 | Empty or space-only text is ignored; text over 100,000 characters is skipped, never cut | A restored item must be exact |
+| D11 | Clear all empties the list only, not the current Windows clipboard; one click, no confirmation | It does what its label says |
+| D12 | Restoring behaves like any mini-window copy: "Copied", then the window closes | One habit to learn |
+
+## Out of scope
+Images and files, search inside history, pinning items, saving history to disk, syncing, mobile, pasting automatically into other apps.
+
+## Behaviour
+
+### Settings (manager window)
+New card **Clipboard history**, one switch, default off. Helper text:
+"Remembers your last 20 copied texts, including passwords, until you quit Clavis."
+The switch works on a read-only vault.
+
+### Mini window
+- Setting off: nothing changes. No button.
+- Setting on: an icon button in the footer (clipboard-history icon, tooltip "Clipboard history"). Shortcut **Ctrl+H**.
+- The list replaces the normal results, like opening a folder. Newest first. Each row: one-line preview (first 200 characters, line breaks shown as spaces) and how long ago.
+- Arrows move, Enter or click copies, Esc or Backspace goes back.
+- Header holds **Clear all**.
+- Empty state: "Nothing copied yet."
+- The list scrolls inside the window and updates live while open.
+- Every new window show starts on the normal view.
+
+### Restoring
+- The text is put back byte for byte.
+- If the original was marked private by its source app, write it **with** Clavis's privacy formats and arm the 60-second auto-clear.
+- Otherwise write it plainly, cancel any pending auto-clear, and do not arm a new one.
+- The restored item moves to the top.
+
+## Technical design
+- **`internal/cliphistory/`** (new)
+  - Pure engine: add, dedupe, cap 20, get by id, touch, clear, enable/disable. Thread-safe, unit tested, no Windows calls.
+  - Windows watcher: dedicated locked OS thread, hidden window, `AddClipboardFormatListener`, following `traywatch_windows.go`. Removed when disabled. Non-Windows stub.
+  - Each entry: id, text, private flag, time.
+- **`internal/clipboard/`**
+  - Secret writes by Clavis also set a registered format `ClavisNoHistory`. The watcher skips anything carrying it (D3). No timing guesswork.
+  - Export a safe read by reusing the fixed `ReadText` logic.
+  - Private flag: the source set `ExcludeClipboardContentFromMonitorProcessing`, or set `CanIncludeInClipboardHistory` or `CanUploadToCloudClipboard` to 0. It changes restoring only, never recording.
+  - Add a write that does not arm auto-clear.
+- **App layer:** `app_cliphistory.go` (new). Actions `clipHistoryGet`, `clipHistoryCopy{id}`, `clipHistoryClear`, `clipHistorySetEnabled{on}`. Get and Copy refuse while locked. Event `clavis:cliphistory-changed`.
+- **Frontend:** `popup/clipboard-history.tsx` and `settings/clipboard-history-card.tsx` (new). Strings in `en.ts` and `fa.ts`. Fake actions in the dev harness. The webview receives previews and ids only.
+- **No new dependencies.**
+
+## Safety rules
+- Clipboard text is never written to disk, logs, crash logs, exports or backups.
+- A failed or locked clipboard read skips that item. It never blocks or crashes the app.
+
+## Known limits
+- Passwords from other apps are shown readable in the list.
+- A password you select and copy by hand inside a Clavis editor is recorded like any copy.
+- If two copies happen within milliseconds, only the last may be caught.
+
+## Plan
+
+### S1: the engine (nothing visible changes)
+- **M1** Engine with unit tests.
+- **M2** Windows watcher, marker format, plain write, with real tests on the CI Windows runner (long text, Persian, emoji, empty, non-text, clipboard busy, private flags).
+- **M3** App wiring, per-PC switch file, the four actions, lock and vault-switch rules, tests.
+
+### S2: the screens
+- **M1** Settings card.
+- **M2** Mini-window button and list.
+- **M3** Harness walk (light, dark, Farsi/RTL, three interface sizes), all gates, docs. Then ask the owner whether to release.
+
+**No version bump or release without the owner's explicit order.**
+
+## Done when
+- [ ] Off by default on new and upgraded installs; while off, no listener is registered
+- [ ] Copying 25 different texts leaves the newest 20
+- [ ] Copying the same text twice shows it once, on top
+- [ ] A password from another app is listed; restoring a private one stays out of Win+V
+- [ ] A secret copied from Clavis is not listed
+- [ ] Restored ordinary text is still on the clipboard after 60 seconds
+- [ ] Restored text is byte-exact, including Persian, emoji and line breaks
+- [ ] Locked: the list cannot be opened or copied from
+- [ ] Clear all, turning off, quitting and switching vault each erase the list
+- [ ] Nothing from the history appears in any file under `%APPDATA%\Clavis`
+- [ ] Footer fits at Small, Normal and Large, left-to-right and right-to-left
+- [ ] Frontend gates, `go test ./internal/...` and CI are green
+- [ ] Owner's walk on a real Windows PC (only possible after a release)
