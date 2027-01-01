@@ -31,13 +31,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, ChevronLeft, ChevronRight, ClipboardList, Copy } from "lucide-react";
+import { Check, ClipboardList, Copy } from "lucide-react";
 import type { ApiResult, CallFn } from "@/lib/clavis/client";
 import { platform } from "@/desktop/platform";
 import { currentStrings, useStrings } from "@/lib/clavis/i18n";
 import type { ClipHistoryItem } from "@/lib/clavis/types";
 import { formatDateTime } from "../derive";
-import { Ix } from "../icons";
+import { BackChevron, Ix } from "../icons";
 
 /** The palette's copied beat: how long the "Copied" row stays before the
  *  window closes, and the fallback clear (an ordinary copy's own numbers). */
@@ -302,9 +302,6 @@ export function ClipHistoryView({
     return () => window.clearInterval(tick);
   }, []);
 
-  /* The back chevron points the way the layout reads (RTL mirrors). */
-  const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
-
   function move(dir: 1 | -1) {
     if (items.length === 0) return;
     const next = (selIdx + dir + items.length) % items.length;
@@ -406,7 +403,7 @@ export function ClipHistoryView({
           className="clavis-btn clavis-btn-ghost clavis-btn-bare"
           style={{ padding: "var(--space-1)" }}
         >
-          <Ix icon={rtl ? ChevronRight : ChevronLeft} size="sm" />
+          <BackChevron />
         </button>
         <Ix icon={ClipboardList} size="sm" style={{ color: "var(--brand-foreground)", flexShrink: 0 }} />
         <span className="truncate" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)" }}>

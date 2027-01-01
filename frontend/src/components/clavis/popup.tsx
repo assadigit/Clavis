@@ -33,7 +33,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AppWindow, ChevronLeft, Folder, Layers, SquarePen } from "lucide-react";
+import { AppWindow, Folder, Layers, SquarePen } from "lucide-react";
 import type { CallFn } from "@/lib/clavis/client";
 import { useContentMatches } from "@/lib/clavis/content-search";
 import { buildSearchEntries, compareRecent, homeEntries } from "@/lib/clavis/search";
@@ -41,7 +41,7 @@ import type { ClavisState } from "@/lib/clavis/types";
 import { currentStrings, useStrings } from "@/lib/clavis/i18n";
 import type { Selection } from "./app-types";
 import { groupById, liveGroups, liveItems, subtreeCounts } from "./derive";
-import { Ix } from "./icons";
+import { BackChevron, Ix } from "./icons";
 import {
   PopupRows,
   RECENT_LIMIT,
@@ -447,7 +447,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                   className="clavis-btn clavis-btn-ghost clavis-btn-bare"
                   style={{ padding: "var(--space-1)" }}
                 >
-                  <Ix icon={ChevronLeft} size="sm" />
+                  <BackChevron />
                 </button>
                 <Ix
                   icon={locGroup ? Layers : Folder}

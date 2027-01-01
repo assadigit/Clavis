@@ -6,7 +6,9 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Folder, Key, Layers, Type } from "lucide-react";
+import { useLocale } from "@/lib/clavis/i18n";
 import type { LucideIcon } from "lucide-react";
 import { ICON_NAME_SET, ICON_LOOKUP } from "./editors/icon-pack";
 import { BRAND_LOOKUP } from "./editors/brand-pack";
@@ -53,6 +55,17 @@ export function Ix({ icon: Icon, size = "md", style, className, fill }: IxProps)
       style={{ width: SIZES[size], height: SIZES[size], flexShrink: 0, ...style }}
     />
   );
+}
+
+/** The BACK chevron, pointing the way the layout reads: ← in LTR, → in RTL.
+ *  A back arrow drawn physically always points left — in the fa mirror it
+ *  pointed away from where the user came from (the §120 RTL small round,
+ *  DECISIONS §232). Reads the LIVE locale from the provider, so a Language
+ *  flip turns every back seat the moment it lands. Every back arrow rides
+ *  it: the drill-down header (popup.tsx), the clipboard-history header. */
+export function BackChevron({ size = "sm", style }: { size?: IconSize; style?: CSSProperties }) {
+  const { rtl } = useLocale();
+  return <Ix icon={rtl ? ChevronRight : ChevronLeft} size={size} style={style} />;
 }
 
 /** Type icon: key = secret item, "T" = note/prompt item (U15, UX Round 2 —

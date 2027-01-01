@@ -6,6 +6,7 @@
 
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
+import { useLocale } from "@/lib/clavis/i18n";
 import { Ix } from "../icons";
 
 export function Toggle({
@@ -26,6 +27,15 @@ export function Toggle({
    * U45 secret variant prop died with it (the round4-s4 census pins its
    * absence). Off-states keep the neutral --control-track. */
 }) {
+  /* The RTL small round (DECISIONS §232): the track is a flex row, so the
+     OFF thumb already rests at the layout's start side in fa (right); the
+     ON travel must follow the same direction. A physical +20 px threw the
+     ON thumb out of its track on the wrong side in RTL — measured in the
+     harness. The LTR values are byte-identical to before. */
+  const { rtl } = useLocale();
+  const onTravel = rtl
+    ? "translateX(calc((var(--space-4) + var(--space-1)) * -1))"
+    : "translateX(calc(var(--space-4) + var(--space-1)))";
   return (
     <button
       type="button"
@@ -70,7 +80,7 @@ export function Toggle({
             height: "var(--space-4)",
             borderRadius: "var(--radius-chip)",
             background: "var(--control-thumb)",
-            transform: checked ? "translateX(calc(var(--space-4) + var(--space-1)))" : "translateX(0)",
+            transform: checked ? onTravel : "translateX(0)",
             transition: `transform var(--motion-toast) var(--ease)`,
           }}
         />
