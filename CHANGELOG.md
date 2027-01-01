@@ -1,3 +1,9 @@
+## 2027-01-01 (cont. 4) — Two Farsi fixes: a switched-on toggle's knob no longer jumps out of its track, and the mini window's back arrow points the right way; NOT released (it joins the clipboard history on `main`)
+
+- **What you will notice (Farsi interface only):** turning any switch ON moved the knob to the physical right — out of its track, on the wrong side. It now moves toward the end side, exactly as it does in English. And the back arrow in the mini window's folder header (and in the new clipboard-history list) points left in English and right in Farsi — toward where you came from.
+- **What was checked:** measured in the harness before and after (the knob sits inside its track in both states in both languages; the English layout unchanged to the pixel), six new tests, all six frontend gates, CI green on `main`. Four captures in `docs/assets/2027-01-01-rtl-*.png`. A correction to the S2 entry's wording: the OFF knob already rested correctly — the ON state was what jumped.
+- **Not verified:** a real Windows desktop (a layout-only change, verified in the harness's Chromium). Details: HANDOFF (top), DECISIONS §232.
+
 ## 2027-01-01 (cont. 3) — The clipboard history's screens are built (S2): the Settings switch and the mini window's list, walked in light/dark/Farsi in the harness; NOT released (the owner's order only)
 
 - **What this is:** the visible half of "Clipboard history" (`docs/specs/clipboard-history.md`). With the behind-the-scenes half (S1) already on main, this session built the two screens. **Nothing is released yet** — it reaches you with the next release, on your order.
