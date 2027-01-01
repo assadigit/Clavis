@@ -26,8 +26,12 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
+	"unsafe"
+
+	"github.com/wailsapp/wails/v3/pkg/w32"
 )
 
 // thirdPartyWrite puts text on the clipboard the way another app would:
@@ -288,7 +292,7 @@ func TestReadSnapshotSkipsWhatItCannotRead(t *testing.T) {
 	elapsed := time.Since(busyStart)
 	release()
 	if ok || okText {
-		t.Fatal("a clipboard held open by another app must answer ok:false")
+		t.Fatalf("a clipboard held open by another app must answer ok:false (snapshot %v, text %v, after %v)", ok, okText, elapsed)
 	}
 	if elapsed < 50*time.Millisecond || elapsed > 2*time.Second {
 		t.Fatalf("the busy read took %v — it must give up after its ~100 ms retry window, no sooner and not much later", elapsed)
@@ -303,21 +307,41 @@ func TestReadSnapshotSkipsWhatItCannotRead(t *testing.T) {
 
 // TestClipboardHolderProcess is the helper behind
 // holdClipboardInAnotherProcess: run with CLAVIS_CLIP_HOLDER=1 it opens
-// the clipboard, says "held", and keeps it open until its stdin closes.
+// the clipboard THE WAY A REAL APP DOES — owned by a window — says "held",
+// and keeps it open until its stdin closes. (An open with no owner window
+// does not lock the clipboard against other opens: the runner showed the
+// reader sailing through in 0 s when the holder had opened with NULL.)
 // Without the variable it is skipped like any other test.
 func TestClipboardHolderProcess(t *testing.T) {
 	if os.Getenv("CLAVIS_CLIP_HOLDER") != "1" {
 		t.Skip("helper process: runs only as another process's clipboard holder")
 	}
 	runtime.LockOSThread()
-	if !openClipboardWithRetry() {
+	var class w32.WNDCLASSEX
+	class.Size = uint32(unsafe.Sizeof(class))
+	class.WndProc = syscall.NewCallback(func(hwnd w32.HWND, msg uint32, wparam w32.WPARAM, lparam w32.LPARAM) w32.LRESULT {
+		return w32.DefWindowProc(hwnd, msg, uintptr(wparam), uintptr(lparam))
+	})
+	class.Instance = w32.GetModuleHandle("")
+	class.ClassName = w32.MustStringToUTF16Ptr("Clavis-TestClipHolder-class")
+	w32.RegisterClassEx(&class)
+	hwnd := w32.CreateWindowEx(0,
+		w32.MustStringToUTF16Ptr("Clavis-TestClipHolder-class"),
+		w32.MustStringToUTF16Ptr("Clavis-TestClipHolder-window"),
+		0, 0, 0, 0, 0,
+		w32.HWND_MESSAGE, 0, w32.GetModuleHandle(""), nil)
+	if hwnd == 0 {
+		fmt.Println("holder: could not create its window")
+		os.Exit(2)
+	}
+	if !w32.OpenClipboard(hwnd) {
 		fmt.Println("holder: could not open the clipboard")
 		os.Exit(3)
 	}
 	fmt.Println("held")
 	os.Stdout.Sync()
 	_, _ = io.Copy(io.Discard, os.Stdin) // until the parent closes the pipe
-	procCloseClipboard.Call()
+	w32.CloseClipboard()
 	os.Exit(0)
 }
 
