@@ -819,6 +819,26 @@ export const en = {
     resultsAria: "Results",
   },
 
+  /* ---- clipboard history (docs/specs/clipboard-history.md, S2): the
+   * Settings card's switch AND the mini window's button, header and rows
+   * share this one name. The helper is the spec's pinned sentence. ---- */
+  clipHistory: {
+    title: "Clipboard history",
+    helper: "Remembers your last 20 copied texts, including passwords, until you quit Clavis.",
+    howTo: "In the mini window, press Ctrl+H to see the list.",
+    clearAll: "Clear all",
+    /* D11 in words: the verb empties the list only. */
+    clearAllTitle: "Empty the list — the Windows clipboard is left alone",
+    empty: "Nothing copied yet.",
+    /* The header's quiet count: how many of the 20 slots are filled. */
+    count: (n: number) => `${n.toLocaleString()} of 20`,
+    /* How long ago a copy was made (the row's end label). */
+    agoNow: "Just now",
+    agoMinutes: (n: number) => (n === 1 ? "1 min ago" : `${n.toLocaleString()} min ago`),
+    agoHours: (n: number) => (n === 1 ? "1 hour ago" : `${n.toLocaleString()} hours ago`),
+    agoDays: (n: number) => (n === 1 ? "1 day ago" : `${n.toLocaleString()} days ago`),
+  },
+
   /* ---- the manager shell ---- */
   shell: {
     appName: "Clavis",

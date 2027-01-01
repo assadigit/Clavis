@@ -54,6 +54,9 @@ vi.mock("@/desktop/platform", () => ({
     saveVaultRecoveryFile: (b64: string) => saveVaultRecoveryFile(b64),
     generateEncryptedPassword: () => generateEncryptedPassword(),
     decryptEncryptedBackup: (b64: string, pw: string) => decryptEncryptedBackup(b64, pw),
+    /* S2: the Settings' Clipboard-history card listens to the event; the
+       mock tracks the real module's surface SettingsView now touches. */
+    onClipHistoryChanged: vi.fn(() => () => {}),
   },
 }));
 

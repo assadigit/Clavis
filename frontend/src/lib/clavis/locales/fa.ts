@@ -697,6 +697,22 @@ export const fa: Strings = {
     resultsAria: "نتیجه‌ها",
   },
 
+  /* ---- تاریخچهٔ کلیپ‌بورد (docs/specs/clipboard-history.md، S2): کارتِ
+   * تنظیمات و دکمه، سرصفحه و ردیف‌های پنجرهٔ کوچک یک نام دارند. ---- */
+  clipHistory: {
+    title: "تاریخچهٔ کلیپ‌بورد",
+    helper: "۲۰ متن آخرین کپی‌هایتان، از جمله گذرواژه‌ها، تا زمانی که Clavis را ببندید به یاد می‌آورد.",
+    howTo: "در پنجرهٔ کوچک Ctrl+H را بفشارید تا فهرست را ببینید.",
+    clearAll: "پاک‌کردن همه",
+    clearAllTitle: "خالی‌کردن فهرست — کلیپ‌بورد Windows دست‌نخورده می‌ماند",
+    empty: "هنوز چیزی کپی نشده است.",
+    count: (n: number) => `${n.toLocaleString("fa-IR")} از ۲۰`,
+    agoNow: "همین حالا",
+    agoMinutes: (n: number) => (n === 1 ? "۱ دقیقه پیش" : `${n.toLocaleString("fa-IR")} دقیقه پیش`),
+    agoHours: (n: number) => (n === 1 ? "۱ ساعت پیش" : `${n.toLocaleString("fa-IR")} ساعت پیش`),
+    agoDays: (n: number) => (n === 1 ? "۱ روز پیش" : `${n.toLocaleString("fa-IR")} روز پیش`),
+  },
+
   /* ---- پوستهٔ مدیر ---- */
   shell: {
     appName: "Clavis",

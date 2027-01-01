@@ -27,6 +27,10 @@ import { buildContentSnippet as harnessBuildSnippet, tokenMatch as harnessTokenM
  * registry drives the Manager-level progress modal for the VLM gates
  * (dev-harness only; the production build never imports this). */
 import { simulateUpdateFailure, simulateUpdateProgress } from "../dev-harness/wails-runtime-mock";
+/* clipboard history (S2, docs/specs/clipboard-history.md): the FAKE
+ * engine behind the four verbs + the controls bar's own switches. */
+import { fakeClipHistory } from "../dev-harness/fake-clip-history";
+import { HarnessClipControls } from "../dev-harness/clip-controls";
 import { LocaleProvider, currentStrings } from "@/lib/clavis/i18n";
 import type { CallFn, FolderImportPreviewPayload } from "@/lib/clavis/client";
 import type { ClavisState, Category, Group, Item } from "@/lib/clavis/types";
@@ -745,6 +749,12 @@ function HarnessRoot() {
     if (action === "contentMatches" && contentDelay > 0) {
       await new Promise((r) => setTimeout(r, contentDelay));
     }
+    /* clipboard history (S2): the four FAKE verbs ride their own module
+       (dev-harness/fake-clip-history.ts — the per-PC switch lives beside
+       the app shell, not in the vault); every other action falls through
+       to the vault's switch below. */
+    const clip = fakeClipHistory(action, p);
+    if (clip) return clip;
     switch (action) {
       case "getValue": {
         const value = vault.values.get(String(p.id)) ?? "";
@@ -1619,6 +1629,9 @@ function HarnessPopupMount({
               <button type="button" onClick={onReopen} style={{ marginLeft: "auto" }}>
                 Reopen popup
               </button>
+              {/* S2: the FAKE clipboard history's switch + capture controls
+                  (dev-harness/clip-controls.tsx) — the live-update proof. */}
+              <HarnessClipControls />
             </>
           ) : null}
       </div>

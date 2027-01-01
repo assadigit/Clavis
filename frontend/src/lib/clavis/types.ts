@@ -222,6 +222,20 @@ export interface VaultMeta {
   name: string;
 }
 
+/** One recorded copy as the clipboard history hands it to the webview
+ *  (docs/specs/clipboard-history.md, the S1 contract): a random id, the
+ *  one-line preview of the first 200 characters, the source app's private
+ *  flag (display-only — the Go side decides how a copy is written back)
+ *  and the RFC 3339 time it was copied. There is deliberately NO text
+ *  field: the full copy never crosses. A preview can contain a password —
+ *  never log it and never put it in an error message. */
+export interface ClipHistoryItem {
+  id: string;
+  preview: string;
+  private: boolean;
+  at: string;
+}
+
 /** Full state payload returned by the Go service and after mutations. */
 export interface ClavisState {
   data: VaultData;

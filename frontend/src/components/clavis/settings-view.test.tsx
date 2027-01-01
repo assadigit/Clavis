@@ -356,8 +356,13 @@ describe("SettingsView interface size (ui-scale S1)", () => {
     expect((screen.getByRole("radio", { name: "Small" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByRole("radio", { name: "Normal" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("false");
     /* The display preference never enters the vault: no updateSettings
-       patch carries it (the call seam stays untouched by the row). */
-    expect(call).not.toHaveBeenCalled();
+       patch carries it (the call seam stays untouched by the row). The
+       assertion names the verb itself: the General tab's Clipboard-history
+       card reads the per-PC switch through the same seam at mount (the
+       clipboard-history S2 round), so "the seam was silent" is no longer
+       the right proxy for "no vault write". */
+    expect(call).not.toHaveBeenCalledWith("updateSettings", expect.anything());
+    expect(call).not.toHaveBeenCalledWith("clipHistorySetEnabled", expect.anything());
   });
 
   it("keyboard: Enter on the Large radio picks it", async () => {

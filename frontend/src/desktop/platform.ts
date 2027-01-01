@@ -209,6 +209,15 @@ export const platform = {
   onUnlocked(cb: () => void): () => void {
     return Events.On("clavis:unlocked", () => cb());
   },
+  /** The clipboard history's event (docs/specs/clipboard-history.md, S1):
+   *  Go emits it on every list change and every switch change; the payload
+   *  is the switch state only — a window that lists re-fetches through
+   *  clipHistoryGet. Nothing textual ever rides it. */
+  onClipHistoryChanged(cb: (p: { enabled: boolean | undefined }) => void): () => void {
+    return Events.On("clavis:cliphistory-changed", (e: { data: { enabled?: boolean } }) =>
+      cb({ enabled: typeof e.data?.enabled === "boolean" ? e.data.enabled : undefined }),
+    );
+  },
   onUpdateAvailable(cb: (a: { current: string; latest: string; url: string; notes: string }) => void): () => void {
     return Events.On("clavis:update-available", (e: { data: { current?: string; latest?: string; url?: string; notes?: string } }) =>
       cb({

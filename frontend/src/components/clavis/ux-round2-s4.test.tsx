@@ -53,6 +53,9 @@ vi.mock("@/desktop/platform", () => ({
       return () => {};
     },
     onUpdateAvailable: vi.fn(() => () => {}),
+    /* S2: the Settings' Clipboard-history card listens to the event; the
+       mock tracks the real module's surface SettingsView now touches. */
+    onClipHistoryChanged: vi.fn(() => () => {}),
   },
 }));
 
@@ -364,7 +367,9 @@ describe("U17 — the tabbed Settings (a11y + memory)", () => {
 
   it("the sections ride the low-key outlined card recipe", async () => {
     renderSettings();
-    expect(screen.getByRole("tabpanel").querySelectorAll(".clavis-settings-card").length).toBe(2);
+    /* General: Shortcut + Appearance + the Clipboard-history card (the
+       clipboard-history S2 round — the tab's third section). */
+    expect(screen.getByRole("tabpanel").querySelectorAll(".clavis-settings-card").length).toBe(3);
     const user = userEvent.setup();
     await user.click(screen.getByRole("tab", { name: "Data" }));
     expect(screen.getByRole("tabpanel").querySelectorAll(".clavis-settings-card").length).toBe(2);

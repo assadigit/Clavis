@@ -56,6 +56,7 @@ import { UpdateCard } from "./settings/update-card";
 import { ImportFlows } from "./settings/import-flows";
 import { StartFromScratchCard } from "./settings/reset-data";
 import { SecurityTab } from "./settings/security-tab";
+import { ClipboardHistoryCard } from "./settings/clipboard-history-card";
 
 export interface SettingsViewProps {
   state: ClavisState;
@@ -552,6 +553,13 @@ export function SettingsView({ state, call, readOnly }: SettingsViewProps) {
                   </div>
                 </div>
               </div>
+            </SectionCard>
+
+            {/* ---------------- Clipboard history (docs/specs/clipboard-history.md) ----------------
+                A per-PC switch, never the vault's Settings struct — the card
+                owns its verbs, so it ignores readOnly by design (the spec). */}
+            <SectionCard>
+              <ClipboardHistoryCard call={call} />
             </SectionCard>
           </>
         ) : tab === "data" ? (

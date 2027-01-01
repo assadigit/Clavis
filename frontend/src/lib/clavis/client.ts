@@ -109,6 +109,12 @@ export interface ApiResult {
   recoveryFile?: string;
   password?: string;
   sealed?: boolean;
+  /** The clipboard history's answers (docs/specs/clipboard-history.md, the
+   *  S1 contract): "clipHistoryGet" → the per-PC switch + the list
+   *  (previews and ids only — never the copied text); "clipHistorySetEnabled"
+   *  → the switch after the change. */
+  enabled?: boolean;
+  items?: import("@/lib/clavis/types").ClipHistoryItem[];
 }
 
 /** One Go-derived content snippet (UX Round 2 S3, U18/U19): a bounded
