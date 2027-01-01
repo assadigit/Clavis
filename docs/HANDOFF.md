@@ -1,3 +1,16 @@
+## Session 2027-01-02 (cont. 12) — THE v1.59.1 FLIGHT: the owner's walk fixes are LIVE (the owner's "Release v1.59.1 now"; DECISIONS §243) — the footer family (Edit · Clipboard History · Open Clavis), the exact-second ages, the item picture at 64px
+
+**Goal (written before coding, AGENTS §2.6):** this session first received the UX Round 17 DESKTOP BUILD prompt — and found it fully executed already: the sweep line it asked to fold in was recorded at §236 (skipped per its own "if it is already there" rule), the build itself is §237–§239, the owner's three answers §240, **v1.59.0 FLOWN** §241, and the owner's walk of it fixed on `main` (§242, df8cbbb) — so nothing was re-built and nothing re-committed; the session verified the live state (main = origin = df8cbbb, CI #515 green, releases/latest → v1.59.0, no v1.59.1 tag, the phone twin at 9506d5c unreleased) and asked the one open A/B. **The owner's answer: "Release v1.59.1 now."** **Status: the flight is executing per the §241 ritual — the record lands at the close of this entry.**
+
+**The plan (the §228 discipline, six seats, one lane — v1.59.0 the latest tag, nothing between):**
+1. The release-content pair REPLACED first (`scripts/RELEASE_TITLE.md` + `scripts/RELEASE_NOTES.md` for the patch) — in the commit BEFORE the stamp, so the tagged tree cannot carry v1.59.0's title.
+2. `scripts/rel28_version_stamp.py` after the rel27 pattern: **1.59.0 → 1.59.1** at the four in-repo places / five lines, each exactly once.
+3. Every gate green on the exact stamped tree: the six frontend gates + gofmt/vet/`go test ./internal/...` + the real Windows build cross-compiled and cross-vetted.
+4. Push → **CI green on the stamped main BEFORE the tag** → the annotated tag **v1.59.1 → the CI-verified head** → the Release run → both artifacts re-downloaded anonymously and byte-verified against GitHub's digests → the Portable's Go image carrying 1.59.1 ×3 and zero 1.59.0 → `releases/latest` → v1.59.1.
+5. The ledgers (HANDOFF this entry, CHANGELOG, DECISIONS §243) + the owner's copies of both artifacts; the token deleted at the close.
+
+---
+
 ## Session 2027-01-02 (cont. 11) — THE OWNER'S WALK OF v1.59.0: three findings, all three FIXED on `main` — the mini window's footer as one labeled family (Edit · Clipboard History · Open Clavis), the clipboard history's ages in exact seconds, the item picture 80 → 64px — the v1.59.1 flight waits for the owner's word (DECISIONS §242)
 
 **Status: DONE IN CODE, NOT RELEASED (DECISIONS §242).** The walk report (filed at `docs/assets/2027-01-02-v1591-walk-report-47.png` — the red square on it set the picture's size) and the fixes:
