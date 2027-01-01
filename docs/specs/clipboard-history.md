@@ -70,6 +70,15 @@ The switch works on a read-only vault.
 - **Frontend:** `popup/clipboard-history.tsx` and `settings/clipboard-history-card.tsx` (new). Strings in `en.ts` and `fa.ts`. Fake actions in the dev harness. The webview receives previews and ids only.
 - **No new dependencies.**
 
+### What S1 delivered (the contract S2 builds on)
+- `clipHistoryGet` → `{ ok, enabled, items: [{ id, preview, private, at }] }`, newest first. `preview` is the first 200 characters on one line; `at` is an RFC 3339 time. Nothing else crosses.
+- `clipHistoryCopy{id}` → `{ ok, copied }`; a stale id answers `ok: false` with status 404 and "That copy is no longer in the list."
+- `clipHistoryClear` → `{ ok }`.
+- `clipHistorySetEnabled{on}` → `{ ok, enabled }`.
+- Event `clavis:cliphistory-changed` with `{ enabled }` fires on every list change and every switch change: re-fetch with `clipHistoryGet`.
+- While locked, all four answer `ok: false` with status 423 and "Clavis is locked. Unlock it first."
+- The switch is per PC (`clipboard-history.json` in `%APPDATA%\Clavis`), so the Settings card works on a read-only vault and survives imports and vault switches.
+
 ## Safety rules
 - Clipboard text is never written to disk, logs, crash logs, exports or backups.
 - A failed or locked clipboard read skips that item. It never blocks or crashes the app.
@@ -94,16 +103,17 @@ The switch works on a read-only vault.
 **No version bump or release without the owner's explicit order.**
 
 ## Done when
-- [ ] Off by default on new and upgraded installs; while off, no listener is registered
-- [ ] Copying 25 different texts leaves the newest 20
-- [ ] Copying the same text twice shows it once, on top
-- [ ] A password from another app is listed; restoring a private one stays out of Win+V
-- [ ] A secret copied from Clavis is not listed
-- [ ] Restored ordinary text is still on the clipboard after 60 seconds
-- [ ] Restored text is byte-exact, including Persian, emoji and line breaks
-- [ ] Locked: the list cannot be opened or copied from
-- [ ] Clear all, turning off, quitting and switching vault each erase the list
-- [ ] Nothing from the history appears in any file under `%APPDATA%\Clavis`
-- [ ] Footer fits at Small, Normal and Large, left-to-right and right-to-left
-- [ ] Frontend gates, `go test ./internal/...` and CI are green
+Checked in S1 (the backend, on the Windows CI runner) unless marked S2.
+- [x] Off by default on new and upgraded installs; while off, no listener is registered
+- [x] Copying 25 different texts leaves the newest 20
+- [x] Copying the same text twice shows it once, on top
+- [ ] A password from another app is listed; restoring a private one stays out of Win+V (S1: the recording with its private flag and the private restore write are tested; the list screen is S2; Win+V itself is the owner's walk)
+- [x] A secret copied from Clavis is not listed
+- [x] Restored ordinary text is still on the clipboard after 60 seconds (the plain restore arms no auto-clear)
+- [x] Restored text is byte-exact, including Persian, emoji and line breaks
+- [x] Locked: the list cannot be opened or copied from (all four actions refuse; the lock screen is S2)
+- [x] Clear all, turning off, quitting and switching vault each erase the list
+- [x] Nothing from the history appears in any file under `%APPDATA%\Clavis` (every file under a test data root is searched after a full session)
+- [ ] Footer fits at Small, Normal and Large, left-to-right and right-to-left (S2)
+- [ ] Frontend gates, `go test ./internal/...` and CI are green (S1: Go and CI green; the frontend gates run in S2)
 - [ ] Owner's walk on a real Windows PC (only possible after a release)
