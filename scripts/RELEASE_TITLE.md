@@ -1,1 +1,1 @@
-v1.56.0 — Interface size: a new Settings row — Small / Normal / Large — scales the whole app instantly (the quick popup included), and the choice is remembered across restarts; Normal is today's look
+v1.57.0 — The Iran Icons division: «نمادهای ایرانی» — 70 Iranian bank + organization marks join the icon picker, searchable in Persian and Latin
