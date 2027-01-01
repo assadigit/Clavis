@@ -10,6 +10,7 @@ import { Folder, Key, Layers, Type } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ICON_NAME_SET, ICON_LOOKUP } from "./editors/icon-pack";
 import { BRAND_LOOKUP } from "./editors/brand-pack";
+import { IRAN_LOOKUP } from "./editors/iran-pack";
 
 export type IconSize = "sm" | "smPlus" | "md" | "lg" | "xl";
 
@@ -82,6 +83,21 @@ export function resolveIconGlyph(iconName?: string): LucideIcon | undefined {
   return iconName !== undefined && ICON_NAME_SET.has(iconName) ? ICON_LOOKUP.get(iconName) : undefined;
 }
 
+/** The Iran Icons division (the owner's 2027-01-01 order — the mobile
+ *  round's pack, ported whole): a stored Iran pick is
+ *  `iconName: "iran:<slug>"` — resolve the slug through IRAN_NAME_SET (the
+ *  generated pack's own gate; an unknown slug answers undefined so the
+ *  caller falls through to brand → lucide → emoji → the type glyph). */
+export const IRAN_PREFIX = "iran:";
+
+/** Strip the "iran:" namespace and return the slug IF it is a valid,
+ *  renderable Iran pick (undefined otherwise — the chain's FIRST step). */
+export function resolveIranSlug(iconName?: string): string | undefined {
+  if (iconName === undefined || !iconName.startsWith(IRAN_PREFIX)) return undefined;
+  const slug = iconName.slice(IRAN_PREFIX.length);
+  return IRAN_LOOKUP.has(slug) ? slug : undefined;
+}
+
 /** The brand icon pack round (2026-12-24): a stored brand pick is
  *  `iconName: "brand:<slug>"` — resolve the slug through BRAND_NAME_SET (the
  *  generated pack's own gate; an unknown slug answers undefined so the
@@ -122,6 +138,71 @@ export function BrandGlyph({
       {icon.paths.map((p, i) => (
         <path key={i} d={p.d} fill={"#" + p.fill} data-flip={p.flip ? "true" : undefined} />
       ))}
+    </svg>
+  );
+}
+
+/** The Iran glyph renderer (the pack's flat path array, the BrandGlyph
+ *  recipe plus the two extensions the Iran sources needed): a path may
+ *  carry a STROKE instead of a fill (stroke-drawn logos keep their scaled
+ *  width) and an evenodd fill-rule (the cut-out marks — Maskan's chevron,
+ *  Parsian's holes); the flip flag carries the theme the mark cannot read
+ *  on ("true" = near-black → ink on dark, "paper" = near-white → ink on
+ *  light — the CSS rules in globals.css). The raster fallback (the eight
+ *  intricate emblems that ship their own designed app icons) renders an
+ *  <img> from the public URL — it cannot take the flips (the recorded
+ *  boundary, the mobile's §192). aria-hidden always: the entry's name is
+ *  its accessible name. */
+export function IranGlyph({
+  slug,
+  size = "md",
+  style,
+}: {
+  slug: string;
+  size?: IconSize;
+  style?: CSSProperties;
+}) {
+  const icon = IRAN_LOOKUP.get(slug);
+  if (icon === undefined) return null;
+  if (icon.png !== undefined) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a bundled static asset, not a remote image
+      <img
+        aria-hidden
+        src={icon.png}
+        alt=""
+        className="clavis-iran-glyph"
+        style={{ width: SIZES[size], height: SIZES[size], flexShrink: 0, objectFit: "contain", ...style }}
+      />
+    );
+  }
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="clavis-iran-glyph"
+      style={{ width: SIZES[size], height: SIZES[size], flexShrink: 0, ...style }}
+    >
+      {icon.paths.map((p, i) =>
+        p.fill !== undefined ? (
+          <path
+            key={i}
+            d={p.d}
+            fill={"#" + p.fill}
+            fillRule={p.fr === "evenodd" ? "evenodd" : undefined}
+            data-flip={p.flip === true ? "true" : p.flip === "paper" ? "paper" : undefined}
+          />
+        ) : (
+          <path
+            key={i}
+            d={p.d}
+            fill="none"
+            stroke={"#" + (p.stroke ?? "000000")}
+            strokeWidth={p.sw ?? 1}
+            data-flip={p.flip === true ? "true" : p.flip === "paper" ? "paper" : undefined}
+          />
+        ),
+      )}
     </svg>
   );
 }
@@ -167,11 +248,14 @@ export function EntryTile({
      renders (it renders the next step in the chain instead). The brand
      gate comes FIRST (the brand icon pack round): a valid "brand:<slug>"
      renders BrandGlyph inside the SAME bordered rounded-square tile. */
+  const iranSlug = resolveIranSlug(iconName);
   const brandSlug = resolveBrandSlug(iconName);
   const glyph = resolveIconGlyph(iconName);
   const dataLg = { "data-lg": lg ? ("true" as const) : undefined };
   const glyphChain =
-    brandSlug !== undefined ? (
+    iranSlug !== undefined ? (
+      <IranGlyph slug={iranSlug} size={lg ? "md" : "sm"} />
+    ) : brandSlug !== undefined ? (
       <BrandGlyph slug={brandSlug} size={lg ? "md" : "sm"} />
     ) : glyph ? (
       <Ix icon={glyph} size={lg ? "md" : "sm"} />

@@ -618,6 +618,10 @@ export const en = {
     catHealth: "Health",
     catSymbols: "Symbols",
     catBrands: "Brands",
+
+    /* The Iran Icons division (the owner's 2027-01-01 order — the mobile
+    * round's pack, ported whole): the twelfth tab, LAST. */
+    catIran: "Iran Icons",
   },
 
   /* ---- value field (§5.5) ---- */

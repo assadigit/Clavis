@@ -15,18 +15,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BrandGlyph, Ix } from "../icons";
+import { BrandGlyph, IranGlyph, Ix } from "../icons";
 import { useStrings } from "@/lib/clavis/i18n";
 import { ICON_CATEGORIES, ICON_LOOKUP } from "./icon-pack";
 import { BRAND_CATEGORIES, BRAND_LOOKUP } from "./brand-pack";
+import { IRAN_CATEGORIES, IRAN_LOOKUP, iranSearch } from "./iran-pack";
 
-/* The tab row composes the lucide categories + the ONE Brands tab (LAST —
-   the spec's W3; the tabs wrap, no chrome change). */
-const ALL_CATEGORIES = [...ICON_CATEGORIES, ...BRAND_CATEGORIES];
+/* The tab row composes the lucide categories + the ONE Brands tab + the
+   Iran Icons division (LAST — the owner's 2027-01-01 order, the mobile
+   round's twin; the tabs wrap, no chrome change). */
+const ALL_CATEGORIES = [...ICON_CATEGORIES, ...BRAND_CATEGORIES, ...IRAN_CATEGORIES];
 
 /** A grid row: lucide names carry no "brand:" prefix; the Brands tab's
  *  rows do (the pick commits the namespaced value verbatim). */
-type GridName = string; // "LucideName" | "brand:slug"
+type GridName = string; // "LucideName" | "brand:slug" | "iran:slug"
 
 export function IconPicker({ onPick, embed, initialTab }: { onPick: (name: string) => void; embed?: boolean; initialTab?: number }) {
   const t = useStrings();
@@ -51,9 +53,14 @@ export function IconPicker({ onPick, embed, initialTab }: { onPick: (name: strin
           if (hay.some((term) => term.includes(search) || search.includes(term.replace(/ /g, "")))) hits.push("brand:" + s);
         }
       }
+      /* The Iran division (the owner's 2027-01-01 round): BOTH scripts at
+       * once — iranSearch normalizes the Persian (Arabic ي/ك unify with
+       * ی/ک, ZWNJ collapses), so «ملت» and "mellat" both find بانک ملت. */
+      for (const s of iranSearch(query)) hits.push("iran:" + s);
       return hits;
     }
-    return ALL_CATEGORIES[tab]?.icons.map((n) => (ALL_CATEGORIES[tab].id === "brands" ? "brand:" + n : n)) ?? [];
+    const cat = ALL_CATEGORIES[tab];
+    return cat?.icons.map((n) => (cat.id === "brands" ? "brand:" + n : cat.id === "iran" ? "iran:" + n : n)) ?? [];
   }, [search, tab]);
 
 
@@ -98,7 +105,11 @@ export function IconPicker({ onPick, embed, initialTab }: { onPick: (name: strin
         >
           {results.map((name) => {
             const brand = name.startsWith("brand:") ? BRAND_LOOKUP.get(name.slice(6)) : undefined;
-            const title = brand ? brand.label : name;
+            const iran = name.startsWith("iran:") ? IRAN_LOOKUP.get(name.slice(5)) : undefined;
+            /* The Iran cells' accessible name is the pack's own labelFa —
+             * «بانک ملت» — in every locale (the pack is FOR the Iranian
+             * user; the mobile round's same rule). */
+            const title = iran ? iran.labelFa : brand ? brand.label : name;
             return (
               <button
                 key={name}
@@ -110,7 +121,9 @@ export function IconPicker({ onPick, embed, initialTab }: { onPick: (name: strin
                 onClick={() => onPick(name)}
                 className="clavis-emoji-cell"
               >
-                {brand ? (
+                {iran ? (
+                  <IranGlyph slug={iran.slug} size="md" />
+                ) : brand ? (
                   <BrandGlyph slug={brand.slug} size="md" />
                 ) : (
                   <Ix icon={ICON_LOOKUP.get(name)!} size="md" />

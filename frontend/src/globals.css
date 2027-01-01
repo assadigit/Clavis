@@ -568,6 +568,20 @@ html.clavis-root body {
 html.solid .clavis-brand-glyph path[data-flip="true"] {
   fill: var(--text);
 }
+
+/* The Iran Icons division (the owner's 2027-01-01 order): the two ink
+   flips the mobile round found — a NEAR-BLACK mark reads ink on the dark
+   theme ("true", the brand rule's twin), a NEAR-WHITE mark (Cafe Bazaar's
+   glyph) reads ink on the LIGHT theme ("paper" — its own white shows on
+   dark). Stroked paths take the same flips on stroke. */
+html.solid .clavis-iran-glyph path[data-flip="true"] {
+  fill: var(--text);
+  stroke: var(--text);
+}
+html:not(.solid) .clavis-iran-glyph path[data-flip="paper"] {
+  fill: var(--text);
+  stroke: var(--text);
+}
 .clavis-icon-emoji[data-lg="true"] {
   font-size: var(--text-xl);
 }

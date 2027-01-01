@@ -1,3 +1,19 @@
+## Session 2027-01-01 — CLOSE: THE IRAN ICONS DIVISION BUILT AND RELEASED AS v1.57.0 — «نمادهای ایرانی» ships on the desktop (the owner's order: "make sure both clavis mobile, pc will benefit from them"); the mobile twin flew as v0.50.0
+
+**Goal (the owner's in-session order at the mobile round's release):** port the mobile's Iran Icons pack to the desktop and release it — "For Clavis Desktop, the only needed changes, would be adding this new pack of logos/icons, because others were mobile specific." **Status: DONE AND RELEASED — v1.57.0 (DECISIONS §228).**
+
+**What is on main (each milestone verified before its commit):**
+- **M1 — the pack + the generator:** `scripts/generate-iran-pack.mjs` (the brand-pack precedent — refuses on any problem) + the vendored `scripts/iran-icons/` sources (provenance + licenses in its README.md) → `frontend/src/components/clavis/editors/iran-pack.ts` — 70 marks (41 banks + 11 payment services + 18 organizations), the `iran:<slug>` namespace, `resolveIranSlug`/`iranSearch` pure gates, the 8 raster marks' designed app icons in `frontend/public/iran-icons/`. The port's own find: the research agent's late delivery had re-added two unreadable wordmark SVGs — deleted (the mobile's final state is the truth).
+- **M2 — the renderer + the picker:** `IranGlyph` in `icons.tsx` (BrandGlyph's recipe + stroke paths, evenodd fill-rules, the "true"/"paper" ink flips via CSS) · the chain iran → brand → lucide → emoji → the type glyph · the picker's twelfth tab «نمادهای ایرانی» LAST, the both-script search, the labelFa accessible names · the `catIran` strings en+fa.
+- **M3 — the tests + the gates:** `iran-icons.test.tsx` (8 pins) + the brand file's two picker pins re-aimed and MOUNT-SCOPED (this vitest runs without `globals: true`, so RTL cleanup never runs — the old pins passed by document-order luck; the scoped form asserts the same things against the fresh mount — recorded in §228). All six gates green: build · **944/944 (76 files)** · lint:tokens · lint:strings · lint:jsx · contrast 87/87. Go untouched.
+- **M4 — the live walk + the release:** the harness walk through the REAL app (row → full editor → the icon tile → the picker): the twelfth tab, 70 cells, the «ملت» search, the pick landing on the tile, light + dark + فارسی/RTL — four captures in `docs/assets/2027-01-01-iran-*.png`, both grids judged RENDER OK by a vision model. The five-place stamp → v1.57.0, the annotated tag pushed, the release workflow's Windows build + publish.
+
+**The one step left to the owner (the final acceptance):** update to v1.57.0 (in-app "Check for updates", or the installer/portable from the release page) and open the icon picker: the «نمادهای ایرانی» tab, a search «ملت», a pick landing on an entry — plus the mobile's v0.50.0 walk (its checklist rides its Release notes).
+
+**The boundary list (the same as the mobile's §192):** the raster marks (سپه، تجارت، کشاورزی، همراه اول، تپسی، کافه‌بازار، مبین‌نت، دولت‌من) render their designed colors and cannot take the ink flips; the thin wordmark logos are as small as their official logos are; سامانه ثنا is the one NOT FOUND row.
+
+---
+
 ## Session 2026-12-31 (cont. 17) — CLOSE: ui-scale S1 BUILT AND RELEASED AS v1.56.0 — the "Interface size" setting is shipped: Small 90% / Normal 100% / Large 110%, default Normal; the owner's live walk is the final acceptance; the mobile twin is the program's open half
 
 **Goal (written per AGENTS §2.6):** build S1 of `docs/specs/ui-scale.md`, then release it on the owner's order. **Status: DONE AND RELEASED — v1.56.0 is live (DECISIONS §227).** The S3 import round below stays CLOSED and untouched.

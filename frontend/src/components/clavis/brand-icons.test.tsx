@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryTile, resolveBrandSlug } from "./icons";
 import { BRAND_CATEGORIES, BRAND_LOOKUP, BRAND_NAME_SET } from "./editors/brand-pack";
@@ -135,33 +135,34 @@ describe("the brand render chain", () => {
 
 /* ---- the picker ---- */
 describe("the Brands tab + the picker", () => {
-  it("the Brands tab renders LAST in the tab row; the full curation is in the grid", async () => {
-    render(<IconPicker onPick={() => {}} embed />);
-    const tabs = await screen.findAllByRole("tab");
-    expect(tabs[tabs.length - 1].textContent).toBe("Brands");
-    await userEvent.click(tabs[tabs.length - 1]);
+  it("the Brands tab renders (second-to-last — the Iran Icons division rides LAST, the owner's 2027-01-01 order); the full curation is in the grid", async () => {
+    const { container } = render(<IconPicker onPick={() => {}} embed />);
+    const tabs = await within(container).findAllByRole("tab");
+    const brandsIndex = tabs.findIndex((t) => t.textContent === "Brands");
+    expect(brandsIndex).toBe(tabs.length - 2);
+    await userEvent.click(tabs[brandsIndex]);
     for (const slug of OWNER_17.slice(0, 5)) {
-      expect(screen.getByTitle(BRAND_LOOKUP.get(slug)!.label)).toBeTruthy();
+      expect(within(container).getByTitle(BRAND_LOOKUP.get(slug)!.label)).toBeTruthy();
     }
   });
 
   it("alias search: chatgpt finds OpenAI; google mail finds Gmail", async () => {
-    render(<IconPicker onPick={() => {}} embed />);
-    const boxes = screen.getAllByRole("searchbox");
-    const box = boxes[boxes.length - 1];
+    const { container } = render(<IconPicker onPick={() => {}} embed />);
+    const box = within(container).getByRole("searchbox");
     await userEvent.type(box, "chatgpt");
-    expect(screen.getAllByTitle("OpenAI").length).toBeGreaterThan(0);
+    expect(within(container).getAllByTitle("OpenAI").length).toBeGreaterThan(0);
     await userEvent.clear(box);
     await userEvent.type(box, "google mail");
-    expect(screen.getAllByTitle("Gmail").length).toBeGreaterThan(0);
+    expect(within(container).getAllByTitle("Gmail").length).toBeGreaterThan(0);
   });
 
   it("a pick commits brand:gmail through onPick", async () => {
     let picked = "";
-    render(<IconPicker onPick={(n) => (picked = n)} embed />);
-    const tabs = await screen.findAllByRole("tab");
-    await userEvent.click(tabs[tabs.length - 1]);
-    const cells = screen.getAllByTitle("Gmail");
+    const { container } = render(<IconPicker onPick={(n) => (picked = n)} embed />);
+    const tabs = await within(container).findAllByRole("tab");
+    const brandsTab = tabs.find((t) => t.textContent === "Brands")!;
+    await userEvent.click(brandsTab);
+    const cells = within(container).getAllByTitle("Gmail");
     await userEvent.click(cells[cells.length - 1]);
     expect(picked).toBe("brand:gmail");
   });
