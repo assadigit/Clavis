@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "(1) The toasts are readable with icon and text intact in the English image, but the second toast overlaps list rows and fields behind it; in the Farsi image it also overlaps the form fields (\"پوشه (اختیاری)\" row), though the toast itself is not overlapped.\n(2) Farsi toast text renders correctly right-to-left with proper letter joining.\n(3) Yes — starred rows sit at the top of each folder section (e.g., \"FAKE Launch bri…\", \"FAKE Credential…\"), above unstarred ones.\n(4) Yes: toasts cover/mask list entries and form fields in both screenshots; the \"Update: failed\" control bar overlaps the bottom row in both; some row names are truncated (\"FA…\", \"F…\", \"FAKE …\") and bottom rows are clipped.\nVERDICT: DEFECTS — toast overlaps underlying UI (rows/fields); bottom debug bar overlaps/clips last rows; truncated row names (FA…/F…/FAKE …); partially clipped rows at bottom edge.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798819418,
+  "id": "2027010200033243ec467f301d4826",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2027010200033243ec467f301d4826",
+  "usage": {
+    "completion_tokens": 223,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 3097,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3320
+  }
+}

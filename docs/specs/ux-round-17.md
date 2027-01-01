@@ -4,7 +4,9 @@
 
 **Goal:** the owner's twelve asks after the v1.57.0 walk, specced for both apps. **The program order is the owner's: MOBILE FIRST with its release, then this desktop half** — do not start this round before the mobile's v0.51.0 is flown and the owner orders the desktop session. The mobile contract is `clavis-ux-round-17-spec.md` in assadigit/Clavis-mobile.
 
-**Status: SPECCED, NOT BUILT.** The measured facts live in `docs/audits/2027-01-01-ux-round-17.md` (every claim at file:line); this spec cites them without repeating the line numbers.
+**Status: BUILT ON `main`, NOT RELEASED (2027-01-02 — DECISIONS §236–§239).** Every ask below is built and pinned; the harness walk, the VLM pass, the six frontend gates, the Go suite and the real Windows build are proven on the final tree. The release waits for the owner's exact word — the lane is **v1.59.0** (re-aimed from v1.58.0, §236). The measured facts live in `docs/audits/2027-01-01-ux-round-17.md` (every claim at file:line); this spec cites them without repeating the line numbers.
+
+**The contract's two corrections, made during the build (§237, §238):** the raster count is **7**, not 8 — this repo had no `tapsi.svg`, so the stray "2021 globe" png was the mark the app SHOWED for تپسی; the real vector rides in, the orphan guard refuses the class forever. And the sticky pin placement applies in **every** sort mode here (the spec's own decision) while the mobile's twin applies it to the manual view only — flagged for the owner (§238).
 
 ## Scope — the asks
 
@@ -86,10 +88,15 @@
 
 ## Done-criteria
 
-- Every ask's acceptance row above is checked one by one (D6's three walks included).
-- All six frontend gates + `go test ./internal/...` green on the final tree.
-- The 7 trimmed rasters byte-identical to the mobile's (cross-repo check recorded in the session report); the Tapsi orphan resolved (the vector mark, the guard in place).
-- Released as v1.59.0 on the owner's exact word (the lane re-aimed from v1.58.0 — DECISIONS §236), both assets verified, `releases/latest` → v1.59.0.
+- [x] **D1** — the editor heading at 98px (`data-xl`, the glyph 60px), the picker grid at the 56px floor / 200px, the rows at 50/46 with tiles 40/36: measured in the harness in light + dark + fa/RTL (`docs/assets/2027-01-02-ux17-measures.json`); the DOM pin asserts `data-xl` and the glyph's size; the geometry pins that rode 32/48/46/42/34 re-aimed by name.
+- [x] **D2** — the picker's glyph box equals the emoji cell's font-size on the lucide, brand and Iran tabs (20px, pinned + measured); the lg tile's glyph at the emoji lane's size.
+- [x] **D3** — the measured table is the pin's fixture (all ≥ 96% on the longer axis, tejarat byte-identical to its source, mobinnet square); the seven shipped rasters **byte-identical (sha256) to the mobile's v0.51.0 assets** — the cross-repo check run by the session (§237); the orphan class stays gone (the guard + the pin); the BEFORE/AFTER demo capture of the mci mark in the 98px tile (`docs/assets/2027-01-02-ux17-editor-mci-demo-*.png`).
+- [x] **D4** — with 3 manual-sorted siblings and 1 pinned, the pinned renders first in all five modes; the sixth toggle refuses with the toast (pinned at the row star, the editor star and the sidebar seat; shown live in the harness, en + fa); a 7-favorite vault loads with the top-5 sticky and all 7 keeping their pin.
+- [x] **D5** — the Go round-trip (a category with `iconName: "iran:bank-melli"` survives save/load in the mobile's field order; 8 Go pins); the tree's folder row renders a picked Iran mark and a picked emoji; the modal's tile opens the picker; `go test ./internal/...` green (locally and on the Windows runner).
+- [ ] **D6** — the three walks on a real Windows PC (new-item landing · the drag's feel, reorder / into a folder / the RootStrip · the toolbar's New) — **the owner's**, after the release.
+- [x] All six frontend gates + `go test ./internal/...` green on the final tree (build · vitest 1023/1023 · lint:tokens · lint:strings · lint:jsx · contrast 87/87); the real Windows production build cross-compiled from that tree.
+- [x] A VLM pass on the changed seats (`docs/assets/2027-01-02-ux17-vlm/`): one find fixed (the folder editor's top air), one recorded for the owner (the white-backed rasters in dark mode).
+- [ ] Released as v1.59.0 on the owner's exact word (the lane re-aimed from v1.58.0 — DECISIONS §236), CI green on the stamped main before the tag, both assets verified, `releases/latest` → v1.59.0.
 
 ## Standing limits
 

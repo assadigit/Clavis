@@ -1,0 +1,457 @@
+{
+  "round": "UX Round 17 (desktop), the harness walk — 2027-01-02",
+  "viewport": "1400x800, dev harness ?mode=manager, fake data",
+  "cells": [
+    "light-en",
+    "light-fa",
+    "dark-en",
+    "dark-fa"
+  ],
+  "measures": {
+    "light-en": {
+      "title": "Clavis — dev harness (fake data)",
+      "dir": "ltr",
+      "theme": "clavis-root",
+      "folderEditorTile": {
+        "w": 98,
+        "h": 98
+      },
+      "selected": true,
+      "itemRowAndTile": {
+        "row": {
+          "w": 311,
+          "h": 50
+        },
+        "tile": {
+          "w": 40,
+          "h": 40
+        },
+        "folderRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupTile": {
+          "w": 36,
+          "h": 36
+        },
+        "rowCount": 23
+      },
+      "rowCount": 23,
+      "headingTile": {
+        "w": 98,
+        "h": 98
+      },
+      "headingTileAttr": "true",
+      "headingGlyph": {
+        "w": 60,
+        "h": 60
+      },
+      "gridMaxHeight": "200px",
+      "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
+      "cellFont": "20px",
+      "cellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "tabCount": 12,
+      "iranCells": 70,
+      "mciCellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "emojiCellFont": "20px",
+      "emojiCells": 171,
+      "guardSeen": false,
+      "pickedTile": {
+        "w": 98,
+        "h": 98
+      },
+      "pickedImg": {
+        "w": 60,
+        "h": 60
+      },
+      "pickedImgSrc": "/iran-icons/mci.png",
+      "pinnedFirst": [
+        "Prompts· 6 entries",
+        "FAKE Launch brief",
+        "FAKE Prompt pack (markdown)",
+        "FAKE Lighthouse promptimage,"
+      ],
+      "capToast": {
+        "toast": "Up to 5 favorites in one folder — unpin one first.",
+        "clicked": 6,
+        "seen": [
+          "FAKE Credentials file → true",
+          "FAKE GitHub tokensharedg → true",
+          "FAKE Gmail logingoogle → true",
+          "FAKE Steam librarygaming → true",
+          "FAKE Mainframe → true",
+          "FAKE Postal codepostal → false"
+        ]
+      },
+      "pinnedOrderAfter": [
+        "Prompts· 6 entries",
+        "★ FAKE Launch brief",
+        "FAKE Prompt pack (mark",
+        "FAKE Lighthouse prompt",
+        "FAKE OpenAI notes",
+        "FAKE Persian notesfars",
+        "FAKE Recipe boxbaking",
+        "Credentials· 8 entries",
+        "★ FAKE Credentials file",
+        "FAKE Deploy set· 2 ite",
+        "★ FAKE GitHub tokenshare",
+        "★ FAKE Grafana token1",
+        "★ FAKE GitHub tokenshare",
+        "★ FAKE Gmail logingoogle",
+        "★ FAKE Steam librarygami",
+        "★ FAKE Grafana token1",
+        "★ FAKE Mainframe",
+        "FAKE Postal codepostal",
+        "Work· 1 entry",
+        "Servers· 1 entry",
+        "FAKE Prod SSH keyprod",
+        "FAKE Side project· 1 i",
+        "FAKE Lighthouse prompt"
+      ]
+    },
+    "light-fa": {
+      "title": "Clavis — dev harness (fake data)",
+      "dir": "rtl",
+      "theme": "clavis-root",
+      "folderEditorTile": {
+        "w": 98,
+        "h": 98
+      },
+      "selected": true,
+      "itemRowAndTile": {
+        "row": {
+          "w": 311,
+          "h": 50
+        },
+        "tile": {
+          "w": 40,
+          "h": 40
+        },
+        "folderRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupTile": {
+          "w": 36,
+          "h": 36
+        },
+        "rowCount": 23
+      },
+      "rowCount": 23,
+      "headingTile": {
+        "w": 98,
+        "h": 98
+      },
+      "headingTileAttr": "true",
+      "headingGlyph": {
+        "w": 60,
+        "h": 60
+      },
+      "gridMaxHeight": "200px",
+      "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
+      "cellFont": "20px",
+      "cellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "tabCount": 12,
+      "iranCells": 70,
+      "mciCellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "emojiCellFont": "20px",
+      "emojiCells": 171,
+      "guardSeen": false,
+      "pickedTile": {
+        "w": 98,
+        "h": 98
+      },
+      "pickedImg": {
+        "w": 60,
+        "h": 60
+      },
+      "pickedImgSrc": "/iran-icons/mci.png",
+      "pinnedFirst": [
+        "Prompts· ۶ ورودی",
+        "FAKE Launch brief",
+        "FAKE Prompt pack (markdown)",
+        "FAKE Lighthouse promptimage,"
+      ],
+      "capToast": {
+        "toast": "در هر پوشه حداکثر ۵ علاقه‌مندی — ابتدا یکی را حذف کنید.",
+        "clicked": 6,
+        "seen": [
+          "FAKE Credentials file → true",
+          "FAKE GitHub tokenمشترکgi → true",
+          "FAKE Gmail logingoogle → true",
+          "FAKE Steam librarygaming → true",
+          "FAKE Mainframe → true",
+          "FAKE Postal codepostal → false"
+        ]
+      },
+      "pinnedOrderAfter": [
+        "Prompts· ۶ ورودی",
+        "★ FAKE Launch brief",
+        "FAKE Prompt pack (mark",
+        "FAKE Lighthouse prompt",
+        "FAKE OpenAI notes",
+        "FAKE Persian notesfars",
+        "FAKE Recipe boxbaking",
+        "Credentials· ۸ ورودی",
+        "★ FAKE Credentials file",
+        "FAKE Deploy set· ۲ آیت",
+        "★ FAKE GitHub tokenمشترک",
+        "★ FAKE Grafana token۱",
+        "★ FAKE GitHub tokenمشترک",
+        "★ FAKE Gmail logingoogle",
+        "★ FAKE Steam librarygami",
+        "★ FAKE Grafana token۱",
+        "★ FAKE Mainframe",
+        "FAKE Postal codepostal",
+        "Work· ۱ ورودی",
+        "Servers· ۱ ورودی",
+        "FAKE Prod SSH keyprod",
+        "FAKE Side project· ۱ آ",
+        "FAKE Lighthouse prompt"
+      ]
+    },
+    "dark-en": {
+      "title": "Clavis — dev harness (fake data)",
+      "dir": "ltr",
+      "theme": "clavis-root solid",
+      "folderEditorTile": {
+        "w": 98,
+        "h": 98
+      },
+      "selected": true,
+      "itemRowAndTile": {
+        "row": {
+          "w": 311,
+          "h": 50
+        },
+        "tile": {
+          "w": 40,
+          "h": 40
+        },
+        "folderRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupTile": {
+          "w": 36,
+          "h": 36
+        },
+        "rowCount": 23
+      },
+      "rowCount": 23,
+      "headingTile": {
+        "w": 98,
+        "h": 98
+      },
+      "headingTileAttr": "true",
+      "headingGlyph": {
+        "w": 60,
+        "h": 60
+      },
+      "gridMaxHeight": "200px",
+      "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
+      "cellFont": "20px",
+      "cellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "tabCount": 12,
+      "iranCells": 70,
+      "mciCellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "emojiCellFont": "20px",
+      "emojiCells": 171,
+      "guardSeen": false,
+      "pickedTile": {
+        "w": 98,
+        "h": 98
+      },
+      "pickedImg": {
+        "w": 60,
+        "h": 60
+      },
+      "pickedImgSrc": "/iran-icons/mci.png",
+      "pinnedFirst": [
+        "Prompts· 6 entries",
+        "FAKE Launch brief",
+        "FAKE Prompt pack (markdown)",
+        "FAKE Lighthouse promptimage,"
+      ],
+      "capToast": {
+        "toast": "Up to 5 favorites in one folder — unpin one first.",
+        "clicked": 6,
+        "seen": [
+          "FAKE Credentials file → true",
+          "FAKE GitHub tokensharedg → true",
+          "FAKE Gmail logingoogle → true",
+          "FAKE Steam librarygaming → true",
+          "FAKE Mainframe → true",
+          "FAKE Postal codepostal → false"
+        ]
+      },
+      "pinnedOrderAfter": [
+        "Prompts· 6 entries",
+        "★ FAKE Launch brief",
+        "FAKE Prompt pack (mark",
+        "FAKE Lighthouse prompt",
+        "FAKE OpenAI notes",
+        "FAKE Persian notesfars",
+        "FAKE Recipe boxbaking",
+        "Credentials· 8 entries",
+        "★ FAKE Credentials file",
+        "FAKE Deploy set· 2 ite",
+        "★ FAKE GitHub tokenshare",
+        "★ FAKE Grafana token1",
+        "★ FAKE GitHub tokenshare",
+        "★ FAKE Gmail logingoogle",
+        "★ FAKE Steam librarygami",
+        "★ FAKE Grafana token1",
+        "★ FAKE Mainframe",
+        "FAKE Postal codepostal",
+        "Work· 1 entry",
+        "Servers· 1 entry",
+        "FAKE Prod SSH keyprod",
+        "FAKE Side project· 1 i",
+        "FAKE Lighthouse prompt"
+      ]
+    },
+    "dark-fa": {
+      "title": "Clavis — dev harness (fake data)",
+      "dir": "rtl",
+      "theme": "clavis-root solid",
+      "folderEditorTile": {
+        "w": 98,
+        "h": 98
+      },
+      "selected": true,
+      "itemRowAndTile": {
+        "row": {
+          "w": 311,
+          "h": 50
+        },
+        "tile": {
+          "w": 40,
+          "h": 40
+        },
+        "folderRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupRow": {
+          "w": 311,
+          "h": 46
+        },
+        "groupTile": {
+          "w": 36,
+          "h": 36
+        },
+        "rowCount": 23
+      },
+      "rowCount": 23,
+      "headingTile": {
+        "w": 98,
+        "h": 98
+      },
+      "headingTileAttr": "true",
+      "headingGlyph": {
+        "w": 60,
+        "h": 60
+      },
+      "gridMaxHeight": "200px",
+      "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
+      "cellFont": "20px",
+      "cellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "tabCount": 12,
+      "iranCells": 70,
+      "mciCellGlyph": {
+        "w": 20,
+        "h": 20
+      },
+      "emojiCellFont": "20px",
+      "emojiCells": 171,
+      "guardSeen": false,
+      "pickedTile": {
+        "w": 98,
+        "h": 98
+      },
+      "pickedImg": {
+        "w": 60,
+        "h": 60
+      },
+      "pickedImgSrc": "/iran-icons/mci.png",
+      "pinnedFirst": [
+        "Prompts· ۶ ورودی",
+        "FAKE Launch brief",
+        "FAKE Prompt pack (markdown)",
+        "FAKE Lighthouse promptimage,"
+      ],
+      "capToast": {
+        "toast": "در هر پوشه حداکثر ۵ علاقه‌مندی — ابتدا یکی را حذف کنید.",
+        "clicked": 6,
+        "seen": [
+          "FAKE Credentials file → true",
+          "FAKE GitHub tokenمشترکgi → true",
+          "FAKE Gmail logingoogle → true",
+          "FAKE Steam librarygaming → true",
+          "FAKE Mainframe → true",
+          "FAKE Postal codepostal → false"
+        ]
+      },
+      "pinnedOrderAfter": [
+        "Prompts· ۶ ورودی",
+        "★ FAKE Launch brief",
+        "FAKE Prompt pack (mark",
+        "FAKE Lighthouse prompt",
+        "FAKE OpenAI notes",
+        "FAKE Persian notesfars",
+        "FAKE Recipe boxbaking",
+        "Credentials· ۸ ورودی",
+        "★ FAKE Credentials file",
+        "FAKE Deploy set· ۲ آیت",
+        "★ FAKE GitHub tokenمشترک",
+        "★ FAKE Grafana token۱",
+        "★ FAKE GitHub tokenمشترک",
+        "★ FAKE Gmail logingoogle",
+        "★ FAKE Steam librarygami",
+        "★ FAKE Grafana token۱",
+        "★ FAKE Mainframe",
+        "FAKE Postal codepostal",
+        "Work· ۱ ورودی",
+        "Servers· ۱ ورودی",
+        "FAKE Prod SSH keyprod",
+        "FAKE Side project· ۱ آ",
+        "FAKE Lighthouse prompt"
+      ]
+    }
+  },
+  "pageErrors": []
+}

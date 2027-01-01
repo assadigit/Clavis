@@ -61,7 +61,10 @@ export function FolderEditorBody({
     onIconChange(nextIcon, nextName);
   };
   return (
-    <div className="flex flex-col" style={{ gap: "var(--space-3)" }}>
+    /* The Modal shell's body carries no top padding (every modal's content
+       provides its own); the 98px tile needs its air below the header —
+       the inline editors' own 16px top step. */
+    <div className="flex flex-col" style={{ gap: "var(--space-3)", paddingTop: "var(--space-4)" }}>
       <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
         {/* The xl preview seat — the SAME tile the item/group/login editors
             ride (D1); clicking it opens the unified picker. */}

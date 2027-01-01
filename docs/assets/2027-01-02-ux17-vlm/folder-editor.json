@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "1. Yes — tile and name field sit in the same row with clear spacing below the title in both.\n2. Yes — RTL version is properly mirrored (tile on right, field on left, buttons flipped), no clipping.\n3. Yes, both dialogs look balanced and centered.\n4. No visible defects.\n\nVERDICT: OK",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798819840,
+  "id": "202701020010384c81253b235d4413",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202701020010384c81253b235d4413",
+  "usage": {
+    "completion_tokens": 70,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 3079,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3149
+  }
+}
