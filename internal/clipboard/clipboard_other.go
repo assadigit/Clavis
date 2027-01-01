@@ -7,5 +7,9 @@
 package clipboard
 
 func writeText(text string, excludeFromHistory bool) bool {
+	return writeTextFlags(text, excludeFromHistory, excludeFromHistory)
+}
+
+func writeTextFlags(text string, excludeFromHistory, noHistory bool) bool {
 	return false // not supported outside Windows
 }

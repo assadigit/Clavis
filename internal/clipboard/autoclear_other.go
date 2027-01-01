@@ -15,3 +15,8 @@ type realAccess struct{}
 
 func (realAccess) ReadText() (string, bool) { return "", false }
 func (realAccess) Clear() bool              { return false }
+
+// readSnapshot is the non-Windows twin of snapshot_windows.go: nothing
+// is ever readable, so the history watcher (where it exists) would skip
+// every copy.
+func (realAccess) readSnapshot() (Snapshot, bool) { return Snapshot{}, false }

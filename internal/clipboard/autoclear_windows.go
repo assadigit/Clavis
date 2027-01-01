@@ -42,6 +42,17 @@ func (realAccess) ReadText() (string, bool) {
 		return "", false
 	}
 	defer procCloseClipboard.Call()
+	return unicodeTextOnClipboard(0)
+}
+
+// unicodeTextOnClipboard reads CF_UNICODETEXT while the clipboard is open
+// on the calling thread. It is THE fixed reader (v1.54.4), shared by the
+// auto-clear's verification read and the clipboard history's snapshot
+// read (snapshot_windows.go) — one copy of the logic the 50× CI pin
+// guards. maxUnits > 0 refuses blocks longer than that many UTF-16 units
+// before decoding them (the history's size guard); 0 reads any length.
+// The result is cut at the first NUL.
+func unicodeTextOnClipboard(maxUnits int) (string, bool) {
 	h, _, _ := procAutoClearGetClipboardData.Call(cfUnicodeText)
 	if h == 0 {
 		return "", false // no CF_UNICODETEXT on the clipboard
@@ -50,16 +61,19 @@ func (realAccess) ReadText() (string, bool) {
 	if size < 2 {
 		return "", false // not even one UTF-16 unit — nothing to read
 	}
-	p, _, _ := procAutoClearGlobalLock.Call(h)
-	if p == 0 {
-		return "", false
-	}
-	defer procAutoClearGlobalUnlock.Call(h)
 	// GlobalSize counts BYTES; the block holds size/2 UTF-16 units.
 	// Convert exactly that many — never more than the block holds. (The
 	// defect passed size-2 BYTES as the unit count: ~2× the block, read
 	// past its end.)
 	n := int(size) / 2
+	if maxUnits > 0 && n > maxUnits {
+		return "", false // larger than the caller accepts: skipped, never read
+	}
+	p, _, _ := procAutoClearGlobalLock.Call(h)
+	if p == 0 {
+		return "", false
+	}
+	defer procAutoClearGlobalUnlock.Call(h)
 	// Sizing pass (cbMultiByte = 0). WideCharToMultiByte has EIGHT
 	// parameters; every one is passed, the last two as 0/NULL — a short
 	// argument list leaves the callee reading (and possibly writing) an

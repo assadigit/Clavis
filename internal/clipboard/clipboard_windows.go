@@ -149,7 +149,24 @@ func allocDwordBlock(v uint32) (windows.Handle, error) {
 	return allocBlock([]byte{byte(v), 0})
 }
 
+// noHistoryFormatName is Clavis's own "do not record" mark
+// (docs/specs/clipboard-history.md, D3): a registered format riding every
+// exclusion write, so the clipboard history watcher can tell Clavis's own
+// secret copy from another app's copy without guessing from timing.
+const noHistoryFormatName = "ClavisNoHistory"
+
+// writeText puts text on the clipboard. A secret (excludeFromHistory)
+// also carries the ClavisNoHistory mark: the watcher must never record a
+// secret Clavis copied itself.
 func writeText(text string, excludeFromHistory bool) bool {
+	return writeTextFlags(text, excludeFromHistory, excludeFromHistory)
+}
+
+// writeTextFlags is the writer behind every Clavis clipboard write.
+// excludeFromHistory adds the three privacy formats (a secret payload);
+// noHistory adds the ClavisNoHistory mark. Neither sets the auto-clear —
+// the callers (WriteText, RestoreText) own that.
+func writeTextFlags(text string, excludeFromHistory, noHistory bool) bool {
 	hText, err := allocTextBlock(text)
 	if err != nil {
 		return false
@@ -175,14 +192,29 @@ func writeText(text string, excludeFromHistory bool) bool {
 		procGlobalFree.Call(uintptr(hText)) // the system owns it only on success
 		return false
 	}
-	if !excludeFromHistory {
+	if !excludeFromHistory && !noHistory {
 		return true
 	}
 
-	// Secret payload: every privacy format must be set. If any of them
-	// fails, empty the clipboard again and report failure — the secret must
-	// not sit in the history unprotected (SC-10 fail closed).
-	for _, f := range privacyFormats {
+	// The exclusion set, all or nothing: if any format cannot be set, the
+	// clipboard is emptied again and the write reports failure — a secret
+	// must never sit in the history unprotected (SC-10 fail closed), and a
+	// write meant to stay out of Clavis's own history must never be
+	// recorded because its mark went missing.
+	var marks []struct {
+		name  string
+		value uint32
+	}
+	if noHistory {
+		marks = append(marks, struct {
+			name  string
+			value uint32
+		}{noHistoryFormatName, 1})
+	}
+	if excludeFromHistory {
+		marks = append(marks, privacyFormats...)
+	}
+	for _, f := range marks {
 		format := registerFormat(f.name)
 		if format == 0 {
 			procEmptyClipboard.Call()
