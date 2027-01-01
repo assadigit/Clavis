@@ -41,7 +41,8 @@ import (
 // fakeWatcher stands in for cliphistory.StartWatcher.
 type fakeWatcher struct {
 	mu      sync.Mutex
-	starts  int
+	calls   int // every call of the start seam, successful or not
+	starts  int // the starts that succeeded
 	stops   int
 	running int
 	onCopy  func(text string, private bool)
@@ -56,10 +57,11 @@ func (w *fakeWatch) Stop() { w.stop() }
 func (f *fakeWatcher) start(onCopy func(text string, private bool)) (clipWatch, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.starts++
+	f.calls++
 	if f.err != nil {
 		return nil, f.err
 	}
+	f.starts++
 	f.running++
 	f.onCopy = onCopy
 	var once sync.Once
@@ -88,6 +90,12 @@ func (f *fakeWatcher) counts() (starts, stops, running int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.starts, f.stops, f.running
+}
+
+func (f *fakeWatcher) startCalls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls
 }
 
 // fakeRestore stands in for clipboard.RestoreText and records every write.
@@ -300,11 +308,24 @@ func TestClipHistorySwitchOnRecordsAndLists(t *testing.T) {
 	if len(list) != 4 {
 		t.Fatalf("len = %d, want 4 (the repeated text is not duplicated)", len(list))
 	}
-	if got := list[3]["preview"]; got != "first" || list[0]["preview"] != strings.Repeat("p", 200) {
-		t.Fatalf("previews = %v … %v, want the newest first with a 200-character preview", list[0]["preview"], got)
+	// Newest first: the long text, the re-copied "first" (moved up, same
+	// id), "multi line", then the private copy.
+	if list[0]["preview"] != strings.Repeat("p", 200) || list[1]["preview"] != "first" {
+		t.Fatalf("previews = %.30q then %v, want the long text's 200-character preview, then the re-copied text", list[0]["preview"], list[1]["preview"])
 	}
-	if list[2]["private"] != true || list[1]["preview"] != "multi line" {
-		t.Fatalf("the private flag and the one-line preview must ride the item: %v %v", list[2], list[1])
+	if list[2]["preview"] != "multi line" || list[2]["private"] != false {
+		t.Fatalf("the one-line preview must ride the item: %v", list[2])
+	}
+	if list[3]["preview"] != "pw-from-elsewhere" || list[3]["private"] != true {
+		t.Fatalf("the private flag must ride the item: %v", list[3])
+	}
+	seen := map[string]bool{}
+	for _, it := range list {
+		id, _ := it["id"].(string)
+		if id == "" || seen[id] {
+			t.Fatalf("every item carries its own non-empty id, got %q", id)
+		}
+		seen[id] = true
 	}
 	if _, has := list[0]["text"]; has {
 		t.Fatal("an item must never carry the full text")
@@ -321,9 +342,11 @@ func TestClipHistorySwitchOnRecordsAndLists(t *testing.T) {
 		t.Fatal("the text beyond the preview crossed to the webview")
 	}
 
-	// Every change told the windows — with the switch state only.
-	if n := cs.events.count(); n != 4 {
-		t.Fatalf("events = %d, want one per recorded change", n)
+	// Every change told the windows — with the switch state only: one for
+	// the switch itself, then one per recorded change (the re-copy that
+	// moved "first" up counts as a change).
+	if n := cs.events.count(); n != 6 {
+		t.Fatalf("events = %d, want 6 (the switch + five recorded changes)", n)
 	}
 	if last, _ := json.Marshal(cs.events.last()); string(last) != `{"enabled":true}` {
 		t.Fatalf("the event payload must be the switch state only, got %s", last)
@@ -582,6 +605,7 @@ func TestClipHistoryWatcherFailureRollsTheSwitchBack(t *testing.T) {
 	}
 	// The write to the switch file itself failing leaves everything as it was.
 	cs.watcher.err = nil
+	callsBefore := cs.watcher.startCalls()
 	oldRoot := cs.root
 	cs.hist.mu.Lock()
 	cs.hist.root = appClipHistoryFilePath(t)
@@ -594,8 +618,11 @@ func TestClipHistoryWatcherFailureRollsTheSwitchBack(t *testing.T) {
 	if cs.hist.enabled.Load() {
 		t.Fatal("when the switch file cannot be written nothing may change")
 	}
+	if cs.watcher.startCalls() != callsBefore {
+		t.Fatal("when the switch file cannot be written the watcher must not even be asked to start")
+	}
 	if starts, _, running := cs.watcher.counts(); starts != 0 || running != 0 {
-		t.Fatalf("no watcher may start when the file could not be written: starts %d", starts)
+		t.Fatalf("no watcher may be running after a failed start and a failed write: starts %d, running %d", starts, running)
 	}
 }
 
@@ -643,6 +670,11 @@ func TestClipHistoryNothingCopiedEverReachesADiskFile(t *testing.T) {
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
+			// The vault's own lock file is held exclusively by the open
+			// store (LockFileEx); it is empty by design.
+			if info.Name() == "clavis.lock" && info.Size() == 0 {
+				return nil
+			}
 			return err
 		}
 		found++
