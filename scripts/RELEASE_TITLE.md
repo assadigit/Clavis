@@ -1,1 +1,1 @@
-v1.57.0 — The Iran Icons division: «نمادهای ایرانی» — 70 Iranian bank + organization marks join the icon picker, searchable in Persian and Latin
+v1.58.0 — Clipboard history: the mini window's Ctrl+H list remembers your last 20 copies from any app (Settings → General, off by default), plus two Farsi fixes — the switch knob and the back arrow
