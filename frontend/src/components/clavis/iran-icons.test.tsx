@@ -45,7 +45,17 @@ describe("the Iran pack invariants", () => {
   it("the raster fallback stays the rare exception (≤ 10 of 70)", () => {
     const raster = [...IRAN_LOOKUP.values()].filter((i) => i.png !== undefined);
     expect(raster.length).toBeLessThanOrEqual(10);
-    expect(raster.length).toBe(8); // Sepah, Tejarat, Keshavarzi, MCI, Tapsi, CafeBazaar, MobinNet, Dolateman
+    /* UX Round 17 D3 (re-aimed by name from 8 — the mobile's §196 orphan
+       find): the Tapsi mark is the VECTOR wordmark now (tapsi.svg rode in;
+       the stray "2021 globe" that sat under its name is gone), so the
+       seven real rasters remain: Sepah, Tejarat, Keshavarzi, MCI,
+       CafeBazaar, MobinNet, Dolateman. */
+    expect(raster.length).toBe(7);
+    expect(raster.map((i) => i.slug).sort()).toEqual(
+      ["bank-keshavarzi", "bank-sepah", "bank-tejarat", "cafebazaar", "dolateman", "mci", "mobinnet"],
+    );
+    expect(IRAN_LOOKUP.get("tapsi")?.png).toBeUndefined();
+    expect(IRAN_LOOKUP.get("tapsi")?.paths.length).toBeGreaterThan(0);
   });
 
   it("the banks ride first, then the payment services, then the organizations", () => {

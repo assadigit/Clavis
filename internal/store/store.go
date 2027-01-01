@@ -2035,6 +2035,14 @@ func (s *Store) EmptyTrash() error {
 // CreateCategory adds a category at the end, optionally nested under
 // parentID (v1.4.0, DECISIONS.md §41). parentID nil/"" = top level.
 func (s *Store) CreateCategory(name string, parentID *string) (Category, error) {
+	return s.CreateCategoryWithIcon(name, parentID, "", "")
+}
+
+// CreateCategoryWithIcon is CreateCategory carrying the folder's icon pair
+// (UX Round 17 D5 — the folder editor's create). Both ride verbatim like
+// every entry's pair: "" stays absent (omitempty), so a folder created
+// without a pick is byte-identical to a pre-round one.
+func (s *Store) CreateCategoryWithIcon(name string, parentID *string, icon, iconName string) (Category, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.assertWritable(); err != nil {
@@ -2053,7 +2061,7 @@ func (s *Store) CreateCategory(name string, parentID *string) (Category, error) 
 			sortOrder = c.SortOrder
 		}
 	}
-	cat := Category{ID: s.newID(), Name: strings.TrimSpace(name), SortOrder: sortOrder + 1, ParentID: parent}
+	cat := Category{ID: s.newID(), Name: strings.TrimSpace(name), SortOrder: sortOrder + 1, ParentID: parent, Icon: icon, IconName: iconName}
 	s.data.Categories = append(s.data.Categories, cat)
 	return cat, s.saveLocked(kindDaily)
 }
@@ -2184,6 +2192,28 @@ func (s *Store) SetCategoryPinned(id string, pinned bool) error {
 	for i := range s.data.Categories {
 		if s.data.Categories[i].ID == id {
 			s.data.Categories[i].Pinned = pinned
+			return s.saveLocked(kindDaily)
+		}
+	}
+	return notFound("Category", id)
+}
+
+// SetCategoryIcon sets or clears a folder's icon pair (UX Round 17 D5 —
+// the folder editor's save; the mobile's setCategoryIcon twin). Both
+// fields are written together: the pair is mutually exclusive by
+// construction on the frontend (a pick of one kind clears the other), so
+// the verb carries the whole pair verbatim — "" clears, like every
+// sibling string. An unknown id is a not-found.
+func (s *Store) SetCategoryIcon(id, icon, iconName string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	for i := range s.data.Categories {
+		if s.data.Categories[i].ID == id {
+			s.data.Categories[i].Icon = icon
+			s.data.Categories[i].IconName = iconName
 			return s.saveLocked(kindDaily)
 		}
 	}

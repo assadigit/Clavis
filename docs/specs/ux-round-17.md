@@ -46,9 +46,9 @@
 
 **The finding.** The generator copies the 8 raster PNGs **verbatim** (`scripts/generate-iran-pack.mjs:692-704`); measured content coverage: mci **69%×44%**, cafabazaar 66%×69%, bank-sepah 69%×75%, mobinnet 86%×86% and **800×514 non-square**, keshavarzi 94%×62%, dolateman 95%×62%; bank-tejarat + tapsi are 100% full-bleed (the background IS the design). Same numbers as the mobile (the files are twins).
 
-**The build.** The same pass the mobile spec pins, ported into this generator: whitespace = alpha < 10 or rgb ≥ 245; crop to the content bbox + 2% margin; scale the crop onto a **transparent** 512×512 square (aspect kept, centered — mobinnet's case); **full-bleed guard**: content ≥ 99% of both axes passes through byte-identical; the generator **refuses** any output raster under 96% post-trim coverage. The 8 files regenerate in `frontend/public/iran-icons/`; `iran-pack.ts` is unchanged (the raster slugs don't move); the raster-count pin stays 8.
+**The build.** The same pass the mobile spec pins, ported into this generator: whitespace = alpha < 10 or rgb ≥ 245; crop to the content bbox + 2% margin **IN TOTAL** (1% a side — the mobile's measured reading: per side it lands sepah at 95.9% and the pin refuses it); scale the crop onto a **transparent** 512×512 square (aspect kept, centered — mobinnet's case) with **Mitchell–Netravali over premultiplied alpha**; **full-bleed guard**: content ≥ 99% of both axes passes through byte-identical; the generator **refuses** any output raster under 96% post-trim coverage **on the longer axis**. The files regenerate in `frontend/public/iran-icons/`; `iran-pack.ts`'s raster slugs don't move. **The orphan correction (the mobile's §196, carried here by the owner's order):** this repo had NO `tapsi.svg`, so the stray "2021 globe" `tapsi.png` was the mark the app showed for تپسی — the real vector rides in from the mobile, the stray and six unused source rasters go, the generator gains the mobile's **ORPHAN guard** (a source raster its lane never consumes, a shipped asset without an owner — both refuse the run), and the raster count is **7**, not 8 (the pin re-aimed by name).
 
-**The acceptance.** The measured table becomes the pin's fixture (all ≥ 96%, tejarat/tapsi byte-identical, mobinnet square); a BEFORE/AFTER capture pair of the mci mark in the 98px tile — the round's demo shot; the trimmed 8 files are **byte-identical to the mobile's** (the cross-repo check the session runs once; one source of truth).
+**The acceptance.** The measured table becomes the pin's fixture (all ≥ 96% on the longer axis, tejarat byte-identical to its source, mobinnet square); the orphan class stays gone (the sources dir and the assets dir carry exactly the seven); a BEFORE/AFTER capture pair of the mci mark in the 98px tile — the round's demo shot; the trimmed **7** files are **byte-identical to the mobile's** (the cross-repo check the session runs once; one source of truth — the desktop module's encoder reproduces the mobile's pngjs recipe, so the identity holds by construction, with no new dependency).
 
 ### D4 — Pin works: always on top, up to 5
 
@@ -88,7 +88,7 @@
 
 - Every ask's acceptance row above is checked one by one (D6's three walks included).
 - All six frontend gates + `go test ./internal/...` green on the final tree.
-- The 8 trimmed rasters byte-identical to the mobile's (cross-repo check recorded in the session report).
+- The 7 trimmed rasters byte-identical to the mobile's (cross-repo check recorded in the session report); the Tapsi orphan resolved (the vector mark, the guard in place).
 - Released as v1.59.0 on the owner's exact word (the lane re-aimed from v1.58.0 — DECISIONS §236), both assets verified, `releases/latest` → v1.59.0.
 
 ## Standing limits

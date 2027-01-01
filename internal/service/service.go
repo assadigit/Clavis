@@ -800,7 +800,9 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 		}
 	case "createCategory":
 		{
-			cat, err := s.Store.CreateCategory(getStr(p, "name"), getStrPtr(p, "parentId"))
+			// UX Round 17 D5: the folder's icon pair rides the create
+			// verbatim (absent keys → "" → omitempty; old callers unchanged).
+			cat, err := s.Store.CreateCategoryWithIcon(getStr(p, "name"), getStrPtr(p, "parentId"), getStr(p, "icon"), getStr(p, "iconName"))
 			if err != nil {
 				return FailErr(err)
 			}
@@ -861,6 +863,16 @@ func (s *Service) dispatch(action string, p map[string]any) map[string]any {
 				return Fail("setCategoryPinned needs 'pinned'", 400)
 			}
 			if err := s.Store.SetCategoryPinned(getStr(p, "id"), *pin); err != nil {
+				return FailErr(err)
+			}
+			return s.done(nil)
+		}
+	case "setCategoryIcon":
+		{
+			// UX Round 17 D5: the folder editor's icon save — the whole
+			// pair in one write ("" clears; the mobile's verb of the same
+			// name, so the two apps' dispatch vocabularies line up).
+			if err := s.Store.SetCategoryIcon(getStr(p, "id"), getStr(p, "icon"), getStr(p, "iconName")); err != nil {
 				return FailErr(err)
 			}
 			return s.done(nil)

@@ -12,8 +12,30 @@
  * path may carry a STROKE instead of a fill (stroke-drawn logos keep
  * their stroke + width; the renderer draws both kinds).
  *
- * THE SOURCES live in tools/iran-icons/<slug>.svg (vendored, one file
- * per mark, provenance + license in tools/iran-icons/README.md). The
+ * THE RASTER LANE (the raster fallback for the marks whose only source is
+ * a designed raster — see the RASTER FALLBACK note below) rides the
+ * WHITE-SPACE TRIM pass (UX Round 17 D3, scripts/iran-trim.mjs — the
+ * mobile's tools/iran-trim.mjs ported, its encoder byte-compatible): a
+ * pixel is whitespace iff alpha < 10 or (r,g,b) all >= 245; the content
+ * bbox + a 2% margin (IN TOTAL) is rescaled onto a transparent 512x512
+ * square (the longer axis fills the canvas; non-square content
+ * letterboxes centered — mobinnet's 800x514); a FULL-BLEED raster
+ * (content >= 99% on both axes — tejarat: the coloured background IS the
+ * mark) passes through byte-untouched; any raster whose post-trim
+ * coverage is < 96% of its longer axis REFUSES the run (an untrimmed
+ * file can never ship again). The vitest pin
+ * (frontend/src/components/clavis/iran-trim.test.ts) re-measures the
+ * SHIPPED assets with the same module.
+ *
+ * THE ORPHAN GUARD (the mobile's §196 lesson): the raster lane only runs
+ * when a slug carries NO vector, so a <slug>.png beside a <slug>.svg is
+ * never consumed — it can only sit under a mark's name as a stray file
+ * (a wrong "2021 globe" download sat under the Tapsi name for a whole
+ * round). The run REFUSES any source raster no emitted raster owns and
+ * any shipped asset without an owner.
+ *
+ * THE SOURCES live in scripts/iran-icons/<slug>.svg (vendored, one file
+ * per mark, provenance + license in scripts/iran-icons/README.md). The
  * generator VALIDATES and NORMALIZES each source:
  *   - shapes → paths (rect/circle/ellipse/polygon/polyline/line, arcs
  *     pre-converted to cubic beziers),
@@ -35,6 +57,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { trimRaster, coverageLine, TRIM } from "./iran-trim.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = join(HERE, "iran-icons");
@@ -51,13 +74,13 @@ const OUT = new URL("../frontend/src/components/clavis/editors/iran-pack.ts", im
 /* ── the curation table ─────────────────────────────────────────────────
  * slug → the Persian label (the a11y name + the primary search word),
  * the Latin label (the latin twin), the aliases (both languages). The
- * source resolution: tools/iran-icons/<slug>-color.svg first (the
- * multicolor mark), tools/iran-icons/<slug>.svg as the fallback (the
+ * source resolution: scripts/iran-icons/<slug>-color.svg first (the
+ * multicolor mark), scripts/iran-icons/<slug>.svg as the fallback (the
  * monochrome mark — the generator refuses gradients, so a gradient
  * color file falls back here). The Banks ride first, then the payment
  * services, then the organizations — the picker's single Iran chip
  * walks this order. Provenance (the URL each SVG came from) + license
- * notes live in tools/iran-icons/README.md, keyed by slug. The set is
+ * notes live in scripts/iran-icons/README.md, keyed by slug. The set is
  * the pack the research round found (its MANIFEST.md is the map) —
  * banks incl. the digital banks + the 2025 merged-into-Sepah five
  * (their marks stay recognizable picks), the central bank, the national
@@ -677,6 +700,8 @@ if (smoke > 0 && process.argv[smoke + 1]) {
 const problems = [];
 const seenSlugs = new Set();
 const emitted = [];
+/* UX Round 17 D3: the white-space trim's measured table (printed at the end). */
+const trimLog = [];
 
 for (const [slug, fa, en, aliases] of MANIFEST) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) { problems.push(`BAD SLUG: ${slug}`); continue; }
@@ -693,13 +718,32 @@ for (const [slug, fa, en, aliases] of MANIFEST) {
   const hasPng = statSync(pngFile, { throwIfNoEntry: false }) !== undefined;
   let file = statSync(colorFile, { throwIfNoEntry: false }) ? colorFile : plainFile;
   if (!statSync(file, { throwIfNoEntry: false }) && hasPng) {
-    /* vector absent → the raster mark rides (png true) */
+    /* vector absent → the raster mark rides (png true). UX Round 17 D3:
+     * the white-space trim pass runs FIRST — the trimmed 512 square
+     * replaces the asset, a full-bleed raster copies byte-untouched, and a
+     * raster under the 96% coverage floor refuses the whole run. */
     try {
       mkdirSync(fileURLToPath(PNG_ASSET_DIR), { recursive: true });
-      copyFileSync(pngFile, new URL(`${slug}.png`, PNG_ASSET_DIR).pathname);
+      const dest = new URL(`${slug}.png`, PNG_ASSET_DIR).pathname;
+      const pass = trimRaster(readFileSync(pngFile));
+      if (pass.mode === "unchanged") {
+        throw new Error(`${slug}: the raster has no content (every pixel reads as whitespace)`);
+      }
+      if (pass.mode === "passthrough") {
+        copyFileSync(pngFile, dest);
+      } else {
+        writeFileSync(dest, pass.png);
+        const longer = Math.max(pass.after.w, pass.after.h);
+        if (longer < TRIM.coverageMin) {
+          throw new Error(
+            `${slug}: post-trim coverage ${(longer * 100).toFixed(1)}% is under the ${TRIM.coverageMin * 100}% floor (${coverageLine(slug, pass.after)})`,
+          );
+        }
+      }
+      trimLog.push(`${slug}: ${pass.mode} — before ${coverageLine(slug, pass.before)} → after ${coverageLine(slug, pass.after)} (${pass.width}×${pass.height})`);
       emitted.push({ slug, fa, en, aliases, paths: [], png: `/iran-icons/${slug}.png` });
     } catch (e) {
-      problems.push(`${slug}: png copy failed: ${String(e.message || e)}`);
+      problems.push(`${slug}: raster pass failed: ${String(e.message || e)}`);
     }
     continue;
   }
@@ -743,6 +787,27 @@ for (const [slug, fa, en, aliases] of MANIFEST) {
     emitted.push({ slug, fa, en, aliases, paths });
   } catch (e) {
     problems.push(String(e.message || e));
+  }
+}
+
+/* UX Round 17 (the mobile's §196 orphan find): the ORPHAN guard. The raster
+   lane only runs when a slug carries NO vector — so a <slug>.png beside a
+   <slug>.svg is never consumed; it can only sit under a mark's name as a
+   stray file (a wrong download sat under the Tapsi name beside the shipped
+   assets — on this repo it WAS the shown mark, no vector existed yet). The
+   run refuses any such source and any shipped asset no emitted raster owns. */
+const emittedRasters = new Set(emitted.filter((e) => typeof e.png === "string").map((e) => e.slug));
+for (const name of readdirSync(SRC_DIR)) {
+  if (!name.endsWith(".png") || emittedRasters.has(name.slice(0, -4))) continue;
+  problems.push(
+    `ORPHAN RASTER: scripts/iran-icons/${name} — its slug carries a vector (or no manifest entry); the raster lane never consumes it. Delete it.`,
+  );
+}
+if (statSync(PNG_ASSET_DIR, { throwIfNoEntry: false }) !== undefined) {
+  for (const name of readdirSync(PNG_ASSET_DIR)) {
+    if (name.endsWith(".png") && !emittedRasters.has(name.slice(0, -4))) {
+      problems.push(`STALE ASSET: frontend/public/iran-icons/${name} — no emitted raster owns it. Delete it.`);
+    }
   }
 }
 
@@ -898,3 +963,8 @@ export function iranSearch(query: string): string[] {
 `);
 
 console.log(`iran-pack.ts: ${emitted.length} marks emitted (banks ${BANKS.length}, fintech ${FINTECH.length}, orgs ${ORGS.length}); ${problems.length} problems.`);
+/* UX Round 17 D3: the white-space trim's measured table. */
+if (trimLog.length > 0) {
+  console.log("raster white-space trim (scripts/iran-trim.mjs):");
+  for (const line of trimLog) console.log("  - " + line);
+}

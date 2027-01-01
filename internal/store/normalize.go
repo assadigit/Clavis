@@ -252,6 +252,8 @@ func NormalizeVault(parsed any, appVersion string, nowISO string, newID func() s
 			SortOrder: num(cat["sortOrder"]),
 			ParentID:  normStrPtr(cat["parentId"]),
 			Pinned:    normBool(cat["pinned"], false),
+			Icon:      normStr(cat["icon"]),     // UX Round 17 D5, learned 2027-01-01 (§88 verbatim)
+			IconName:  normStr(cat["iconName"]), // UX Round 17 D5 (stray names ride verbatim — the frontend falls back)
 		})
 	}
 	sanitizeCategoryTree(categories)

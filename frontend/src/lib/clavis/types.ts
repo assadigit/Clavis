@@ -41,6 +41,14 @@ export interface Category {
    *  list and drills into its whole subtree. Mirrors Go's omitempty
    *  (absent = false). */
   pinned?: boolean;
+  /** The folder's icon pair (UX Round 17 D5 — "folders carry icons like
+   *  every other kind"; the mobile's §194 ask 4 twin): the SAME pair items
+   *  and groups carry — one emoji (`icon`) or a curated name (`iconName`:
+   *  lucide, "brand:<slug>", "iran:<slug>"). Additive + omitempty, so a
+   *  pre-round vault re-saves byte-identical; absent = the fixed Folder
+   *  glyph (EntryTile's chain falls through to kind="category"). */
+  icon?: string;
+  iconName?: string;
 }
 
 export interface Item {

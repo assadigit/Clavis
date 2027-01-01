@@ -212,6 +212,20 @@ type Category struct {
 	// the unknown key (§4.2 lenient loading); NormalizeVault defaults
 	// absent → false.
 	Pinned bool `json:"pinned,omitempty"`
+	// Icon is one emoji the owner picked for the FOLDER (UX Round 17 D5 —
+	// "folders carry icons like every other kind"; the mobile's §194 ask 4
+	// twin, so one vault means the same thing on both apps). Item.Icon's
+	// own shape and rules: stored VERBATIM, never trimmed, "" stays absent
+	// (omitempty), and old builds ignore the unknown key on load (§4.2
+	// lenient loading). The declaration order (after Pinned) mirrors the
+	// mobile's shipped model — phone-written vaults re-saved here stay
+	// byte-identical.
+	Icon string `json:"icon,omitempty"`
+	// IconName — Item.IconName's own shape and rules (the curated lucide
+	// pack + the "brand:" / "iran:" namespaces): verbatim, never trimmed, ""
+	// absent (omitempty). The desktop renders the chain iconName → icon →
+	// the fixed Folder glyph, so a folder with neither keeps today's mark.
+	IconName string `json:"iconName,omitempty"`
 }
 
 // Item is a stored secret / prompt / note. Value never appears in logs.
