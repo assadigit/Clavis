@@ -1,3 +1,13 @@
+## Session 2027-01-01 (cont. 2) — BUILD: clipboard history S1 — the engine (M1 the pure engine · M2 the Windows watcher · M3 the app wiring) — IN PROGRESS
+
+**Goal (written before coding, AGENTS §2.6):** build session S1 of `docs/specs/clipboard-history.md` — the clipboard history backend, nothing visible changes yet. **M1** the pure engine with unit tests (`internal/cliphistory`) · **M2** the Windows clipboard watcher, the `ClavisNoHistory` marker and the plain write, with real tests on CI's Windows runner · **M3** the app wiring: the per-PC on/off file, the four actions (`clipHistoryGet` / `clipHistoryCopy{id}` / `clipHistoryClear` / `clipHistorySetEnabled{on}`), the lock and vault-switch rules, tests. The contract: `docs/specs/clipboard-history.md`; the facts it rests on: `docs/audits/2027-01-01-clipboard-history-audit.md`.
+
+**Standing limits for this session:** no version stamp and no release (the owner's explicit order only). Nothing from the clipboard's contents may reach disk or logs. The UX Round 17 entry below is a separate program and stays untouched.
+
+**Status:** in progress — the milestone record is written here as each one is verified.
+
+---
+
 ## Session 2027-01-01 — SPEC: UX ROUND 17, the desktop half of the owner's twelve asks (the mobile twin flies FIRST) — SPECCED, NOT BUILT
 
 **Goal (written per AGENTS §2.6):** spec the desktop half of the owner's post-v1.57.0 asks. **Status: SPECCED — `docs/specs/ux-round-17.md` is THE contract; `docs/audits/2027-01-01-ux-round-17.md` carries the measured facts (DECISIONS §229).**
