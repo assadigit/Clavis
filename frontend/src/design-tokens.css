@@ -229,10 +229,12 @@
      rule as --font-ui. */
   --font-value: "Inter Variable", "Inter", "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --text-xs: 12px;  --text-sm: 13px;  --text-md: 14px;  --text-lg: 16px;  --text-xl: 20px;
-  /* UX Round 17 D1: the editor preview tile's EMOJI tier — matches the
-     icon ladder's xl step (SIZES.xl = --text-xl × 3 = 60px), so an emoji
-     and an icon picture fill the 98px seat identically (D2's parity). */
-  --text-xxxl: 60px;
+  /* UX Round 17 D1: the editor preview seat's GLYPH tier — the icon
+     ladder's xxl step (SIZES.xxl) and the emoji's font-size read this ONE
+     token, so an emoji and an icon picture fill the 98px seat identically
+     (D2's parity). 80 of 98 (the owner, at the round's close: "it's small,
+     make it much bigger" — the first build's 60 filled 61 %). */
+  --text-xxxl: 80px;
   --text-2xs: 11px;  /* UX Round 4 S2 (U37): the row meta's quieter tier — the doc/items counts, the folder·tags meta, the member preview. A size, one definition; theme-neutral like the family. */
   --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
 

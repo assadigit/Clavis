@@ -1,1 +1,1 @@
-v1.58.0 — Clipboard history: the mini window's Ctrl+H list remembers your last 20 copies from any app (Settings → General, off by default), plus two Farsi fixes — the switch knob and the back arrow
+v1.59.0 — UX Round 17: the 98×98 icon box, icons as big as emoji, Iranian logos filling their boxes (no white patch in dark mode), starred entries always on top (up to five per folder), and folders with icons

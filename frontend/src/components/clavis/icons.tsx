@@ -14,7 +14,7 @@ import { ICON_NAME_SET, ICON_LOOKUP } from "./editors/icon-pack";
 import { BRAND_LOOKUP } from "./editors/brand-pack";
 import { IRAN_LOOKUP } from "./editors/iran-pack";
 
-export type IconSize = "sm" | "smPlus" | "md" | "lg" | "xl";
+export type IconSize = "sm" | "smPlus" | "md" | "lg" | "xl" | "xxl";
 
 const SIZES: Record<IconSize, string> = {
   sm: "var(--text-md)",
@@ -25,6 +25,11 @@ const SIZES: Record<IconSize, string> = {
   md: "var(--text-lg)",
   lg: "var(--text-xl)",
   xl: "calc(var(--text-xl) * 3)",
+  /* UX Round 17 D1 (the owner's "yes it's small, make it much bigger", at
+     the round's close): the EDITOR PREVIEW seat's step — the one token the
+     emoji tier reads too (--text-xxxl), so an icon picture and an emoji
+     fill the 98px seat identically. The lock / key-loss screens keep xl. */
+  xxl: "var(--text-xxxl)",
 };
 
 export interface IxProps {
@@ -319,7 +324,7 @@ export function EntryTile({
      (20px — the emoji lane's own size; it was md/16px); the new xl tile
      rides the xl step (60px); the plain tile keeps sm for both kinds. One
      SIZES read per seat, no CSS fork. */
-  const step: IconSize = xl ? "xl" : lg ? "lg" : "sm";
+  const step: IconSize = xl ? "xxl" : lg ? "lg" : "sm";
   const dataLg = { "data-lg": lg ? ("true" as const) : undefined };
   const dataXl = { "data-xl": xl ? ("true" as const) : undefined };
   const glyphChain = (

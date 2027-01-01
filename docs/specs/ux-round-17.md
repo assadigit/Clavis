@@ -6,7 +6,7 @@
 
 **Status: BUILT ON `main`, NOT RELEASED (2027-01-02 — DECISIONS §236–§239).** Every ask below is built and pinned; the harness walk, the VLM pass, the six frontend gates, the Go suite and the real Windows build are proven on the final tree. The release waits for the owner's exact word — the lane is **v1.59.0** (re-aimed from v1.58.0, §236). The measured facts live in `docs/audits/2027-01-01-ux-round-17.md` (every claim at file:line); this spec cites them without repeating the line numbers.
 
-**The contract's two corrections, made during the build (§237, §238):** the raster count is **7**, not 8 — this repo had no `tapsi.svg`, so the stray "2021 globe" png was the mark the app SHOWED for تپسی; the real vector rides in, the orphan guard refuses the class forever. And the sticky pin placement applies in **every** sort mode here (the spec's own decision) while the mobile's twin applies it to the manual view only — flagged for the owner (§238).
+**The contract's two corrections, made during the build (§237, §238):** the raster count is **7**, not 8 — this repo had no `tapsi.svg`, so the stray "2021 globe" png was the mark the app SHOWED for تپسی; the real vector rides in, the orphan guard refuses the class forever. And the sticky pin placement applies in **every** sort mode here (the spec's own decision) while the mobile's twin applied it to the manual view only — flagged for the owner at the M2 close (§238); **the owner's rule settled it: pinned rows ride the top in EVERY sort order on BOTH apps** (2027-01-02, §240; the mobile's §198). The white paper behind the trimmed logos is transparent on both apps by the same order (§240).
 
 ## Scope — the asks
 
@@ -28,7 +28,7 @@
 **The finding.** The editor's icon preview — the picker trigger — is the 48px `lg` tile (`data-lg="true"`); its glyph renders at 16px while an emoji in the same tile renders at 20px. List rows: 34px (tree items) / 32px (group headers, flat rows) inside 46/42px rows. The owner's floor: **"at least 98×98 px."**
 
 **The build.**
-- The editor preview tier (both inline editors' heading tiles + the login editor's) grows to a new **`data-xl="true"` 98×98px tile** — the number is the owner's. The glyph ladder inside it: icons/brands/Iran at `size="xl"` (60px), emoji at a matching `--text-xxxl`-tier ~60px (add the token; never a raw px in a component — the token lint's rule). The heading's layout absorbs the taller tile (the editor heading re-flows; the a11y contract unchanged).
+- The editor preview tier (both inline editors' heading tiles + the login editor's) grows to a new **`data-xl="true"` 98×98px tile** — the number is the owner's. The glyph ladder inside it: icons/brands/Iran at `size="xl"` (**80px** — re-aimed from 60px by the owner at the close: "it's small, make it much bigger", DECISIONS §240), emoji at a matching `--text-xxxl`-tier (the token; never a raw px in a component — the token lint's rule). The heading's layout absorbs the taller tile (the editor heading re-flows; the a11y contract unchanged).
 - The modal full-editor title tile and the login editor join the same tier (one seat, one size — the audit's finding that today they sit at 32px next to a 48px sibling is the inconsistency the owner photographs).
 - The picker grid floor grows: `minmax(calc(var(--space-6) + var(--space-2)), 1fr)` (40px) → **`minmax(56px, 1fr)`**, and the grid's `max-height` grows to keep ≥3 rows visible (160px → 200px). Cell glyphs ride D2's parity fix.
 - List rows grow **modestly** (they are the dense surface; 46px rows cannot host 98px tiles): tree item tiles 34 → **40px** (`--tree-tile`), group header + flat rows 32 → **36px**, row minimums +4px to `50px`/`46px`. The D2 fix + D3's trim do the rest of the perceived growth (a trimmed mci mark at 40px shows ~2.2× more logo than today's untrimmed 34px).
@@ -40,7 +40,7 @@
 
 **The finding.** One root, two seats: the shared `.clavis-emoji-cell` renders emoji text at 20px while icon/brand/Iran cells render `size="md"` = 16px; in the `lg` tile the emoji gets `--text-xl` (20px) while the glyph gets `md` (16px).
 
-**The build.** The picker's icon/brand/Iran cells go `size="md"` → **`size="lg"`** (20px — the emoji lane's size); the `lg` tile's glyph goes `md` → **`lg`**; the new xl tile's glyph rides D1's 60px. The plain 32→36px tile keeps `sm` for both kinds (already equal at 14px). One `SIZES`-map read per seat; no CSS fork.
+**The build.** The picker's icon/brand/Iran cells go `size="md"` → **`size="lg"`** (20px — the emoji lane's size); the `lg` tile's glyph goes `md` → **`lg`**; the new xl tile's glyph rides D1's glyph (80px — the owner's re-aim, §240). The plain 32→36px tile keeps `sm` for both kinds (already equal at 14px). One `SIZES`-map read per seat; no CSS fork.
 
 **The acceptance.** A pin walks the picker grid asserting the rendered glyph box equals the emoji cell's font-size at every category tab; a capture of the four grids side by side.
 
@@ -88,7 +88,7 @@
 
 ## Done-criteria
 
-- [x] **D1** — the editor heading at 98px (`data-xl`, the glyph 60px), the picker grid at the 56px floor / 200px, the rows at 50/46 with tiles 40/36: measured in the harness in light + dark + fa/RTL (`docs/assets/2027-01-02-ux17-measures.json`); the DOM pin asserts `data-xl` and the glyph's size; the geometry pins that rode 32/48/46/42/34 re-aimed by name.
+- [x] **D1** — the editor heading at 98px (`data-xl`, the glyph 80px — the owner's re-aim from 60px, §240), the picker grid at the 56px floor / 200px, the rows at 50/46 with tiles 40/36: measured in the harness in light + dark + fa/RTL (`docs/assets/2027-01-02-ux17-measures.json`); the DOM pin asserts `data-xl` and the glyph's size; the geometry pins that rode 32/48/46/42/34 re-aimed by name.
 - [x] **D2** — the picker's glyph box equals the emoji cell's font-size on the lucide, brand and Iran tabs (20px, pinned + measured); the lg tile's glyph at the emoji lane's size.
 - [x] **D3** — the measured table is the pin's fixture (all ≥ 96% on the longer axis, tejarat byte-identical to its source, mobinnet square); the seven shipped rasters **byte-identical (sha256) to the mobile's v0.51.0 assets** — the cross-repo check run by the session (§237); the orphan class stays gone (the guard + the pin); the BEFORE/AFTER demo capture of the mci mark in the 98px tile (`docs/assets/2027-01-02-ux17-editor-mci-demo-*.png`).
 - [x] **D4** — with 3 manual-sorted siblings and 1 pinned, the pinned renders first in all five modes; the sixth toggle refuses with the toast (pinned at the row star, the editor star and the sidebar seat; shown live in the harness, en + fa); a 7-favorite vault loads with the top-5 sticky and all 7 keeping their pin.

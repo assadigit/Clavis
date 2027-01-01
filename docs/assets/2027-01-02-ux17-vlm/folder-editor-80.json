@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Image 1 (English): OK**\n(a) Tile sits below the title with clear space, top-aligned with the name field. (b) Folder icon fills the tile nicely with even padding. (c) N/A. (d) No clipping or overlap; field, tile, and buttons all align cleanly.\n\n**Image 2 (Farsi/RTL): DEFECT**\n(a) Tile is placed to the right of the field — a correct mirror of image 1's left placement — but it overflows the dialog's right edge slightly (extends past the dialog boundary). (b) Icon is well-sized for the tile. (c) Mirroring is otherwise correct: title and close button swapped, field on the left, buttons (افزودن / لغو) mirrored. (d) The tile appears to touch/cross the dialog's right edge, with no margin — slight clipping/misalignment relative to the dialog padding. Everything else is clean.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798822071,
+  "id": "20270102004746d616b26c8b454d4b",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20270102004746d616b26c8b454d4b",
+  "usage": {
+    "completion_tokens": 199,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 3041,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3240
+  }
+}

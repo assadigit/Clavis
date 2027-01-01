@@ -34,7 +34,16 @@
  *     UNTOUCHED (the caller copies the source bytes verbatim);
  *   - the ≥ 96% coverage pin: any raster whose post-trim content covers
  *     less than 96% of its longer axis is REFUSED (a bare crop with the 2%
- *     margin lands at 96.15% — just over the line, by construction).
+ *     margin lands at 96.15% — just over the line, by construction);
+ *   - THE WHITE PAPER BECOMES TRANSPARENT (the owner's order at the round's
+ *     close, 2027-01-02 — "white becomes transparent", both apps): the
+ *     SAME whitespace predicate applies INSIDE the content box — every
+ *     pixel the trim already calls paper (alpha < 10 or rgb ≥ 245) is
+ *     written transparent, so a mark designed on white (mci, Sepah,
+ *     Keshavarzi) carries no white patch into the dark theme. A full-bleed
+ *     raster is never touched (its white is the design's — Tejarat's text).
+ *     Enclosed counters (the inside of a letter's loop) clear with the rest;
+ *     a mark whose ART is near-white would lose it — none of the seven is.
  *
  * Resampling: Mitchell–Netravali bicubic over PREMULTIPLIED alpha (a
  * transparent margin never bleeds a white or black fringe into the
@@ -261,6 +270,37 @@ export function encodePng(width, height, rgba) {
   return Buffer.concat([PNG_SIGNATURE, chunk("IHDR", ihdr), chunk("IDAT", compressed), chunk("IEND", null)]);
 }
 
+/** clearPaper — the white-paper pass (the owner's order, 2027-01-02): every
+ *  pixel the whitespace predicate calls paper becomes fully transparent, in
+ *  place. Applied to the RESAMPLED raster, so the resample's own near-white
+ *  edge blends (a mark's anti-aliased rim blended toward paper) clear with
+ *  the paper — no light halo rides into the dark theme. Returns the count. */
+export function clearPaper(data) {
+  let cleared = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue;
+    if (isWhitespace(data[i], data[i + 1], data[i + 2], data[i + 3])) {
+      data[i] = 0;
+      data[i + 1] = 0;
+      data[i + 2] = 0;
+      data[i + 3] = 0;
+      cleared++;
+    }
+  }
+  return cleared;
+}
+
+/** opaquePaperCount — how many opaque paper-coloured pixels a raster still
+ *  carries (the pin: zero on every TRIMMED raster; the full-bleed one keeps
+ *  its own white by design). */
+export function opaquePaperCount(data) {
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] > 0 && isWhitespace(data[i], data[i + 1], data[i + 2], data[i + 3])) n++;
+  }
+  return n;
+}
+
 /** The whitespace predicate — the spec's rule. */
 export function isWhitespace(r, g, b, a) {
   return a < TRIM.alpha || (r >= TRIM.luma && g >= TRIM.luma && b >= TRIM.luma);
@@ -426,6 +466,9 @@ export function trimRaster(buffer) {
   const outW = Math.max(1, Math.round(crop.w * scale));
   const outH = Math.max(1, Math.round(crop.h * scale));
   const data = resample(src, crop, outW, outH);
+  /* The white paper goes transparent (the owner's order) — before the
+     letterbox, so the mark's own counters clear exactly like its margins. */
+  clearPaper(data);
   /* Letterbox-center on the transparent square when the content is non-square. */
   const square = Buffer.alloc(TRIM.canvas * TRIM.canvas * 4);
   for (let y = 0; y < outH; y++) {

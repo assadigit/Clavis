@@ -86,7 +86,7 @@ afterEach(() => {
 /* ── D1 — the 98×98 editor seat and the ladder below it ───────────────── */
 
 describe("D1 — the xl editor-preview seat (the owner's 98×98) and the ladder", () => {
-  it("the tokens: the xl seat 98, the shared tile 36, the tree tile 40, the rows 50/46, the picker 56/200, the emoji tier 60", () => {
+  it("the tokens: the xl seat 98, the shared tile 36, the tree tile 40, the rows 50/46, the picker 56/200, the glyph tier 80", () => {
     const tokens = read("src/design-tokens.css");
     expect(tokens).toMatch(/--tile-xl: 98px;/);
     expect(tokens).toMatch(/--tile-base: 36px;/);
@@ -95,10 +95,10 @@ describe("D1 — the xl editor-preview seat (the owner's 98×98) and the ladder"
     expect(tokens).toMatch(/--tree-header-min-h: 46px;/);
     expect(tokens).toMatch(/--picker-cell-min: 56px;/);
     expect(tokens).toMatch(/--picker-grid-max-h: 200px;/);
-    expect(tokens).toMatch(/--text-xxxl: 60px;/);
+    expect(tokens).toMatch(/--text-xxxl: 80px;/); // the owner: "much bigger"
   });
 
-  it("the CSS: data-xl rides --tile-xl, the emoji its 60px tier, the base tile --tile-base, the picker grid its two tokens", () => {
+  it("the CSS: data-xl rides --tile-xl, the emoji its 80px tier, the base tile --tile-base, the picker grid its two tokens", () => {
     const css = read("src/globals.css");
     expect(css).toMatch(/\.clavis-icon-tile\[data-xl="true"\] \{[^}]*width: var\(--tile-xl\);[^}]*height: var\(--tile-xl\);/s);
     expect(css).toMatch(/\.clavis-icon-emoji\[data-xl="true"\] \{[^}]*font-size: var\(--text-xxxl\);/s);
@@ -106,18 +106,18 @@ describe("D1 — the xl editor-preview seat (the owner's 98×98) and the ladder"
     expect(css).toMatch(/\.clavis-emoji-grid \{[^}]*minmax\(var\(--picker-cell-min\), 1fr\)\);[^}]*max-height: var\(--picker-grid-max-h\);/s);
   });
 
-  it("EntryTile xl: data-xl on the tile, the glyph at the ladder's 60px step, the emoji at the matching tier", () => {
+  it("EntryTile xl: data-xl on the tile, the glyph at the ladder's xxl step (the --text-xxxl token), the emoji at the matching tier", () => {
     const { container, rerender } = render(<EntryTile kind="item" isSecret={false} iconName="Key" xl />);
     const tile = container.querySelector(".clavis-icon-tile") as HTMLElement;
     expect(tile.getAttribute("data-xl")).toBe("true");
     expect(tile.getAttribute("data-lg")).toBeNull();
-    expect((container.querySelector("svg") as SVGSVGElement).style.width).toBe("calc(var(--text-xl) * 3)");
+    expect((container.querySelector("svg") as SVGSVGElement).style.width).toBe("var(--text-xxxl)");
     rerender(<EntryTile kind="item" isSecret={false} icon="🏦" xl />);
     const emoji = container.querySelector(".clavis-icon-emoji") as HTMLElement;
     expect(emoji.getAttribute("data-xl")).toBe("true");
     expect(emoji.textContent).toBe("🏦");
     rerender(<EntryTile kind="item" isSecret={false} xl />);
-    expect((container.querySelector("svg") as SVGSVGElement).style.width).toBe("calc(var(--text-xl) * 3)");
+    expect((container.querySelector("svg") as SVGSVGElement).style.width).toBe("var(--text-xxxl)");
   });
 
   it("the four editor seats ride the xl tier (source): the item editor's inline + modal tiles, the group editor's, the login editor's", () => {

@@ -1,12 +1,4 @@
 {
-  "round": "UX Round 17 (desktop), the harness walk — 2027-01-02",
-  "viewport": "1400x800, dev harness ?mode=manager, fake data",
-  "cells": [
-    "light-en",
-    "light-fa",
-    "dark-en",
-    "dark-fa"
-  ],
   "measures": {
     "light-en": {
       "title": "Clavis — dev harness (fake data)",
@@ -47,8 +39,8 @@
       },
       "headingTileAttr": "true",
       "headingGlyph": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "gridMaxHeight": "200px",
       "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
@@ -71,8 +63,8 @@
         "h": 98
       },
       "pickedImg": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "pickedImgSrc": "/iran-icons/mci.png",
       "pinnedFirst": [
@@ -158,8 +150,8 @@
       },
       "headingTileAttr": "true",
       "headingGlyph": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "gridMaxHeight": "200px",
       "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
@@ -182,8 +174,8 @@
         "h": 98
       },
       "pickedImg": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "pickedImgSrc": "/iran-icons/mci.png",
       "pinnedFirst": [
@@ -269,8 +261,8 @@
       },
       "headingTileAttr": "true",
       "headingGlyph": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "gridMaxHeight": "200px",
       "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
@@ -293,8 +285,8 @@
         "h": 98
       },
       "pickedImg": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "pickedImgSrc": "/iran-icons/mci.png",
       "pinnedFirst": [
@@ -380,8 +372,8 @@
       },
       "headingTileAttr": "true",
       "headingGlyph": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "gridMaxHeight": "200px",
       "gridColumns": "56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4531px 56.4688px 56.4688px",
@@ -404,8 +396,8 @@
         "h": 98
       },
       "pickedImg": {
-        "w": 60,
-        "h": 60
+        "w": 80,
+        "h": 80
       },
       "pickedImgSrc": "/iran-icons/mci.png",
       "pinnedFirst": [
@@ -453,5 +445,5 @@
       ]
     }
   },
-  "pageErrors": []
+  "errors": []
 }

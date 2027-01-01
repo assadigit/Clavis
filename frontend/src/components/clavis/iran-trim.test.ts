@@ -14,7 +14,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TRIM, coverageOf, decodePng, encodePng, isFullBleed, isWhitespace, trimRaster } from "../../../../scripts/iran-trim.mjs";
+import { TRIM, coverageOf, decodePng, encodePng, isFullBleed, isWhitespace, opaquePaperCount, trimRaster } from "../../../../scripts/iran-trim.mjs";
 
 const SOURCES = "../scripts/iran-icons"; // from the vitest root (frontend/)
 const ASSETS = "public/iran-icons";
@@ -32,15 +32,16 @@ const TABLE: ReadonlyArray<{ slug: string; before: [number, number]; after: [num
 ];
 
 /** The cross-repo contract: the seven shipped files carry the mobile's
- *  v0.51.0 bytes (the module's encoder reproduces the mobile's pngjs
- *  recipe, so one source yields the same bytes on both repos). */
+ *  bytes (the module's encoder reproduces the mobile's pngjs recipe, so one
+ *  source yields the same bytes on both repos). Re-aimed 2027-01-02 after
+ *  the white-paper pass (the owner's order — both apps together). */
 const MOBILE_DIGESTS: Readonly<Record<string, string>> = {
-  "mci.png": "4a21fc6ba19fd6cc",
-  "cafebazaar.png": "18502c7c75ca1c96",
-  "bank-sepah.png": "44ea7c2f73a48f96",
-  "mobinnet.png": "4308ea62395358c3",
-  "bank-keshavarzi.png": "117517675cf25170",
-  "dolateman.png": "a611ea8dc4e90045",
+  "mci.png": "2b9fa8131f9c4a34",
+  "cafebazaar.png": "a51f809dcbb2b75f",
+  "bank-sepah.png": "27599c2a05ae4774",
+  "mobinnet.png": "e2d89504a75f8e5b",
+  "bank-keshavarzi.png": "f202c5a9904acc22",
+  "dolateman.png": "62561293ef3288fb",
   "bank-tejarat.png": "0195cfe66ae9a067",
 };
 
@@ -172,6 +173,14 @@ describe("the shipped rasters (the measured table is the fixture)", () => {
     for (const [name, digest] of Object.entries(MOBILE_DIGESTS)) {
       expect(sha(readFileSync(`${ASSETS}/${name}`)), name).toBe(digest);
     }
+  });
+
+  it("the white paper becomes transparent (the owner's order, 2027-01-02 — both apps): every TRIMMED raster carries zero opaque paper; tejarat keeps its own", () => {
+    for (const row of TABLE.filter((r) => r.slug !== "bank-tejarat")) {
+      expect(opaquePaperCount(decodePng(shipped(row.slug)).data), row.slug).toBe(0);
+    }
+    /* the full-bleed icon's white is the DESIGN's (its Persian text on blue) */
+    expect(opaquePaperCount(decodePng(shipped("bank-tejarat")).data)).toBeGreaterThan(0);
   });
 
   it("the trimmed files are NOT their sources (six regenerated, one passed through)", () => {

@@ -16,8 +16,9 @@ with the title in all three; **the same geometry across the themes, a correct
 horizontal mirror in Farsi.** Two notes, neither a defect of this round:
 - the first run judged the light shot's mark "small-ish, ~50–60 % of the tile" while
   judging the two geometrically identical dark/Farsi shots "fills most of the tile" —
-  model variance on one geometry. The fill is the spec's own ladder (a 60px glyph in
-  the 98px seat, §238); a bigger glyph is one token if the owner wants it.
+  model variance on one geometry. The fill was the spec's own ladder (a 60px glyph
+  in the 98px seat, §238); the owner's verdict on the capture — "it's small, make it
+  much bigger" — moved the glyph to **80px** (§240; the second pass below).
 - **the dark theme shows a white patch behind the mci wordmark** — real, and by
   design of the shared rule: the mci / sepah / keshavarzi sources are marks on WHITE
   app-icon backgrounds; the trim crops to the mark's box ("white is whitespace") but
@@ -26,7 +27,9 @@ horizontal mirror in Farsi.** Two notes, neither a defect of this round:
   designed colors and cannot take the ink flips"). The trim already shrank that patch
   from the whole tile (the untrimmed source was a white square) to the wordmark's box.
   A white-to-transparent interior pass would fork the shared rule on both apps at
-  once — the owner's call, recorded in DECISIONS §239.
+  once — the owner's call, recorded in DECISIONS §239. **The owner ordered it**
+  ("a 'white becomes transparent' pass on both apps together") — done, §240; the
+  second pass below reads the result.
 
 ## 2. The picker grid — `picker.json`
 
@@ -64,3 +67,42 @@ own furniture, not the app's: a toast overlaps the UI beneath it (how toasts wor
 the harness's debug bar ("Dark · Simulate update · Update: failed") covers the last
 rows (harness-only controls), and row names truncate in the harness's narrow list
 column (the list column's floor). None is a product defect; none changed.
+
+## 5. The second pass — the 80px picture and the transparent paper (`editor-tile-80.json`, `picker-paper.json`, `folder-editor-80.json`)
+
+The captures beside this folder are the SECOND walk (the same driver, the same
+seats): the 80px glyph in the 98px seat (the owner's "make it much bigger") and the
+white paper gone (the owner's order). The measures: the heading glyph and the
+picked picture both **80×80** in the 98×98 seat, in all four themes; zero page
+errors; the cap toast in both languages.
+
+**The editor tile (`editor-tile-80.json`)** — four captures (the light header with
+a lucide mark; the mci wordmark in dark, in light and in Farsi/RTL). **Reading:**
+every image **OK** — the icon "fills the 98px tile well"; in dark "the blue
+wordmark sits directly on the dark tile with **no white rectangle or white patch
+behind it**"; crisp, centered, no clipping, clear of the title. One note: on the
+dark tile the mci mark reads "only slightly small relative to the tile, but
+acceptable" — the mark is a wide wordmark in a square (the ≥96 % pin is on its
+LONGER axis; the short axis follows the mark's own proportions).
+
+**The picker grid in dark (`picker-paper.json`)** — **VERDICT: DEFECT on image 1
+(dark), and the defects were checked one by one against the DOM — none is the
+paper pass's:** the reviewer saw "a white square behind a logo" and a "white-boxed"
+mark. The cells were enumerated (`aria-label` per cell, raster vs vector): the
+only white shapes in the dark grid are **vector marks whose own ink is white**
+(Saderat, Mellat, Refah, Karafarin — their own colors) and **Tejarat's designed
+blue square** (the full-bleed passthrough, by the shared rule — its white
+circle sits INSIDE the blue square). Every one of the six TRIMMED rasters carries
+**zero opaque paper** (`opaquePaperCount` = 0, pinned on both apps). What stays by
+design: a mark's own light-gray ink — Sepah's silver crest keeps 38 % of its
+opaque pixels in the 200–244 range (its designed tones, below the paper
+threshold) — and the dark wordmarks (MobinNet) stay hard to read in dark mode
+(the recorded boundary). The low-contrast note ("dark outlines are faint") is the
+same boundary.
+
+**The folder dialog (`folder-editor-80.json`)** — **OK in English**; in Farsi/RTL
+the reviewer judged the tile "overflowing the dialog's right edge". **Measured
+against the DOM: false** — the tile's right edge sits **25 px** inside the
+dialog's right edge in RTL, exactly the mirror of the LTR layout (25 px from the
+left edge), 81 px below the header in both. The reviewer's reading of the
+mirroring itself ("correct") stands; nothing changed.

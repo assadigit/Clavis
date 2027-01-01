@@ -34,6 +34,8 @@ export const TRIM: Readonly<{
 export function decodePng(buffer: Uint8Array): DecodedPng;
 export function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array;
 export function isWhitespace(r: number, g: number, b: number, a: number): boolean;
+export function clearPaper(data: Uint8Array): number;
+export function opaquePaperCount(data: Uint8Array): number;
 export function contentBox(img: DecodedPng): { x0: number; y0: number; x1: number; y1: number; w: number; h: number } | null;
 export function coverageOf(img: DecodedPng): Coverage;
 export function isFullBleed(cov: Coverage): boolean;
