@@ -229,6 +229,10 @@
      rule as --font-ui. */
   --font-value: "Inter Variable", "Inter", "Vazirmatn Variable", "Vazirmatn", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --text-xs: 12px;  --text-sm: 13px;  --text-md: 14px;  --text-lg: 16px;  --text-xl: 20px;
+  /* UX Round 17 D1: the editor preview tile's EMOJI tier — matches the
+     icon ladder's xl step (SIZES.xl = --text-xl × 3 = 60px), so an emoji
+     and an icon picture fill the 98px seat identically (D2's parity). */
+  --text-xxxl: 60px;
   --text-2xs: 11px;  /* UX Round 4 S2 (U37): the row meta's quieter tier — the doc/items counts, the folder·tags meta, the member preview. A size, one definition; theme-neutral like the family. */
   --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
 
@@ -286,15 +290,32 @@
      shipped). --btn-min-h stays 36 UNTOUCHED (the D0 audit's interplay
      warning: one shared button height for the whole app, the toolbar
      carries its own). */
-  --tree-row-min-h: 46px;
-  --tree-header-min-h: 42px;
+  /* UX Round 17 D1 (the owner's "the icons are too small"): the rows grow
+     modestly — 46 → 50 and 42 → 46 — so the roomier tiles (40 / 36) center
+     with the same air a side; the 98px seat is the editor's, never a
+     list row's. */
+  --tree-row-min-h: 50px;
+  --tree-header-min-h: 46px;
   --toolbar-min-h: 42px;
   /* The tree ENTRY rows' icon tile — the pack's ~34px entry icon
      container, one step over the shared 32px family tile (headers and
      the flat/search rows keep 32; the tile is a per-seat style pass in
      entry-list-row.tsx, not a global .clavis-icon-tile change, so the
      member wells, trash rows and flat query rows stay byte-identical). */
-  --tree-tile: 34px;
+  /* UX Round 17 D1: 34 → 40 (the D2 parity fix + D3's trim do the rest of
+     the perceived growth — a trimmed mci mark at 40px shows ~2.2× more
+     logo than the untrimmed 34px one did). */
+  --tree-tile: 40px;
+  /* UX Round 17 D1: the icon tile ladder's two named steps. --tile-base is
+     the shared list-row tile (group headers + flat rows: 32 → 36);
+     --tile-xl is the EDITOR PREVIEW seat — the owner's number, "at least
+     98×98 px" (the lg 48px tile stays the detail heading's). */
+  --tile-base: 36px;
+  --tile-xl: 98px;
+  /* UX Round 17 D1/D2: the icon picker's grid — the cell floor 40 → 56 and
+     the panel's max height 160 → 200 (three rows stay visible). */
+  --picker-cell-min: 56px;
+  --picker-grid-max-h: 200px;
   /* UX Round 3 S3 (U25): the manager's fluid columns — the drag handle's
      hit strip (the spec's ~6px), the entry list's FLOOR (its clamp
      minimum; flex-shrink rides on top so a too-small window degrades

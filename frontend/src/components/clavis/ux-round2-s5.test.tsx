@@ -247,15 +247,15 @@ describe("U21 the editors' icon pack pickers", () => {
        CLOSES the unified panel (the emoji beat, now the icon's too — one
        consistent behavior), so the clear reopens first. */
     await waitFor(() => {
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] svg.lucide-carrot")).toBeTruthy();
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] svg.lucide-carrot")).toBeTruthy();
     });
     expect(screen.queryByRole("tab", { name: "Food & drink" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Icon" }));
     await user.click(screen.getByRole("button", { name: "Remove icon" }));
     await waitFor(() => {
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] .clavis-icon-emoji")).toBeNull();
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] svg.lucide-key")).toBeTruthy();
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] .clavis-icon-emoji")).toBeNull();
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] svg.lucide-key")).toBeTruthy();
     });
   });
 
@@ -282,7 +282,7 @@ describe("U21 the editors' icon pack pickers", () => {
     await user.type(screen.getByLabelText("Search icons by name"), "Rocket");
     await user.click(screen.getByRole("option", { name: "Rocket icon" }));
     await waitFor(() => {
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] svg.lucide-rocket")).toBeTruthy();
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] svg.lucide-rocket")).toBeTruthy();
     });
   });
 

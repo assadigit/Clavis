@@ -252,7 +252,10 @@ describe("UX Round 14 A2 — the picker trigger's square border (the twins die)"
        title) — the retired 34px Sticker button is gone. */
     const trigger = document.querySelector('button.clavis-icon-tile[aria-label="Icon"]') as HTMLElement;
     expect(trigger).toBeTruthy();
-    expect(trigger.getAttribute("data-lg")).toBe("true");
+    /* UX Round 17 D1 re-aimed the seat BY NAME: the editor's trigger grew
+       from the lg 48px tile to the xl 98px preview tier (one seat, one
+       size); the prominent-border rule it asserts below still rides. */
+    expect(trigger.getAttribute("data-xl")).toBe("true");
     /* The heading's name-copy twin DIED — the ONE shadowed button left
        in the app is the cluster's value Copy. */
     const heading = trigger.closest("header");

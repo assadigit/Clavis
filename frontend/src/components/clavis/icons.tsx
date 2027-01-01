@@ -220,6 +220,55 @@ export function IranGlyph({
   );
 }
 
+/** The entry's kind — item, group, or (UX Round 17 D5) a folder: a
+ *  Category now carries the same icon pair, so the chain resolves for it
+ *  too and the fixed Folder glyph stays the fallback. */
+export type EntryKind = "item" | "group" | "category";
+
+/** The glyph chain WITHOUT the tile — iran → brand → lucide → emoji → the
+ *  kind glyph — in one size step. EntryTile renders it inside its bordered
+ *  square; the seats that draw a BARE mark (the tree's folder row, the
+ *  sidebar's folder row — UX Round 17 D5) render it directly. `kind` picks
+ *  the fallback glyph; `size` is the ladder step every branch rides (the
+ *  same read for an emoji and an icon picture — D2's parity, one map). */
+export function EntryGlyph({
+  kind,
+  isSecret,
+  icon,
+  iconName,
+  size,
+  emojiSize,
+  style,
+}: {
+  kind: EntryKind;
+  isSecret: boolean;
+  icon?: string;
+  iconName?: string;
+  size: IconSize;
+  /** Rides the currentColor glyphs (a lucide pick + the kind fallback) —
+   *  the seat's own color, e.g. the tree's muted folder glyph. */
+  style?: CSSProperties;
+  /** The emoji's own step — defaults to `size`'s tile tier through the
+   *  data attributes the CSS sizes (the emoji is TEXT, sized by the tile
+   *  tier tokens, not by SIZES). */
+  emojiSize?: "sm" | "lg" | "xl";
+}) {
+  const iranSlug = resolveIranSlug(iconName);
+  const brandSlug = resolveBrandSlug(iconName);
+  const glyph = resolveIconGlyph(iconName);
+  const tier = emojiSize ?? "sm";
+  if (iranSlug !== undefined) return <IranGlyph slug={iranSlug} size={size} />;
+  if (brandSlug !== undefined) return <BrandGlyph slug={brandSlug} size={size} />;
+  if (glyph) return <Ix icon={glyph} size={size} style={style} />;
+  if (icon)
+    return (
+      <span className="clavis-icon-emoji" data-lg={tier === "lg" ? "true" : undefined} data-xl={tier === "xl" ? "true" : undefined}>
+        {icon}
+      </span>
+    );
+  return <EntryTypeIcon kind={kind} isSecret={isSecret} size={size} style={style} />;
+}
+
 /** Bitwarden-style icon tile: the entry type icon inside a bordered square.
  * §128 W5: a picked icon (the mobile's §88, one emoji per entry) renders
  * INSTEAD of the type glyph — the tile keeps its border square, only the
@@ -234,16 +283,21 @@ export function EntryTile({
   icon,
   iconName,
   lg,
+  xl,
   style,
   asButton,
 }: {
-  kind: "item" | "group";
+  kind: EntryKind;
   isSecret: boolean;
   /** One emoji the owner picked (the §88 field); "" = no icon picked. */
   icon?: string;
   /** A curated lucide name (the U21 field); unknown names are ignored. */
   iconName?: string;
   lg?: boolean;
+  /** UX Round 17 D1: the EDITOR PREVIEW tier — the owner's 98×98 seat
+   *  (data-xl). The glyph rides the ladder's xl step (60px) and the emoji
+   *  its matching --text-xxxl tier. */
+  xl?: boolean;
   style?: CSSProperties;
   /** UX Round 15 (the owner's ask): the DETAIL heading's tile is the
    *  icon/emoji picker's trigger itself — the retired 34px Sticker button
@@ -261,30 +315,30 @@ export function EntryTile({
      renders (it renders the next step in the chain instead). The brand
      gate comes FIRST (the brand icon pack round): a valid "brand:<slug>"
      renders BrandGlyph inside the SAME bordered rounded-square tile. */
-  const iranSlug = resolveIranSlug(iconName);
-  const brandSlug = resolveBrandSlug(iconName);
-  const glyph = resolveIconGlyph(iconName);
+  /* UX Round 17 D2 (the parity fix): the lg tile's glyph rides the lg step
+     (20px — the emoji lane's own size; it was md/16px); the new xl tile
+     rides the xl step (60px); the plain tile keeps sm for both kinds. One
+     SIZES read per seat, no CSS fork. */
+  const step: IconSize = xl ? "xl" : lg ? "lg" : "sm";
   const dataLg = { "data-lg": lg ? ("true" as const) : undefined };
-  const glyphChain =
-    iranSlug !== undefined ? (
-      <IranGlyph slug={iranSlug} size={lg ? "md" : "sm"} />
-    ) : brandSlug !== undefined ? (
-      <BrandGlyph slug={brandSlug} size={lg ? "md" : "sm"} />
-    ) : glyph ? (
-      <Ix icon={glyph} size={lg ? "md" : "sm"} />
-    ) : icon ? (
-      <span className="clavis-icon-emoji" data-lg={lg ? "true" : undefined}>
-        {icon}
-      </span>
-    ) : (
-      <EntryTypeIcon kind={kind} isSecret={isSecret} size={lg ? "md" : "sm"} />
-    );
+  const dataXl = { "data-xl": xl ? ("true" as const) : undefined };
+  const glyphChain = (
+    <EntryGlyph
+      kind={kind}
+      isSecret={isSecret}
+      icon={icon}
+      iconName={iconName}
+      size={step}
+      emojiSize={xl ? "xl" : lg ? "lg" : "sm"}
+    />
+  );
   if (asButton) {
     return (
       <button
         type="button"
         className="clavis-icon-tile clavis-focusable"
         {...dataLg}
+        {...dataXl}
         onClick={asButton.onClick}
         aria-label={asButton.ariaLabel}
         title={asButton.title}
@@ -296,7 +350,7 @@ export function EntryTile({
     );
   }
   return (
-    <span className="clavis-icon-tile" {...dataLg} style={style}>
+    <span className="clavis-icon-tile" {...dataLg} {...dataXl} style={style}>
       {glyphChain}
     </span>
   );

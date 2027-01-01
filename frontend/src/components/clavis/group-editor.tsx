@@ -35,6 +35,7 @@ import { GroupMemberRow } from "./group-editor/group-member-row";
 import { QuickAddForm } from "./group-editor/quick-add-form";
 import { ManualCopyModal } from "./manual-copy-modal";
 import { EntryTile, Ix } from "./icons";
+import { pinWouldRefuse } from "./entry-list/tree";
 import { Btn, CategorySelect, FieldHint, FieldLabel, Menu, MenuItem, Modal, TagInput, TextArea, TextInput } from "./ui-bits";
 
 export interface GroupEditorProps {
@@ -391,12 +392,14 @@ export function GroupEditor(props: GroupEditorProps) {
             heading): the tile IS the picker's trigger — the retired 34px
             Sticker trigger died; the panel below opens on the tile's
             click, same hint words on its title. */}
+        {/* UX Round 17 D1: the xl 98px preview seat (the item editor's
+            own tier — one seat, one size across every editor). */}
         <EntryTile
           kind="group"
           isSecret={false}
           icon={draft.icon}
           iconName={draft.iconName}
-          lg
+          xl
           asButton={
             readOnly
               ? undefined
@@ -489,7 +492,14 @@ export function GroupEditor(props: GroupEditorProps) {
           aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}
           title={draft.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
           disabled={readOnly}
-          onClick={() => applyDiscrete((d) => ({ ...d, pinned: !d.pinned }))}
+          onClick={() => {
+            /* UX Round 17 D4: the cap — the item editor's own guard. */
+            if (!draft.pinned && pinWouldRefuse(state.data, "group", draft.categoryId ?? null)) {
+              toast.error(t.listRow.pinCapToast);
+              return;
+            }
+            applyDiscrete((d) => ({ ...d, pinned: !d.pinned }));
+          }}
           style={{
             /* Round 10 (xff.png): the header's star grows to the copy
                CTA's own 32px box — the header's action icons match the

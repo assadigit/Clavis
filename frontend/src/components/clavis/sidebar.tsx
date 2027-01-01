@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   ChevronDown,
@@ -42,7 +42,9 @@ import {
   tagCounts,
   type CatNode,
 } from "./derive";
-import { Ix } from "./icons";
+import { EntryGlyph, Ix } from "./icons";
+import { FolderEditorBody } from "./folder-editor";
+import { pinRefused } from "./entry-list/tree";
 import { Btn, Menu, MenuItem, Modal, TextInput } from "./ui-bits";
 import { VaultSwitcher } from "./vault-switcher";
 import type { CallFn } from "@/lib/clavis/client";
@@ -77,13 +79,16 @@ export interface SidebarProps {
 
 interface NavRowProps {
   icon: typeof Inbox;
+  /** UX Round 17 D5: a folder's picked mark renders INSTEAD of the lucide
+   *  glyph (the same bare chain the tree's folder row rides). */
+  iconSlot?: React.ReactNode;
   label: string;
   count?: number;
   active: boolean;
   onClick: () => void;
 }
 
-function NavRow({ icon, label, count, active, onClick }: NavRowProps) {
+function NavRow({ icon, iconSlot, label, count, active, onClick }: NavRowProps) {
   const { digits } = useLocale();
   return (
     <button
@@ -97,7 +102,9 @@ function NavRow({ icon, label, count, active, onClick }: NavRowProps) {
       {/* D3: the selected nav row's marker icon rides the contract's
           brand-foreground name (selection = fill via the recipe + this
           icon + the medium weight — never color alone). */}
-      <Ix icon={icon} size="sm" style={{ color: active ? "var(--brand-foreground)" : "var(--text-muted)" }} />
+      {iconSlot ?? (
+        <Ix icon={icon} size="sm" style={{ color: active ? "var(--brand-foreground)" : "var(--text-muted)" }} />
+      )}
       <span className="flex-1 truncate" style={{ fontSize: "var(--text-sm)", fontWeight: active ? "var(--weight-medium)" : "var(--weight-regular)" }}>
         {label}
       </span>
@@ -161,6 +168,11 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
    *  New menu's "New folder" routes here); the sidebar keeps its own flows
    *  (the + beside CATEGORIES, the per-folder ⋯ verbs) through the props. */
   const [catName, setCatName] = useState("");
+  /* UX Round 17 D5: the folder editor's icon pair — the draft the body
+     reports; reset to the rename target's pair (or empty) whenever the
+     modal changes, so a cancelled pick never leaks into the next folder. */
+  const [catIcon, setCatIcon] = useState("");
+  const [catIconName, setCatIconName] = useState("");
   const [busy, setBusy] = useState(false);
   /* Collapsed category ids — the tree starts fully expanded. */
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -171,6 +183,16 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
   const [inlineRename, setInlineRename] = useState<{ id: string; draft: string } | null>(null);
 
   const data = state.data;
+  useEffect(() => {
+    if (catModal?.mode === "rename") {
+      const target = data.categories.find((c) => c.id === catModal.id);
+      setCatIcon(target?.icon ?? "");
+      setCatIconName(target?.iconName ?? "");
+    } else {
+      setCatIcon("");
+      setCatIconName("");
+    }
+  }, [catModal, data.categories]);
   const liveCount = liveItems(data).length + liveGroups(data).length;
   const recentCount =
     liveItems(data).filter((i) => i.lastUsedAt !== null).length +
@@ -263,7 +285,7 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
     if (name === "" || busy) return;
     setBusy(true);
     if (catModal && catModal.mode === "add") {
-      const res = await call("createCategory", { name, parentId: catModal.parentId });
+      const res = await call("createCategory", { name, parentId: catModal.parentId, icon: catIcon, iconName: catIconName });
       if (res.ok && res.id) {
         pick({ view: "category", categoryId: res.id });
         toast.success(
@@ -277,6 +299,13 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
     } else if (catModal && catModal.mode === "rename") {
       const res = await call("renameCategory", { id: catModal.id, name });
       if (res.ok) {
+        /* UX Round 17 D5: the pair rides the edit — one write when it
+           changed (the mobile's setCategoryIcon twin); an unchanged pair
+           asks nothing. */
+        const target = data.categories.find((c) => c.id === catModal.id);
+        if (target && ((target.icon ?? "") !== catIcon || (target.iconName ?? "") !== catIconName)) {
+          await call("setCategoryIcon", { id: catModal.id, icon: catIcon, iconName: catIconName });
+        }
         toast.success(t.sidebar.renamedToast(name));
         setCatModal(null);
         setCatName("");
@@ -371,6 +400,15 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
             ) : (
               <NavRow
                 icon={Folder}
+                /* UX Round 17 D5: the folder's picked mark (absent → the
+                   fixed Folder glyph inside NavRow). */
+                iconSlot={
+                  c.icon || c.iconName ? (
+                    <span style={{ display: "inline-flex", width: "var(--text-md)", height: "var(--text-md)", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <EntryGlyph kind="category" isSecret={false} icon={c.icon} iconName={c.iconName} size="sm" style={{ color: active ? "var(--brand-foreground)" : "var(--text-muted)" }} />
+                    </span>
+                  ) : undefined
+                }
                 label={c.name}
                 count={sCounts.get(c.id) ?? 0}
                 active={active}
@@ -398,6 +436,13 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
                 color: isPinned ? "var(--brand-foreground)" : "var(--text-muted)",
               }}
               onClick={() => {
+                /* UX Round 17 D4: the cap — a sixth pinned folder at one
+                   level is refused at the seat with the house sentence
+                   (never at load); unpinning never refuses. */
+                if (!isPinned && pinRefused(data, { kind: "category", id: c.id })) {
+                  toast.error(t.listRow.pinCapToast);
+                  return;
+                }
                 void call("setCategoryPinned", { id: c.id, pinned: !isPinned });
               }}
             >
@@ -619,19 +664,22 @@ export function Sidebar({ state, call, readOnly, filter, setFilter, catModal: ca
             {t.sidebar.inside(catNameOf(catModal.parentId))}
           </p>
         ) : null}
-        <TextInput
-          value={catName}
-          onChange={(e) => setCatName(e.target.value)}
-          placeholder={catModal?.mode === "add" && catModal.parentId ? t.sidebar.subcategoryNamePlaceholder : t.sidebar.categoryNamePlaceholder}
-          dir="auto"
-          aria-label={t.sidebar.categoryNameAria}
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && catName.trim() !== "") {
-              e.preventDefault();
-              void submitCategory();
-            }
+        {/* UX Round 17 D5: the folder editor — the xl preview tile (the
+            picker's trigger) beside the name field, the unified panel in
+            flow; create AND rename both carry the pair. */}
+        <FolderEditorBody
+          name={catName}
+          onNameChange={setCatName}
+          nameAria={t.sidebar.categoryNameAria}
+          namePlaceholder={catModal?.mode === "add" && catModal.parentId ? t.sidebar.subcategoryNamePlaceholder : t.sidebar.categoryNamePlaceholder}
+          initialIcon={catIcon}
+          initialIconName={catIconName}
+          onIconChange={(icon, iconName) => {
+            setCatIcon(icon);
+            setCatIconName(iconName);
           }}
+          onNameEnter={() => void submitCategory()}
+          readOnly={readOnly}
         />
       </Modal>
 

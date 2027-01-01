@@ -127,7 +127,7 @@ describe("D3 — the frozen seats stay frozen (the suite's own pins, verified in
     /* the token file itself: zero edits this round (the D2 geometry + D1
        contract ride byte-identical through D3) */
     const tokens = await read("src/design-tokens.css");
-    expect(tokens).toMatch(/--tree-row-min-h: 46px;/);
+    expect(tokens).toMatch(/--tree-row-min-h: 50px;/); // UX Round 17 D1 re-aimed (46 → 50)
     expect(tokens).toMatch(/--toolbar-min-h: 42px;/);
     expect(tokens).toMatch(/--brand-primary: var\(--color-primary\);/);
   });

@@ -233,7 +233,7 @@ describe("§128 W5 editors' icon pickers", () => {
 
     /* The pick lands in the draft — the header tile now shows the emoji. */
     await waitFor(() => {
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] .clavis-icon-emoji")?.textContent).toBe("😀");
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] .clavis-icon-emoji")?.textContent).toBe("😀");
     });
   });
 
@@ -260,7 +260,7 @@ describe("§128 W5 editors' icon pickers", () => {
     await waitFor(() => expect(screen.getByRole("tab", { name: "Smileys" })).toBeTruthy());
     await user.click(screen.getByRole("option", { name: "grinning face emoji" }));
     await waitFor(() => {
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] .clavis-icon-emoji")?.textContent).toBe("😀");
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] .clavis-icon-emoji")?.textContent).toBe("😀");
     });
   });
 
@@ -287,7 +287,7 @@ describe("§128 W5 editors' icon pickers", () => {
     );
     await waitFor(() => {
       /* The pre-picked phone icon shows first (§88 carried). */
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] .clavis-icon-emoji")?.textContent).toBe("🔑");
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] .clavis-icon-emoji")?.textContent).toBe("🔑");
     });
 
     await user.click(screen.getByRole("button", { name: "Icon" }));
@@ -296,8 +296,8 @@ describe("§128 W5 editors' icon pickers", () => {
     await user.click(screen.getByRole("button", { name: "Remove icon" }));
     await waitFor(() => {
       /* Cleared: no emoji span, the type glyph is back. */
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] .clavis-icon-emoji")).toBeNull();
-      expect(container.querySelector(".clavis-icon-tile[data-lg='true'] svg")).not.toBeNull();
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] .clavis-icon-emoji")).toBeNull();
+      expect(container.querySelector(".clavis-icon-tile[data-xl='true'] svg")).not.toBeNull();
     });
   });
 });

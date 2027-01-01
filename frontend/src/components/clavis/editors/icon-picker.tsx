@@ -121,12 +121,16 @@ export function IconPicker({ onPick, embed, initialTab }: { onPick: (name: strin
                 onClick={() => onPick(name)}
                 className="clavis-emoji-cell"
               >
+                {/* UX Round 17 D2 (the parity fix): the icon/brand/Iran
+                    cells ride the lg step (20px) — the emoji lane's own
+                    size in the shared .clavis-emoji-cell; they were md
+                    (16px), a fifth smaller than the emoji beside them. */}
                 {iran ? (
-                  <IranGlyph slug={iran.slug} size="md" />
+                  <IranGlyph slug={iran.slug} size="lg" />
                 ) : brand ? (
-                  <BrandGlyph slug={brand.slug} size="md" />
+                  <BrandGlyph slug={brand.slug} size="lg" />
                 ) : (
-                  <Ix icon={ICON_LOOKUP.get(name)!} size="md" />
+                  <Ix icon={ICON_LOOKUP.get(name)!} size="lg" />
                 )}
               </button>
             );

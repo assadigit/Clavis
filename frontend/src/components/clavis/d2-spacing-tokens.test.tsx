@@ -31,13 +31,16 @@ async function tokens(): Promise<{ src: string; root: string }> {
 }
 
 describe("D2 — the token family (the tree/list heights land as tokens)", () => {
-  it("the four spacing tokens: --tree-row-min-h 46 (the A/B-decided 46, not 44), the header floor 42, the toolbar 42, the entry tile 34", async () => {
+  /* UX Round 17 D1 re-aimed these four BY NAME (never deleted): the rows
+     grew modestly — 46 → 50, the header floor 42 → 46, the entry tile
+     34 → 40 — the toolbar stays 42. */
+  it("the four spacing tokens: --tree-row-min-h 50 (UX Round 17), the header floor 46, the toolbar 42, the entry tile 40", async () => {
     const { root } = await tokens();
     for (const t of [root, crlfProof(root)] as const) {
-      expect(t).toMatch(/--tree-row-min-h: 46px;/);
-      expect(t).toMatch(/--tree-header-min-h: 42px;/);
+      expect(t).toMatch(/--tree-row-min-h: 50px;/);
+      expect(t).toMatch(/--tree-header-min-h: 46px;/);
       expect(t).toMatch(/--toolbar-min-h: 42px;/);
-      expect(t).toMatch(/--tree-tile: 34px;/);
+      expect(t).toMatch(/--tree-tile: 40px;/);
     }
   });
 
@@ -84,10 +87,12 @@ describe("D2 — the deterministic-height construction (the squeeze quirk dies)"
     for (const t of [src, crlfProof(src)] as const) {
       expect(t).toMatch(/style=\{tree && row\.kind === "item" \? \{ width: "var\(--tree-tile\)", height: "var\(--tree-tile\)" \} : undefined\}/);
     }
-    /* The shared tile recipe in globals.css keeps the 32px family box. */
+    /* The shared tile recipe in globals.css keeps the family box on ONE
+       token — UX Round 17 D1 re-aimed it by name: the 32px calc became
+       --tile-base (36px); the per-seat rule itself is untouched. */
     const css = await read("src/globals.css");
     for (const t of [css, crlfProof(css)] as const) {
-      expect(t).toMatch(/\.clavis-icon-tile \{[^}]*width: calc\(var\(--space-4\) \+ var\(--space-4\)\);/s);
+      expect(t).toMatch(/\.clavis-icon-tile \{[^}]*width: var\(--tile-base\);/s);
       expect(t).not.toMatch(/--tree-tile/);
     }
   });

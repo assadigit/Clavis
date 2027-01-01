@@ -511,9 +511,11 @@ html.clavis-root body {
 }
 .clavis-emoji-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-6) + var(--space-2)), 1fr));
+  /* UX Round 17 D1: the cell floor 40 → 56px, the panel 160 → 200px — the
+     icon pictures ride D2's parity size inside the roomier cells. */
+  grid-template-columns: repeat(auto-fill, minmax(var(--picker-cell-min), 1fr));
   overflow-y: auto;
-  max-height: calc(var(--space-6) * 5);
+  max-height: var(--picker-grid-max-h);
 }
 .clavis-emoji-cell {
   font-size: var(--text-xl);
@@ -531,8 +533,9 @@ html.clavis-root body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(var(--space-4) + var(--space-4));
-  height: calc(var(--space-4) + var(--space-4));
+  /* UX Round 17 D1: the shared tile 32 → 36px (--tile-base). */
+  width: var(--tile-base);
+  height: var(--tile-base);
   flex-shrink: 0;
   border: 1px solid var(--border-default);
   /* Round 9 (bb.png): the tile's frame is a ROUNDED square — the
@@ -584,6 +587,22 @@ html:not(.solid) .clavis-iran-glyph path[data-flip="paper"] {
 }
 .clavis-icon-emoji[data-lg="true"] {
   font-size: var(--text-xl);
+}
+
+/* UX Round 17 D1: the EDITOR PREVIEW tier — data-xl, the owner's 98×98
+   seat (both inline editors' heading tiles, the modal full-editor's title
+   tile and the login editor's). The strong border is the lg tile's own
+   prominence step; the radius doubles with the box (a proportional step,
+   never a raw px — the token lint's rule). The emoji rides --text-xxxl so
+   it fills the seat exactly like the icon ladder's xl step (D2). */
+.clavis-icon-tile[data-xl="true"] {
+  width: var(--tile-xl);
+  height: var(--tile-xl);
+  border-color: var(--glass-border-strong);
+  border-radius: calc(var(--radius-icon) * 2);
+}
+.clavis-icon-emoji[data-xl="true"] {
+  font-size: var(--text-xxxl);
 }
 
 /* ---- Buttons ---- */

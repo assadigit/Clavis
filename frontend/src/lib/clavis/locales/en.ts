@@ -750,6 +750,9 @@ export const en = {
     favoriteOff: (name: string) => `Unfavorite ${name}`,
     unfavoriteTitle: "Unfavorite — remove from Favorites",
     favoriteTitle: "Favorite — show in Favorites",
+    /* UX Round 17 D4: the pin cap's refusal — the mobile's house sentence,
+       verbatim, so the same rule reads the same on both apps. */
+    pinCapToast: "Up to 5 favorites in one folder — unpin one first.",
   },
 
   /* ---- the tree (§61; mobile: tree.* — the lockstep pair) ---- */

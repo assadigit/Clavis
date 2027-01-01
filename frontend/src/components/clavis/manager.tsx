@@ -23,6 +23,7 @@ import {
   normalizeSidebarWidth,
 } from "./column-sizes";
 import { EntryList } from "./entry-list";
+import { pinRefused } from "./entry-list/tree";
 import { GroupEditor } from "./group-editor";
 import { DocumentFullEditor } from "./group-editor/document-full-editor";
 import { EmptyIllustration } from "./empty-illustrations";
@@ -362,13 +363,20 @@ export function Manager(props: ManagerProps) {
     [call, data.items, data.groups]
   );
 
-  /* Pin/unpin straight from the row (SPEC §5.1: pinned entries show first). */
+  /* Pin/unpin straight from the row (SPEC §5.1: pinned entries show
+     first). UX Round 17 D4: the cap — a sixth pin at one level is refused
+     HERE, at the toggle seat (never at load: a vault holding more keeps
+     every pin), with the house sentence; unpinning never refuses. */
   const togglePin = useCallback(
     (kind: "item" | "group", id: string, pinned: boolean) => {
+      if (pinned && pinRefused(state.data, { kind, id })) {
+        toast.error(currentStrings().listRow.pinCapToast);
+        return;
+      }
       const action = kind === "item" ? "updateItem" : "updateGroup";
       void call(action, { id, patch: { pinned } });
     },
-    [call]
+    [call, state.data]
   );
 
   /* UX Round 15 (the tree's folder rows join the context menu): the

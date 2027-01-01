@@ -106,34 +106,38 @@ export function LoginEditor({ state, call, readOnly, prefillName, onDone, onCanc
       {/* ---- item details ---- */}
       <section className="flex flex-col" style={{ gap: "var(--space-2)" }} aria-label={t.loginEditor.detailsAria}>
         <div className="flex flex-col" style={{ gap: "var(--space-1)" }}>
-          <FieldLabel htmlFor="clavis-login-name">{t.loginEditor.name}</FieldLabel>
-          <div className="flex items-center" style={{ gap: "var(--space-2)" }}>
-            <TextInput
-              id="clavis-login-name"
-              value={name}
-              disabled={readOnly || saving}
-              dir="auto"
-              autoFocus
-              placeholder={t.loginEditor.namePlaceholder}
-              style={{ flex: "1 1 auto", minWidth: 0 }}
-              onChange={(e) => setName(e.target.value)}
-            />
-            {/* The brand icon pack round: the picker trigger in the Name
-                row (the website rows' input + icon-button shape). The
-                trigger IS the live preview — it renders the draft's CURRENT
-                glyph (brand → lucide → emoji → the Key type glyph), so a
-                picked Gmail shows in the form immediately. */}
+          <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
+            {/* The brand icon pack round: the picker trigger beside the Name
+                field. The trigger IS the live preview — it renders the draft's
+                CURRENT glyph (brand → lucide → emoji → the Key type glyph), so
+                a picked Gmail shows in the form immediately. UX Round 17 D1:
+                the tile rides the xl 98px preview seat (one seat, one size
+                across every editor), so it leads the label + field stack the
+                way the inline editors' heading tiles do. */}
             <button
               type="button"
-              className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-icon"
+              className="clavis-btn clavis-btn-ghost clavis-focusable clavis-btn-bare"
               onClick={() => setIconPickerOpen((v) => !v)}
               disabled={readOnly || saving}
               aria-label={t.editorFields.icon}
               title={t.editorFields.iconPickHint}
-              style={{ padding: "var(--space-1)", flexShrink: 0 }}
+              style={{ padding: 0, flexShrink: 0, lineHeight: 0 }}
             >
-              <EntryTile kind="item" isSecret icon={icon} iconName={iconName} />
+              <EntryTile kind="item" isSecret xl icon={icon} iconName={iconName} />
             </button>
+            <div className="flex flex-col" style={{ gap: "var(--space-1)", flex: "1 1 auto", minWidth: 0 }}>
+              <FieldLabel htmlFor="clavis-login-name">{t.loginEditor.name}</FieldLabel>
+              <TextInput
+                id="clavis-login-name"
+                value={name}
+                disabled={readOnly || saving}
+                dir="auto"
+                autoFocus
+                placeholder={t.loginEditor.namePlaceholder}
+                style={{ width: "100%" }}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
           </div>
           {iconPickerOpen ? (
             <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>

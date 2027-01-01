@@ -23,7 +23,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
-import { EntryTypeIcon, Ix } from "../icons";
+import { EntryGlyph, Ix } from "../icons";
 import { EntryListRow, RowRenameInput, type RowRenameState } from "./entry-list-row";
 import { useStrings } from "@/lib/clavis/i18n";
 import { acceptsDrop, type DragDescriptor, type DropTarget, type TreeRow as TreeRowData } from "./tree";
@@ -239,7 +239,11 @@ export function TreeRowView(props: TreeRowViewProps) {
         onClick={() => onToggle(row.id)}
       >
         {chevron}
-        <EntryTypeIcon kind="category" isSecret={false} size="sm" style={{ color: "var(--text-muted)" }} />
+        {/* UX Round 17 D5: a folder with a picked mark (the Category icon
+            pair — an emoji, a lucide/brand/Iran name) renders it here, the
+            same bare chain every entry tile rides; every other folder keeps
+            the fixed Folder glyph, byte-identical. */}
+        <EntryGlyph kind="category" isSecret={false} icon={row.icon} iconName={row.iconName} size="sm" style={{ color: "var(--text-muted)" }} />
         {/* UX Round 15 (the owner's ask): the folder row's OWN inline
             rename — the input swaps the name line in place (the same
             gesture the entry rows speak). Below: the S5 count INLINE

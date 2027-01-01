@@ -54,6 +54,7 @@ import type { ClavisState, CustomField, Group, Item } from "@/lib/clavis/types";
 import type { Selection } from "./app-types";
 import { allTags, formatDateTime, formatSavedStamp, groupsContaining } from "./derive";
 import { EntryTile, Ix } from "./icons";
+import { pinWouldRefuse } from "./entry-list/tree";
 import { SharedDeleteModal, SharedEditModal } from "./shared-modals";
 import { ValueField } from "./editors/value-field";
 import { NoteField } from "./editors/note-field";
@@ -1231,11 +1232,15 @@ export function ItemEditor(props: ItemEditorProps) {
                   trigger — click the avatar to open the emoji/icon picker
                   (the retired Sticker trigger died; the same hint words
                   ride the tile's title). */}
+              {/* UX Round 17 D1: one seat, one size — the modal's title
+                  tile joins the inline heading's xl tier (it sat at the
+                  plain 32px tile beside a 48px sibling). */}
               <EntryTile
                 kind="item"
                 isSecret={effectiveSecret}
                 icon={draft.icon}
                 iconName={draft.iconName}
+                xl
                 asButton={
                   readOnly
                     ? undefined
@@ -1351,16 +1356,19 @@ export function ItemEditor(props: ItemEditorProps) {
       <header className="flex flex-col" style={{ gap: "var(--space-2)" }}>
         <div className="flex items-center" style={{ gap: "var(--space-3)" }}>
           {/* UX Round 15 (the owner's ask: "if user clicked on avatar, they
-              can reach and access to emoji/icon picker"): the 48px tile IS
-              the picker's trigger — the retired 34px Sticker trigger died.
+              can reach and access to emoji/icon picker"): the tile IS the
+              picker's trigger — the retired 34px Sticker trigger died.
               The strong border keeps A2's prominence step; the round-14
-              action elevation went flat with the shadow sweep. */}
+              action elevation went flat with the shadow sweep. UX Round 17
+              D1 (the owner's "at least 98×98 px"): the seat grew from the
+              48px lg tile to the xl tier — the icon ladder's 60px step and
+              the emoji's matching --text-xxxl tier fill it identically. */}
           <EntryTile
             kind="item"
             isSecret={effectiveSecret}
             icon={draft.icon}
             iconName={draft.iconName}
-            lg
+            xl
             asButton={
               readOnly
                 ? undefined
@@ -1406,7 +1414,16 @@ export function ItemEditor(props: ItemEditorProps) {
             aria-label={draft.pinned ? t.listRow.favoriteOff(draft.name) : t.listRow.favoriteOn(draft.name)}
             title={draft.pinned ? t.listRow.unfavoriteTitle : t.listRow.favoriteTitle}
             disabled={readOnly}
-            onClick={() => applyDiscrete((d) => ({ ...d, pinned: !d.pinned }))}
+            onClick={() => {
+              /* UX Round 17 D4: the cap — a sixth pin at the draft's level
+                 is refused at the seat with the house sentence (never at
+                 load); unpinning never refuses. */
+              if (!draft.pinned && pinWouldRefuse(state.data, "item", draft.categoryId ?? null)) {
+                toast.error(t.listRow.pinCapToast);
+                return;
+              }
+              applyDiscrete((d) => ({ ...d, pinned: !d.pinned }));
+            }}
             style={{
               padding: "var(--space-1)",
               flexShrink: 0,

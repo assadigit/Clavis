@@ -137,7 +137,8 @@ describe("Sidebar category tree", () => {
     expect(screen.getByText("Inside “Projects”")).toBeTruthy();
     await user.type(screen.getByLabelText("Folder name"), "Clavis");
     await user.click(screen.getByRole("button", { name: "Add" }));
-    expect(call).toHaveBeenCalledWith("createCategory", { name: "Clavis", parentId: "p" });
+    // UX Round 17 D5: the folder editor's icon pair rides the create ("" = no pick).
+    expect(call).toHaveBeenCalledWith("createCategory", { name: "Clavis", parentId: "p", icon: "", iconName: "" });
   });
 
   it("the plain + button creates a top-level category (parentId null)", async () => {
@@ -146,7 +147,7 @@ describe("Sidebar category tree", () => {
     await user.click(screen.getByRole("button", { name: "Add folder" }));
     await user.type(screen.getByLabelText("Folder name"), "Servers");
     await user.click(screen.getByRole("button", { name: "Add" }));
-    expect(call).toHaveBeenCalledWith("createCategory", { name: "Servers", parentId: null });
+    expect(call).toHaveBeenCalledWith("createCategory", { name: "Servers", parentId: null, icon: "", iconName: "" });
   });
 
   it("delete on a parent warns that subcategories move up, then calls deleteCategory", async () => {

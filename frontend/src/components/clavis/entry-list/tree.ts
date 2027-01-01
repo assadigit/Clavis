@@ -65,6 +65,13 @@ export interface TreeFolderRow {
   siblingIndex: number;
   /** Live entries in the whole subtree (the sidebar's count). */
   count: number;
+  /** UX Round 17 D4: the folder's pin — a pinned folder rides the top of
+   *  its level in every sort mode (the sticky placement). */
+  pinned: boolean;
+  /** UX Round 17 D5: the folder's picked mark (the Category icon pair);
+   *  absent = the fixed Folder glyph. */
+  icon?: string;
+  iconName?: string;
   expandable: boolean;
   expanded: boolean;
 }
@@ -124,6 +131,111 @@ const manualEntryCmp = (a: Item | Group, b: Item | Group): number => {
 
 const manualItemCmp = (a: Item, b: Item) => manualEntryCmp(a, b);
 const manualGroupCmp = (a: Group, b: Group) => manualEntryCmp(a, b);
+
+/* ── pin = always-on-top (UX Round 17 D4 — the owner's "ALWAYS stay on
+ *    top", the mobile's §194 ask 5 twin so one vault means the same thing
+ *    on both apps) ────────────────────────────────────────────────────── */
+
+/** PIN_CAP — at most this many pinned entries ride the top of ONE level
+ *  (a kind's sibling set under one parent: items, groups, or folders). The
+ *  cap guards NEW pins only (the toggle seats refuse the sixth with the
+ *  house sentence — never at load); nothing is ever un-pinned by the app —
+ *  a vault that already holds more keeps every pin in Favorites, and only
+ *  the top PIN_CAP BY RANK get the sticky placement. */
+export const PIN_CAP = 5;
+
+/** stickyPinnedIds — the pinned rows of one level that get the sticky
+ *  placement: every pinned row while they fit the cap, else the top PIN_CAP
+ *  by the caller's rank (byRank for entries, the folder order for folders).
+ *  The rest stay pinned (Favorites keeps them; the row draws the star) and
+ *  sort among the unpinned rows by the mode's own order. Pure. */
+export function stickyPinnedIds<T extends { id: string; pinned?: boolean }>(
+  rows: ReadonlyArray<T>,
+  rank: (a: T, b: T) => number
+): ReadonlySet<string> {
+  const pinned = rows.filter((r) => r.pinned === true).sort((x, y) => rank(x, y));
+  if (pinned.length <= PIN_CAP) return new Set(pinned.map((r) => r.id));
+  return new Set(pinned.slice(0, PIN_CAP).map((r) => r.id));
+}
+
+/** stickyFirst — the display comparator: the sticky rows first (ordered
+ *  among themselves by rank — pinned beats sortOrder, the drag never
+ *  displaces a sticky row), then everything else by the mode's base
+ *  comparator. The drop math (resolveDrop) keeps reading the STORE's order,
+ *  so a landed index still renumbers against the ranks the store itself
+ *  uses — the display re-floats the sticky rows on top of whatever the
+ *  ranks say. */
+export function stickyFirst<T extends { id: string }>(
+  sticky: ReadonlySet<string>,
+  rank: (a: T, b: T) => number,
+  base: (a: T, b: T) => number
+): (a: T, b: T) => number {
+  return (a, b) => {
+    const sa = sticky.has(a.id);
+    const sb = sticky.has(b.id);
+    if (sa !== sb) return sa ? -1 : 1;
+    if (sa && sb) return rank(a, b);
+    return base(a, b);
+  };
+}
+
+/** The level key of an entry / folder: its kind's sibling set under one parent. */
+const levelKey = (kind: "item" | "group" | "category", parentId: string | null): string =>
+  `${kind}@${parentId ?? "r"}`;
+
+/** pinnedCountAt — how many pinned siblings ONE level holds: the cap's
+ *  single count for every toggle seat, and the editor's own probe (a
+ *  not-yet-saved entry has no id for pinRefused to test — the editor asks
+ *  about the level its draft would land in). Pure. */
+export function pinnedCountAt(
+  data: Pick<VaultData, "items" | "groups" | "categories">,
+  kind: "item" | "group" | "category",
+  parentId: string | null
+): number {
+  const level = levelKey(kind, parentId);
+  if (kind === "category") {
+    return data.categories.filter((c) => c.pinned === true && levelKey("category", c.parentId ?? null) === level).length;
+  }
+  if (kind === "group") {
+    return data.groups.filter((g) => g.deletedAt === null && g.pinned === true && levelKey("group", g.categoryId ?? null) === level).length;
+  }
+  return data.items.filter((i) => i.deletedAt === null && i.pinned === true && levelKey("item", i.categoryId ?? null) === level).length;
+}
+
+/** pinWouldRefuse — the EDITOR's probe: a draft that is about to be
+ *  pinned (create or edit) asks about the LEVEL it would land in, by the
+ *  draft's own folder — a not-yet-saved entry has no id for pinRefused. */
+export function pinWouldRefuse(
+  data: Pick<VaultData, "items" | "groups" | "categories">,
+  kind: "item" | "group",
+  level: string | null
+): boolean {
+  return pinnedCountAt(data, kind, level) >= PIN_CAP;
+}
+
+/** pinRefused — the cap's pure half: TRUE when pinning this entry would
+ *  ride a sixth sticky row at its level (the entry is NOT pinned today and
+ *  its level already holds PIN_CAP pinned siblings). An already-pinned row
+ *  never refuses (unpinning is always allowed); an unknown row never
+ *  refuses (the verb's own not-found error is the refusal's voice). */
+export function pinRefused(
+  data: Pick<VaultData, "items" | "groups" | "categories">,
+  target: { kind: "item" | "group" | "category"; id: string }
+): boolean {
+  if (target.kind === "category") {
+    const node = data.categories.find((c) => c.id === target.id);
+    if (node === undefined || node.pinned === true) return false;
+    return pinnedCountAt(data, "category", node.parentId ?? null) >= PIN_CAP;
+  }
+  if (target.kind === "group") {
+    const row = data.groups.find((g) => g.id === target.id);
+    if (row === undefined || row.deletedAt !== null || row.pinned === true) return false;
+    return pinnedCountAt(data, "group", row.categoryId ?? null) >= PIN_CAP;
+  }
+  const row = data.items.find((i) => i.id === target.id);
+  if (row === undefined || row.deletedAt !== null || row.pinned === true) return false;
+  return pinnedCountAt(data, "item", row.categoryId ?? null) >= PIN_CAP;
+}
 
 /* ── Sort modes (the list header's picker) ───────────────────────────── */
 
@@ -254,6 +366,27 @@ export function buildTreeRows(
       ? subtreeStamps(data.categories, [...items, ...groups])
       : null;
   const folderCmp = folderComparator(sortMode, stamps);
+  /* UX Round 17 D4: the sticky placement — pinned rows ride the top of
+     their level in EVERY sort mode (the owner's "ALWAYS"; the mobile's
+     twin applies it to the manual view only — DECISIONS §238 records the
+     difference), the top PIN_CAP by rank (stickyPinnedIds), and the drop
+     math below still reads the store's order. */
+  const folderRank = (a: Category, b: Category): number =>
+    a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name);
+  const stickyFolderCmp = (children: CatNode[]): ((a: CatNode, b: CatNode) => number) => {
+    /* stickyFirst's rule over CatNode (whose id lives on .cat, so the
+       { id } shape is met through the adapter, not a cast). */
+    const sticky = stickyPinnedIds(children.map((n) => n.cat), folderRank);
+    return (x, y) => {
+      const sx = sticky.has(x.cat.id);
+      const sy = sticky.has(y.cat.id);
+      if (sx !== sy) return sx ? -1 : 1;
+      if (sx && sy) return folderRank(x.cat, y.cat);
+      return sortMode === "manual" ? folderRank(x.cat, y.cat) : folderCmp(x.cat, y.cat);
+    };
+  };
+  const stickyEntryCmp = (segment: (Item | Group)[]): ((a: Item | Group, b: Item | Group) => number) =>
+    stickyFirst(stickyPinnedIds(segment, byRankAdapter), byRankAdapter, entryComparator(sortMode));
   const out: TreeRow[] = [];
 
   const groupsOf = (folderId: string | null) => groups.filter((g) => g.categoryId === folderId);
@@ -325,8 +458,8 @@ export function buildTreeRows(
     /* Each kind orders inside its own segment (MoveEntry's tracks). Every
        direct child's categoryId IS the walked folder (the filters below),
        so the folder's name is always suppressed here. */
-    const gCmp = entryComparator(sortMode);
-    const iCmp = entryComparator(sortMode);
+    const gCmp = stickyEntryCmp(groupsOf(folderId));
+    const iCmp = stickyEntryCmp(itemsOf(folderId));
     for (const g of [...groupsOf(folderId)].sort(gCmp)) {
       out.push(groupRow(g, depth, ctx, folderId, true));
       if (!collapsed.has(g.id) && !isDocumentGroup(g)) emitGroupMembers(g, depth + 1, folderId);
@@ -351,14 +484,17 @@ export function buildTreeRows(
       parentId: c.parentId ?? null,
       siblingIndex,
       count: sCounts.get(c.id) ?? 0,
+      pinned: c.pinned === true,
+      icon: c.icon,
+      iconName: c.iconName,
       expandable: hasEntries,
       expanded: !collapsed.has(c.id),
     };
   };
 
-  /** A node's children in the sort mode's order. */
-  const orderedChildren = (nodes: CatNode[]): CatNode[] =>
-    sortMode === "manual" ? nodes : [...nodes].sort((a, b) => folderCmp(a.cat, b.cat));
+  /** A node's children in the sort mode's order — the pinned ones first
+   *  (UX Round 17 D4, every mode). */
+  const orderedChildren = (nodes: CatNode[]): CatNode[] => [...nodes].sort(stickyFolderCmp(nodes));
 
   const emitFolder = (node: CatNode, siblingIndex: number) => {
     out.push(folderRow(node, node.depth, siblingIndex));
@@ -403,6 +539,9 @@ export function buildTreeRows(
       parentId: c.parentId ?? null,
       siblingIndex,
       count: sCounts.get(c.id) ?? 0,
+      pinned: c.pinned === true,
+      icon: c.icon,
+      iconName: c.iconName,
       expandable: hasEntries,
       expanded: !collapsed.has(c.id),
     });
@@ -554,6 +693,14 @@ export function resolveDrop(
       if (anchor) {
         const at = siblings.findIndex((i) => i.id === anchor.id);
         if (at >= 0) index = at;
+        /* UX Round 17 D4: a PINNED anchor rides the top of its level by
+           display rule and can never be displaced — a drop aimed above it
+           lands at the head of the unpinned block (the first un-pinned
+           sibling in the store's order), which is where the user sees it. */
+        if (anchor.pinned === true) {
+          const firstPlain = siblings.findIndex((i) => i.pinned !== true);
+          index = firstPlain >= 0 ? firstPlain : siblings.length;
+        }
       }
       /* Same-folder drop onto its own slot: silent no-op. The truth test:
        * inserting at `index` among the siblings-without must reproduce
@@ -637,6 +784,11 @@ export function resolveDrop(
       if (anchor) {
         const at = siblings.findIndex((g) => g.id === anchor.id);
         if (at >= 0) index = at;
+        /* UX Round 17 D4: the pinned-anchor rule (the item branch's twin). */
+        if (anchor.pinned === true) {
+          const firstPlain = siblings.findIndex((g) => g.pinned !== true);
+          index = firstPlain >= 0 ? firstPlain : siblings.length;
+        }
       }
       if ((group.categoryId ?? null) === (target.parentId ?? null)) {
         const current = data.groups
@@ -719,6 +871,13 @@ export function resolveDrop(
     if (target.beforeId !== null) {
       const at = siblings.findIndex((c) => c.id === target.beforeId);
       if (at >= 0) index = at;
+      /* UX Round 17 D4: a pinned folder anchor rides the top of its level
+         by display rule — a drop aimed above it lands at the head of the
+         un-pinned block (the entry branches' twin). */
+      if (siblings[at]?.pinned === true) {
+        const firstPlain = siblings.findIndex((c) => c.pinned !== true);
+        index = firstPlain >= 0 ? firstPlain : siblings.length;
+      }
     }
     /* Same-parent drop onto its own slot: a silent no-op (the self-drop
      * rule). Current slot = position among the parent's children. */
