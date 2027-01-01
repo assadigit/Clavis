@@ -1,3 +1,15 @@
+## Session 2027-01-01 (cont. 4) — the RTL small round (the owner's order at the S2 close): the shared switch's thumb and the folder header's back arrow — IN PROGRESS (the goal written before coding, AGENTS §2.6)
+
+**Goal:** the owner's order at the S2 report — "Fix these: … every off-switch in the app sits on the left in Farsi too, and the folder header's back arrow never mirrors." **Status: IN PROGRESS — no stamp, no release (the owner did not answer the release A/B; it stays on `main`).**
+
+**The measured truth before any change (the harness, the Settings card's switch):** in fa/RTL the OFF thumb already rests on the right (flex-start is direction-relative — 3 px from the track's right edge); what is broken is the ON state: the thumb travels a physical +20 px and leaves its track on the wrong side (thumb 959–975 inside a track 918–958). The S2 report's wording ("the OFF switch rests at the physical left") was wrong about WHICH state — an inference from a screenshot, not a measurement; corrected here and in DECISIONS. The fix is the one named either way: the travel follows the layout direction.
+
+**Milestones:**
+- **M1** the two fixes — the shared `Toggle`'s thumb travels toward the end side in RTL (`useLocale().rtl`), and one direction-aware `BackChevron` (icons.tsx) serves the drill-down header and the clipboard-history header. Pins for both, en and fa.
+- **M2** the proof — the harness walk in en/fa (the thumb inside its track in both states; the chevrons), screenshots in `docs/assets/`, the six frontend gates, CI green, the docs. Go untouched.
+
+---
+
 ## Session 2027-01-01 (cont. 3) — CLOSE: clipboard history S2 BUILT — the Settings switch and the mini window's list are on main with their harness proof; NOT released (the owner's order only — the A/B ask is open)
 
 **Goal (written before coding, AGENTS §2.6):** build session S2 of `docs/specs/clipboard-history.md` — the Settings card, the mini-window button and list, and the proof. **Status: DONE IN CODE, NOT DEPLOYED (no stamp and no release without the owner's explicit order). Everything is on `main`; the decisions are in DECISIONS §231.**
