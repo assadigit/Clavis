@@ -693,7 +693,8 @@ export const fa: Strings = {
     openEntryTitle: "بازکردن در Clavis برای ویرایش",
     openEntryAria: (name: string) => `بازکردن ${name} در Clavis برای ویرایش`,
     /* برچسب کوتاه دکمهٔ پانوشت. */
-    openEntry: "ویرایش در Clavis",
+    /* برچسب کوتاه دکمهٔ پانویس (هم‌خانوادهٔ «تاریخچهٔ کلیپ‌بورد» و «باز کردن Clavis» — سفارش مالک، دور وصلهٔ v1.59.1). */
+    openEntry: "ویرایش",
     openClavis: "باز کردن Clavis",
     openClavisTitle: "باز کردن پنجرهٔ کامل Clavis (Esc پاپ‌آپ را می‌بندد)",
     resultsAria: "نتیجه‌ها",
@@ -703,13 +704,16 @@ export const fa: Strings = {
    * تنظیمات و دکمه، سرصفحه و ردیف‌های پنجرهٔ کوچک یک نام دارند. ---- */
   clipHistory: {
     title: "تاریخچهٔ کلیپ‌بورد",
+    /* برچسب دکمهٔ پانویس پنجرهٔ کوچک (هم‌شکل دکمه‌های هم‌جوار). */
+    openLabel: "تاریخچهٔ کلیپ‌بورد",
     helper: "۲۰ متن آخرین کپی‌هایتان، از جمله گذرواژه‌ها، تا زمانی که Clavis را ببندید به یاد می‌آورد.",
     howTo: "در پنجرهٔ کوچک Ctrl+H را بفشارید تا فهرست را ببینید.",
     clearAll: "پاک‌کردن همه",
     clearAllTitle: "خالی‌کردن فهرست — کلیپ‌بورد Windows دست‌نخورده می‌ماند",
     empty: "هنوز چیزی کپی نشده است.",
     count: (n: number) => `${n.toLocaleString("fa-IR")} از ۲۰`,
-    agoNow: "همین حالا",
+    /* سنِ کپی — سفارش مالک: دقیقهٔ نخست «ثانیه» حرف می‌زند تا ۲۰ ثانیه از ۵۰ ثانیه جدا شود. */
+    agoSeconds: (n: number) => (n === 1 ? "۱ ثانیه پیش" : `${n.toLocaleString("fa-IR")} ثانیه پیش`),
     agoMinutes: (n: number) => (n === 1 ? "۱ دقیقه پیش" : `${n.toLocaleString("fa-IR")} دقیقه پیش`),
     agoHours: (n: number) => (n === 1 ? "۱ ساعت پیش" : `${n.toLocaleString("fa-IR")} ساعت پیش`),
     agoDays: (n: number) => (n === 1 ? "۱ روز پیش" : `${n.toLocaleString("fa-IR")} روز پیش`),

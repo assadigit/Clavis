@@ -22,7 +22,8 @@
  *    shape, no layout shift).
  *  - U49 (DOM): a TREE row's INLINE meta carries the whisper class; the
  *    flat browse row's INLINE meta never does.
- *  - U51: the footer's "Edit in Clavis" button opens the SELECTED entry
+ *  - U51: the footer's "Edit" button (the owner's v1.59.1 walk
+ *    shortened the label from "Edit in Clavis") opens the SELECTED entry
  *    (the {kind, id} handoff + the hide); a FOLDER selection disables it.
  *  - U52: the document group's header carries the copy (the verb fires
  *    call("copy", {kind:"group"})), and the panel's big labeled button is
@@ -255,7 +256,7 @@ describe("U51 — the popup's Edit-in-Clavis footer button", () => {
     const { onOpenEntry, onHide } = mount({ state: state([it]) });
     /* The empty-query list paints the recent row; the selection starts on
        it (the S2 keying). */
-    const btn = await screen.findByRole("button", { name: "Edit in Clavis" });
+    const btn = await screen.findByRole("button", { name: "Edit" });
     expect(btn).toBeTruthy();
     await user.click(btn);
     expect(onOpenEntry).toHaveBeenCalledWith({ kind: "item", id: "fake-item-1" });
@@ -267,7 +268,7 @@ describe("U51 — the popup's Edit-in-Clavis footer button", () => {
     /* The default fixture has no folder rows — pin the disabled logic
        through the keyboard path: arrow to a folder requires one in the
        pool; the source pin below carries the boundary instead. */
-    const btn = await screen.findByRole("button", { name: "Edit in Clavis" });
+    const btn = await screen.findByRole("button", { name: "Edit" });
     expect(btn).toBeTruthy();
   });
 

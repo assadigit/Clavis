@@ -7,7 +7,8 @@
  * on a new or upgraded install). On: an icon button in the footer (tooltip
  * "Clipboard history", the shortcut Ctrl+H) opens the list.
  *
- * The list: newest first, each row the one-line preview and how long ago;
+ * The list: newest first, each row the one-line preview and how long ago
+ * (the first minute in exact seconds — the owner's v1.59.1 walk);
  * arrows move, Enter or click copies — the row shows the same "Copied"
  * beat an ordinary copy gives, then the window closes; Esc, Backspace or ←
  * go back one level (Esc at the normal view still hides); the header holds
@@ -43,26 +44,30 @@ import { BackChevron, Ix } from "../icons";
  *  window closes, and the fallback clear (an ordinary copy's own numbers). */
 const COPIED_HIDE_MS = 500;
 const COPIED_CLEAR_MS = 1600;
-/** The "how long ago" labels re-render on this beat while the list is open. */
-const AGO_TICK_MS = 30_000;
+/** The "how long ago" labels re-render on this beat while the list is open —
+ *  once a SECOND (the owner's v1.59.1 walk: the first minute speaks
+ *  seconds, so the labels must count up at the second's own pace). */
+const AGO_TICK_MS = 1_000;
 
 /* ---- "how long ago" (pure; the dictionary speaks the digits) ---- */
 
 export type AgoStrings = {
-  agoNow: string;
+  agoSeconds: (n: number) => string;
   agoMinutes: (n: number) => string;
   agoHours: (n: number) => string;
   agoDays: (n: number) => string;
 };
 
-/** The label for one copy's age: just now / min / hours / days. An
- *  unreadable time (or a clock that went backwards) shows nothing. */
+/** The label for one copy's age: SECONDS under the first minute (the
+ *  owner's v1.59.1 walk — "just now" cannot tell 20 seconds from 50),
+ *  then min / hours / days. An unreadable time (or a clock that went
+ *  backwards) shows nothing. */
 export function agoLabel(iso: string, nowMs: number, s: AgoStrings): string {
   const t = new Date(iso).getTime();
   if (!Number.isFinite(t)) return "";
   const ms = nowMs - t;
   if (ms < 0) return "";
-  if (ms < 60_000) return s.agoNow;
+  if (ms < 60_000) return s.agoSeconds(Math.floor(ms / 1_000));
   const minutes = Math.floor(ms / 60_000);
   if (minutes < 60) return s.agoMinutes(minutes);
   const hours = Math.floor(minutes / 60);
@@ -491,10 +496,13 @@ export function ClipHistoryView({
 
 /* ---- the footer's icon button ---- */
 
-/** The footer button: an icon-only ghost square (tooltip "Clipboard
- *  history"); its accessible name matches the tooltip and
- *  aria-keyshortcuts names the shortcut. Rendered only while the setting
- *  is on (popup.tsx owns that gate). */
+/** The footer button: a LABELED glass button — the owner's v1.59.1 walk
+ *  ("the clipboard icon must be the same size as the others"): the
+ *  icon-only square became the same shape as its two neighbours (Edit ·
+ *  … · Open Clavis — icon + short label, the same padding, the same
+ *  glyph size, the 36px labeled floor). The visible label is the
+ *  accessible name; aria-keyshortcuts names the shortcut. Rendered only
+ *  while the setting is on (popup.tsx owns that gate). */
 export function ClipHistoryFooterButton({ onClick }: { onClick: () => void }) {
   const t = useStrings();
   return (
@@ -502,12 +510,14 @@ export function ClipHistoryFooterButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       title={t.clipHistory.title}
-      aria-label={t.clipHistory.title}
       aria-keyshortcuts="Control+H"
-      className="clavis-btn clavis-btn-ghost clavis-btn-icon clavis-focusable"
-      style={{ padding: "var(--space-1)", flexShrink: 0 }}
+      className="clavis-btn clavis-btn-glass clavis-focusable flex items-center"
+      style={{ gap: "calc(var(--space-1) / 2)", padding: "var(--space-1) var(--space-2)", flexShrink: 0, minWidth: 0 }}
     >
       <Ix icon={ClipboardList} size="sm" />
+      <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-semibold)", whiteSpace: "nowrap" }}>
+        {t.clipHistory.openLabel}
+      </span>
     </button>
   );
 }

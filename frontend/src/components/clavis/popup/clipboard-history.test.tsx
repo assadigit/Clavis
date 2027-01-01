@@ -160,7 +160,9 @@ function mount(start: { enabled: boolean; items?: ClipHistoryItem[]; failCopy?: 
 
 /** Let the mount-time read (and anything it triggered) land. */
 const settle = () => act(async () => {});
-const button = (ui: ReturnType<typeof within>) => ui.queryByRole("button", { name: "Clipboard history" });
+/* The footer button — the visible label "Clipboard History" is its
+   accessible name (the owner's v1.59.1 walk made it a labeled button). */
+const button = (ui: ReturnType<typeof within>) => ui.queryByRole("button", { name: "Clipboard History" });
 const list = (ui: ReturnType<typeof within>) => ui.queryByRole("listbox", { name: "Clipboard history" });
 const selectedId = (ui: ReturnType<typeof within>) => list(ui)?.getAttribute("aria-activedescendant");
 
@@ -195,15 +197,20 @@ describe("The mini window — setting off (S2 M2)", () => {
 });
 
 describe("The mini window — setting on (S2 M2)", () => {
-  it("the footer shows the icon button (tooltip, accessible name, shortcut); the results are untouched", async () => {
+  it("the footer shows the LABELED button (the owner's v1.59.1 walk: the same shape as its neighbours) — label, tooltip, shortcut; the results are untouched", async () => {
     const { ui } = mount({ enabled: true, items: THREE() });
     await settle();
     const b = button(ui());
     expect(b).toBeTruthy();
+    /* The owner's words: the icon-only square became a labeled button —
+       Edit · Clipboard History · Open Clavis, one family, the same size. */
+    expect(within(b!).getByText("Clipboard History")).toBeTruthy();
     expect(b!.getAttribute("title")).toBe("Clipboard history");
-    expect(b!.getAttribute("aria-label")).toBe("Clipboard history");
     expect(b!.getAttribute("aria-keyshortcuts")).toBe("Control+H");
     expect(b!.closest("footer")).toBeTruthy();
+    expect(within(b!.closest("footer")!).getByText("Edit")).toBeTruthy();
+    expect(within(b!.closest("footer")!).getByText("Open Clavis")).toBeTruthy();
+    expect(b!.className).toContain("clavis-btn-glass");
     expect(ui().getByLabelText("Search Clavis")).toBeTruthy();
     expect(list(ui())).toBeNull();
   });
@@ -218,8 +225,11 @@ describe("The mini window — setting on (S2 M2)", () => {
     const l = list(ui());
     expect(l).toBeTruthy();
     const options = within(l!).getAllByRole("option");
+    /* The first minute now speaks SECONDS (the owner's v1.59.1 walk) —
+       the top row's exact age (a regex: the module-load → render gap can
+       tick one second on a slow runner; the point is the unit, "sec ago"). */
     expect(options.map((o) => o.textContent)).toEqual([
-      "FAKE-api-key-9f3c7b21d84eJust now",
+      expect.stringMatching(/^FAKE-api-key-9f3c7b21d84e\d+ sec ago$/),
       "سلام — یک متن نمونهٔ فارسی5 min ago",
       "FAKE-ssh key marked private58 min ago",
     ]);
@@ -405,7 +415,7 @@ describe("The mini window — setting on (S2 M2)", () => {
     });
     const options = within(list(ui())!).getAllByRole("option");
     expect(options).toHaveLength(4);
-    expect(options[0].textContent).toBe("FAKE fresh copyJust now");
+    expect(options[0].textContent).toMatch(/^FAKE fresh copy\d+ sec ago$/);
     expect(ui().getByText("4 of 20")).toBeTruthy();
     /* Same row by id — it moved down one slot, the highlight followed it. */
     expect(selectedId(ui())).toBe("clavis-clip-row-2");
@@ -443,7 +453,7 @@ describe("The mini window — setting on (S2 M2)", () => {
     await settle();
     const w = () => within(view.container);
     await act(async () => {
-      w().getByRole("button", { name: "Clipboard history" }).click();
+      w().getByRole("button", { name: "Clipboard History" }).click();
     });
     expect(w().queryByRole("listbox", { name: "Clipboard history" })).toBeTruthy();
     view.rerender(uiEl(false));
@@ -461,7 +471,7 @@ describe("The mini window — setting on (S2 M2)", () => {
     expect(wa.queryByRole("listbox", { name: "Clipboard history" })).toBeNull();
     expect(wa.getByLabelText("Search Clavis")).toBeTruthy();
     /* The button came back (the switch is still on). */
-    expect(wa.getByRole("button", { name: "Clipboard history" })).toBeTruthy();
+    expect(wa.getByRole("button", { name: "Clipboard History" })).toBeTruthy();
   });
 
   it("a stale id: Go's fixed sentence is toasted and the list re-fetches — a preview never reaches a toast", async () => {
@@ -566,9 +576,9 @@ describe("The mini window — setting on (S2 M2)", () => {
     await expectNoViolations(empty.view.container);
   });
 
-  it("the footer button alone: the tooltip is the accessible name, the icon is decorative", () => {
+  it("the footer button alone: the visible label is the accessible name, the icon is decorative", () => {
     const view = render(<ClipHistoryFooterButton onClick={vi.fn()} />);
-    const b = within(view.container).getByRole("button", { name: "Clipboard history" });
+    const b = within(view.container).getByRole("button", { name: "Clipboard History" });
     expect(b.getAttribute("title")).toBe("Clipboard history");
     expect(b.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
   });
@@ -578,9 +588,13 @@ describe("agoLabel — how long ago (pure)", () => {
   const s = en.clipHistory;
   const now = Date.UTC(2027, 0, 1, 12, 0, 0);
   const at = (minutesAgo: number) => new Date(now - minutesAgo * MINUTE).toISOString();
-  it("reads just now, minutes, hours and days", () => {
-    expect(agoLabel(at(0), now, s)).toBe("Just now");
-    expect(agoLabel(at(0.5), now, s)).toBe("Just now");
+  it("reads SECONDS in the first minute (the owner's v1.59.1 walk — 20 seconds must read apart from 50), then minutes, hours and days", () => {
+    expect(agoLabel(at(0), now, s)).toBe("0 sec ago");
+    expect(agoLabel(at(0.5), now, s)).toBe("30 sec ago");
+    /* the owner's own example, verbatim */
+    expect(agoLabel(at(20 / 60), now, s)).toBe("20 sec ago");
+    expect(agoLabel(at(50 / 60), now, s)).toBe("50 sec ago");
+    expect(agoLabel(at(1 / 60), now, s)).toBe("1 sec ago");
     expect(agoLabel(at(1), now, s)).toBe("1 min ago");
     expect(agoLabel(at(59), now, s)).toBe("59 min ago");
     expect(agoLabel(at(60), now, s)).toBe("1 hour ago");
@@ -594,7 +608,10 @@ describe("agoLabel — how long ago (pure)", () => {
   });
   it("Farsi speaks the same ages in Farsi digits", () => {
     const f = fa.clipHistory;
-    expect(agoLabel(at(0), now, f)).toBe("همین حالا");
+    expect(agoLabel(at(0), now, f)).toBe("۰ ثانیه پیش");
+    /* the owner's own example, verbatim, in Farsi digits */
+    expect(agoLabel(at(20 / 60), now, f)).toBe("۲۰ ثانیه پیش");
+    expect(agoLabel(at(50 / 60), now, f)).toBe("۵۰ ثانیه پیش");
     expect(agoLabel(at(5), now, f)).toBe("۵ دقیقه پیش");
     expect(agoLabel(at(60 * 3), now, f)).toBe("۳ ساعت پیش");
     expect(agoLabel(at(60 * 24 * 2), now, f)).toBe("۲ روز پیش");

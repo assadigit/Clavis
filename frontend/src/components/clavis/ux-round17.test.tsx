@@ -95,10 +95,10 @@ describe("D1 — the xl editor-preview seat (the owner's 98×98) and the ladder"
     expect(tokens).toMatch(/--tree-header-min-h: 46px;/);
     expect(tokens).toMatch(/--picker-cell-min: 56px;/);
     expect(tokens).toMatch(/--picker-grid-max-h: 200px;/);
-    expect(tokens).toMatch(/--text-xxxl: 80px;/); // the owner: "much bigger"
+    expect(tokens).toMatch(/--text-xxxl: 64px;/); // the owner's second re-aim (the v1.59.1 walk: "reduce by 20–30 %" from the 80px §240)
   });
 
-  it("the CSS: data-xl rides --tile-xl, the emoji its 80px tier, the base tile --tile-base, the picker grid its two tokens", () => {
+  it("the CSS: data-xl rides --tile-xl, the emoji its --text-xxxl tier, the base tile --tile-base, the picker grid its two tokens", () => {
     const css = read("src/globals.css");
     expect(css).toMatch(/\.clavis-icon-tile\[data-xl="true"\] \{[^}]*width: var\(--tile-xl\);[^}]*height: var\(--tile-xl\);/s);
     expect(css).toMatch(/\.clavis-icon-emoji\[data-xl="true"\] \{[^}]*font-size: var\(--text-xxxl\);/s);

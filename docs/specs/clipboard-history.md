@@ -42,8 +42,8 @@ The switch works on a read-only vault.
 
 ### Mini window
 - Setting off: nothing changes. No button.
-- Setting on: an icon button in the footer (clipboard-history icon, tooltip "Clipboard history"). Shortcut **Ctrl+H**.
-- The list replaces the normal results, like opening a folder. Newest first. Each row: one-line preview (first 200 characters, line breaks shown as spaces) and how long ago.
+- Setting on: a button in the footer — a labeled glass button like its neighbours since the owner's v1.59.1 walk (clipboard-history icon + the label "Clipboard History"; tooltip "Clipboard history"). Shortcut **Ctrl+H**. (It was an icon-only square until that walk: "the clipboard icon must be the same size as the others".)
+- The list replaces the normal results, like opening a folder. Newest first. Each row: one-line preview (first 200 characters, line breaks shown as spaces) and how long ago — **the first minute in exact seconds** (the owner's v1.59.1 walk: "just now" cannot tell 20 seconds from 50), then minutes, hours, days; the exact clock time rides the row's tooltip.
 - Arrows move, Enter or click copies, Esc or Backspace goes back.
 - Header holds **Clear all**.
 - Empty state: "Nothing copied yet."
@@ -83,7 +83,7 @@ The switch works on a read-only vault.
 - `settings/clipboard-history-card.tsx` (new): the card in Settings → General — one switch (the shared Toggle carries the title as its label), the pinned helper, and a second line saying where the list opens. It reads the switch through `clipHistoryGet` at mount, flips it through `clipHistorySetEnabled`, and follows the event's `{ enabled }` without a re-fetch. Never a vault verb.
 - `popup/clipboard-history.tsx` (new): the hook, the list view and the footer button; `popup.tsx` and `settings-view.tsx` carry only the wiring lines. Setting off → nothing renders and Ctrl+H is left alone. On → the icon button + Ctrl+H open the list, which replaces the search box and the results (search inside history is out of scope).
 - **The visible budget is 10 exact 28 px rows, then the list scrolls inside the window** (the palette's own 10-row budget); all 20 rows are in the list and the header says "N of 20". The list's keys are caught at the window while it shows, so they work wherever focus rests. The copied beat is the palette's own ("Copied", then the window closes 500 ms later); a private row also gets the ordinary secret copy's note.
-- Strings: the `clipHistory` block in `en.ts` and `fa.ts` (title, helper, how-to, Clear all, the empty state, the count, four "how long ago" shapes).
+- Strings: the `clipHistory` block in `en.ts` and `fa.ts` (title, helper, how-to, Clear all, the empty state, the count, the "how long ago" shapes — seconds/minutes/hours/days since the v1.59.1 walk — and the footer button's label).
 - The harness: `frontend/dev-harness/fake-clip-history.ts` (the four verbs on the same seam + the same event) and `clip-controls.tsx`.
 - The decisions and the test adaptations: DECISIONS §231.
 

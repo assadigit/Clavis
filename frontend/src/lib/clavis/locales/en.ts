@@ -815,8 +815,10 @@ export const en = {
        window for editing (the popup's Ctrl+E path, made visible). */
     openEntryTitle: "Open in Clavis to edit",
     openEntryAria: (name: string) => `Open ${name} in Clavis to edit`,
-    /* The footer button's short label (beside the pencil glyph). */
-    openEntry: "Edit in Clavis",
+    /* The footer button's short label (beside the pencil glyph) — the
+       owner's v1.59.1 walk: the three footer verbs read as one family of
+       short labels (Edit · Clipboard History · Open Clavis). */
+    openEntry: "Edit",
     openClavis: "Open Clavis",
     openClavisTitle: "Open the full Clavis window (Esc closes the popup)",
     resultsAria: "Results",
@@ -835,8 +837,14 @@ export const en = {
     empty: "Nothing copied yet.",
     /* The header's quiet count: how many of the 20 slots are filled. */
     count: (n: number) => `${n.toLocaleString()} of 20`,
-    /* How long ago a copy was made (the row's end label). */
-    agoNow: "Just now",
+    /* The mini window's footer button label (the owner's v1.59.1 walk:
+       the icon-only square became a labeled button like its neighbours —
+       Edit · Clipboard History · Open Clavis). */
+    openLabel: "Clipboard History",
+    /* How long ago a copy was made (the row's end label) — the owner's
+     * v1.59.1 walk: "just now" cannot tell 20 seconds from 50; the first
+     * minute now speaks SECONDS, the exact age of the copy. */
+    agoSeconds: (n: number) => (n === 1 ? "1 sec ago" : `${n.toLocaleString()} sec ago`),
     agoMinutes: (n: number) => (n === 1 ? "1 min ago" : `${n.toLocaleString()} min ago`),
     agoHours: (n: number) => (n === 1 ? "1 hour ago" : `${n.toLocaleString()} hours ago`),
     agoDays: (n: number) => (n === 1 ? "1 day ago" : `${n.toLocaleString()} days ago`),

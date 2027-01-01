@@ -1,0 +1,228 @@
+{
+  "light-en-normal": {
+    "fit": {
+      "footerScroll": 438,
+      "footerClient": 438,
+      "overflow": false,
+      "panelW": 440,
+      "dir": "ltr"
+    },
+    "buttons": [
+      {
+        "label": "Edit",
+        "w": 55,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "Clipboard History",
+        "w": 134,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "Open Clavis",
+        "w": 103,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-primary"
+      }
+    ],
+    "rowsAtT0": [
+      "FAKE-fresh-copy-10 sec ago",
+      "FAKE-api-key-9f3c7b21d84e25 sec ago",
+      "سلام، وقتتون بخیر — این یک متن نمونهٔ فارسی است4 min ago",
+      "FAKE prompt — a cinematic wide shot of a lighthouse at dawn, volumetric fog, warm rim light on the rocks, shot on 35mm film12 min ago"
+    ],
+    "rowsAtT2": [
+      "FAKE-fresh-copy-13 sec ago",
+      "FAKE-api-key-9f3c7b21d84e28 sec ago",
+      "سلام، وقتتون بخیر — این یک متن نمونهٔ فارسی است4 min ago",
+      "FAKE prompt — a cinematic wide shot of a lighthouse at dawn, volumetric fog, warm rim light on the rocks, shot on 35mm film12 min ago"
+    ]
+  },
+  "dark-en-normal": {
+    "fit": {
+      "footerScroll": 438,
+      "footerClient": 438,
+      "overflow": false,
+      "panelW": 440,
+      "dir": "ltr"
+    },
+    "buttons": [
+      {
+        "label": "Edit",
+        "w": 55,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "Clipboard History",
+        "w": 134,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "Open Clavis",
+        "w": 103,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-primary"
+      }
+    ],
+    "rowsAtT0": [
+      "FAKE-fresh-copy-10 sec ago",
+      "FAKE-api-key-9f3c7b21d84e25 sec ago",
+      "سلام، وقتتون بخیر — این یک متن نمونهٔ فارسی است4 min ago",
+      "FAKE prompt — a cinematic wide shot of a lighthouse at dawn, volumetric fog, warm rim light on the rocks, shot on 35mm film12 min ago"
+    ],
+    "rowsAtT2": [
+      "FAKE-fresh-copy-13 sec ago",
+      "FAKE-api-key-9f3c7b21d84e28 sec ago",
+      "سلام، وقتتون بخیر — این یک متن نمونهٔ فارسی است4 min ago",
+      "FAKE prompt — a cinematic wide shot of a lighthouse at dawn, volumetric fog, warm rim light on the rocks, shot on 35mm film12 min ago"
+    ]
+  },
+  "light-fa-normal": {
+    "fit": {
+      "footerScroll": 438,
+      "footerClient": 438,
+      "overflow": false,
+      "panelW": 440,
+      "dir": "rtl"
+    },
+    "buttons": [
+      {
+        "label": "ویرایش",
+        "w": 70,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "تاریخچهٔ کلیپ‌بورد",
+        "w": 116,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "باز کردن Clavis",
+        "w": 106,
+        "h": 36,
+        "icon": 14,
+        "cls": "clavis-btn clavis-btn-primary"
+      }
+    ],
+    "rowsAtT0": [
+      "FAKE-fresh-copy-1۰ ثانیه پیش",
+      "FAKE-api-key-9f3c7b21d84e۲۵ ثانیه پیش",
+      "سلام، وقتتون بخیر — این یک متن نمونهٔ فارسی است۴ دقیقه پیش",
+      "FAKE prompt — a cinematic wide shot of a lighthouse at dawn, volumetric fog, warm rim light on the rocks, shot on 35mm film۱۲ دقیقه پیش"
+    ],
+    "rowsAtT2": [
+      "FAKE-fresh-copy-1۳ ثانیه پیش",
+      "FAKE-api-key-9f3c7b21d84e۲۸ ثانیه پیش",
+      "سلام، وقتتون بخیر — این یک متن نمونهٔ فارسی است۴ دقیقه پیش",
+      "FAKE prompt — a cinematic wide shot of a lighthouse at dawn, volumetric fog, warm rim light on the rocks, shot on 35mm film۱۲ دقیقه پیش"
+    ]
+  },
+  "light-fa-small": {
+    "fit": {
+      "footerScroll": 438,
+      "footerClient": 438,
+      "overflow": false,
+      "panelW": 396,
+      "dir": "rtl"
+    },
+    "buttons": [
+      {
+        "label": "ویرایش",
+        "w": 61.8,
+        "h": 32.4,
+        "icon": 12.6,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "تاریخچهٔ کلیپ‌بورد",
+        "w": 105.8,
+        "h": 32.4,
+        "icon": 12.6,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "باز کردن Clavis",
+        "w": 96.8,
+        "h": 32.4,
+        "icon": 12.6,
+        "cls": "clavis-btn clavis-btn-primary"
+      }
+    ]
+  },
+  "light-fa-large": {
+    "fit": {
+      "footerScroll": 438,
+      "footerClient": 438,
+      "overflow": false,
+      "panelW": 484,
+      "dir": "rtl"
+    },
+    "buttons": [
+      {
+        "label": "ویرایش",
+        "w": 75.2,
+        "h": 39.6,
+        "icon": 15.4,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "تاریخچهٔ کلیپ‌بورد",
+        "w": 130.2,
+        "h": 39.6,
+        "icon": 15.4,
+        "cls": "clavis-btn clavis-btn-glass"
+      },
+      {
+        "label": "باز کردن Clavis",
+        "w": 118.2,
+        "h": 39.6,
+        "icon": 15.4,
+        "cls": "clavis-btn clavis-btn-primary"
+      }
+    ]
+  },
+  "manager-light-en": {
+    "headingTile": {
+      "w": 98,
+      "h": 98
+    },
+    "headingGlyph": {
+      "w": 64,
+      "h": 64
+    },
+    "headingTileAttr": "true",
+    "pickedTile": {
+      "w": 98,
+      "h": 98
+    },
+    "pickedImg": {
+      "w": 64,
+      "h": 64
+    }
+  },
+  "manager-dark-fa": {
+    "headingTile": {
+      "w": 98,
+      "h": 98
+    },
+    "headingGlyph": {
+      "w": 64,
+      "h": 64
+    },
+    "headingTileAttr": "true"
+  }
+}
