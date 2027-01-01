@@ -19,6 +19,11 @@
 package clipboard
 
 import (
+	"bufio"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
 	"runtime"
 	"strings"
 	"testing"
@@ -271,40 +276,95 @@ func TestReadSnapshotSkipsWhatItCannotRead(t *testing.T) {
 		t.Fatal("ReadText() must agree: no text")
 	}
 
-	// Held open by another caller: the read gives up after its retry
-	// window and answers ok:false — it never waits or crashes. The holder
-	// is another locked thread, exactly the "another app has it" shape.
-	opened := make(chan struct{})
-	release := make(chan struct{})
-	holderDone := make(chan struct{})
-	go func() {
-		defer close(holderDone)
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-		if !openClipboardWithRetry() {
-			close(opened)
-			return
-		}
-		close(opened)
-		<-release
-		procCloseClipboard.Call()
-	}()
-	<-opened
+	// Held open by ANOTHER APP: the read gives up after its retry window
+	// and answers ok:false — it never waits longer or crashes. The holder
+	// is a real second process (a helper copy of this test binary): a
+	// thread of the same process is not "another app" for the clipboard,
+	// and must not stand in for one.
+	release := holdClipboardInAnotherProcess(t)
 	busyStart := time.Now()
 	_, ok := ReadSnapshot()
 	_, okText := ReadText()
-	close(release)
-	<-holderDone
+	elapsed := time.Since(busyStart)
+	release()
 	if ok || okText {
-		t.Fatal("a clipboard held open must answer ok:false")
+		t.Fatal("a clipboard held open by another app must answer ok:false")
 	}
-	if elapsed := time.Since(busyStart); elapsed > 2*time.Second {
-		t.Fatalf("the busy read took %v — it must give up after ~100 ms", elapsed)
+	if elapsed < 50*time.Millisecond || elapsed > 2*time.Second {
+		t.Fatalf("the busy read took %v — it must give up after its ~100 ms retry window, no sooner and not much later", elapsed)
 	}
 
 	// And the reader works again right after.
 	thirdPartyWrite(t, "readable again", nil)
 	if snap, ok := ReadSnapshot(); !ok || snap.Text != "readable again" {
 		t.Fatal("the reader must work again once the clipboard is free")
+	}
+}
+
+// TestClipboardHolderProcess is the helper behind
+// holdClipboardInAnotherProcess: run with CLAVIS_CLIP_HOLDER=1 it opens
+// the clipboard, says "held", and keeps it open until its stdin closes.
+// Without the variable it is skipped like any other test.
+func TestClipboardHolderProcess(t *testing.T) {
+	if os.Getenv("CLAVIS_CLIP_HOLDER") != "1" {
+		t.Skip("helper process: runs only as another process's clipboard holder")
+	}
+	runtime.LockOSThread()
+	if !openClipboardWithRetry() {
+		fmt.Println("holder: could not open the clipboard")
+		os.Exit(3)
+	}
+	fmt.Println("held")
+	os.Stdout.Sync()
+	_, _ = io.Copy(io.Discard, os.Stdin) // until the parent closes the pipe
+	procCloseClipboard.Call()
+	os.Exit(0)
+}
+
+// holdClipboardInAnotherProcess starts the helper and returns once the
+// clipboard is open in it. The returned func lets it go and waits for it.
+func holdClipboardInAnotherProcess(t *testing.T) (release func()) {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatalf("os.Executable: %v", err)
+	}
+	cmd := exec.Command(exe, "-test.run=^TestClipboardHolderProcess$", "-test.v")
+	cmd.Env = append(os.Environ(), "CLAVIS_CLIP_HOLDER=1")
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatalf("StdinPipe: %v", err)
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatalf("StdoutPipe: %v", err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("starting the holder process: %v", err)
+	}
+	held := make(chan bool, 1)
+	go func() {
+		scanner := bufio.NewScanner(stdout)
+		for scanner.Scan() {
+			if strings.Contains(scanner.Text(), "held") {
+				held <- true
+				return
+			}
+		}
+		held <- false
+	}()
+	select {
+	case ok := <-held:
+		if !ok {
+			_ = cmd.Wait()
+			t.Fatal("the holder process could not open the clipboard")
+		}
+	case <-time.After(10 * time.Second):
+		_ = cmd.Process.Kill()
+		t.Fatal("the holder process did not report the clipboard open")
+	}
+	return func() {
+		_ = stdin.Close()
+		_ = cmd.Wait()
 	}
 }
