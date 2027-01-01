@@ -1,4 +1,8 @@
-## Session 2027-01-01 (cont. 4) — CLOSE: the RTL small round — the shared switch's thumb and the back arrow are fixed in the fa mirror on main; NOT released (the owner's release A/B is still open)
+## Session 2027-01-01 (cont. 5) — THE RELEASE FLIGHT v1.58.0 (the owner's A): the clipboard history + the two Farsi fixes — PREPARED AND STAMPED LOCALLY, BLOCKED BEFORE THE PUSH (the owner's token answers "Invalid username or token")
+
+**Goal (written before coding, AGENTS §2.6):** fly the unreleased main — the clipboard history (S1 + S2) and the RTL small round — as the next version on the owner's order (their A at the S2 close). **Status: PARTLY DONE — the flight is fully prepared on a local main (the six version seats stamped, every gate green locally, the docs written) but it cannot leave the ground: the owner's GitHub token supplied with the order is rejected by GitHub ("Invalid username or token" on both the API and the git endpoint), so no push, no CI run, no tag, no Release. DECISIONS §233.**
+
+**The lane check:** v1.57.0 is the latest tag; UX Round 17 is specced-not-built (it waits on the mobile twin), so **v1.58.0** is the next free number.
 
 **Goal (written before coding, AGENTS §2.6):** the owner's order at the S2 close — "Fix these: … every off-switch in the app sits on the left in Farsi too, and the folder header's back arrow never mirrors … then give me prompt for the next session." **Status: DONE IN CODE, NOT DEPLOYED — no stamp and no release (the owner quoted the release A/B without choosing; it waits for their word). The decisions: DECISIONS §232.**
 
