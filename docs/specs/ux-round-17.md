@@ -75,21 +75,21 @@
 ### D6 — Verify-only: the asks the desktop already answers
 
 - **New-item landing** — already built (`createItem` → `onDone` → the detail column swaps to the created entry; audit §4). The walk verifies: create an item/login/group from the New menu → its page opens.
-- **Drag feel** — dnd-kit, grip handles, no open offset bug (audit §5). The walk verifies: reorder, drop into a folder, the RootStrip; anything the owner's hand feels off becomes a v1.58.1 patch ask, not a silent rebuild.
+- **Drag feel** — dnd-kit, grip handles, no open offset bug (audit §5). The walk verifies: reorder, drop into a folder, the RootStrip; anything the owner's hand feels off becomes a v1.59.1 patch ask, not a silent rewrite of the build.
 - **The toolbar** — already [Search][New][Collapse][Sort] (audit §7).
 
 ## Plan (three milestones, one session if the gates allow)
 
 - **M1 — the model + the generator (D3, D5's Go half):** the trim pass + regenerated rasters + the coverage pin; the Category icon fields threaded through Go + types. `go test ./internal/...` + the frontend build green.
 - **M2 — the seats (D1, D2, D4, D5's UI half):** the 98px tier + the ladder tokens; the parity sizes; the comparator + the cap + the toasts; the CatModal editor + the folder-row rendering. The vitest suite grows pins for each (mount-scoped — this vitest runs without `globals: true`, RTL cleanup never runs; the §228 lesson).
-- **M3 — the gates + the walk + the release (on the owner's word):** build · vitest · lint:tokens · lint:strings · lint:jsx · check:contrast all green; the live harness walk (light + dark + fa/RTL) with BEFORE/AFTER captures; then the release ritual — the SIX version seats to **v1.58.0** (the five §11 places + `scripts/RELEASE_TITLE.md` + `scripts/RELEASE_NOTES.md`, the §228 addendum), CI green on the stamped main, the annotated tag, both Windows assets byte-verified against GitHub's digests.
+- **M3 — the gates + the walk + the release (on the owner's word):** build · vitest · lint:tokens · lint:strings · lint:jsx · check:contrast all green; the live harness walk (light + dark + fa/RTL) with BEFORE/AFTER captures; then the release ritual — the SIX version seats to **v1.59.0** (the lane re-aimed from v1.58.0, which the clipboard history round took — DECISIONS §236; the five §11 places + `scripts/RELEASE_TITLE.md` + `scripts/RELEASE_NOTES.md`, the §228 addendum), CI green on the stamped main, the annotated tag, both Windows assets byte-verified against GitHub's digests.
 
 ## Done-criteria
 
 - Every ask's acceptance row above is checked one by one (D6's three walks included).
 - All six frontend gates + `go test ./internal/...` green on the final tree.
 - The 8 trimmed rasters byte-identical to the mobile's (cross-repo check recorded in the session report).
-- Released as v1.58.0 on the owner's exact word, both assets verified, `releases/latest` → v1.58.0.
+- Released as v1.59.0 on the owner's exact word (the lane re-aimed from v1.58.0 — DECISIONS §236), both assets verified, `releases/latest` → v1.59.0.
 
 ## Standing limits
 
