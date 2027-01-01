@@ -79,6 +79,14 @@ The switch works on a read-only vault.
 - While locked, all four answer `ok: false` with status 423 and "Clavis is locked. Unlock it first."
 - The switch is per PC (`clipboard-history.json` in `%APPDATA%\Clavis`), so the Settings card works on a read-only vault and survives imports and vault switches.
 
+### What S2 delivered (the screens)
+- `settings/clipboard-history-card.tsx` (new): the card in Settings → General — one switch (the shared Toggle carries the title as its label), the pinned helper, and a second line saying where the list opens. It reads the switch through `clipHistoryGet` at mount, flips it through `clipHistorySetEnabled`, and follows the event's `{ enabled }` without a re-fetch. Never a vault verb.
+- `popup/clipboard-history.tsx` (new): the hook, the list view and the footer button; `popup.tsx` and `settings-view.tsx` carry only the wiring lines. Setting off → nothing renders and Ctrl+H is left alone. On → the icon button + Ctrl+H open the list, which replaces the search box and the results (search inside history is out of scope).
+- **The visible budget is 10 exact 28 px rows, then the list scrolls inside the window** (the palette's own 10-row budget); all 20 rows are in the list and the header says "N of 20". The list's keys are caught at the window while it shows, so they work wherever focus rests. The copied beat is the palette's own ("Copied", then the window closes 500 ms later); a private row also gets the ordinary secret copy's note.
+- Strings: the `clipHistory` block in `en.ts` and `fa.ts` (title, helper, how-to, Clear all, the empty state, the count, four "how long ago" shapes).
+- The harness: `frontend/dev-harness/fake-clip-history.ts` (the four verbs on the same seam + the same event) and `clip-controls.tsx`.
+- The decisions and the test adaptations: DECISIONS §231.
+
 ## Safety rules
 - Clipboard text is never written to disk, logs, crash logs, exports or backups.
 - A failed or locked clipboard read skips that item. It never blocks or crashes the app.
@@ -107,13 +115,13 @@ Checked in S1 (the backend, on the Windows CI runner) unless marked S2.
 - [x] Off by default on new and upgraded installs; while off, no listener is registered
 - [x] Copying 25 different texts leaves the newest 20
 - [x] Copying the same text twice shows it once, on top
-- [ ] A password from another app is listed; restoring a private one stays out of Win+V (S1: the recording with its private flag and the private restore write are tested; the list screen is S2; Win+V itself is the owner's walk)
+- [ ] A password from another app is listed; restoring a private one stays out of Win+V (S1: the recording with its private flag and the private restore write are tested; S2: the list screen is built and walked in the harness; Win+V itself is the owner's walk after a release)
 - [x] A secret copied from Clavis is not listed
 - [x] Restored ordinary text is still on the clipboard after 60 seconds (the plain restore arms no auto-clear)
 - [x] Restored text is byte-exact, including Persian, emoji and line breaks
 - [x] Locked: the list cannot be opened or copied from (all four actions refuse; the lock screen is S2)
 - [x] Clear all, turning off, quitting and switching vault each erase the list
 - [x] Nothing from the history appears in any file under `%APPDATA%\Clavis` (every file under a test data root is searched after a full session)
-- [ ] Footer fits at Small, Normal and Large, left-to-right and right-to-left (S2)
-- [ ] Frontend gates, `go test ./internal/...` and CI are green (S1: Go and CI green; the frontend gates run in S2)
+- [x] Footer fits at Small, Normal and Large, left-to-right and right-to-left (S2: measured in the harness at every step, light and dark — the footer's scroll width equals its client width and every child sits inside it; screenshots in `docs/assets/2027-01-01-clip-history-popup-*.png`; the real WebView2 walk is the owner's)
+- [x] Frontend gates, `go test ./internal/...` and CI are green (S1: Go and CI green; S2: all six frontend gates — build · 975 tests · tokens · strings · jsx · contrast — and CI green on main)
 - [ ] Owner's walk on a real Windows PC (only possible after a release)
