@@ -1052,6 +1052,17 @@ html:not(.solid) .clavis-iran-glyph path[data-flip="paper"] {
 .clavis-popup-rows > * {
   flex-shrink: 0;
 }
+/* ---- The clipboard history's list (docs/specs/clipboard-history.md, S2):
+   the same 28px row rhythm as .clavis-popup-rows, but its own visible
+   budget — 10 rows (the palette's documented budget), the rest scroll
+   inside the window. Up to 20 rows arrive; the list never grows the window
+   past the compact palette's height (DECISIONS §231). ---- */
+.clavis-popup-clip {
+  /* 10 exact rows (the rows are pinned to --clavis-row-h) + the list's own
+     bottom padding (space-1 / 2): ten full rows, never a sliver of the
+     eleventh; the rest scroll inside the window. */
+  max-height: calc(var(--clavis-row-h) * 10 + var(--space-1) / 2);
+}
 /* U42: ONE painted row — the popup's options never carry the hover tint:
    the hover already MOVES the selection (onHover → selectRow), so the
    selected tint is the single paint; the :hover background used to

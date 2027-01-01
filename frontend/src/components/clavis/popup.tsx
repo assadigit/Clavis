@@ -53,6 +53,7 @@ import {
   type CopiedState,
   type NavLoc,
 } from "./popup/rows";
+import { ClipHistoryFooterButton, ClipHistoryView, useClipHistory } from "./popup/clipboard-history";
 
 /** The drill-down views have no section headers. */
 const NO_HEADERS = new Map<number, string>();
@@ -100,6 +101,11 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
     const t = window.setTimeout(() => setCopied(null), 1600);
     return () => window.clearTimeout(t);
   }, [copied]);
+
+  /* Clipboard history (docs/specs/clipboard-history.md, S2): the per-PC
+     switch, the list view and its copied beat live in their own module;
+     popup.tsx only seats them (the footer button and the view switch). */
+  const clip = useClipHistory({ call, open, onHide });
 
   const noData = liveItems(state.data).length === 0 && liveGroups(state.data).length === 0;
 
@@ -205,9 +211,9 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
      editor — a category selection reports null so Ctrl+E stays an entry
      action (v1.11.0 §51). */
   useEffect(() => {
-    const row = rows[selIdx];
+    const row = clip.viewOpen ? undefined : rows[selIdx];
     onReportSelection(row && row.kind !== "category" ? { kind: row.kind, id: row.id } : null);
-  }, [rows, selIdx, onReportSelection]);
+  }, [rows, selIdx, onReportSelection, clip.viewOpen]);
 
   async function doCopy(kind: "item" | "group", id: string, rowKey: string, name: string) {
     if (busy || copied) return;
@@ -424,7 +430,7 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
         >
           <div className="clavis-backdrop-layer" aria-hidden />
           <div className="glass-panel relative flex flex-col" style={{ overflow: "hidden", boxShadow: fill ? undefined : "var(--overlay-shadow)" }}>
-            {drilling ? (
+            {drilling && !clip.viewOpen ? (
               <div
                 className="flex items-center"
                 style={{
@@ -458,6 +464,19 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                 </span>
               </div>
             ) : null}
+            {clip.viewOpen ? (
+              /* The clipboard-history list REPLACES the search box and the
+                 results (search inside history is out of scope). */
+              <ClipHistoryView
+                items={clip.items}
+                onBack={clip.closeView}
+                onCopy={clip.copy}
+                onClear={clip.clear}
+                copiedId={clip.copiedId}
+                busy={clip.busy}
+              />
+            ) : (
+            <>
             <div style={{ padding: "var(--space-2) var(--space-3)", borderBottom: "1px solid var(--border-default)" }}>
               <input
                 ref={inputRef}
@@ -502,6 +521,8 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
               onActivate={activate}
               onCreateItem={onOpenManagerNewItem}
             />
+            </>
+            )}
             <footer
               className="flex items-center"
               style={{
@@ -560,6 +581,9 @@ export function Popup({ open, onHide, state, call, onOpenManagerNewItem, onOpenM
                   </button>
                 );
               })()}
+              {/* Clipboard history (S2): the icon button rides only while the
+                  per-PC setting is on — nothing changes while it is off. */}
+              {clip.enabled ? <ClipHistoryFooterButton onClick={clip.openView} /> : null}
               {/* v1.9.0 (user request): the popup's one affirmative action is
                   the CTA — Bitwarden brand blue, white text, hover darkens. */}
               <button

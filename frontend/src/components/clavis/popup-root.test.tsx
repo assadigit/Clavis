@@ -33,6 +33,31 @@ vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
 }));
 
+/* ── clipboard history (S2): the palette reads the per-PC switch through
+   Dispatch at every show, like every other action. A generic ordered ByName
+   mock must answer that read with the contract's OFF shape — and never spend
+   its queue on it — or the popup's call wrapper reads a state-shaped answer
+   as a failed action and re-syncs. `routed` wraps the test's own answers. ── */
+const CLIP_HISTORY_OFF = { ok: true, status: 200, enabled: false, items: [] };
+function routed(name: string, args: unknown[], next: () => unknown): unknown {
+  if (name === "main.Clavis.Dispatch" && typeof args[0] === "string" && args[0].startsWith("clipHistory")) {
+    return CLIP_HISTORY_OFF;
+  }
+  return next();
+}
+/** The test's ordered answers: every argument but the LAST answers once;
+ *  the last one repeats for every later call. */
+function mockQueue(...answers: unknown[]): void {
+  const queue = [...answers];
+  vi.mocked(Call.ByName).mockImplementation(((name: string, ...args: unknown[]) =>
+    routed(name, args, () => (queue.length > 1 ? queue.shift() : queue[0]))) as never);
+}
+/** Every call answers the same (the state, usually). */
+function mockAlways(answer: unknown): void {
+  vi.mocked(Call.ByName).mockImplementation(((name: string, ...args: unknown[]) =>
+    routed(name, args, () => answer)) as never);
+}
+
 function state(): ClavisState {
   return {
     data: {
@@ -96,9 +121,7 @@ describe("Popup first-load failure", () => {
   });
 
   it("Retry recovers into the palette when the load succeeds", async () => {
-    vi.mocked(Call.ByName)
-      .mockRejectedValueOnce(new Error("boom"))
-      .mockResolvedValue(state() as never);
+    mockQueue(Promise.reject(new Error("boom")), state());
     const user = userEvent.setup();
     render(<PopupRoot />);
     const retry = await screen.findByRole("button", { name: "Retry loading your data" });
@@ -141,9 +164,7 @@ describe("Popup cross-window sync (v1.3.2)", () => {
     const live = state();
     const afterDelete = state();
     afterDelete.data.items[0].deletedAt = "2025-01-03T00:00:00.000Z";
-    vi.mocked(Call.ByName)
-      .mockResolvedValueOnce(live as never) // initial (mount) load
-      .mockResolvedValue(afterDelete as never); // every fetch after the delete
+    mockQueue(live, afterDelete); // the initial load, then every fetch after the delete
 
     render(<PopupRoot />);
     // The used entry shows under "Recent" on the first open.
@@ -165,9 +186,7 @@ describe("Popup cross-window sync (v1.3.2)", () => {
     const live = state();
     const afterDelete = state();
     afterDelete.data.items[0].deletedAt = "2025-01-03T00:00:00.000Z";
-    vi.mocked(Call.ByName)
-      .mockResolvedValueOnce(live as never)
-      .mockResolvedValue(afterDelete as never);
+    mockQueue(live, afterDelete);
 
     render(<PopupRoot />);
     expect(await screen.findByText("GitHub token")).toBeTruthy();
@@ -191,9 +210,7 @@ describe("Popup cross-window sync (v1.3.2)", () => {
     notesVault.data.items = [
       { ...notesVault.data.items[0], id: "note-1", name: "Grocery list", value: "" },
     ];
-    vi.mocked(Call.ByName)
-      .mockResolvedValueOnce(mainVault as never) // initial (mount) load
-      .mockResolvedValue(notesVault as never); // every fetch after the switch
+    mockQueue(mainVault, notesVault); // the initial load, then every fetch after the switch
 
     render(<PopupRoot />);
     expect(await screen.findByText("GitHub token")).toBeTruthy();
@@ -210,10 +227,11 @@ describe("Popup cross-window sync (v1.3.2)", () => {
 
   it("a failed copy re-syncs the snapshot (fast Enter on a since-deleted row)", async () => {
     const live = state();
-    vi.mocked(Call.ByName)
-      .mockResolvedValueOnce(live as never) // initial load
-      .mockResolvedValueOnce({ ok: false, status: 400, error: "Item not found." }) // the copy
-      .mockResolvedValue(state() as never); // the re-sync fetch
+    mockQueue(
+      live, // initial load
+      { ok: false, status: 400, error: "Item not found." }, // the copy
+      state(), // the re-sync fetch
+    );
 
     render(<PopupRoot />);
     expect(await screen.findByText("GitHub token")).toBeTruthy();
@@ -250,7 +268,7 @@ describe("Popup follows the interface scale (ui-scale S1)", () => {
 
   it("applies the stored step once data loads (Small = 0.9 on <html>)", async () => {
     window.localStorage.setItem("clavis.uiScale", "small");
-    vi.mocked(Call.ByName).mockResolvedValue(state() as never);
+    mockAlways(state());
     render(<PopupRoot />);
     expect(await screen.findByText("GitHub token")).toBeTruthy();
     expect(document.documentElement.style.zoom).toBe("0.9");
@@ -258,7 +276,7 @@ describe("Popup follows the interface scale (ui-scale S1)", () => {
 
   it("re-reads the stored step at every show — a manager-side flip lands here without a restart", async () => {
     window.localStorage.setItem("clavis.uiScale", "small");
-    vi.mocked(Call.ByName).mockResolvedValue(state() as never);
+    mockAlways(state());
     render(<PopupRoot />);
     expect(await screen.findByText("GitHub token")).toBeTruthy();
     expect(document.documentElement.style.zoom).toBe("0.9");
@@ -335,11 +353,12 @@ describe("Popup toast residue (§129 R1a)", () => {
     const { toast } = await import("sonner");
     const { currentStrings } = await import("@/lib/clavis/i18n");
     const live = state();
-    vi.mocked(Call.ByName)
-      .mockResolvedValueOnce(live as never) // the mount load
+    mockQueue(
+      live, // the mount load
       // the copy dispatch: a secret item, so the §5.2 note toast fires
-      .mockResolvedValueOnce({ ok: true, status: 200, copied: true, lineCount: 1, containsSecret: true })
-      .mockResolvedValue(live as never);
+      { ok: true, status: 200, copied: true, lineCount: 1, containsSecret: true },
+      live,
+    );
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<PopupRoot />);
     expect(await screen.findByText("GitHub token")).toBeTruthy();
