@@ -96,10 +96,20 @@ func expectNone(t *testing.T, ch chan copyCall, d time.Duration) {
 	}
 }
 
+// write puts text on the clipboard for the watcher to see. The clipboard
+// is one per machine, so a foreign holder (a runner service) can refuse
+// the open for the writer's whole retry window; a few tries absorb that
+// without touching production code.
 func write(t *testing.T, text string, secret bool) {
 	t.Helper()
-	if !clipboard.WriteText(text, secret) {
-		t.Fatalf("WriteText(%d bytes) failed", len(text))
+	for try := 1; ; try++ {
+		if clipboard.WriteText(text, secret) {
+			return
+		}
+		if try == 5 {
+			t.Fatalf("WriteText(%d bytes) failed 5 times", len(text))
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }
 

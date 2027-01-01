@@ -91,7 +91,16 @@ jobs:
         run: go vet ./...
 
       - name: "go test (incl. the real Win32 clipboard e2e)"
-        run: go test ./...
+        shell: bash
+        run: |
+          # The Windows clipboard is ONE per machine. The two packages that
+          # drive it for real — internal/clipboard (the e2e) and
+          # internal/cliphistory (the clipboard history watcher) — must not
+          # run as parallel test processes: a holder in one starves the
+          # other's open retry and its write fails (seen once on the runner).
+          # Everything else keeps running in parallel.
+          go test $(go list ./... | grep -v -E '^clavis/internal/(clipboard|cliphistory)$')
+          go test -p 1 ./internal/clipboard/ ./internal/cliphistory/
 
       # The crash-fix round (v1.54.4, DECISIONS §212): the real read-back
       # pin — the first test that ever drove realAccess{}.ReadText() —
