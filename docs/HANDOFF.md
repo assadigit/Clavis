@@ -1,3 +1,21 @@
+## Session 2027-01-01 (cont. 6) — CLOSE: the v1.58.0 final acceptance — the owner's live walk came back CLEAN; the clipboard history spec's last boxes are ticked and the program is closed end to end; UX Round 17 remains the open program
+
+**Goal (written before coding, AGENTS §2.6):** handle the owner's report from their ~3-minute live walk of v1.58.0 on their real Windows PC — the §234 walk, the release's one unverifiable step. **Status: the walk CLEAN — every step walked, nothing raised; the program's final acceptance is recorded, the spec's checklist is complete, and nothing else was touched (the order's "then stop").**
+
+**The walk, as the owner reported it (each step on the released build):** **Settings → General → turn the switch on** → the **mini window** → **Ctrl+H** → **copy one back** → **Clear all** → in Farsi, **flip a switch on** and **open a folder's back arrow** → **Win+V after a private restore** (a copy marked private by its source app, restored back through the list — the step's expected result is that Windows' own clipboard history does NOT show it). The report raised no defect anywhere, so the walk is recorded as clean **on the owner's report** — this session verified nothing on a desktop itself; it records their acceptance. No code was touched.
+
+**What this closes:**
+- **The spec's last two boxes** (`docs/specs/clipboard-history.md`, "Done when" — the two §234 counted as one item, "the owner's walk itself"): the **owner's walk** box, and the **Win+V** item whose only remaining condition ("Win+V itself is the owner's walk after a release") was this walk's last step. Both are ticked with the walk's record in their wording; the checklist is complete, **13 of 13**.
+- **The clipboard history program:** specced, built, released (v1.58.0, DECISIONS §234) **and accepted on a real Windows PC** — the §231/§232 "Revisit after the owner's walk" notes (WebView2's Ctrl+H, the window height at Large, the Farsi switch and back arrow on the real desktop, Win+V after a private restore) are answered clean by the same report.
+
+**What remains open:** UX Round 17 only (§229 — the mobile twin flies first, then the owner's word; its contract is `docs/specs/ux-round-17.md` + `docs/audits/2027-01-01-ux-round-17-audit.md`; the release lane when it comes is **v1.59.0** with the six version seats, the five §11 places + the §228 release-content pair). Its standing prompt is in its own entry below.
+
+**This session touched docs only** (HANDOFF, CHANGELOG, DECISIONS §235, the spec's two boxes) — no code, so no gates were required; the read-backs re-verified before writing: origin/main at 3e92539 (the flight's close), **releases/latest → v1.58.0** (release id 506548876, published 2027-01-01T14:22:07Z — §234's record unchanged). CI runs on the docs push as always; the tree is code-identical to the flight-verified head, and the run is watched to green at this close (its number rides the session report).
+
+**Standing limits honored:** credentials the owner supplies, never stored (the token lived in a temp file outside the repo for this session's push and CI reads and is deleted at this close; its value never entered any tracked file, commit, log or report — the owner revokes it when development ends). No force-push, no history rewrite, no release (nothing to release — the walk's record only).
+
+---
+
 ## Session 2027-01-01 (cont. 5) — CLOSE: v1.58.0 FLOWN AND VERIFIED — Clipboard history + the two Farsi fixes are LIVE (the owner's A; the order's first token was rejected, the flight finished with their fresh one)
 
 **Goal (written before coding, AGENTS §2.6):** fly the unreleased main — the clipboard history (S1 + S2) and the RTL small round — as the next version on the owner's order (their A at the S2 close). **Status: DONE AND RELEASED — v1.58.0 (DECISIONS §233–§234).**

@@ -115,7 +115,7 @@ Checked in S1 (the backend, on the Windows CI runner) unless marked S2.
 - [x] Off by default on new and upgraded installs; while off, no listener is registered
 - [x] Copying 25 different texts leaves the newest 20
 - [x] Copying the same text twice shows it once, on top
-- [ ] A password from another app is listed; restoring a private one stays out of Win+V (S1: the recording with its private flag and the private restore write are tested; S2: the list screen is built and walked in the harness; Win+V itself is the owner's walk after a release)
+- [x] A password from another app is listed; restoring a private one stays out of Win+V (S1: the recording with its private flag and the private restore write are tested; S2: the list screen is built and walked in the harness; the owner's walk on the released v1.58.0, 2027-01-01: a private-marked copy from another app was restored back through the list and Win+V was opened — nothing raised, the walk clean)
 - [x] A secret copied from Clavis is not listed
 - [x] Restored ordinary text is still on the clipboard after 60 seconds (the plain restore arms no auto-clear)
 - [x] Restored text is byte-exact, including Persian, emoji and line breaks
@@ -124,4 +124,4 @@ Checked in S1 (the backend, on the Windows CI runner) unless marked S2.
 - [x] Nothing from the history appears in any file under `%APPDATA%\Clavis` (every file under a test data root is searched after a full session)
 - [x] Footer fits at Small, Normal and Large, left-to-right and right-to-left (S2: measured in the harness at every step, light and dark — the footer's scroll width equals its client width and every child sits inside it; screenshots in `docs/assets/2027-01-01-clip-history-popup-*.png`; the real WebView2 walk is the owner's)
 - [x] Frontend gates, `go test ./internal/...` and CI are green (S1: Go and CI green; S2: all six frontend gates — build · 975 tests · tokens · strings · jsx · contrast — and CI green on main)
-- [ ] Owner's walk on a real Windows PC (only possible after a release)
+- [x] Owner's walk on a real Windows PC (v1.58.0, 2027-01-01 — the owner's report: the Settings → General switch turned on, the mini window, Ctrl+H, one copy back, Clear all; in Farsi, a switch flipped on and a folder's back arrow opened; Win+V after a private restore — every step walked, nothing raised)
