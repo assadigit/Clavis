@@ -1,1 +1,1 @@
-v1.59.0 — UX Round 17: the 98×98 icon box, icons as big as emoji, Iranian logos filling their boxes (no white patch in dark mode), starred entries always on top (up to five per folder), and folders with icons
+v1.59.1 — your v1.59.0 walk's three fixes: the mini window's footer as one labeled family (Edit · Clipboard History · Open Clavis), the clipboard history's ages in exact seconds ("20 sec ago" vs "50 sec ago"), and the item picture 20 % smaller

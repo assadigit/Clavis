@@ -1,20 +1,15 @@
 ## What's new
 
-**The round you asked for after v1.57.0 — the icons, the pins and the folders:**
+**The three things you reported after walking v1.59.0, all fixed:**
 
-- **A much bigger picture box.** The icon box at the top of an entry's page is now **98×98** with an **80px** picture inside it — and the same box on the login editor, the group editor and the full editor. Click the box to pick an icon or emoji. The list rows are a little roomier too (50px rows, 40px icons).
-- **Icons are as big as emoji** in the picker — the icon pictures used to be a fifth smaller than the emoji beside them.
-- **Iranian logos fill their boxes.** The white margins around the designed app icons are trimmed off («همراه اول» is the demo), and **the white paper behind a logo is now transparent** — mci, Sepah and Keshavarzi no longer show a white patch in dark mode. These pictures are byte-for-byte the same on Clavis Desktop and Clavis Mobile.
-- **The Tapsi icon is the real wordmark.** A wrong picture had been shown under its name; it is fixed, and the icon generator now refuses stray pictures.
-- **A starred entry stays on top of its list — in every sort order.** Up to **five stars per folder**; a sixth is refused with "Up to 5 favorites in one folder — unpin one first." Nothing is ever un-starred for you: a folder that already had more than five keeps them all, and every star stays in Favorites. The same rule as on your phone.
-- **Folders can carry an icon or emoji** like items and groups: the New folder and Rename folder dialogs have the picture box, and the folder's row shows it.
-
-**The honest limits:** a picture picked from the Iran Icons list keeps its designed colors — MobinNet's dark wordmark is hard to read in dark mode; the drag's feel on your own screen is yours to judge (nothing in it changed, but a drop aimed above a starred row now lands just below the starred ones).
+- **The mini window's footer is one labeled family now.** "Edit in Clavis" became **Edit**, the clipboard icon became a labeled button — **Clipboard History** — and "Open Clavis" stayed. All three buttons measure the same height with the same icon size, in English and Farsi («ویرایش» · «تاریخچهٔ کلیپ‌بورد»), at every interface size (Small / Normal / Large), and the bar still fits the mini window with room to spare.
+- **The clipboard history tells the exact age of every copy.** Instead of "Just now", a fresh copy reads **"0 sec ago"**, then **"20 sec ago"**, **"50 sec ago"** — counting up live while the list is open — so you can tell the 20-second-old copy from the 50-second-old one, exactly as you asked. Hovering a row still shows the full clock time; older copies still say minutes, hours, days.
+- **The item picture is 20 % smaller.** The picture inside the big square box on an entry's page went from 80px to **64px** (inside your 20–30 % band, at the size your red square drew). The box itself keeps its 98×98 size, and the emoji in that seat match.
 
 ## How it was verified
 
-All six frontend gates (build · 1023 tests · the four lints · contrast 87/87 AA), the full Go suite on Windows CI (including the new folder-icon round-trip), and the real Windows build compiled from the final tree. The screens were walked in the dev harness through the real UI (light + dark, English + Farsi/RTL) with every size measured — the 98px box, the 80px picture, the 56px picker cells, the sixth-star refusal in both languages — and reviewed by a vision model; one finding (the folder dialog's picture box sat too close to its title) was fixed before this release. After updating, a ~3-minute walk: open an entry and click its picture box; star six entries in one folder and watch the sixth refuse; open the Iran Icons tab and pick «همراه اول»; create a folder with a picture; drag an entry above a starred one; switch to Farsi and dark mode and look at the logos.
+All six frontend gates (build · 1,024 tests · the four lints · contrast 87/87 AA) and the full CI suite on GitHub's Windows runner, on the exact released tree. The screens were re-walked in the dev harness through the real UI (light + dark, English + Farsi/RTL, every interface size) with the three buttons measured equal at every scale and the seconds watched counting up live; a vision model reviewed the shots, and its one complaint (a "clipped" footer) was measured against the page and found false — every button sits 5px above the window's edge. A ~1-minute re-check after updating: open the mini window (Ctrl+Shift+Space) → press Ctrl+H and read the ages → look at the footer's three buttons → open an entry and look at its picture.
 
 ## Updating
 
-In-app "Check for updates", or download **Clavis-Setup-1.59.0.exe** (installer) / **Clavis-Portable-1.59.0.exe** (portable) below. Installed and portable builds share the same vault at `%APPDATA%\Clavis`; nothing about your data changes. Folder icons are new fields in the vault — older Clavis versions simply ignore them, and a vault edited here opens on your phone with every icon intact (Clavis Mobile v0.51.0 or later).
+In-app "Check for updates", or download **Clavis-Setup-1.59.1.exe** (installer) / **Clavis-Portable-1.59.1.exe** (portable) below. Nothing about your data changes — this patch touches only those three screens.
